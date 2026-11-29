@@ -52,6 +52,15 @@ async function main() {
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
     await page.locator('.pane .tab-list').waitFor({ state: 'attached' });
+    for (const [button,tree] of [['#files-nav','Files'],['#trash-toggle','Trash'],['#archive-nav','Archive'],['#files-nav','Files'],['#archive-nav','Archive'],['#trash-toggle','Trash'],['#files-nav','Files']]) {
+      await page.locator(button).click();
+      await page.locator(button).click();
+      const selected = await page.locator('.search-tree-actions button[aria-pressed=true]').allTextContents();
+      assert.deepEqual(selected, [tree], 'reselecting a tree keeps it selected');
+    }
+    await settle();
+    assert.equal(await page.locator('.search-tree-actions .ws-control-thumb.is-visible').count(), 1, 'tree selector uses the shared animated indicator');
+    await shot('00-file-tree-selector');
     const titles = ['Inbox', 'Reading', 'Project plan', 'Ideas', 'A very long note title to verify truncation', 'Today'];
     for (let i = 0; i < titles.length; i++) {
       if (i) await page.locator('.pane.focused [data-action=new-tab]').click();
