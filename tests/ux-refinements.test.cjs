@@ -20,6 +20,32 @@ test('all executable scripts parse', () => {
   }
 });
 
+test('split drop targets stay active throughout the revealed rectangle', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function tabSplitSide(', 'function tabSplitAt('),ctx);
+  const pane={left:0,right:1000,top:0,bottom:700,width:1000};
+  const right={side:'right',left:542,right:992,top:83,bottom:692};
+  assert.equal(ctx.tabSplitSide(pane,970,300),'right');
+  assert.equal(ctx.tabSplitSide(pane,700,300),null);
+  assert.equal(ctx.tabSplitSide(pane,700,300,right),'right');
+  assert.equal(ctx.tabSplitSide(pane,530,300,right),null);
+  assert.equal(ctx.tabSplitSide(pane,30,300,right),'left');
+  assert.equal(ctx.tabSplitSide(pane,700,40,right),null);
+});
+
+test('tab split animation opens from the dragged edge and releases layout on completion', async () => {
+  const from={},next={},w={panes:[from,next]},calls=[],classes=new Set();
+  const element=()=>({style:{flexBasis:'50%'},animate(frames,options){calls.push({frames,options});return {finished:Promise.resolve(),cancel(){}};}});
+  const root={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}},views=new Map([[from,{el:element()}],[next,{el:element()}]]);
+  const ctx=vm.createContext({workspaceMotion:{matches:true},innerWidth:1000,paneViews:views,$:selector=>selector==='#panes'?root:element(),document:{body:{classList:{contains:()=>false}}},w,from,next});
+  vm.runInContext("let currentTabSplitAnimation=null,pendingTabSplitAnimation={w,from,next};"+section('function cancelTabSplitAnimation(', 'function dropTabToSplit('),ctx);
+  ctx.animateCompletedTabSplit(w);
+  assert.equal(classes.has('tab-split-animating'),true);
+  assert.equal(calls[0].frames[0].flexBasis,'100%');assert.equal(calls[1].frames[0].flexBasis,'0%');assert.equal(calls[1].frames[1].flexBasis,'50%');
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(classes.has('tab-split-animating'),false);
+  ctx.workspaceMotion.matches=false;vm.runInContext('pendingTabSplitAnimation={w,from,next}',ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls.length,3);
+});
+
 test('image toolbar stays readable when images shrink and stays inside the pane', () => {
   assert.match(html,/\.media-tools\{width:max-content;[^}]*flex-wrap:wrap;/);
   assert.match(html,/\.media-tools button\{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:max-content\}/);
