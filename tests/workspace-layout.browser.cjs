@@ -52,6 +52,18 @@ async function main() {
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
     await page.locator('.pane .tab-list').waitFor({ state: 'attached' });
+    const handle = await page.locator('#sidebar-resizer').boundingBox();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(160, handle.y + handle.height / 2);
+    await page.mouse.up();
+    await settle();
+    const selectorBounds = await page.locator('.search-tree-actions').evaluate(group => {
+      const sidebar = group.closest('#sidebar').getBoundingClientRect(), track = group.getBoundingClientRect();
+      return {sidebar: {left:sidebar.left,right:sidebar.right}, track:{left:track.left,right:track.right}, buttons:[...group.querySelectorAll('button')].map(button=>{const r=button.getBoundingClientRect();return {left:r.left,right:r.right,clipped:button.scrollWidth>button.clientWidth+1};})};
+    });
+    assert.ok(selectorBounds.track.left >= selectorBounds.sidebar.left && selectorBounds.track.right <= selectorBounds.sidebar.right, 'tree selector stays inside minimum-width sidebar');
+    assert.ok(selectorBounds.buttons.every(button => button.left >= selectorBounds.track.left && button.right <= selectorBounds.track.right && !button.clipped), 'tree labels fit inside selector');
     for (const [button,tree] of [['#files-nav','Files'],['#trash-toggle','Trash'],['#archive-nav','Archive'],['#files-nav','Files'],['#archive-nav','Archive'],['#trash-toggle','Trash'],['#files-nav','Files']]) {
       await page.locator(button).click();
       await page.locator(button).click();
