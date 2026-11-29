@@ -197,6 +197,7 @@ test('archive moves folder subtrees and selected files in and out without deleti
 });
 
 test('Archive sits beside Trash and keeps the search panel visible when toggled', () => {
+  assert.match(html, /<div id="search-box">/);
   assert.match(html, /<div class="search-tree-actions"><button id="trash-toggle"[^>]*>Trash<\/button><button id="archive-nav"[^>]*>Archive<\/button>/);
   const w={folders:[],notes:[]},controls=new Map();
   const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(w.folders.map(f=>[f.id,f]))}),uid:()=> 'archive',invalidateWorkspaceIndex:()=>{},changed:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);},searchMode:true,trashMode:false,query:'',activeFolder:null});
@@ -206,7 +207,20 @@ test('Archive sits beside Trash and keeps the search panel visible when toggled'
   ctx.trashMode=true;ctx.syncArchiveMode();
   assert.equal(controls.get('#archive-nav')['aria-pressed'],'false');assert.equal(ctx.activeFolder,null);
   ctx.showArchiveTree(true);ctx.showArchiveTree(false);ctx.syncArchiveMode();
-  assert.equal(ctx.searchMode,true);assert.equal(ctx.trashMode,false);assert.equal(ctx.activeFolder,null);
+  assert.equal(ctx.searchMode,false);assert.equal(ctx.trashMode,false);assert.equal(ctx.activeFolder,null);
+});
+
+test('unqualified wikilinks from Archive create notes at the Archive root', () => {
+  const w={notes:[]};
+  const ctx=vm.createContext({workspace:()=>w,archiveMode:false,inArchive:folder=>folder==='nested-archive',ensureArchive:()=> 'archive',ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{}});
+  vm.runInContext(section('function followWikiLink(', 'function wikiSuggestions('),ctx);
+  ctx.followWikiLink('From archived note',{folder:'nested-archive'});
+  ctx.archiveMode=true;
+  ctx.followWikiLink('From archive view',null);
+  ctx.followWikiLink('Specific folder/Explicit destination',null);
+  ctx.archiveMode=false;
+  ctx.followWikiLink('Ordinary note',null);
+  assert.deepEqual(w.notes.map(note=>note.folder),['archive','archive','Specific folder',null]);
 });
 
 function trashLinkHelpers() {
