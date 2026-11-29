@@ -20,6 +20,45 @@ test('all executable scripts parse', () => {
   }
 });
 
+test('key chips split shortcuts into physical keys, retain prose and escape arbitrary labels', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('const esc=s=>','const uid='),ctx);
+  const keys=markup=>[...markup.matchAll(/<kbd class="ws-key-chip">([^<]*)<\/kbd>/g)].map(m=>m[1]);
+  assert.deepEqual(keys(ctx.keyHintHTML('Ctrl/⌘ Shift Enter · Esc',true,false)),['Ctrl','Shift','Enter','Esc']);
+  assert.deepEqual(keys(ctx.keyHintHTML('Ctrl/⌘ K / Ctrl/⌘ Shift F',true,true)),['⌘','K','⌘','Shift','F']);
+  assert.deepEqual(keys(ctx.keyHintHTML('Alt + → / Alt + ← in the task field',true)),['Alt','→','Alt','←']);
+  assert.deepEqual(keys(ctx.keyHintHTML('Ctrl/⌘ \\',true,false)),['Ctrl','\\']);
+  assert.deepEqual(keys(ctx.keyHintHTML('Tab between cells. Ctrl/⌘ Z to undo.',false,false)),['Tab','Ctrl','Z']);
+  assert.deepEqual(keys(ctx.keyHintHTML('Enter')),['Enter']);
+  assert.equal(ctx.keyHintHTML('Shift time blocks…'),'Shift time blocks…');
+  assert.equal(ctx.keyHintHTML('<img src=x onerror=alert(1)>'),'&lt;img src=x onerror=alert(1)&gt;');
+  assert.deepEqual(keys(ctx.keyHintHTML('/',true)),['/']);
+  assert.deepEqual(keys(ctx.keyHintHTML('+',true)),['+']);
+});
+
+test('segmented tracks only cover adjacent visible buttons on the same horizontal run', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function workspaceHorizontalRuns(', 'function workspaceNavSelection('),ctx);
+  const a={x:0,y:0,w:30,h:28},b={x:34,y:0,w:30,h:28},c={x:68,y:0,w:30,h:28};
+  const d={x:0,y:32,w:30,h:28},e={x:34,y:32,w:30,h:28},f={x:150,y:32,w:30,h:28};
+  assert.deepEqual(plain(ctx.workspaceHorizontalRuns([a,b,c,d,e,f])),[[a,b,c],[d,e]]);
+  assert.deepEqual(plain(ctx.workspaceHorizontalRuns([a,null,b,c])),[[b,c]]);
+  assert.deepEqual(plain(ctx.workspaceHorizontalRuns([a,d])),[]);
+  assert.deepEqual(plain(ctx.workspaceHorizontalRuns([a])),[]);
+});
+
+test('side-nav highlight prioritizes real selection or interactive hover without changing control semantics', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('const wsSelectedSelector=', 'function installWorkspaceControls('),ctx);
+  const row=(selectors=[],disabled=false)=>({disabled,matches:selector=>selector.split(',').some(s=>selectors.includes(s))});
+  const current=row(['.current']),active=row(['.active']),hover=row(),focus=row(),disabled=row(['.active'],true);
+  assert.equal(ctx.workspaceNavSelection([current,active,hover],false,hover,null),current);
+  assert.equal(ctx.workspaceNavSelection([current,active,hover],true,hover,null),hover);
+  assert.equal(ctx.workspaceNavSelection([current,active,hover],true,null,focus),active);
+  assert.equal(ctx.workspaceNavSelection([hover,focus,disabled],true,disabled,focus),focus);
+  assert.equal(ctx.workspaceNavSelection([hover,disabled],false,null,null),null);
+});
+
 test('single pane split targets activate early and symmetrically', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function tabSplitSide(', 'function tabSplitAt('),ctx);
