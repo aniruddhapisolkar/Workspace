@@ -20,17 +20,18 @@ test('all executable scripts parse', () => {
   }
 });
 
-test('split drop targets stay active throughout the revealed rectangle', () => {
+test('single pane split targets activate early and symmetrically', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function tabSplitSide(', 'function tabSplitAt('),ctx);
   const pane={left:0,right:1000,top:0,bottom:700,width:1000};
   const right={side:'right',left:542,right:992,top:83,bottom:692};
-  assert.equal(ctx.tabSplitSide(pane,970,300),'right');
-  assert.equal(ctx.tabSplitSide(pane,700,300),null);
-  assert.equal(ctx.tabSplitSide(pane,700,300,right),'right');
-  assert.equal(ctx.tabSplitSide(pane,530,300,right),null);
-  assert.equal(ctx.tabSplitSide(pane,30,300,right),'left');
-  assert.equal(ctx.tabSplitSide(pane,700,40,right),null);
+  assert.equal(ctx.tabSplitSide(pane,540,300,true),'right');
+  assert.equal(ctx.tabSplitSide(pane,460,300,true),'left');
+  assert.equal(ctx.tabSplitSide(pane,500,300,true),null);
+  assert.equal(ctx.tabSplitSide(pane,700,300,false),null);
+  assert.equal(ctx.tabSplitSide(pane,700,300,false,right),'right');
+  assert.equal(ctx.tabSplitSide(pane,30,300,false,right),'left');
+  assert.equal(ctx.tabSplitSide(pane,700,40,true,right),null);
 });
 
 test('tab split animation opens from the dragged edge and releases layout on completion', async () => {
@@ -38,12 +39,28 @@ test('tab split animation opens from the dragged edge and releases layout on com
   const element=()=>({style:{flexBasis:'50%'},animate(frames,options){calls.push({frames,options});return {finished:Promise.resolve(),cancel(){}};}});
   const root={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}},views=new Map([[from,{el:element()}],[next,{el:element()}]]);
   const ctx=vm.createContext({workspaceMotion:{matches:true},innerWidth:1000,paneViews:views,$:selector=>selector==='#panes'?root:element(),document:{body:{classList:{contains:()=>false}}},w,from,next});
-  vm.runInContext("let currentTabSplitAnimation=null,pendingTabSplitAnimation={w,from,next};"+section('function cancelTabSplitAnimation(', 'function dropTabToSplit('),ctx);
+  vm.runInContext("let currentTabSplitAnimation=null,pendingTabSplitAnimation={w,from,next,side:'right'};"+section('function cancelTabSplitAnimation(', 'function dropTabToSplit('),ctx);
   ctx.animateCompletedTabSplit(w);
   assert.equal(classes.has('tab-split-animating'),true);
-  assert.equal(calls[0].frames[0].flexBasis,'100%');assert.equal(calls[1].frames[0].flexBasis,'0%');assert.equal(calls[1].frames[1].flexBasis,'50%');
+  assert.equal(calls[1].frames[0].clipPath,'inset(0 0 0 100%)');assert.equal(calls[1].frames[1].clipPath,'inset(0 0 0 0)');
+  assert.equal(calls[1].options.duration,360);assert.equal('flexBasis' in calls[1].frames[0],false);
   await new Promise(resolve=>setImmediate(resolve));assert.equal(classes.has('tab-split-animating'),false);
-  ctx.workspaceMotion.matches=false;vm.runInContext('pendingTabSplitAnimation={w,from,next}',ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls.length,3);
+  vm.runInContext("pendingTabSplitAnimation={w,from,next,side:'left'}",ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls[4].frames[0].clipPath,'inset(0 100% 0 0)');
+  await new Promise(resolve=>setImmediate(resolve));
+  ctx.workspaceMotion.matches=false;vm.runInContext('pendingTabSplitAnimation={w,from,next}',ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls.length,6);
+});
+
+test('menu split actions can create a pane on either side and retain the original focus', () => {
+  const original={tabs:['a'],active:'a'},w={panes:[original],splitRatio:.5};
+  const ctx=vm.createContext({w,original,workspace:()=>w,currentPane:0,activeNote:()=>({id:'a'}),pane:()=>w.panes[ctx.currentPane],paneViews:new Map(),renderPanes(){},changed(){},uid:()=> 'new',focusPane:index=>{ctx.currentPane=index;}});
+  vm.runInContext("let pendingTabSplitAnimation=null;"+section('function splitPane(', 'function closeSplit('),ctx);
+  const items=ctx.openSplitMenuItems('a');
+  assert.deepEqual(plain(items.map(item=>item.text)),['Open in split left','Open in split right']);
+  items[0].run();assert.equal(w.panes[1],original);assert.equal(ctx.currentPane,1);assert.equal(w.panes[0].active,'a');
+  assert.equal(vm.runInContext('pendingTabSplitAnimation.side',ctx),'left');
+  w.panes=[original];ctx.currentPane=0;ctx.openSplitMenuItems('a')[1].run();
+  assert.equal(w.panes[0],original);assert.equal(ctx.currentPane,0);assert.equal(w.panes[1].active,'a');
+  assert.equal(vm.runInContext('pendingTabSplitAnimation.side',ctx),'right');
 });
 
 test('image toolbar stays readable when images shrink and stays inside the pane', () => {
