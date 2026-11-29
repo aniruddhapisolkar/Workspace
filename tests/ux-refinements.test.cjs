@@ -201,11 +201,13 @@ test('Archive sits beside Trash and keeps the search panel visible when toggled'
   assert.match(html, /<div class="search-tree-actions"><button id="trash-toggle"[^>]*>Trash<\/button><button id="archive-nav"[^>]*>Archive<\/button>/);
   const w={folders:[],notes:[]},controls=new Map();
   const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(w.folders.map(f=>[f.id,f]))}),uid:()=> 'archive',invalidateWorkspaceIndex:()=>{},changed:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);},searchMode:true,trashMode:false,query:'',activeFolder:null});
-  vm.runInContext(section('let archiveMode=false,archiveWorkspace=null;', "$('#archive-nav').onclick"),ctx);
+  vm.runInContext(section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick"),ctx);
   ctx.showArchiveTree(true);ctx.syncArchiveMode();
   assert.equal(ctx.searchMode,true);assert.equal(ctx.activeFolder,'archive');assert.equal(controls.get('#archive-nav')['aria-pressed'],'true');
-  ctx.trashMode=true;ctx.syncArchiveMode();
+  ctx.toggleTrashTree();ctx.syncArchiveMode();
   assert.equal(controls.get('#archive-nav')['aria-pressed'],'false');assert.equal(ctx.activeFolder,null);
+  ctx.toggleTrashTree();ctx.syncArchiveMode();
+  assert.equal(ctx.activeFolder,'archive');assert.equal(controls.get('#archive-nav')['aria-pressed'],'true');
   ctx.showArchiveTree(true);ctx.showArchiveTree(false);ctx.syncArchiveMode();
   assert.equal(ctx.searchMode,false);assert.equal(ctx.trashMode,false);assert.equal(ctx.activeFolder,null);
 });
@@ -213,7 +215,8 @@ test('Archive sits beside Trash and keeps the search panel visible when toggled'
 test('unqualified wikilinks from Archive create notes at the Archive root', () => {
   const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'nested-archive',name:'Nested',parent:'archive'}],notes:[{id:'owner',folder:'nested-archive',title:'Source'}]},controls=new Map();
   const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
-  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null;', "$('#archive-nav').onclick")+section('function flattenedTreeEntries(', 'function treeWindowBounds('),ctx);
+  ctx.setSidebarFolderClosed=(folder,closed)=>{folder.closed=closed;};
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function flattenedTreeEntries(', 'function treeWindowBounds('),ctx);
   vm.runInContext(section('function followWikiLink(', 'function wikiSuggestions('),ctx);
   ctx.followWikiLink('From archived note',w.notes[0]);
   ctx.syncArchiveMode();
@@ -227,6 +230,52 @@ test('unqualified wikilinks from Archive create notes at the Archive root', () =
   ctx.showArchiveTree(false);
   ctx.followWikiLink('Ordinary note',null);
   assert.deepEqual(w.notes.slice(1).map(note=>note.folder),['archive','archive','Specific folder',null]);
+});
+
+test('workspace search includes Archive and new files clear the filtering query', () => {
+  const w={archiveFolder:'archive',folders:[{id:'archive',parent:null},{id:'nested',parent:'archive',closed:true}],notes:[]};
+  const input={value:'unrelated',setAttribute(){}};
+  const ctx=vm.createContext({workspace:()=>w,query:'unrelated',trashMode:false,searchMode:true,activeFolder:null,quietSidebarFolders:new WeakMap(),workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),folderInTrash:()=>false,clearSelections:()=>{},renderTree:()=>{},$:()=>input,activeSidebarFocus:()=>null,setSidebarFolderClosed:(f,closed)=>{f.closed=closed;}});
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function matchesSidebarScope(', 'function filteredNotes('),ctx);
+  const archived={folder:'nested'},ordinary={folder:null};
+  ctx.syncArchiveMode();assert.equal(ctx.matchesSidebarScope(archived,w),true);assert.equal(ctx.matchesSidebarScope(ordinary,w),true);assert.equal(ctx.matchesSidebarScope({deleted:1},w),false);
+  ctx.revealCreatedFile(ordinary);assert.equal(ctx.query,'');assert.equal(input.value,'');assert.equal(ctx.matchesSidebarScope(archived,w),false);
+  ctx.showArchiveTree(true);ctx.query='unrelated';ctx.revealCreatedFile(archived);assert.equal(ctx.query,'');assert.equal(ctx.activeFolder,'nested');assert.equal(w.folders[1].closed,false);assert.equal(ctx.matchesSidebarScope(ordinary,w),false);
+});
+
+test('folder imports in Archive use the same destination in review and creation', () => {
+  let count=0;
+  const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'public',name:'Project',parent:null}],notes:[]};
+  const ctx=vm.createContext({workspace:()=>w,workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),uid:()=>String(++count)});
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('function ensureIndexedFolderPath(', '// Separate data, identities')+section('function archiveRoot(', 'function ensureArchive(')+section('function importRelativeFolder(', 'function remapHTML('),ctx);
+  assert.equal(ctx.importDestinationPath('Project/Sub/note.md',w,'archive'),'Archive/Project/Sub');
+  const target=ctx.importDestinationFolder('Project/Sub/note.md',w,'archive');
+  assert.equal(ctx.indexedFolderPath(target,w),'Archive/Project/Sub');
+  assert.equal(ctx.inArchive(target,w),true);
+  assert.equal(ctx.importDestinationFolder('note.md',w,'archive'),'archive');
+  assert.equal(ctx.importDestinationFolder('Project/note.md',w,null),'public');
+});
+
+test('folder focus works inside Archive and temporarily pauses while searching', () => {
+  const w={archiveFolder:'a',folders:[{id:'a',parent:null},{id:'f',parent:'a'}],notes:[]};
+  const ctx=vm.createContext({workspace:()=>w,workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),archiveMode:true,searchMode:true,trashMode:false,query:'',folderInTrash:()=>false});
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('function archiveRoot(', 'function ensureArchive(')+section('const quietSidebarFolders=new WeakMap();', 'function sidebarFolderClosed('),ctx);
+  vm.runInContext("quietSidebarFolders.set(workspace(),{id:'f',closed:new Map()})",ctx);
+  assert.equal(ctx.activeSidebarFocus(w).id,'f');
+  ctx.query='test';assert.equal(ctx.activeSidebarFocus(w),null);
+  ctx.query='';assert.equal(ctx.activeSidebarFocus(w).id,'f');
+  ctx.archiveMode=false;assert.equal(ctx.activeSidebarFocus(w),null);
+});
+
+test('callout checklists render interactive controls with correct source positions', () => {
+  const ctx=vm.createContext({indentCols:s=>s.length,esc:s=>s,marker:s=>'<span>'+s+'</span>',inlineSource:s=>s});
+  vm.runInContext(section('function quotedListHTML(', 'function editorBlockHTML(')+section('function noteChecklistEntry(', 'function noteChecklistAt('),ctx);
+  const task=ctx.quotedListHTML('- [x] Completed',12);
+  assert.match(task,/type="checkbox"/);assert.match(task,/data-task-pos="15"/);assert.match(task,/checked/);
+  assert.match(ctx.quotedListHTML('  2. Item',0),/data-bullet="2\."/);
+  const entry=ctx.noteChecklistEntry({start:10,source:'> - [x] Completed',after:'',token:{type:'blockquote',callout:'body',quotePrefix:'> '}},0);
+  assert.equal(entry.offset,15);assert.equal(entry.done,true);
+  assert.equal(ctx.quotedListHTML('Paragraph',0),null);
 });
 
 function trashLinkHelpers() {
