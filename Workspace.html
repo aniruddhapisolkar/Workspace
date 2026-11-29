@@ -2081,7 +2081,11 @@ window.addEventListener('blur',hideWikiPeek);
 function followWikiLink(raw,owner){const result=resolveWikiLink(raw,owner);if(result.note)return openWikiNote(result.note,result.link.fragment);if(result.candidates.length){showDialog('Choose linked note','<p>Several notes have this name. Choose a folder-qualified target.</p><div class="move-list" id="wiki-choices"></div>');for(const n of result.candidates){const button=document.createElement('button');button.type='button';button.textContent=wikiNotePath(n);button.onclick=()=>{$('#dialog').close();openWikiNote(n,result.link.fragment);};$('#wiki-choices').append(button);}return;}
  if(!result.link.file){flash('No note is selected for this link.');return;}
  const relative=/^\.{1,2}\//.test(result.link.file),path=wikiPathParts((relative?wikiFolderPath(owner?.folder)+'/':'')+result.link.file).replace(/\.md$/i,''),parts=path.split('/'),title=parts.pop();if(!title||/[#|\[\]]/.test(title)){flash('Enter a valid note name.');return;}
- const folder=parts.length?ensureFolderPath(parts.join('/')):archiveMode||inArchive(owner?.folder)?ensureArchive():null,n={id:uid(),title,html:'',folder,tags:[],created:Date.now(),updated:Date.now()};workspace().notes.push(n);openNote(n.id);changed(n);refreshWikiViews();
+ const w=workspace(),archiveCreation=!parts.length&&!relative&&(inArchive(owner?.folder,w)||(archiveWorkspace===w&&archiveMode&&!trashMode));
+ const folder=parts.length?ensureFolderPath(parts.join('/')):archiveCreation?ensureArchive(w):null,n={id:uid(),title,html:'',folder,tags:[],created:Date.now(),updated:Date.now()};
+ w.notes.push(n);invalidateWorkspaceIndex(w);
+ if(archiveCreation)showArchiveTree(true);
+ openNote(n.id);changed(n);refreshWikiViews();
 }
 function wikiSuggestions(query,owner){
  const link=parseWikiLink(query),alias=link.alias===null?'':'|'+link.alias,hash=query.includes('#'),globalHead=query.startsWith('##'),globalBlock=query.startsWith('^^'),localBlock=query.startsWith('^')&&!globalBlock;

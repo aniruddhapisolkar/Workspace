@@ -211,16 +211,22 @@ test('Archive sits beside Trash and keeps the search panel visible when toggled'
 });
 
 test('unqualified wikilinks from Archive create notes at the Archive root', () => {
-  const w={notes:[]};
-  const ctx=vm.createContext({workspace:()=>w,archiveMode:false,inArchive:folder=>folder==='nested-archive',ensureArchive:()=> 'archive',ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{}});
+  const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'nested-archive',name:'Nested',parent:'archive'}],notes:[{id:'owner',folder:'nested-archive',title:'Source'}]},controls=new Map();
+  const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null;', "$('#archive-nav').onclick")+section('function flattenedTreeEntries(', 'function treeWindowBounds('),ctx);
   vm.runInContext(section('function followWikiLink(', 'function wikiSuggestions('),ctx);
-  ctx.followWikiLink('From archived note',{folder:'nested-archive'});
-  ctx.archiveMode=true;
+  ctx.followWikiLink('From archived note',w.notes[0]);
+  ctx.syncArchiveMode();
+  assert.equal(ctx.activeFolder,'archive');
+  ctx.query='filter excluding new note';
   ctx.followWikiLink('From archive view',null);
+  assert.equal(ctx.query,'');
+  const rootNotes=ctx.flattenedTreeEntries(w.notes).filter(entry=>entry.kind==='note'&&entry.depth===0);
+  assert.deepEqual(plain(rootNotes.map(entry=>entry.item.title)),['From archived note','From archive view']);
   ctx.followWikiLink('Specific folder/Explicit destination',null);
-  ctx.archiveMode=false;
+  ctx.showArchiveTree(false);
   ctx.followWikiLink('Ordinary note',null);
-  assert.deepEqual(w.notes.map(note=>note.folder),['archive','archive','Specific folder',null]);
+  assert.deepEqual(w.notes.slice(1).map(note=>note.folder),['archive','archive','Specific folder',null]);
 });
 
 function trashLinkHelpers() {
