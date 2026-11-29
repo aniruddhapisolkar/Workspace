@@ -278,6 +278,35 @@ test('callout checklists render interactive controls with correct source positio
   assert.equal(ctx.quotedListHTML('Paragraph',0),null);
 });
 
+test('heading deletion removes only the heading when expanded and its subtree when folded', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function headingDeletionRange(', 'function headingDeleteSelection(')+section('function remapHeadingFoldPositions(', 'function headingFoldPlan('),ctx);
+  const lines=['# One','Body','## Child','Child body','# Two','Keep'],blocks=[];
+  let start=0;for(const line of lines){blocks.push({start,source:line,after:'\n',token:{type:line.startsWith('#')?'heading':'paragraph'}});start+=line.length+1;}
+  const source=lines.join('\n')+'\n',folds=new Map([[0,blocks[4].start]]);
+  const selection={from:2,to:5};
+  const remove=range=>source.slice(0,range.from)+source.slice(range.to);
+  assert.equal(remove(ctx.headingDeletionRange(blocks,selection,new Map())), 'Body\n## Child\nChild body\n# Two\nKeep\n');
+  assert.equal(remove(ctx.headingDeletionRange(blocks,selection,folds)), '# Two\nKeep\n');
+  assert.deepEqual(plain(ctx.headingDeletionRange(blocks,{from:3,to:5},folds)),{from:3,to:5});
+  const anchors=[{start:0,end:5},{start:blocks[4].start,end:blocks[4].start+5}];
+  assert.deepEqual([...ctx.remapHeadingFoldPositions(anchors,{start:4,removed:'e',inserted:''})],[0,blocks[4].start-1]);
+  assert.deepEqual([...ctx.remapHeadingFoldPositions(anchors,{start:0,removed:source.slice(0,blocks[4].start),inserted:''})],[0]);
+});
+
+test('broken link scan finds missing targets, ambiguous names, missing anchors and direct links', async () => {
+  const owner={id:'owner',title:'Owner',source:'[[Missing]] [[Good#Gone]] [[Good#^lost]] [[Duplicate]] [[Good]] [old](note:deleted) `[[literal]]`'};
+  const target={id:'good',title:'Good'},deleted={id:'deleted',deleted:1},w={notes:[owner,target,deleted]};
+  const ctx=vm.createContext({workspace:()=>w,quietNoteAvailable:n=>!!n&&!n.deleted,resolveWikiLink:raw=>({note:raw.startsWith('Good')?target:null,candidates:raw==='Duplicate'?[{},{}]:[],link:{fragment:raw.split('#')[1]||''}}),wikiAnchor:()=>null,flushPendingNoteHTML:()=>{},isMediaFile:()=>false,isCanvasFile:()=>false,wsLazy:new WeakMap(),wsRef:new WeakMap(),wsLoadNote:async n=>n,sourceForNote:n=>n.source||'',wikiNotePath:n=>n.title,wikiDisplay:s=>s,workspaceIndex:()=>({byId:new Map(w.notes.map(n=>[n.id,n]))}),yieldToUI:async()=>{},uid:()=> 'probe'});
+  vm.runInContext(scripts.find(m=>m[1].includes('data-vendor="marked"'))[2],ctx);
+  vm.runInContext(section('function wikiScan(', 'function wikiContent(')+section('function quietDirectLinks(', '// Keep removed link tokens')+section('function trashDirectSpans(', 'function trashLinkSpans(')+section('function brokenWikiReason(', 'function brokenLinksDialog('),ctx);
+  vm.runInContext("function wikiContent(n){return wikiScan(n.source||'')}",ctx);
+  const {rows,failures}=await ctx.scanBrokenNoteLinks(w);
+  assert.equal(failures,0);
+  assert.deepEqual(plain(rows.map(row=>[row.raw,row.reason])),[['[[Missing]]','Note not found'],['[[Good#Gone]]','Heading not found'],['[[Good#^lost]]','Block not found'],['[[Duplicate]]','Ambiguous note link'],['[old](note:deleted)','Note not found']]);
+  for(const row of rows)assert.equal(owner.source.slice(row.from,row.to),row.raw);
+});
+
 function trashLinkHelpers() {
   let id=0;
   const ctx=vm.createContext({uid:()=>String(++id),resolveWikiLink:raw=>({note:{id:raw.split(/[|#]/)[0]}}),wikiDisplay:raw=>raw});
