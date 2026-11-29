@@ -45,6 +45,10 @@ test('segmented tracks only cover adjacent visible buttons on the same horizonta
   assert.deepEqual(plain(ctx.workspaceHorizontalRuns([a,null,b,c])),[[b,c]]);
   assert.deepEqual(plain(ctx.workspaceHorizontalRuns([a,d])),[]);
   assert.deepEqual(plain(ctx.workspaceHorizontalRuns([a])),[]);
+  assert.deepEqual(plain(ctx.workspaceRunBounds([a,b,c],98,28)),{x:0,y:0,w:98,h:28});
+  assert.equal(ctx.workspaceRunBounds([a,b,c],96,28),null);
+  assert.equal(ctx.workspaceRunBounds([{x:-1,y:0,w:30,h:28},b],100,28),null);
+  assert.equal(ctx.workspaceRunBounds([d,e],100,59),null);
 });
 
 test('side-nav highlight prioritizes real selection or interactive hover without changing control semantics', () => {

@@ -1241,39 +1241,66 @@ body:not(.sticky-headings) .note-sticky-heading{display:none!important}
 
 /* Shared keycaps, grouped controls and navigation highlights. All follow the
    existing Workspace theme, including its neutral light and dark surfaces. */
-:root{--ws-control-well:color-mix(in srgb,var(--bg) 64%,var(--side));--ws-control-raised:color-mix(in srgb,var(--select) 86%,var(--text));--ws-nav-raised:linear-gradient(180deg,color-mix(in srgb,var(--select) 82%,var(--text)),var(--select));--ws-control-edge:color-mix(in srgb,var(--line) 62%,var(--muted));--ws-control-shadow:var(--edge-light),0 0 0 1px var(--ws-control-edge),0 2px 4px color-mix(in srgb,var(--shadow-ink) 24%,transparent);--ws-pill-ease:cubic-bezier(.22,.85,.25,1)}
-body.light{--ws-control-well:color-mix(in srgb,var(--line) 62%,var(--panel));--ws-control-raised:var(--surface-solid);--ws-nav-raised:linear-gradient(180deg,var(--surface-solid),color-mix(in srgb,var(--select) 75%,var(--surface-solid)));--ws-control-edge:color-mix(in srgb,var(--line) 78%,var(--muted))}
-.ws-key-chips{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;vertical-align:middle;color:inherit}
-kbd.ws-key-chip,.menu button kbd.ws-key-chip{display:inline-grid;place-items:center;min-width:1.65em;height:1.8em;min-height:0;padding:0 .42em;margin:0;border:0;border-radius:5px;background:var(--ws-control-raised);color:var(--text);font:500 .88em/1 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 0 0 1px var(--line),0 2px 0 var(--ws-control-edge),var(--edge-light)}
-.menu button .ws-menu-shortcut{flex:0 0 auto;margin-left:auto;display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:11px}
-.menu button .ws-key-chips{flex:0 0 auto}
-.help-grid{grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center}
-.ws-help-shortcut{text-align:right;line-height:2;overflow-wrap:anywhere}
+:root{--ws-control-well:color-mix(in srgb,var(--bg) 58%,var(--side));--ws-control-raised:var(--select);--ws-nav-raised:var(--select);--ws-control-edge:var(--line);--ws-pill-ease:cubic-bezier(.22,.85,.25,1)}
+body.light{--ws-control-well:color-mix(in srgb,var(--line) 40%,var(--panel));--ws-control-raised:var(--select);--ws-nav-raised:var(--select)}
+.ws-key-chips{display:inline-flex;align-items:center;gap:3px;max-width:100%;flex-wrap:wrap;vertical-align:middle;color:inherit}
+kbd.ws-key-chip,.menu button kbd.ws-key-chip{display:inline-grid;place-items:center;flex:0 0 auto;min-width:16px;height:18px;min-height:0;padding:0 4px;margin:0;border:1px solid var(--line);border-radius:4px;background:var(--ws-control-well);color:var(--muted);font:500 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:none;white-space:nowrap}
+.menu button>span:not(.menu-checkbox):not(.ws-menu-shortcut){flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.menu button .ws-menu-shortcut{flex:0 1 auto;min-width:0;max-width:58%;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;align-items:center;white-space:normal;font-size:11px}
+.menu button .ws-key-chips{flex:0 1 auto;min-width:0}
+.menu button>svg{flex:none}
+.help-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:8px 12px}
+.ws-help-shortcut{text-align:right;line-height:1.8;min-width:0;overflow-wrap:anywhere}
 dialog:has(.help-grid){width:min(650px,calc(100vw - 24px))}
+.workspace-tooltip{max-width:calc(100vw - 16px);overflow-wrap:anywhere}
+@media(max-width:420px){.help-grid{grid-template-columns:minmax(0,1fr);gap:4px}.ws-help-shortcut{text-align:left;margin-bottom:8px}}
 .workspace-tooltip .ws-key-chips,#toast .ws-key-chips{margin-block:2px}
 .ws-group-positioned{position:relative}
-.ws-control-track,.ws-nav-pill{position:absolute;z-index:0;pointer-events:none;user-select:none;border-radius:8px;isolation:isolate}
-.ws-control-track{background:var(--ws-control-well);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 75%,transparent)}
+.ws-control-track,.ws-nav-pill{position:absolute;z-index:0;pointer-events:none;user-select:none;border-radius:5px;overflow:hidden}
+.ws-control-track{background:var(--ws-control-well);box-shadow:none}
 .canvas-card-tools .ws-control-track{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
 .canvas-card:is(:hover,:focus-within) .canvas-card-tools .ws-control-track{opacity:1}
-.ws-control-thumb{position:absolute;top:0;left:0;border-radius:6px;background:var(--ws-control-raised);box-shadow:var(--ws-control-shadow);opacity:0;transition:transform 300ms var(--ws-pill-ease),width 300ms var(--ws-pill-ease),height 180ms var(--ws-pill-ease),opacity 140ms ease}
+.ws-control-thumb{position:absolute;top:0;left:0;border-radius:4px;background:var(--ws-control-raised);box-shadow:none;opacity:0;transition:transform 250ms var(--ws-pill-ease),width 250ms var(--ws-pill-ease),height 180ms var(--ws-pill-ease),opacity 140ms ease}
 .ws-control-thumb.is-visible{opacity:1}
 .ws-control-thumb:not(.is-ready),.ws-nav-pill:not(.is-ready){transition:none}
-button.ws-segment-button{position:relative;z-index:1;border-radius:6px}
-button.ws-segment-button:not(.primary):not(.destructive){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-button.ws-segment-button:not(.primary):not(.destructive):not(:disabled):is(:hover,[aria-pressed=true],[aria-checked=true],[aria-selected=true],[aria-expanded=true],.active,.current){background:var(--ws-control-raised)!important;box-shadow:var(--ws-control-shadow)!important}
+button.ws-segment-button{border-radius:4px}
+button.ws-segment-button.ws-segment-overlay{position:relative;z-index:1}
+button.ws-segment-button:not(.primary):not(.destructive){background:var(--ws-control-well)!important;border-color:transparent!important;box-shadow:none!important}
+button.ws-segment-button.ws-segment-overlay:not(.primary):not(.destructive){background:transparent!important}
+button.ws-segment-button:not(.primary):not(.destructive):not(:disabled):is(:hover,[aria-pressed=true],[aria-checked=true],[aria-selected=true],[aria-expanded=true],.active,.current){background:var(--ws-control-raised)!important;box-shadow:none!important}
 button.ws-segment-button.ws-pill-current:not(.primary):not(.destructive){background:transparent!important;box-shadow:none!important;color:var(--text)}
 button.ws-segment-button:not(:disabled):focus-visible{outline:1px solid var(--muted);outline-offset:-1px}
 button.ws-segment-button[aria-pressed=mixed]{box-shadow:inset 0 -2px var(--muted)!important}
 button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,var(--panel))!important}
-.tab-list{background:var(--ws-control-well);border-radius:8px;box-shadow:inset 0 0 0 1px var(--line)}
-.tab-list .tab{border-radius:6px;border-color:transparent;background:transparent}
-.tab-list .tab.active{background:var(--ws-control-raised);border-color:var(--ws-control-edge);box-shadow:var(--edge-light),0 1px 3px color-mix(in srgb,var(--shadow-ink) 25%,transparent)}
-.tab-list .tab.active.grouped{box-shadow:inset 0 -2px var(--group-color),var(--edge-light),0 1px 3px color-mix(in srgb,var(--shadow-ink) 25%,transparent)}
-.ws-nav-pill{top:0;left:0;background:var(--ws-nav-raised);box-shadow:var(--ws-control-shadow);opacity:0;transition:transform 300ms var(--ws-pill-ease),width 240ms var(--ws-pill-ease),height 240ms var(--ws-pill-ease),opacity 130ms ease}
+.tabs{height:32px;min-height:32px;padding:2px 6px;gap:3px;flex:none;align-items:center}
+.tabs>.tab-list{height:27px;min-width:0;max-width:100%;padding:1px 2px;gap:2px;align-items:center;background:var(--ws-control-well);border-radius:5px;box-shadow:none;overflow-x:auto;overflow-y:hidden}
+.tabs>.tab-list:empty{display:none}
+.tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){height:25px;border:1px solid transparent;border-radius:4px;box-shadow:none;padding:0 6px;gap:4px;font-size:12px}
+.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){flex:0 1 144px;width:144px;min-width:76px;max-width:168px}
+.tab-list .tab.pinned{width:30px;min-width:30px;max-width:30px;flex:none;padding:0;justify-content:center}
+.tab-list .tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tab-list .tab-close{flex:none;padding:2px;width:18px;height:18px;justify-content:center}
+.tab-list .tab-close svg{width:12px;height:12px}
+.tab-list .tab-pin-icon svg{width:14px;height:14px}
+.tab-list .tab-group-label{max-width:100px;height:21px;padding:2px 6px;margin:0 2px;font-size:10px}
+.tabs>.icon{flex:0 0 25px;width:25px;height:25px;margin:0}
+.tabs>.pane-view-trigger{height:25px;margin:0;padding:2px 5px;flex:none}
+.tabs>.flex{min-width:0}
+.tab-list .tab.active,.tab-list .tab.active:not(.pinned),body.subtle-hierarchy .tab-list .tab.active,body.light.subtle-hierarchy .tab-list .tab.active{background:var(--ws-control-raised);border-color:var(--line);box-shadow:none}
+.tab-list .tab.grouped,.tab-list .tab.active.grouped{border-bottom-color:var(--group-color);box-shadow:none}
+.pane-top{padding-inline:8px;gap:3px;min-width:0}
+.pane-top button.icon{width:25px;height:25px;flex:none}
+.pane-top .workspace-breadcrumb,.pane-top .save-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pane-top .save-label{flex:0 1 auto}
+.pane-top .note-insert-trigger{flex:none;padding:3px 5px}
+.file-toolbar,.vault-actions,.cal-modes{min-width:0}
+.vault-heading{flex-wrap:wrap;gap:6px}.vault-actions{flex-wrap:wrap;justify-content:flex-end}
+.cal-modes{flex-wrap:wrap}
+.ws-nav-pill{top:0;left:0;background:var(--ws-nav-raised);box-shadow:none;opacity:0;transition:transform 250ms var(--ws-pill-ease),width 180ms var(--ws-pill-ease),height 180ms var(--ws-pill-ease),opacity 130ms ease}
 .ws-nav-pill.is-visible{opacity:1}
-.ws-nav-row{position:relative;z-index:1;border-radius:8px}
-.ws-nav-row:is(.current,.selected,.active,[aria-current=page],[aria-pressed=true],[aria-selected=true]){background:var(--ws-nav-raised);color:var(--text);box-shadow:var(--edge-light)}
+.ws-nav-row{border-radius:5px}
+.ws-nav-row.ws-nav-overlay{position:relative;z-index:1}
+.ws-nav-row:is(.current,.selected,.active,[aria-current=page],[aria-pressed=true],[aria-selected=true]){background:var(--ws-nav-raised);color:var(--text);box-shadow:none}
 .ws-nav-row.ws-nav-current{background:transparent!important;box-shadow:none!important}
 .ws-nav-row.ws-nav-current:focus-visible{outline:1px solid var(--muted);outline-offset:-1px}
 .ws-nav-row.danger{color:var(--danger)}
@@ -13149,6 +13176,13 @@ function workspaceHorizontalRuns(items){
  }
  flush();return runs;
 }
+// An animated decoration must stay inside its own container. A partially
+// clipped/scrolling toolbar still gets matte buttons, but no floating track.
+function workspaceRunBounds(run,width,height){
+ const x=Math.min(...run.map(b=>b.x)),y=Math.min(...run.map(b=>b.y));
+ const right=Math.max(...run.map(b=>b.x+b.w)),bottom=Math.max(...run.map(b=>b.y+b.h));
+ return x>=0&&y>=0&&right<=width+.5&&bottom<=height+.5?{x,y,w:right-x,h:bottom-y}:null;
+}
 function workspaceNavSelection(rows,interactive,hover,focused){
  const present=row=>row&&rows.includes(row)&&!row.disabled;
  if(interactive&&present(hover))return hover;
@@ -13185,7 +13219,8 @@ function installWorkspaceControls(){
  }
  function ready(node){if(!node.classList.contains('is-ready'))requestAnimationFrame(()=>{if(node.isConnected)mark(node,'is-ready',true);});}
  function segments(group,state){
-  positionGroup(group);
+  const exclusive=group.matches(wsExclusiveScopes);
+  if(exclusive)positionGroup(group);
   const entries=[];
   for(const child of group.children){
    if(ornament(child)||!visible(child))continue;
@@ -13195,32 +13230,36 @@ function installWorkspaceControls(){
   const tracks=new Map(),buttons=new Set();
   for(const run of workspaceHorizontalRuns(entries)){
    const first=run[0],key=first.node;
+   const bounds=exclusive?workspaceRunBounds(run,group.clientWidth,group.clientHeight):null;
+   const options=run.filter(b=>b.node.matches(wsSelectedSelector)&&!b.node.disabled);
+   const selection=bounds&&options.length===1?options[0]:null;
+   for(const entry of run){buttons.add(entry.node);mark(entry.node,'ws-segment-button',true);mark(entry.node,'ws-segment-overlay',!!bounds);mark(entry.node,'ws-pill-current',entry===selection);}
+   if(!bounds)continue;
    let track=state.tracks.get(key);
    if(!track||track.parentElement!==group){track=makeOrnament('ws-control-track');track.append(makeOrnament('ws-control-thumb'));group.append(track);}
    tracks.set(key,track);
-   const x=Math.min(...run.map(b=>b.x))-2,y=Math.min(...run.map(b=>b.y))-2;
-   const right=Math.max(...run.map(b=>b.x+b.w))+2,bottom=Math.max(...run.map(b=>b.y+b.h))+2;
-   place(track,x,y,right-x,bottom-y);
-   const options=run.filter(b=>b.node.matches(wsSelectedSelector)&&!b.node.disabled);
-   const selection=group.matches(wsExclusiveScopes)&&options.length===1?options[0]:null;
+   const {x,y,w,h}=bounds;
+   place(track,x,y,w,h);
    const thumb=track.firstElementChild;
    if(selection){place(thumb,selection.x-x,selection.y-y,selection.w,selection.h,true);mark(thumb,'is-visible',true);ready(thumb);}
    else mark(thumb,'is-visible',false);
-   for(const entry of run){buttons.add(entry.node);mark(entry.node,'ws-segment-button',true);mark(entry.node,'ws-pill-current',entry===selection);}
   }
   for(const [key,track]of state.tracks)if(!tracks.has(key))track.remove();
-  for(const button of state.buttons)if(!buttons.has(button)){mark(button,'ws-segment-button',false);mark(button,'ws-pill-current',false);}
+  for(const button of state.buttons)if(!buttons.has(button)){mark(button,'ws-segment-button',false);mark(button,'ws-segment-overlay',false);mark(button,'ws-pill-current',false);}
   state.tracks=tracks;state.buttons=buttons;
  }
  function navigation(group,state,spec){
-  positionGroup(group);
+  // Virtualized trees and nested lists render their state on each actual row,
+  // never behind an unrelated row or the controls beside it.
+  const overlay=group.matches('#menu,#slash-menu');
+  if(overlay)positionGroup(group);
   const rows=[...group.querySelectorAll(spec[1])].filter(visible),next=new Set(rows);
-  for(const row of state.rows)if(!next.has(row)){mark(row,'ws-nav-row',false);mark(row,'ws-nav-current',false);}
+  for(const row of state.rows)if(!next.has(row)){mark(row,'ws-nav-row',false);mark(row,'ws-nav-overlay',false);mark(row,'ws-nav-current',false);}
   const focused=rows.find(row=>row.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'));
   const selection=workspaceNavSelection(rows,spec[2],state.hover,focused);
-  for(const row of rows){mark(row,'ws-nav-row',true);mark(row,'ws-nav-current',row===selection);}
+  for(const row of rows){mark(row,'ws-nav-row',true);mark(row,'ws-nav-overlay',overlay);mark(row,'ws-nav-current',overlay&&row===selection);}
   state.rows=next;
-  if(!selection){if(state.pill)mark(state.pill,'is-visible',false);state.lastBox=null;return;}
+  if(!overlay||!selection){if(state.pill)state.pill.remove();state.pill=null;state.lastBox=null;return;}
   const {x,y,w,h}=box(selection,group),previous=state.lastBox;
   state.lastBox={x,y,w,h};
   if(!state.pill||state.pill.parentElement!==group){
@@ -13268,7 +13307,7 @@ function installWorkspaceControls(){
   if(event.pointerType==='touch'||event.buttons)return;
   const group=event.target.closest?.(wsNavSelector);
   if(!group)return;
-  const spec=wsNavScopes.find(spec=>group.matches(spec[0]));if(!spec?.[2])return;
+  const spec=wsNavScopes.find(spec=>group.matches(spec[0]));if(!spec?.[2]||!group.matches('#menu,#slash-menu'))return;
   const state=states.get(group);if(!state)return;
   const node=event.type==='pointerout'?event.relatedTarget:event.target;
   state.hover=node&&group.contains(node)?[...state.rows].find(row=>row.contains(node))||null:null;
