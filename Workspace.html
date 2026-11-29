@@ -770,6 +770,9 @@ body.subtle-hierarchy button:disabled{opacity:.45}
 .quiet-paste-choice{position:absolute;right:23px;bottom:39px;z-index:16;padding:4px 8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:11px;box-shadow:0 4px 14px color-mix(in srgb,var(--shadow-ink) 13%,transparent)}
 .quiet-paste-choice:hover,.quiet-paste-choice:focus-visible{color:var(--text)}
 .quiet-context{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.broken-links-list{max-height:min(52vh,520px);gap:4px;margin:12px 0}
+.broken-link-row{display:grid;gap:2px;padding:9px 10px;overflow-wrap:anywhere}
+.broken-link-row strong{font-size:12px;font-weight:600}.broken-link-row span{font-size:13px}.broken-link-row small{font-size:11px;color:var(--muted)}
 .quiet-preview{margin:12px 0;padding:8px 0;border-block:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}
 .quiet-warning{color:var(--muted);font-weight:600}
 .quiet-choice-list,.bulk-rename-list{display:grid;gap:4px;max-height:min(280px,40vh);overflow:auto;padding:4px 0}
@@ -3375,6 +3378,63 @@ function calloutPasteText(text,selection,blocks,indexAt){
  return text.replace(/\r\n?/g,'\n').replace(/\n/g,'\n'+prefix);
 }
 
+// A complete heading deletion is a block operation. Only folded headings
+// own their hidden children for this purpose; partial edits remain text edits.
+function headingDeletionRange(blocks,range,foldedEnds){
+ let {from,to}=range;
+ if(from>=to)return range;
+ for(let i=0;i<blocks.length;i++){
+  const block=blocks[i];if(block.token.type!=='heading')continue;
+  const prefix=block.source.match(/^[ \t]*#{1,6}(?:[ \t]+|$)/)?.[0]||'';
+  const label=block.source.slice(prefix.length).replace(/[ \t]+#+[ \t]*$/,'').trimEnd();
+  const start=block.start,end=start+block.source.length;
+  if(to<=start||from>=end)continue;
+  if(from>start+prefix.length||to<start+prefix.length+label.length||(!label&&from>start))continue;
+  from=Math.min(from,start);to=Math.max(to,foldedEnds.get(i)??end+block.after.length);
+ }
+ return {from,to};
+}
+function headingDeleteSelection(range,includeDOM=true){
+ const folded=new Set(model.foldedSections||[]),ends=new Map();
+ for(const section of noteSections.get(root)||[]){
+  if(!folded.has(section.key)||!section.key.startsWith('["heading",'))continue;
+  const index=Number(section.anchor.dataset.mdBlock),last=editorBlocks[Number(section.targets.at(-1)?.dataset.mdBlock)];
+  if(last)ends.set(index,last.start+last.source.length+last.after.length);
+ }
+ const selection=includeDOM&&getSelection(),domRange=selection?.rangeCount&&!selection.isCollapsed?selection.getRangeAt(0):null;
+ if(domRange){
+  let {from,to}=range;
+  for(let i=editorBlockAt(from);i<=editorBlockAt(to);i++){
+   const block=editorBlocks[i],anchor=root.children[i];
+   if(block?.token.type!=='heading'||!anchor||!domRange.intersectsNode(anchor))continue;
+   const whole=document.createRange(),part=domRange.cloneRange();whole.selectNodeContents(anchor);
+   if(part.compareBoundaryPoints(Range.START_TO_START,whole)<0)part.setStart(anchor,0);
+   if(part.compareBoundaryPoints(Range.END_TO_END,whole)>0)part.setEnd(anchor,anchor.childNodes.length);
+   const label=clipboardSectionLabel(anchor);
+   if(label&&clipboardSectionLabel(part.cloneContents())===label){from=Math.min(from,block.start);to=Math.max(to,block.start+block.source.length);}
+  }
+  range={from,to};
+ }
+ return headingDeletionRange(editorBlocks,range,ends);
+}
+function remapHeadingFoldPositions(anchors,change){
+ const end=change.start+change.removed.length,delta=change.inserted.length-change.removed.length,positions=new Set();
+ for(const anchor of anchors){
+  if(change.start<=anchor.start&&end>=anchor.end&&change.removed.length)continue;
+  positions.add(anchor.start>=end?anchor.start+delta:anchor.start<change.start?anchor.start:change.start);
+ }
+ return positions;
+}
+function headingFoldPlan(change){
+ const folded=new Set(model.foldedSections||[]),anchors=[];
+ for(const section of noteSections.get(root)||[]){
+  if(!folded.has(section.key)||!section.key.startsWith('["heading",'))continue;
+  const block=editorBlocks[Number(section.anchor.dataset.mdBlock)];
+  if(block)anchors.push({start:block.start,end:block.start+block.source.length});
+ }
+ return anchors.length?remapHeadingFoldPositions(anchors,change):null;
+}
+
 function replaceEditorText(e, t = editorSelection(), o = "action") {
   e = e.replace(/\r\n?/g, "\n");
   if(o==="paste")e=calloutPasteText(e,t,editorBlocks,editorBlockAt);
@@ -3571,10 +3631,12 @@ function handleEditorInput(e) {
       "code" === t.token.type ? a = "\n" + (t.token.indentRaw || "") : r ? r[4].trim() ? a = "\n" + r[1] + (/\d/.test(r[2]) ? parseInt(r[2]) + 1 + r[2].slice(-1) : r[2]) + " " + (r[3] ? "[ ] " : "") : (o = i, a = "\n") : l ? l[2].trim() ? a = "\n" + l[1] : (o = i, a = "\n") : ind ? ind[2].trim() ? a = "\n" + ind[1] : (o = i, a = "\n") : a = "\n";
     }
   }
-  null !== a && (e.preventDefault(), replaceEditorText(a, {
-    from: Math.max(0, o),
-    to: Math.min(editorSource.length, n)
-  }, i));
+  if(a!==null){
+    e.preventDefault();
+    let range={from:Math.max(0,o),to:Math.min(editorSource.length,n)};
+    if(a===''&&e.inputType.startsWith('delete'))range=headingDeleteSelection(range);
+    replaceEditorText(a,range,i);
+  }
 }
 
 function captureNativeEditorInput(e) {
@@ -3832,7 +3894,7 @@ function incrementalBlocks(e) {
   return splitEditorSource(editorSource);
 }
 
-function renderEditor(e = editorCursor, t) {
+function renderEditor(e = editorCursor, t, headingFolds=null) {
   if (!editing) return;
   const o = bodyEl(editing),
     n = editorBlocks,
@@ -3884,6 +3946,14 @@ function renderEditor(e = editorCursor, t) {
     const replacement=o.children[changedIndex],folded=new Set(model.foldedSections||[]);
     for(const section of sections){const index=section.targets.indexOf(previousParagraph);if(index<0)continue;section.targets[index]=replacement;if(folded.has(section.key))replacement.classList.add('section-hidden');}
   }else decorateNoteSections(o,note(editing),true);
+  if(headingFolds){
+    const folded=new Set((model.foldedSections||[]).filter(key=>!key.startsWith('["heading",')));
+    for(const section of noteSections.get(o)||[]){
+      const block=editorBlocks[Number(section.anchor.dataset.mdBlock)];
+      if(section.key.startsWith('["heading",')&&headingFolds.has(block?.start))folded.add(section.key);
+    }
+    model.foldedSections=[...folded];applyNoteSectionVisibility(o,model);
+  }
   if (o.children[editorBlockAt(e.to)]?.classList.contains("section-hidden")) {
     const change = typeof t === "string" ? textDifference(t, editorSource) : null;
     // Removing a gap can leave the caret at the end of a folded section's
@@ -3931,17 +4001,26 @@ function applyEditorSource(e, t, o = "action", editHint = null) {
   sourceHistoryPull();
   const n = Date.now(),
     a = editorSource;
+  let headingFolds=null,frame=null;
   if (e !== a) {
     const a = editorFrame();
+    if(editHint&&!editHint.structural&&(!editHint.inserted||!/[\n\r]/.test(editHint.inserted+editHint.removed))){
+      const change=a.source.slice(0,editHint.start)+editHint.inserted+a.source.slice(editHint.start+editHint.removed.length)===e?editHint:textDifference(a.source,e);
+      headingFolds=headingFoldPlan(change);
+    }
     if(model.marginalia)model.marginalia=rebaseMarginNotes(model.marginalia,editorSource,e);
-    editorSource = e, recordEditorFrame(a, {
+    editorSource = e;frame=a;
+    if(!headingFolds)recordEditorFrame(a, {
       ...a,
       source: e,
       cursor: t,
       marginalia:clone(model.marginalia||[])
-    }, ("typing" === o && editorLastKind === o && n - editorLastTime < 650)||(o==='paste-choice'&&editorLastKind==='paste')), editorLastKind = o, editorLastTime = n;
+    }, ("typing" === o && editorLastKind === o && n - editorLastTime < 650)||(o==='paste-choice'&&editorLastKind==='paste'));
   }
-  renderEditor(t, a), syncEditor(), updateSlash();
+  renderEditor(t, a, headingFolds);
+  if(frame&&headingFolds)recordEditorFrame(frame,{...frame,source:e,cursor:t,marginalia:clone(model.marginalia||[]),foldedSections:clone(model.foldedSections||[])},("typing"===o&&editorLastKind===o&&n-editorLastTime<650)||(o==='paste-choice'&&editorLastKind==='paste'));
+  if(frame){editorLastKind=o;editorLastTime=n;}
+  syncEditor(), updateSlash();
 }
 
 function undoEditor(e = !1) {
@@ -4409,6 +4488,10 @@ function growMarkdownTable(block, axis) {
  function sectionAction(from,action){
   if(readOnly||disposed)return false;
   const item=outlineSections(documentHeadings(),editorSource.length).get(from);if(!item)return false;
+  if(action==='delete-heading'){
+   const block=editorBlocks[editorBlockAt(from)];if(block?.token.type!=='heading'||block.start!==from)return false;
+   mayFocus=true;replaceEditorText('',headingDeleteSelection({from,to:from+block.source.length},false));return true;
+  }
   if(action==='up'||action==='down'){
    const direction=action==='up'?-1:1,target=item.siblings[item.index+direction];if(!target)return false;
    const position=reorderSection(from,target.from,direction>0);if(position===null)return false;
@@ -4690,7 +4773,7 @@ function growMarkdownTable(block, axis) {
     void navigator.clipboard.write([new ClipboardItem(clipboard)]).catch(()=>{});
    }catch{} // The synchronous clipboard text still works within this workspace.
   }
-  if(cut)replaceEditorText('',selection);
+  if(cut)replaceEditorText('',headingDeleteSelection(selection));
  }
  function contextTable(target,operation){
   if(readOnly)return false;
@@ -9419,7 +9502,7 @@ function documentMenu(e){
  const tools=isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl F',run:openNoteFind},{text:'Collapse all headings',run:()=>engine.foldAllHeadings(true)},{text:'Expand all headings',run:()=>engine.foldAllHeadings(false)},...(!reading?[{text:'View / edit Markdown',icon:'code',run:sourceDialog}]:[])]:[];
  menuAt([{label:n.title},...tools,...(tools.length?['-']:[]),...fileActionItems(n)],e);
 }
-function filesMenu(e){menuAt([{text:'Clean up empty folders…',icon:'folder',run:emptyFoldersDialog},{text:'Saved layouts…',icon:'split',run:layoutDialog},'-',{text:'Open image or PDF…',icon:'image',run:()=>chooseMedia('viewer')},{text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},{text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},{text:'Export selected notes…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},{text:'Export all notes…',icon:'download',run:()=>exportDialog(visibleNotes().map(n=>n.id))},{text:'Export workspace',icon:'download',run:()=>exportWorkspace()}],e);}
+function filesMenu(e){menuAt([{text:'Broken links…',icon:'link',run:brokenLinksDialog},{text:'Clean up empty folders…',icon:'folder',run:emptyFoldersDialog},{text:'Saved layouts…',icon:'split',run:layoutDialog},'-',{text:'Open image or PDF…',icon:'image',run:()=>chooseMedia('viewer')},{text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},{text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},{text:'Export selected notes…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},{text:'Export all notes…',icon:'download',run:()=>exportDialog(visibleNotes().map(n=>n.id))},{text:'Export workspace',icon:'download',run:()=>exportWorkspace()}],e);}
 function emptyFolderCandidates(w){
  const blocked=new Set(w.notes.map(n=>n.folder)),byId=new Map(w.folders.map(f=>[f.id,f]));
  for(const f of w.folders)if(f.deleted||f.id===w.archiveFolder)blocked.add(f.id);
@@ -10244,7 +10327,7 @@ function sectionMenuActions(engine,from){
  if(!engine||engine.isReadOnly())return [];
  const source=engine.source(),item=outlineSections(engine.documentHeadings(),source.length).get(from);if(!item)return [];
  const run=action=>{if(engine.root.isConnected&&engine.source()===source&&!engine.isReadOnly())engine.sectionAction(from,action);};
- return [{label:'Section'},{text:'Move up',disabled:item.index===0,run:()=>run('up')},{text:'Move down',disabled:item.index===item.siblings.length-1,run:()=>run('down')},'-',{text:'Duplicate section',icon:'copy',run:()=>run('duplicate')},{text:'Delete section',icon:'trash',danger:true,run:()=>run('delete')}];
+ return [{label:'Section'},{text:'Move up',disabled:item.index===0,run:()=>run('up')},{text:'Move down',disabled:item.index===item.siblings.length-1,run:()=>run('down')},'-',{text:'Duplicate section',icon:'copy',run:()=>run('duplicate')},{text:'Delete heading',icon:'trash',danger:true,run:()=>run('delete-heading')},{text:'Delete entire section',icon:'trash',danger:true,run:()=>run('delete')}];
 }
 function clearNoteFindHighlights(){
  if(globalThis.CSS?.highlights){CSS.highlights.delete('workspace-find');CSS.highlights.delete('workspace-find-current');}
@@ -12049,6 +12132,85 @@ function quietWikiAvailable(result){
  return !!result.note&&(!result.link.fragment||!!wikiAnchor(result.note,result.link.fragment));
 }
 function quietNoteAvailable(n,w=workspace()){return !!n&&!n.deleted&&!folderInTrash(n.folder,w);}
+
+function brokenWikiReason(result,w){
+ if(!result.note)return result.candidates.length?'Ambiguous note link':'Note not found';
+ if(!quietNoteAvailable(result.note,w))return 'Note unavailable';
+ if(result.link.fragment&&!wikiAnchor(result.note,result.link.fragment))return result.link.fragment.startsWith('^')?'Block not found':'Heading not found';
+ return '';
+}
+function brokenWikiRows(owner,w,spans){
+ const rows=[];
+ for(const span of spans){
+  const reason=brokenWikiReason(resolveWikiLink(span.raw,owner),w);
+  if(reason)rows.push({owner,from:span.start,to:span.end,raw:'[['+span.raw+']]',reason});
+ }
+ return rows;
+}
+async function scanBrokenNoteLinks(w,stillOpen=()=>true){
+ flushPendingNoteHTML();
+ const notes=w.notes.filter(n=>quietNoteAvailable(n,w)&&!isMediaFile(n)&&!isCanvasFile(n)),rows=[];
+ let failures=0;
+ // Older saved notes may not have a link/anchor summary. Load those before
+ // resolving fragments so an unloaded target cannot produce a false positive.
+ for(const n of notes){
+  if(!stillOpen()||workspace()!==w)return null;
+  if(wsLazy.has(n)&&(!wsRef.get(n)?.wiki||!Array.isArray(wsRef.get(n)?.directLinks)))try{await wsLoadNote(n,w);}catch{}
+ }
+ for(let i=0;i<notes.length;i++){
+  if(!stillOpen()||workspace()!==w)return null;
+  const owner=notes[i];
+  try{
+   if(wsLazy.has(owner)&&(!wsRef.get(owner)?.wiki||!Array.isArray(wsRef.get(owner)?.directLinks)))await wsLoadNote(owner,w);
+   rows.push(...brokenWikiRows(owner,w,wikiContent(owner).spans));
+   const ids=wsLazy.has(owner)?wsRef.get(owner).directLinks:quietDirectLinks(sourceForNote(owner));
+   const missing=new Set(ids.filter(id=>!quietNoteAvailable(workspaceIndex(w).byId.get(id),w)));
+   if(missing.size){
+    await wsLoadNote(owner,w);if(workspace()!==w||!stillOpen())return null;
+    const source=sourceForNote(owner);
+    for(const span of trashDirectSpans(source,missing))rows.push({owner,from:span.start,to:span.end,raw:source.slice(span.start,span.end),reason:'Note not found'});
+   }
+  }catch{failures++;}
+  if(i%20===19)await yieldToUI();
+ }
+ rows.sort((a,b)=>wikiNotePath(a.owner).localeCompare(wikiNotePath(b.owner))||a.from-b.from);
+ return {rows,failures};
+}
+function brokenLinksDialog(){
+ const w=workspace(),d=showDialog('Broken links','<p class="quiet-context">Internal note links and missing heading or block references, including Archive.</p><div class="broken-links-status quiet-context" role="status">Checking notes…</div><div class="broken-links-list move-list"></div><div class="buttons"><button type="button" class="secondary" data-rescan>Refresh</button></div>',null,'','quiet-action-dialog');
+ const list=$('.broken-links-list',d),status=$('.broken-links-status',d),refresh=$('[data-rescan]',d);
+ let generation=0;
+ const scan=async()=>{
+  const token=++generation;refresh.disabled=true;list.replaceChildren();status.textContent='Checking notes…';
+  const active=()=>d.open&&list.isConnected&&generation===token;
+  try{
+   const result=await scanBrokenNoteLinks(w,active);if(!result||!active())return;
+   const {rows,failures}=result;status.textContent=(rows.length?rows.length+' broken link'+(rows.length===1?'':'s')+' in '+new Set(rows.map(row=>row.owner.id)).size+' note'+(new Set(rows.map(row=>row.owner.id)).size===1?'':'s'):'No broken links found.')+(failures?' · '+failures+' notes could not be checked.':'');
+   const fragment=document.createDocumentFragment();
+   for(const row of rows){
+    const button=document.createElement('button');button.type='button';button.className='broken-link-row';
+    const owner=document.createElement('strong');owner.textContent=wikiNotePath(row.owner);
+    const link=document.createElement('span');link.textContent=row.raw;
+    const reason=document.createElement('small');reason.textContent=row.reason;
+    button.append(owner,link,reason);button.onclick=async()=>{
+     if(workspace()!==w||!quietNoteAvailable(row.owner,w)){flash('This note is no longer available.');return;}
+     d.close();await openNote(row.owner.id);
+     requestAnimationFrame(()=>{
+      if(workspace()!==w||activeNote()!==row.owner)return;
+      const engine=activeSourceEditor();if(!engine||engine.model!==row.owner)return;
+      if(engine.isReadOnly())toggleNoteReading(false);
+      const source=engine.source();let from=row.from;
+      if(source.slice(from,row.to)!==row.raw){from=source.indexOf(row.raw);if(from<0){flash('The link has changed. Refresh the broken links list.');return;}}
+      const range={from,to:from+row.raw.length};engine.setSelection(range);engine.revealMatch(range);
+     });
+    };fragment.append(button);
+   }
+   list.append(fragment);
+  }catch(error){if(active())status.textContent='Could not check links: '+error.message;}
+  finally{if(active())refresh.disabled=false;}
+ };
+ refresh.onclick=scan;d.addEventListener('close',()=>{generation++;wsScheduleEvict();},{once:true});void scan();
+}
 
 const quietSidebarFolders=new WeakMap();
 function activeSidebarFocus(w=workspace()){
