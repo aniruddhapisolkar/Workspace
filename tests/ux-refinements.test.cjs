@@ -20,6 +20,23 @@ test('all executable scripts parse', () => {
   }
 });
 
+test('file tree sorts mixed folders and notes naturally, with numbers and uppercase first', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('const treeNameCollator=', 'function flattenedTreeEntries('),ctx);
+  const items=[{kind:'note',item:{title:'zebra'}},{kind:'folder',item:{name:'alpha'}},{kind:'note',item:{title:'10 things'}},{kind:'folder',item:{name:'Alpha'}},{kind:'note',item:{title:'2 things'}},{kind:'folder',item:{name:'Beta'}},{kind:'note',item:{title:'!symbol'}}];
+  items.sort(ctx.treeEntryCompare);
+  assert.deepEqual(items.map(x=>x.item.name||x.item.title),['2 things','10 things','Alpha','alpha','Beta','zebra','!symbol']);
+});
+
+test('Trash orders files and folders together at every level', () => {
+  const folders=[{id:'b',name:'Beta',deleted:1},{id:'a',name:'Alpha',deleted:1},{id:'c',name:'2 Folder',parent:'a',deleted:1}];
+  const notes=[{id:'n',title:'1 Note',deleted:1},{id:'m',title:'10 Note',folder:'a',deleted:1},{id:'p',title:'1 Note',folder:'a',deleted:1}];
+  const w={folders,notes};
+  const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(folders.map(f=>[f.id,f]))}),query:''});
+  vm.runInContext(section('const treeNameCollator=', 'function flattenedTreeEntries(')+'var trashTreeEntries;'+section('trashTreeEntries=function(notes,w=workspace())', '/* Permanently remove only expired'),ctx);
+  assert.deepEqual(plain(ctx.trashTreeEntries(notes,w).map(e=>[e.item.name||e.item.title,e.depth])),[['1 Note',0],['Alpha',0],['1 Note',1],['2 Folder',1],['10 Note',1],['Beta',0]]);
+});
+
 test('key chips split shortcuts into physical keys, retain prose and escape arbitrary labels', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('const esc=s=>','const uid='),ctx);
@@ -303,7 +320,7 @@ test('unqualified wikilinks from Archive create notes at the Archive root', () =
   const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'nested-archive',name:'Nested',parent:'archive'}],notes:[{id:'owner',folder:'nested-archive',title:'Source'}]},controls=new Map();
   const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
   ctx.setSidebarFolderClosed=(folder,closed)=>{folder.closed=closed;};
-  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function flattenedTreeEntries(', 'function treeWindowBounds('),ctx);
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('const treeNameCollator=', 'function treeWindowBounds('),ctx);
   vm.runInContext(section('function followWikiLink(', 'function wikiSuggestions('),ctx);
   ctx.followWikiLink('From archived note',w.notes[0]);
   ctx.syncArchiveMode();
@@ -312,7 +329,7 @@ test('unqualified wikilinks from Archive create notes at the Archive root', () =
   ctx.followWikiLink('From archive view',null);
   assert.equal(ctx.query,'');
   const rootNotes=ctx.flattenedTreeEntries(w.notes).filter(entry=>entry.kind==='note'&&entry.depth===0);
-  assert.deepEqual(plain(rootNotes.map(entry=>entry.item.title)),['From archived note','From archive view']);
+  assert.deepEqual(plain(rootNotes.map(entry=>entry.item.title)),['From archive view','From archived note']);
   ctx.followWikiLink('Specific folder/Explicit destination',null);
   ctx.showArchiveTree(false);
   ctx.followWikiLink('Ordinary note',null);

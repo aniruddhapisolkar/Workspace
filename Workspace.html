@@ -6883,13 +6883,20 @@ function folderRow(f){
  row.innerHTML='<span class="chevron">'+(f.deleted?'':icon('chevron'))+'</span>'+(f.deleted?'<span class="row-icon">'+fileTreeIcon({...f,closed:true},true)+'</span>':fileIconButton(sidebarFolderClosed(f)===f.closed?f:{...f,closed:sidebarFolderClosed(f)},true))+'<span class="tree-label">'+esc(f.name)+'</span><button class="row-menu" aria-label="Folder options">'+icon('more')+'</button>';
  row.onclick=e=>{if(f.deleted){if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey)flash('Restore this folder to open it.');return;}if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([f]);}if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);};row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();selectWorkspaceFolder(f,e);if(f.deleted)flash('Restore this folder to open it.');}};row.ondblclick=e=>{if(f.deleted){flash('Restore this folder to open it.');return;}if(!e.target.closest('[data-file-icon]'))renameFolder(f);};row.oncontextmenu=e=>{e.preventDefault();folderMenu(f,e);};return row;
 }
+const treeNameCollator=new Intl.Collator('en',{numeric:true,sensitivity:'variant',caseFirst:'upper'});
+function treeEntryCompare(a,b){
+ const name=entry=>String(entry.kind==='folder'?entry.item.name||'':entry.item.title||'New Note');
+ const x=name(a),y=name(b),rank=s=>/^\p{N}/u.test(s)?0:/^\p{L}/u.test(s)?1:2;
+ return rank(x)-rank(y)||treeNameCollator.compare(x,y);
+}
 function flattenedTreeEntries(notes,w=workspace(),flat=searchMode&&(!!query.trim()||trashMode)){
- if(trashMode)return trashTreeEntries(notes,w);if(flat)return notes.map(note=>({kind:'note',item:note,depth:0}));
+ if(trashMode)return trashTreeEntries(notes,w);if(flat)return notes.map(note=>({kind:'note',item:note,depth:0})).sort(treeEntryCompare);
  const index=workspaceIndex(w),allowed=new Set(notes.map(n=>n.id)),entries=[],seen=new Set();
  const stack=[{parent:activeSidebarFocus(w)?.id??(archiveMode?archiveRoot(w):null),depth:0}];
  while(stack.length){const task=stack.pop();if(task.note){entries.push({kind:'note',item:task.note,depth:task.depth});continue;}if(task.folder){if(seen.has(task.folder.id))continue;seen.add(task.folder.id);entries.push({kind:'folder',item:task.folder,depth:task.depth});if(!sidebarFolderClosed(task.folder,w))stack.push({parent:task.folder.id,depth:task.depth+1});continue;}
   const rows=(index.notesByFolder.get(task.parent)||[]).filter(n=>allowed.has(n.id)),folders=(index.foldersByParent.get(task.parent)||[]).filter(f=>f.id!==archiveRoot(w));
-  for(let i=rows.length-1;i>=0;i--)stack.push({note:rows[i],depth:task.depth});for(let i=folders.length-1;i>=0;i--)stack.push({folder:folders[i],depth:task.depth});
+  const children=[...rows.map(item=>({kind:'note',item})),...folders.map(item=>({kind:'folder',item}))].sort(treeEntryCompare);
+  for(let i=children.length-1;i>=0;i--){const child=children[i];stack.push(child.kind==='note'?{note:child.item,depth:task.depth}:{folder:child.item,depth:task.depth});}
  }
  return entries;
 }
@@ -9287,6 +9294,8 @@ function createScrollRuler(container,scroll,{label='Note scroll position',conten
  return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();childObserver?.disconnect();scroll.removeEventListener('scroll',wake);};
 }
 function updateTitles(n){noteIdentityChanged(n);for(const view of paneViews.values())if(view.note===n)renderBreadcrumbs(view.el,n);renderFavorites();$$('.note-row[data-note="'+n.id+'"] .tree-label,.tab[data-note="'+n.id+'"] .tab-label').forEach(e=>e.textContent=n.title||'New Note');$$('.tab[data-note="'+n.id+'"] .tab-close').forEach(e=>e.setAttribute('aria-label','Close '+n.title));$$('.pane').forEach((el,i)=>{if(workspace().panes[i]?.active===n.id){const t=$('.note-title',el);if(t&&t!==document.activeElement)t.textContent=n.title;const canvasTitle=$('.canvas-title',el);if(canvasTitle&&canvasTitle!==document.activeElement)canvasTitle.value=n.title;}});document.title='Workspace';}
+const updateTitlesBeforeTreeSort=updateTitles;
+updateTitles=function(n){updateTitlesBeforeTreeSort(n);renderTree();};
 function focusPane(i){currentPane=i;$$('.pane').forEach((p,j)=>p.classList.toggle('focused',i===j));syncWritingFocus();}
 function openNote(id,targetPane=currentPane,options={}){
  const blank=isNewTab(id),n=noteBy(id);if(!blank&&(!n||n.deleted))return;if(n&&folderInTrash(n.folder)){flash('Restore this folder to open its files.');return;}
@@ -12990,18 +12999,16 @@ trashTreeEntries=function(notes,w=workspace()){
  }
  const result=[];
  function visit(parent,depth){
-  for(const folder of childFolders.get(parent)||[]){if(visited.has(folder.id))continue;visited.add(folder.id);
-   result.push({kind:'folder',item:folder,depth});visit(folder.id,depth+1);
-  }
-  for(const note of childNotes.get(parent)||[])result.push({kind:'note',item:note,depth});
+  const children=[...(childFolders.get(parent)||[]).map(item=>({kind:'folder',item})),...(childNotes.get(parent)||[]).map(item=>({kind:'note',item}))].sort(treeEntryCompare);
+  for(const child of children){if(child.kind==='folder'){if(visited.has(child.item.id))continue;visited.add(child.item.id);result.push({...child,depth});visit(child.item.id,depth+1);}else result.push({...child,depth});}
  }
  visit(null,0);
  // Keep broken/cyclic imported folder references visible rather than silently hiding files.
- for(const folder of w.folders)if(folder.deleted&&includedFolders.has(folder.id)&&!visited.has(folder.id)){
+ for(const folder of w.folders.filter(folder=>folder.deleted&&includedFolders.has(folder.id)&&!visited.has(folder.id)).sort((a,b)=>treeEntryCompare({kind:'folder',item:a},{kind:'folder',item:b}))){
   result.push({kind:'folder',item:folder,depth:0});visited.add(folder.id);visit(folder.id,1);
  }
  const shownNotes=new Set(result.filter(entry=>entry.kind==='note').map(entry=>entry.item.id));
- for(const note of notes)if(!shownNotes.has(note.id))result.push({kind:'note',item:note,depth:0});
+ for(const note of notes.filter(note=>!shownNotes.has(note.id)).sort((a,b)=>treeEntryCompare({kind:'note',item:a},{kind:'note',item:b})))result.push({kind:'note',item:note,depth:0});
  return result;
 };
 
