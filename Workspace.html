@@ -1246,7 +1246,7 @@ body.light{--ws-control-well:color-mix(in srgb,var(--line) 40%,var(--panel));--w
 .ws-key-chips{display:inline-flex;align-items:center;gap:3px;max-width:100%;flex-wrap:wrap;vertical-align:middle;color:inherit}
 kbd.ws-key-chip,.menu button kbd.ws-key-chip{display:inline-grid;place-items:center;flex:0 0 auto;min-width:16px;height:18px;min-height:0;padding:0 4px;margin:0;border:1px solid var(--line);border-radius:4px;background:var(--ws-control-well);color:var(--muted);font:500 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:none;white-space:nowrap}
 .menu button>span:not(.menu-checkbox):not(.ws-menu-shortcut){flex:1 1 0;min-width:0;overflow-wrap:anywhere}
-.menu button .ws-menu-shortcut{flex:0 1 auto;min-width:0;max-width:58%;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;align-items:center;white-space:normal;font-size:11px}
+.menu button .ws-menu-shortcut{flex:0 1 auto;min-width:0;max-width:64%;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;align-items:center;white-space:normal;font-size:11px}
 .menu button .ws-key-chips{flex:0 1 auto;min-width:0}
 .menu button>svg{flex:none}
 .help-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:8px 12px}
@@ -1276,7 +1276,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tabs>.tab-list{height:27px;min-width:0;max-width:100%;padding:1px 2px;gap:2px;align-items:center;background:var(--ws-control-well);border-radius:5px;box-shadow:none;overflow-x:auto;overflow-y:hidden}
 .tabs>.tab-list:empty{display:none}
 .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){height:25px;border:1px solid transparent;border-radius:4px;box-shadow:none;padding:0 6px;gap:4px;font-size:12px}
-.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){flex:0 1 144px;width:144px;min-width:76px;max-width:168px}
+.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){flex:0 0 auto;width:max-content;min-width:78px;max-width:152px}
 .tab-list .tab.pinned{width:30px;min-width:30px;max-width:30px;flex:none;padding:0;justify-content:center}
 .tab-list .tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tab-list .tab-close{flex:none;padding:2px;width:18px;height:18px;justify-content:center}
@@ -1292,6 +1292,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .pane-top button.icon{width:25px;height:25px;flex:none}
 .pane-top .workspace-breadcrumb,.pane-top .save-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pane-top .save-label{flex:0 1 auto}
+.pane-top.ws-compact-toolbar .save-label{display:none}
 .pane-top .note-insert-trigger{flex:none;padding:3px 5px}
 .file-toolbar,.vault-actions,.cal-modes{min-width:0}
 .vault-heading{flex-wrap:wrap;gap:6px}.vault-actions{flex-wrap:wrap;justify-content:flex-end}
@@ -1305,6 +1306,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .ws-nav-row.ws-nav-current:focus-visible{outline:1px solid var(--muted);outline-offset:-1px}
 .ws-nav-row.danger{color:var(--danger)}
 .menu-label,.move-destination-group{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:none;letter-spacing:0;color:var(--muted)}
+.menu{background:var(--surface-solid);box-shadow:var(--shadow-soft);backdrop-filter:none}
 .menu button{white-space:normal}.menu button:not(.danger)>.ws-menu-shortcut{color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.ws-control-thumb,.ws-nav-pill{transition:none}}
 @media print{.ws-control-track,.ws-nav-pill{display:none!important}}
@@ -7002,6 +7004,13 @@ function renderTree(){
 }
 
 function noteRow(n){const r=document.createElement('div');r.className='tree-row note-row'+(n.id===activeNote()?.id?' current':'')+(selected.has(n.id)?' selected':'');r.role='treeitem';r.tabIndex=-1;r.dataset.note=n.id;r.draggable=!n.deleted;r.setAttribute('aria-selected',selected.has(n.id));r.innerHTML='<span class="chevron"></span>'+fileIconButton(n)+'<span class="tree-label">'+esc(n.title||'New Note')+'</span><button class="row-menu" aria-label="Note options">'+icon('more')+'</button>';r.onclick=e=>{selectedFolders.clear();folderAnchor=null;if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([n]);}if(e.target.closest('.row-menu'))return noteMenu(n,e);if(e.ctrlKey||e.metaKey||e.shiftKey){if(e.shiftKey&&anchorId){const rows=treeEntries.filter(entry=>entry.kind==='note'),a=rows.findIndex(entry=>entry.item.id===anchorId),b=rows.findIndex(entry=>entry.item.id===n.id);if(a>=0&&b>=0)for(const row of rows.slice(Math.min(a,b),Math.max(a,b)+1))selected.add(row.item.id);else selected.add(n.id);}else{selected.has(n.id)?selected.delete(n.id):selected.add(n.id);anchorId=n.id;}renderTree();return;}clearSelections();anchorId=n.id;if(n.deleted)return noteMenu(n,e);browseNoteFromTree(n,e);};r.onauxclick=e=>{if(e.button===1&&!n.deleted&&!e.target.closest('button,[data-file-icon]')){e.preventDefault();openNote(n.id,currentPane,{newTab:true});}};r.oncontextmenu=e=>{e.preventDefault();noteMenu(n,e);};return r;}
+function revealActiveTab(list){
+ if(!list?.isConnected||document.body.classList.contains('tab-dragging'))return;
+ const active=$('.tab.active',list);if(!active)return;
+ const tab=active.getBoundingClientRect(),bar=list.getBoundingClientRect(),inset=2;
+ if(tab.left<bar.left+inset)list.scrollLeft+=tab.left-bar.left-inset;
+ else if(tab.right>bar.right-inset)list.scrollLeft+=tab.right-bar.right+inset;
+}
 function renderPaneTabs(el,p,i,view){
  const plus=$('[data-action=new-tab]',el);
  if(plus){plus.title='Open Home in a new tab';plus.setAttribute('aria-label',plus.title);}
@@ -7030,7 +7039,7 @@ function renderPaneTabs(el,p,i,view){
   list.append(t);
  }
  list.scrollLeft=left;
- requestAnimationFrame(()=>{if(!list.isConnected)return;const active=$('.tab.active',list);if(active){const tab=active.getBoundingClientRect(),bar=list.getBoundingClientRect();if(tab.left<bar.left)list.scrollLeft+=tab.left-bar.left;else if(tab.right>bar.right)list.scrollLeft+=tab.right-bar.right;}});
+ requestAnimationFrame(()=>revealActiveTab(list));
 }
 const wallpaperRequests=new WeakMap();
 function workspaceWallpaper(w){
@@ -9505,7 +9514,7 @@ function menuViewportPosition(anchor,width,height,viewportWidth,viewportHeight,g
  return {left:Math.max(margin,Math.min(viewportWidth-width-margin,anchor.left)),top:Math.max(margin,Math.min(viewportHeight-height-margin,below+height<=viewportHeight-margin?below:above>=margin?above:below))};
 }
 let currentMenuAnchor=null;
-function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(230,innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';}
+function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(el.querySelector('.ws-menu-shortcut')?270:230,innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';}
 function closeMenu(){const menu=$('#menu');menu.hidden=true;menu.replaceChildren();currentMenuAnchor=null;}
 window.addEventListener('resize',()=>positionWorkspaceMenu($('#menu')));
 function canvasGuidesMenuItem(n){
@@ -10924,7 +10933,7 @@ window.addEventListener('blur',stopTreeDragScroll);
 document.addEventListener('copy',event=>{if(!event.defaultPrevented&&!$('#dialog').open)paneViews.get(pane())?.copyCanvas?.(event);});
 document.addEventListener('paste',event=>{if(event.defaultPrevented||$('#dialog').open||event.target.closest('#sidebar,.embedded-file-reader,.embedded-file-back'))return;if(paneViews.get(pane())?.pasteCanvas?.(event)||isEditableTarget(event.target))return;const engine=activeSourceEditor();if(engine&&!engine.isReadOnly()){engine.focus(true);engine.onPaste(event);}});
 window.addEventListener('pagehide',()=>{for(const view of paneViews.values())capturePanePosition(view);flushResumePositions();flushPendingNoteHTML();writeRecoveryJournal();saveNow();pdfEngine.shutdown();});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const view of paneViews.values())capturePanePosition(view);flushResumePositions();saveNow();}});window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-window.addEventListener('resize',()=>{hideFloating();for(const media of $('.media[data-kind=image]:is(:hover,:focus-within)'))positionMediaTools(media);for(const field of $$('.cal-task-text')){field.style.height='auto';field.style.height=Math.max(32,field.scrollHeight)+'px';}clearTimeout(window._mediaResize);window._mediaResize=setTimeout(()=>$$('.media[data-kind=pdf]').forEach(renderPdf),250);});
+window.addEventListener('resize',()=>{hideFloating();for(const media of $$('.media[data-kind=image]:is(:hover,:focus-within)'))positionMediaTools(media);for(const field of $$('.cal-task-text')){field.style.height='auto';field.style.height=Math.max(32,field.scrollHeight)+'px';}clearTimeout(window._mediaResize);window._mediaResize=setTimeout(()=>$$('.media[data-kind=pdf]').forEach(renderPdf),250);});
 // View modes share one control; focus is temporary and preserves the file's
 // specialized tools, layout and underlying read/write state.
 const readingPanes=new WeakSet();
@@ -13219,6 +13228,8 @@ function installWorkspaceControls(){
  }
  function ready(node){if(!node.classList.contains('is-ready'))requestAnimationFrame(()=>{if(node.isConnected)mark(node,'is-ready',true);});}
  function segments(group,state){
+  if(group.matches('.tabs')&&state.lastWidth!==group.clientWidth){state.lastWidth=group.clientWidth;revealActiveTab(group.querySelector('.tab-list'));}
+  if(group.matches('.pane-top'))mark(group,'ws-compact-toolbar',group.clientWidth<420);
   const exclusive=group.matches(wsExclusiveScopes);
   if(exclusive)positionGroup(group);
   const entries=[];

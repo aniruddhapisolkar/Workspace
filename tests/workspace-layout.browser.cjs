@@ -23,8 +23,13 @@ async function main() {
       const list = bar.querySelector('.tab-list');
       const boxes = [...list.querySelectorAll('.tab')].map(tab => tab.getBoundingClientRect());
       const issues = [];
-      if (boxes.some(box => box.height > 26 || box.width > 169)) issues.push('oversized tab');
+      if (boxes.some(box => box.height > 26 || box.width > 153)) issues.push('oversized tab');
       if (boxes.some((box, i) => i && boxes[i - 1].right > box.left + 1)) issues.push('overlapping tabs');
+      const active = list.querySelector('.tab.active');
+      if (active) {
+        const a = active.getBoundingClientRect(), l = list.getBoundingClientRect();
+        if (l.width >= a.width + 4 && (a.left < l.left - 1 || a.right > l.right + 1)) issues.push('active tab clipped');
+      }
       const controls = [...bar.children].filter(el => el.matches('button') && el.getClientRects().length);
       for (const control of controls) {
         const box = control.getBoundingClientRect();
@@ -47,14 +52,18 @@ async function main() {
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
     await page.locator('.pane .tab-list').waitFor({ state: 'attached' });
-    for (let i = 0; i < 6; i++) {
+    const titles = ['Inbox', 'Reading', 'Project plan', 'Ideas', 'A very long note title to verify truncation', 'Today'];
+    for (let i = 0; i < titles.length; i++) {
       if (i) await page.locator('.pane.focused [data-action=new-tab]').click();
       await page.locator('#new-note-btn').click();
+      await page.locator('.pane.focused .note-title').fill(titles[i]);
     }
     await page.locator('.tab').first().waitFor();
     await checkTabs(); await checkOrnaments(); await shot('01-dark-tabs');
     await page.locator('.pane.focused .pane-view-trigger').click();
     await page.locator('#menu').waitFor({ state: 'visible' });
+    const keyboardRows = await page.locator('#menu .ws-key-chips').evaluateAll(groups => groups.map(group => new Set([...group.querySelectorAll('kbd')].map(chip => Math.round(chip.getBoundingClientRect().top))).size));
+    assert.ok(keyboardRows.length && keyboardRows.every(rows => rows === 1), 'desktop menu shortcut combinations fit on one line');
     await shot('02-dark-menu');
     await page.locator('#menu').getByText('Split right', { exact: true }).click();
     await page.locator('.pane').nth(1).waitFor();
