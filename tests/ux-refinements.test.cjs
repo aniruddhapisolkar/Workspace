@@ -56,7 +56,7 @@ test('key chips split shortcuts into physical keys, retain prose and escape arbi
 test('horizontal arrows use unscaled native system glyphs instead of Obel Mono', () => {
   const faces=html.match(/@font-face\{font-family:"Workspace Arrows"[^}]+\}/g)||[];
   assert.equal(faces.length,1);
-  assert.match(faces[0],/src:local\("Apple Symbols"\),local\("Segoe UI Symbol"\)/);
+  assert.match(faces[0],/src:local\("Arial"\),local\("Segoe UI Symbol"\)/);
   assert.match(faces[0],/unicode-range:U\+2190,U\+2192,U\+2194/);
   assert.doesNotMatch(faces[0],/base64|size-adjust/);
   assert.doesNotMatch(html,/Workspace Arrows Wide/);
