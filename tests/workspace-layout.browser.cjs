@@ -130,6 +130,19 @@ async function main() {
     await folder.dispatchEvent('dragover',{dataTransfer:transfer,clientX:folderRect.x+20,clientY:folderRect.y+folderRect.height/2});
     await page.waitForFunction(()=>document.querySelector('#tree [data-folder="qa-folder"]')?.getAttribute('aria-expanded')==='true');
     await page.locator('#tree').dispatchEvent('dragend',{dataTransfer:transfer});await transfer.dispose();
+    assert.equal(await folder.getAttribute('aria-expanded'),'false','canceling drag restores the original fold state');
+    await page.evaluate(()=>{workspace().folders.push({id:'qa-child',name:'00 Nested',parent:'qa-folder',closed:true});invalidateWorkspaceIndex();renderTree();});
+    const nestedTransfer=await page.evaluateHandle(()=>{const value=new DataTransfer();value.setData('text/workspace-notes',JSON.stringify({ids:['qa-71'],folder:null}));return value;});
+    const hoverFolder=async locator=>{const r=await locator.boundingBox();await locator.dispatchEvent('dragover',{dataTransfer:nestedTransfer,clientX:r.x+25,clientY:r.y+r.height/2});await page.waitForFunction(id=>document.querySelector('#tree [data-folder="'+id+'"]')?.getAttribute('aria-expanded')==='true',await locator.getAttribute('data-folder'));};
+    await hoverFolder(folder);const nested=page.locator('#tree [data-folder="qa-child"]');await hoverFolder(nested);
+    const nestedRect=await nested.boundingBox();
+    await nested.dispatchEvent('drop',{dataTransfer:nestedTransfer,clientX:nestedRect.x+25,clientY:nestedRect.y+nestedRect.height/2});
+    await page.waitForFunction(()=>noteBy('qa-71').folder==='qa-child');
+    assert.equal(await folder.getAttribute('aria-expanded'),'true');assert.equal(await nested.getAttribute('aria-expanded'),'true');
+    await nestedTransfer.dispose();
+    await page.evaluate(()=>{selectedFolders.add('qa-folder');selectedFolders.add('qa-child');activeFolder='qa-child';renderTree();});
+    await page.locator('#tree').dispatchEvent('click');
+    assert.equal(await page.evaluate(()=>selectedFolders.size+selected.size),0,'blank tree click clears selection');
     await page.locator('#tree').evaluate(tree=>tree.scrollTop=560);
     await settle();
     assert.ok(await page.locator('.tree-sticky-path').isVisible(),'sticky parent path appears during scroll');
@@ -152,6 +165,8 @@ async function main() {
     assert.ok(await page.evaluate(()=>{const e=paneViews.get(workspace().panes[0]).engine;const s=e.selection();return s.from<s.to&&e.source().includes('**Example words**');}),'formatting preserves the selection');
     await page.keyboard.press('Escape');
     await page.locator('.pane').first().locator('.outline-trigger').click();
+    await page.mouse.move(10,100);await page.waitForTimeout(300);
+    assert.ok(await page.locator('.document-outline').isVisible(),'outline stays open after leaving its button');
     await page.locator('.pane').first().locator('.document-scroll').evaluate(el=>{el.scrollTop=el.scrollHeight;});
     await settle();
     assert.equal(await page.locator('.document-outline [aria-current=location]').innerText(),'Second');
