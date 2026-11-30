@@ -8031,7 +8031,7 @@ function mountCanvas(view){
   const peer=relocating?items.find(item=>item.id===current.edge[end==='from'?'to':'from']):current.item;
   if(!peer||!items.includes(peer)||relocating&&!(n.canvas.edges||[]).includes(current.edge))return false;
   const width=canvasCardWidth(undefined,'text'),height=120,point=current.end;
-  const item={id:uid(),type:'text',x:point.x-width/2,y:point.y-height/2,text:''};
+  const item={id:uid(),type:'text',x:point.x-width/2,y:point.y-height/2,text:'',frameless:n.canvas.framelessMode===true};
   const box={x:item.x,y:item.y,w:width,h:height},other=visualBox(peer);
   const anchor=canvasConnectionAnchors(end==='from'?box:other,end==='from'?other:box)[end];
   const edge=relocating?{...current.edge,[end]:item.id,[end+'Anchor']:anchor}:
@@ -9112,7 +9112,7 @@ function mountCanvas(view){
   const lineSelection=selectedEdge;renderGroups();setSelection(items.filter(item=>selected.has(item)));selectedEdge=lineSelection;queueCanvasGuides();
  }
  function addText(point){
-  const item={id:uid(),type:'text',...point,text:''};recordCanvasItems(w,n,[item],items.length,true);items.push(item);commit();
+  const item={id:uid(),type:'text',...point,text:'',frameless:n.canvas.framelessMode===true};recordCanvasItems(w,n,[item],items.length,true);items.push(item);commit();
   setSelection([item]);editInline(cards.get(item.id),item);
  }
  async function addFiles(files,origin=null){
@@ -9137,7 +9137,7 @@ function mountCanvas(view){
     const step=32/camera.zoom;
     while(items.some(item=>item.x===point.x&&item.y===point.y)){point.x+=step;point.y+=step;}
    }else while(items.some(item=>Math.abs(item.x-point.x)<350&&Math.abs(item.y-point.y)<340))point.x+=350;
-   if(kind==='text')items.push({id:uid(),type:'text',...point,text});
+   if(kind==='text')items.push({id:uid(),type:'text',...point,text,frameless:n.canvas.framelessMode===true});
    else{w.assets[asset.id]=asset;items.push({id:uid(),type:kind,...point,asset:asset.id,caption:''});}
   }
   if(items.length>start){recordCanvasItems(w,n,items.slice(start),start,true);commit();}
@@ -9227,11 +9227,11 @@ function mountCanvas(view){
   event.preventDefault();focusPane(view.index);const point=pointAt(event.clientX,event.clientY);
   menuAt([{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection(point)},{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind}],event);
  };
- surface.ondblclick=event=>{if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY));};
+ surface.ondblclick=event=>{if(!n.canvas.framelessMode&&event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY));};
  surface.addEventListener('pointerdown',event=>{if(spaceHeld)startDrag(event,null,surface);},true);
  surface.onpointerdown=event=>{if(event.target===surface)startDrag(event);};
  surface.onpointermove=event=>{if(drag&&event.pointerId===drag.pointer){dragTo(event);trackCanvasAutoPan(event);}};
- surface.onpointerup=event=>endDrag(event);
+ surface.onpointerup=event=>{const create=n.canvas.framelessMode===true&&drag?.type==='select'&&!drag.moved&&!drag.additive&&event.target===surface;endDrag(event);if(create)addText(pointAt(event.clientX,event.clientY));};
  surface.onpointercancel=surface.onlostpointercapture=event=>endDrag(event,true);
  surface.addEventListener('pointerenter',trackGridPointer);
  surface.addEventListener('pointermove',trackGridPointer);
@@ -9693,6 +9693,9 @@ function canvasOptionMenuItem(n,key,label){
   n.canvas[key]=n.canvas[key]!==true;commitCanvas(workspace(),n);
  }};
 }
+function canvasFramelessMenuItem(n){
+ return {text:'Frameless mode',checked:()=>n.canvas.framelessMode===true,run:()=>{n.canvas.framelessMode=n.canvas.framelessMode!==true;for(const item of n.canvas.items)if(item.type==='text')item.frameless=n.canvas.framelessMode;commitCanvas(workspace(),n);}};
+}
 function canvasSelectionMenuItem(n){
  const view=paneViews.get(workspace().panes[currentPane]);
  const count=view?.note===n?view.canvasSelectionCount?.()||0:0;
@@ -9712,7 +9715,7 @@ function fileActionItems(n,ids=[n.id]){
 }
 function noteMenu(n,e){
  flushPendingNoteHTML();if(!n)return;if(n.deleted){menuAt([{text:'Restore note',icon:'note',run:()=>restoreTrashedNotes([n.id])},{text:'Delete permanently…',icon:'trash',danger:true,run:()=>deleteForever([n.id])}],e);return;}
- const ids=selected.has(n.id)?[...selected]:[n.id];menuAt([{label:ids.length>1?ids.length+' files':n.title||'New Note'},{text:'Open here',run:()=>openNote(n.id,currentPane,{local:true})},{text:'Open in new tab',icon:'plus',run:()=>openNote(n.id,currentPane,{newTab:true})},...openSplitMenuItems(n.id),...(isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasSelectionMenuItem(n)]:[]),'-',...fileActionItems(n,ids)],e);
+ const ids=selected.has(n.id)?[...selected]:[n.id];menuAt([{label:ids.length>1?ids.length+' files':n.title||'New Note'},{text:'Open here',run:()=>openNote(n.id,currentPane,{local:true})},{text:'Open in new tab',icon:'plus',run:()=>openNote(n.id,currentPane,{newTab:true})},...openSplitMenuItems(n.id),...(isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:[]),'-',...fileActionItems(n,ids)],e);
 }
 
 function layoutPane(raw,w,remap=id=>id,allowTrashed=false){
@@ -9778,7 +9781,7 @@ function noteInsertMenu(e){
 }
 function documentMenu(e){
  const n=activeNote();if(!n)return;flushPendingNoteHTML();const engine=activeSourceEditor(),reading=engine?.isReadOnly();
- const tools=isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind},{text:'Collapse all headings',run:()=>engine.foldAllHeadings(true)},{text:'Expand all headings',run:()=>engine.foldAllHeadings(false)},...(!reading?[{text:'View / edit Markdown',icon:'code',run:sourceDialog}]:[])]:[];
+ const tools=isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind},{text:'Collapse all headings',run:()=>engine.foldAllHeadings(true)},{text:'Expand all headings',run:()=>engine.foldAllHeadings(false)},...(!reading?[{text:'View / edit Markdown',icon:'code',run:sourceDialog}]:[])]:[];
  menuAt([{label:n.title},...tools,...(tools.length?['-']:[]),...fileActionItems(n)],e);
 }
 function collapseSidebarFolders(){
@@ -10259,7 +10262,7 @@ function exportCanvasSelectionDialog(w,n,items){
  const snapshot=snapshotCanvasSelection(w,n,items,{});
  const title=(n.title||'Canvas').slice(0,480)+' selection';
  const options={};
- for(const key of ['guides','minimap'])if(typeof n.canvas[key]==='boolean')options[key]=n.canvas[key];
+ for(const key of ['guides','minimap','framelessMode'])if(typeof n.canvas[key]==='boolean')options[key]=n.canvas[key];
  const count=items.length;
  showDialog('Export '+count+' selected element'+(count===1?'':'s'),'<label for="canvas-export-name">File name</label><input id="canvas-export-name" name="name" maxlength="500" required value="'+esc(title)+'"><label for="canvas-export-format">Format</label><select id="canvas-export-format" name="format"><option value="zip">Individual files (.zip)</option><option value="canvas">Editable Canvas (.canvas)</option></select><p>ZIP exports notes as Markdown and attachments as individual files. Canvas preserves the selected elements, layout, groups, connections and attachments in one editable file.</p>',async data=>{
   const name=String(data.get('name')).trim()||title;
@@ -10471,7 +10474,7 @@ function importCanvasModel(n,assetIds,assets,noteIds={}){
   edges.push(next);
  }
  const options={};
- for(const key of ['guides','minimap'])if(typeof n.canvas[key]==='boolean')options[key]=n.canvas[key];
+ for(const key of ['guides','minimap','framelessMode'])if(typeof n.canvas[key]==='boolean')options[key]=n.canvas[key];
  return {items,groups:groups.filter(group=>used.has(group.id)),edges,locations:normalizeCanvasLocations(n.canvas.locations),...options};
 }
 function importCanvasFile(data,folderForPath){
