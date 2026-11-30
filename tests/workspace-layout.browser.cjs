@@ -166,7 +166,7 @@ async function main() {
     await page.keyboard.press('Escape');
     await page.locator('.pane').first().locator('.outline-trigger').click();
     await page.mouse.move(10,100);await page.waitForTimeout(300);
-    assert.ok(await page.locator('.document-outline').isVisible(),'outline stays open after leaving its button');
+    assert.ok(await page.locator('.pane').first().locator('.document-outline').isVisible(),'outline stays open after leaving its button');
     await page.locator('.pane').first().locator('.document-scroll').evaluate(el=>{el.scrollTop=el.scrollHeight;});
     await settle();
     assert.equal(await page.locator('.document-outline [aria-current=location]').innerText(),'Second');
