@@ -63,6 +63,25 @@ test('horizontal arrows use unscaled native system glyphs instead of Obel Mono',
   assert.match(html,/--font:"Workspace Arrows","Obel Mono"/);
 });
 
+test('Canvas guides show and softly snap only equal gaps, never element dimensions or alignment', () => {
+  const ctx=vm.createContext({});vm.runInContext(section('function canvasGuideGeometry(', 'function openEmbeddedViewer('),ctx);
+  const rect=(left,right,top=0,bottom=100)=>({left,right,top,bottom});
+  const refs=[rect(0,100),rect(300,400)];
+  let [horizontal]=ctx.canvasGuideGeometry([rect(173,223)],refs,1);
+  assert.equal(horizontal.delta,2);assert.deepEqual(plain(horizontal.gaps.map(g=>[g.from,g.to,g.pixels])),[[100,173,75],[223,300,75]]);
+  [horizontal]=ctx.canvasGuideGeometry([rect(175,225)],refs,1,{exact:true});
+  assert.equal(horizontal.delta,0);assert.deepEqual(plain(horizontal.gaps.map(g=>g.pixels)),[75,75]);
+  [horizontal]=ctx.canvasGuideGeometry([rect(130,180)],refs,1);
+  assert.equal(horizontal.delta,0);assert.equal(horizontal.gaps.length,0);
+  [horizontal]=ctx.canvasGuideGeometry([rect(0,100,140,240)],[rect(0,100)],1);
+  assert.equal(horizontal.delta,0);assert.equal(horizontal.gaps.length,0);
+  [horizontal]=ctx.canvasGuideGeometry([rect(316,366)],[rect(0,100),rect(160,260)],1);
+  assert.equal(horizontal.delta,4);assert.deepEqual(plain(horizontal.gaps.map(g=>g.pixels)),[60,60]);
+  [horizontal]=ctx.canvasGuideGeometry([rect(316,366)],[rect(0,100),rect(160,260),rect(422,472)],1,{resizeFrom:rect(316,366)});
+  assert.equal(horizontal.delta,-4);
+  assert.doesNotMatch(html,/canvas-guide-line/);
+});
+
 test('segmented tracks only cover adjacent visible buttons on the same horizontal run', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function workspaceHorizontalRuns(', 'function workspaceNavSelection('),ctx);
