@@ -233,7 +233,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-card-attachment .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
 .canvas-surface.canvas-resizing,.canvas-surface.canvas-resizing .canvas-card{cursor:nwse-resize;user-select:none}
 .canvas-filename{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px}
-button.canvas-filename,button.canvas-filename:is(:hover,:focus,:active){min-height:24px;padding:2px 4px;text-align:left;background:transparent}
+input.canvas-filename,input.canvas-filename:is(:hover,:focus,:active){min-height:24px;padding:2px 4px;text-align:left;background:transparent;border:0;outline-offset:2px}
 .canvas-preview{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;overflow:hidden;min-height:36px;background:var(--bg);border-radius:var(--radius-sm)}
 .canvas-preview :is(img,canvas){display:block;width:100%;height:auto;max-height:var(--canvas-preview-height,270px);object-fit:contain}
 .canvas-preview-pdf{--pdf-preview-max-height:calc(2 * var(--canvas-preview-height,270px));grid-template-areas:'page'}
@@ -8894,7 +8894,7 @@ function mountCanvas(view){
   if(isText){
    tools='<span class="flex canvas-text-summary"></span><button type="button" class="icon canvas-text-collapse" title="Collapse note card" aria-label="Collapse note card" aria-expanded="true">'+icon('down')+'</button>'+canvasButton('expand','Open full text editor','canvas-text-full');
   }else{
-   tools='<button type="button" class="canvas-filename"></button>';
+   tools='<input type="text" class="canvas-filename" aria-label="Attachment name">';
    const caption=canvasButton('note','Add caption','canvas-caption-button');
    const download=canvasButton('download','Download original','canvas-download');
    const full=canvasButton('expand','Open full view','canvas-full');
@@ -8964,15 +8964,16 @@ function mountCanvas(view){
     lastCaptionEdit=time;changeCanvasItem(w,n,item,{caption},captionGroup);
    };
    const preview=$('.canvas-preview',card),label=$('.canvas-filename',card),download=$('.canvas-download',card),full=$('.canvas-full',card);
-   label.textContent=asset?.name??'Attachment unavailable';
-   label.title=label.textContent;
+   label.value=asset?.name??'Attachment unavailable';
+   label.title=label.value;
    label.disabled=!asset;
    download.disabled=full.disabled=!asset;
    if(asset){
     const kind=isImage?'image':isPdf?'PDF':'attachment';
     label.title=asset.name?asset.name+' · Click to rename':'Click to name this '+kind;
     label.setAttribute('aria-label',asset.name?'Rename '+asset.name:'Name this '+kind);
-    label.onclick=()=>renameCanvasAttachment(w,n,item);
+    label.onkeydown=event=>{event.stopPropagation();if(event.key==='Enter'){event.preventDefault();label.blur();}else if(event.key==='Escape'){event.preventDefault();label.value=w.assets[item.asset]?.name||'';label.blur();}};
+    label.onblur=()=>{const current=w.assets[item.asset];if(!current||!items.includes(item))return;let name=label.value.trim();if(!name){label.value=current.name;return;}const extension=current.name.match(/\.[a-z][a-z0-9]*$/i)?.[0]||'';if(extension&&!/\.[a-z][a-z0-9]*$/i.test(name))name+=extension;if(name!==current.name)renameCanvasAsset(w,n,item.asset,name);label.value=w.assets[item.asset]?.name||name;label.title=label.value;};
     download.onclick=()=>void downloadAttachment(asset);
     full.onclick=()=>openCanvasAttachment(asset,item.type,view,item.id,full);
     if(isImage){
