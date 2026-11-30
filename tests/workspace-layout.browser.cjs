@@ -188,6 +188,36 @@ async function main() {
     await page.waitForFunction(({startX,x,y})=>{const p=workspace().panes[0],cam=p.fileViews[p.active],el=document.querySelector('.pane[data-pane="0"] .canvas-surface'),r=el.getBoundingClientRect();return cam.x+(x-r.left-el.clientLeft-el.clientWidth/2)/cam.zoom>startX+12;},{startX:panStart.x,...pointer},{timeout:2500});
     await page.mouse.up();
     await shot('07-canvas');
+    // Mixed selection keeps the clicked card selected and applies supported
+    // toggles as one Canvas undo step, leaving PDFs untouched.
+    await page.evaluate(()=>{
+      const w=workspace(),p=w.panes[0],view=paneViews.get(p),n=view.note;
+      w.assets['test-image']={id:'test-image',name:'Example.png',mime:'image/png',data:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='};
+      n.canvas.items.splice(0,n.canvas.items.length,{id:'test-note',type:'text',x:0,y:0,text:'A note'}, {id:'test-image-card',type:'image',asset:'test-image',x:370,y:0}, {id:'test-pdf',type:'pdf',asset:'missing-test-pdf',x:740,y:0});
+      view.refreshCanvas();
+    });
+    await page.locator('.pane').first().locator('.canvas-fit-all').click();await settle();
+    const noteCard=page.locator('.pane').first().locator('.canvas-card-note').first();
+    const imageCard=page.locator('.pane').first().locator('.canvas-card[data-image-card=true]').first();
+    const pdfCard=page.locator('.pane').first().locator('.canvas-card-pdf').first();
+    await noteCard.click();
+    await imageCard.click({modifiers:['Control']});
+    await pdfCard.click({modifiers:['Control']});
+    assert.equal(await page.locator('.pane').first().locator('.canvas-card[data-selected=true]').count(),3,'modifier selection includes every clicked card');
+    await pdfCard.click({button:'right'});
+    assert.equal(await page.locator('.pane').first().locator('.canvas-card[data-selected=true]').count(),3,'right click preserves the selection');
+    const frameless=page.locator('#menu [role=menuitemcheckbox]').filter({hasText:'Frameless'});
+    assert.equal(await frameless.getAttribute('aria-checked'),'false');await frameless.click();
+    assert.deepEqual(await page.evaluate(()=>workspace().panes[0].active&&paneViews.get(workspace().panes[0]).note.canvas.items.map(item=>!!item.frameless)),[true,true,false]);
+    await page.keyboard.press('Escape');await page.keyboard.press('Control+z');
+    assert.deepEqual(await page.evaluate(()=>paneViews.get(workspace().panes[0]).note.canvas.items.map(item=>!!item.frameless)),[false,false,false],'one undo restores all compatible cards');
+    await imageCard.click({button:'right'});
+    assert.equal(await page.locator('.pane').first().locator('.canvas-card[data-selected=true]').count(),3,'right click works on any selected type');
+    assert.equal(await page.locator('#menu [role=menuitemcheckbox]').filter({hasText:'Frameless'}).count(),1);
+    assert.equal(await page.locator('#menu button').filter({hasText:'Collapse note cards'}).count(),1);
+    assert.equal(await page.locator('#menu button').filter({hasText:'Edit captions'}).count(),1);
+    assert.equal(await page.locator('#menu button').filter({hasText:'Crop image'}).count(),1);
+    await shot('08-canvas-mixed-selection');
     assert.deepEqual(errors, [], 'uncaught browser errors');
     console.log('Workspace browser layout checks passed.');
   } finally {

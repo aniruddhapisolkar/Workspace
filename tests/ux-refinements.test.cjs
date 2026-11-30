@@ -571,3 +571,23 @@ test('file type chips replace only the type filter and preserve quoted folder na
   button.onclick();assert.equal(input.value,'folder:"Research  Notes" draft type:pdf');
   button.onclick();assert.equal(input.value,'folder:"Research  Notes" draft');
 });
+
+test('mixed Canvas selections toggle compatible card flags in one undoable change', () => {
+  const image={id:'image',type:'image',frameless:false},note={id:'note',type:'text',frameless:true},pdf={id:'pdf',type:'pdf',frameless:false};
+  const n={canvas:{items:[image,note,pdf]}},w={},frames=[];
+  const ctx=vm.createContext({recordCanvasChange:(canvas,apply,before,after)=>frames.push({apply,before,after}),commitCanvas:()=>{}});
+  vm.runInContext(section('function changeCanvasLayout(', 'function changeCanvasEdges('),ctx);
+  const eligible=[image,note];assert.equal(ctx.canvasSelectionFlagState(eligible,'frameless'),'mixed');
+  assert.equal(ctx.setCanvasSelectionFlag(w,n,eligible,'frameless'),true);
+  assert.deepEqual([image.frameless,note.frameless,pdf.frameless],[true,true,false]);assert.equal(frames.length,1);
+  assert.equal(frames[0].apply(frames[0].before),true);assert.deepEqual([image.frameless,note.frameless,pdf.frameless],[false,true,false]);
+  assert.equal(frames[0].apply(frames[0].after),true);assert.deepEqual([image.frameless,note.frameless,pdf.frameless],[true,true,false]);
+  ctx.setCanvasSelectionFlag(w,n,eligible,'frameless');assert.deepEqual([image.frameless,note.frameless,pdf.frameless],[false,false,false]);
+});
+
+test('Canvas selection flag changes reject removed cards without partial updates', () => {
+  const note={type:'text'},image={type:'image'},n={canvas:{items:[note]}};let recorded=0;
+  const ctx=vm.createContext({recordCanvasChange:()=>recorded++,commitCanvas:()=>{}});
+  vm.runInContext(section('function changeCanvasLayout(', 'function changeCanvasEdges('),ctx);
+  assert.equal(ctx.setCanvasSelectionFlag({},n,[note,image],'frameless'),false);assert.equal(note.frameless,undefined);assert.equal(recorded,0);
+});
