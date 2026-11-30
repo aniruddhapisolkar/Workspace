@@ -617,3 +617,15 @@ test('fuzzy search matches out-of-order terms, ranks exact titles first and cent
   ctx.rememberSearchPassage(fuzzy,match.html,match.needle,match.excerpt);
   assert.match(ctx.searchPassage(fuzzy,'equations quadratic',60),/quadratic equations/i);
 });
+
+
+
+test('arrow glyphs use native text fonts rather than Obel Mono outlines', () => {
+  const face=html.match(/@font-face\{font-family:"Workspace Arrows";[^}]+\}/)?.[0];
+  assert.ok(face);
+  assert.match(face,/src:local\("Arial"\)/);
+  assert.match(face,/unicode-range:U\+2190,U\+2192,U\+2194/);
+  assert.match(face,/size-adjust:100%/);
+  assert.doesNotMatch(face,/data:font/);
+  assert.match(html,/--font:"Workspace Arrows","Obel Mono"/);
+});
