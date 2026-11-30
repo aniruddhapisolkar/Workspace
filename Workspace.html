@@ -2180,7 +2180,7 @@ function followWikiLink(raw,owner){const result=resolveWikiLink(raw,owner);if(re
  if(!result.link.file){flash('No note is selected for this link.');return;}
  const relative=/^\.{1,2}\//.test(result.link.file),path=wikiPathParts((relative?wikiFolderPath(owner?.folder)+'/':'')+result.link.file).replace(/\.md$/i,''),parts=path.split('/'),title=parts.pop();if(!title||/[#|\[\]]/.test(title)){flash('Enter a valid note name.');return;}
  const w=workspace(),archiveCreation=!parts.length&&!relative&&(inArchive(owner?.folder,w)||(archiveWorkspace===w&&archiveMode&&!trashMode));
- const folder=parts.length?ensureFolderPath(parts.join('/')):archiveCreation?ensureArchive(w):null,n={id:uid(),title,html:'',folder,tags:[],created:Date.now(),updated:Date.now()};
+ const folder=parts.length?ensureFolderPath(parts.join('/')):owner?.folder||(archiveCreation?ensureArchive(w):null),n={id:uid(),title,html:'',folder,tags:[],created:Date.now(),updated:Date.now()};
  w.notes.push(n);invalidateWorkspaceIndex(w);
  revealCreatedFile(n);
  openNote(n.id);changed(n);refreshWikiViews();
