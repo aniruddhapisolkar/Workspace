@@ -234,6 +234,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-surface.canvas-resizing,.canvas-surface.canvas-resizing .canvas-card{cursor:nwse-resize;user-select:none}
 .canvas-filename{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px}
 input.canvas-filename,input.canvas-filename:is(:hover,:focus,:active){min-height:24px;padding:2px 4px;text-align:left;background:transparent;border:0;outline-offset:2px}
+input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-preview{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;overflow:hidden;min-height:36px;background:var(--bg);border-radius:var(--radius-sm)}
 .canvas-preview :is(img,canvas){display:block;width:100%;height:auto;max-height:var(--canvas-preview-height,270px);object-fit:contain}
 .canvas-preview-pdf{--pdf-preview-max-height:calc(2 * var(--canvas-preview-height,270px));grid-template-areas:'page'}
