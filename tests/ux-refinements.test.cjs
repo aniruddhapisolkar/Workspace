@@ -565,13 +565,6 @@ test('plain-text clipboard paste retains selection and rejects stale edits', asy
   ctx.navigator.clipboard.readText=async()=>{throw Error('denied');};await ctx.pastePlainFromClipboard(engine,{from:0,to:0},content);assert.match(message,/Clipboard access is unavailable/);
 });
 
-test('file type chips replace only the type filter and preserve quoted folder names', () => {
-  const button={dataset:{searchType:'pdf'}},input={value:'',focus(){}},ctx=vm.createContext({query:'folder:"Research  Notes" draft type:note',searchMode:true,archiveMode:false,trashMode:false,sidebarSearchFolderId:()=>null,renderTree:()=>{},$:()=>input,$$:()=>[button]});
-  vm.runInContext(section('function parseWorkspaceSearch(', 'function matchesWorkspaceFilters(')+section("for(const button of $$('[data-search-type]'))button.onclick=", "$('#import-input').onchange="),ctx);
-  button.onclick();assert.equal(input.value,'folder:"Research  Notes" draft type:pdf');
-  button.onclick();assert.equal(input.value,'folder:"Research  Notes" draft');
-});
-
 test('mixed Canvas selections toggle compatible card flags in one undoable change', () => {
   const image={id:'image',type:'image',frameless:false},note={id:'note',type:'text',frameless:true},pdf={id:'pdf',type:'pdf',frameless:false};
   const n={canvas:{items:[image,note,pdf]}},w={},frames=[];

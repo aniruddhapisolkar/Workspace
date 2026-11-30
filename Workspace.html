@@ -1325,11 +1325,11 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .document-outline-list [aria-current=location]::before{content:'›';margin-right:5px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.ws-control-thumb,.ws-nav-pill{transition:none}}
 @media print{.ws-control-track,.ws-nav-pill{display:none!important}}
-.search-filters{margin-top:5px;color:var(--muted);font-size:11px}.search-filters summary{cursor:pointer;width:max-content;padding:3px 4px}.search-filter-types{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0}.search-filter-types button,.search-folder-scope{padding:3px 8px;border:1px solid var(--line);color:var(--muted);font-size:11px}.search-filter-types button[aria-pressed=true]{background:var(--select);color:var(--text)}.search-folder-scope{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal-date-jump{font-size:11px;color:var(--muted);padding:4px 8px;white-space:nowrap}
+.search-folder-scope{padding:3px 8px;border:1px solid var(--line);color:var(--muted);font-size:11px}.search-filter-types button[aria-pressed=true]{background:var(--select);color:var(--text)}.search-folder-scope{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal-date-jump{font-size:11px;color:var(--muted);padding:4px 8px;white-space:nowrap}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
-<div id="search-box"><input id="search-input" type="search" placeholder="Search all notes…" aria-label="Search all notes" title="Search text or combine filters: type:pdf folder:&quot;School Notes&quot; tag:school"><details class="search-filters"><summary>Filters</summary><div class="search-filter-types" role="group" aria-label="Filter by file type"><button type="button" data-search-type="note" aria-pressed="false">Notes</button><button type="button" data-search-type="pdf" aria-pressed="false">PDFs</button><button type="button" data-search-type="image" aria-pressed="false">Images</button><button type="button" data-search-type="canvas" aria-pressed="false">Canvas</button></div></details><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
+<div id="search-box"><input id="search-input" type="search" placeholder="Search all notes…" aria-label="Search all notes" title="Search text or combine filters: type:pdf folder:&quot;School Notes&quot; tag:school"><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
 <div class="file-actions"><button class="icon" data-action="new-note" title="New note · Ctrl/⌘ N" aria-label="New note" id="new-note-btn"></button><button class="icon" data-action="new-folder" title="New folder" aria-label="New folder" id="new-folder-btn"></button><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><button type="button" class="icon" data-action="new-canvas" title="New canvas" aria-label="New canvas" id="new-canvas-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" title="File options" aria-label="File options" id="files-menu-btn"></button></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
@@ -6908,7 +6908,6 @@ function startSidebarFolderSearch(folder){
 }
 function updateSidebarSearchControls(w=workspace()){
  const id=sidebarSearchFolderId(w),scope=$('.search-folder-scope');scope.hidden=!id;if(id){scope.textContent='In '+indexedFolderPath(id,w)+' ×';scope.title='Clear folder search';scope.setAttribute('aria-label','Clear folder search: '+indexedFolderPath(id,w));}
- const types=parseWorkspaceSearch(query).filters.type;for(const button of $$('[data-search-type]'))button.setAttribute('aria-pressed',String(types.includes(button.dataset.searchType)));
 }
 function matchesSidebarScope(n,w){
  return !!n.deleted===trashMode&&(trashMode||!folderInTrash(n.folder,w)&&(archiveMode?inArchive(n.folder,w):!!query.trim()||!inArchive(n.folder,w)))&&noteInSidebarSearchFolder(n,w,sidebarSearchFolderId(w));
@@ -10808,12 +10807,6 @@ $('#selection-toolbar').addEventListener('pointerdown',e=>{if(!e.target.closest(
 document.addEventListener('click',e=>{const trigger=e.target.closest('#format-heading,#format-list,#format-selection-actions');if(trigger)openSelectionToolbarMenu(trigger);});
 $('#search-input').oninput=e=>{query=e.target.value;searchMode=!!query.trim()||!!sidebarSearchFolderId()||archiveMode||trashMode;treeSearchGeneration++;clearTimeout(window._treeSearchTimer);window._treeSearchTimer=setTimeout(renderTree,120);};
 $('.search-folder-scope').onclick=()=>{sidebarSearchFolder=null;searchMode=!!query.trim()||archiveMode||trashMode;renderTree();$('#search-input').focus();};
-for(const button of $$('[data-search-type]'))button.onclick=()=>{
- const value=button.dataset.searchType,selected=parseWorkspaceSearch(query).filters.type.includes(value);
- query=query.replace(/(?:^|\s)type:(?:"[^"]+"|'[^']+'|\S+)/gi,' ').trim();
- if(!selected)query+=(query?' ':'')+'type:'+value;
- $('#search-input').value=query;searchMode=!!query.trim()||!!sidebarSearchFolderId()||archiveMode||trashMode;renderTree();$('#search-input').focus();
-};
 $('#import-input').onchange=e=>{importFiles([...e.target.files]);e.target.value='';};$('#folder-input').onchange=e=>{importFiles([...e.target.files]);e.target.value='';};
 $('#media-input').onchange=async e=>{const files=[...e.target.files],editor=mediaEditor;e.target.value='';mediaEditor=null;if(!files.length)return;if(mediaIntent==='editor'){if(mediaRange?.startContainer.isConnected)savedRange=mediaRange;if(editor)await insertMedia(files,editor);}else await openUploadedFiles(files);};
 const sidebarTimeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'Local time';
