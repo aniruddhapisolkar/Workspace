@@ -9229,11 +9229,11 @@ function mountCanvas(view){
   event.preventDefault();focusPane(view.index);const point=pointAt(event.clientX,event.clientY);
   menuAt([{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection(point)},{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind}],event);
  };
- surface.ondblclick=event=>{if(!n.canvas.framelessMode&&event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY));};
+ surface.ondblclick=event=>{if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY));};
  surface.addEventListener('pointerdown',event=>{if(spaceHeld)startDrag(event,null,surface);},true);
  surface.onpointerdown=event=>{if(event.target===surface)startDrag(event);};
  surface.onpointermove=event=>{if(drag&&event.pointerId===drag.pointer){dragTo(event);trackCanvasAutoPan(event);}};
- surface.onpointerup=event=>{const create=n.canvas.framelessMode===true&&drag?.type==='select'&&!drag.moved&&!drag.additive&&event.target===surface;endDrag(event);if(create)addText(pointAt(event.clientX,event.clientY));};
+ surface.onpointerup=event=>endDrag(event);
  surface.onpointercancel=surface.onlostpointercapture=event=>endDrag(event,true);
  surface.addEventListener('pointerenter',trackGridPointer);
  surface.addEventListener('pointermove',trackGridPointer);
