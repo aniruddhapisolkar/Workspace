@@ -3531,6 +3531,10 @@ function headingFoldPlan(change){
 
 function replaceEditorText(e, t = editorSelection(), o = "action") {
   e = e.replace(/\r\n?/g, "\n");
+  if(o==='typing'||o==='paste'){
+    const edit=arrowInputEdit(editorSource,e,t.from,t.to);
+    if(edit.changed){t={from:edit.from,to:edit.to};e=edit.text;}
+  }
   if(o==="paste")e=calloutPasteText(e,t,editorBlocks,editorBlockAt);
   if (e.includes("\n") && t.from === t.to && editorBlocks[editorBlockAt(t.from)]?.token.type !== 'code') {
     const lineStart = 0 === t.from ? 0 : editorSource.lastIndexOf("\n", t.from - 1) + 1;
@@ -4788,7 +4792,7 @@ function growMarkdownTable(block, axis) {
   if(block?.token.type==='code'){
    let literal=text||markdown;if(!literal&&html){const fragment=new DOMParser().parseFromString(html,'text/html');literal=fragment.body.textContent||'';}
    if(!literal&&files.length)literal=files.map(file=>file.name).join('\n');
-   replaceEditorText(literal,selection);return;
+   replaceEditorText(literal,selection,'paste');return;
   }
   if(model.ephemeral){
    const value=markdown?closeUnfinishedCodeFence(markdown):html?(quietCleanPaste(html,model)||text):text;
@@ -5730,6 +5734,50 @@ function cachedMathMarkup(tex,display){
  if(size<=250000){mathRenderCache.set(key,html);mathRenderCacheSize+=size;while(mathRenderCache.size>128||mathRenderCacheSize>1000000){const [old,value]=mathRenderCache.entries().next().value;mathRenderCache.delete(old);mathRenderCacheSize-=old.length+value.length;}}
  return html;
 }
+</script>
+<script>
+// A backslash before an arrow keeps its characters literal.
+function arrowInputEdit(before, inserted, from, to) {
+  const prefix=before.slice(0,from), tail=prefix.slice(-4), start=from-tail.length;
+  const combined=tail+inserted;
+  const converted=combined.replace(/(\\*)(<->|<-|->|←>)/g,(match,slashes,arrow)=>{
+    if(slashes.length%2) return match;
+    return slashes+({'<->':'↔','<-':'←','->':'→','←>':'↔'}[arrow]);
+  });
+  return {from:start,to,text:converted,changed:converted!==combined};
+}
+document.addEventListener('beforeinput',event=>{
+  if(event.defaultPrevented||event.isComposing||!['insertText','insertReplacementText'].includes(event.inputType)||!event.data)return;
+  const target=event.target;
+  if(target.closest?.('.source-editor')||target.matches?.('input[type=password]'))return;
+  if(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement && ['text','search',''].includes(target.type)){
+    if(target.readOnly||target.disabled||target.selectionStart===null)return;
+    const edit=arrowInputEdit(target.value,event.data,target.selectionStart,target.selectionEnd);
+    if(!edit.changed)return;
+    event.preventDefault();target.setRangeText(edit.text,edit.from,edit.to,'end');
+    target.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:event.inputType,data:event.data}));
+  } else if(target.isContentEditable){
+    const selection=getSelection();if(!selection.rangeCount||!selection.isCollapsed||selection.anchorNode?.nodeType!==Node.TEXT_NODE)return;
+    const node=selection.anchorNode,offset=selection.anchorOffset,edit=arrowInputEdit(node.data,event.data,offset,offset);
+    if(!edit.changed)return;
+    event.preventDefault();const range=document.createRange();range.setStart(node,edit.from);range.setEnd(node,offset);selection.removeAllRanges();selection.addRange(range);document.execCommand('insertText',false,edit.text);
+  }
+},true);
+document.addEventListener('paste',event=>{
+  const target=event.target;
+  if(event.defaultPrevented||target.closest?.('.source-editor')||target.matches?.('input[type=password]'))return;
+  const text=event.clipboardData?.getData('text/plain');if(!text)return;
+  if(target.isContentEditable){
+    if(event.clipboardData?.getData('text/html'))return;
+    const selection=getSelection();if(!selection.rangeCount||!selection.isCollapsed||selection.anchorNode?.nodeType!==Node.TEXT_NODE)return;
+    const node=selection.anchorNode,offset=selection.anchorOffset,edit=arrowInputEdit(node.data,text,offset,offset);if(!edit.changed)return;
+    event.preventDefault();const range=document.createRange();range.setStart(node,edit.from);range.setEnd(node,offset);selection.removeAllRanges();selection.addRange(range);document.execCommand('insertText',false,edit.text);return;
+  }
+  if(!(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement && ['text','search',''].includes(target.type))||target.readOnly||target.disabled||target.selectionStart===null)return;
+  if(target.onpaste && /[\r\n]/.test(text))return;
+  const edit=arrowInputEdit(target.value,text,target.selectionStart,target.selectionEnd);if(!edit.changed)return;
+  event.preventDefault();target.setRangeText(edit.text,edit.from,edit.to,'end');target.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertFromPaste',data:text}));
+},true);
 </script>
 <script>'use strict';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
