@@ -13466,7 +13466,7 @@ function installWorkspaceControls(){
   const entries=[];
   for(const child of group.children){
    if(ornament(child)||!visible(child))continue;
-   if(!child.matches('button')||['absolute','fixed'].includes(getComputedStyle(child).position)){entries.push(null);continue;}
+   if(!child.matches('button')||child.matches('.canvas-filename')||['absolute','fixed'].includes(getComputedStyle(child).position)){entries.push(null);continue;}
    entries.push({node:child,...box(child,group)});
   }
   const tracks=new Map(),buttons=new Set();
