@@ -318,7 +318,7 @@ test('Files, Trash and Archive select distinct trees without toggling off', () =
 
 test('unqualified wikilinks from Archive create notes at the Archive root', () => {
   const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'nested-archive',name:'Nested',parent:'archive'}],notes:[{id:'owner',folder:'nested-archive',title:'Source'}]},controls=new Map();
-  const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
+  const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',sidebarSearchFolderId:()=>null,activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
   ctx.setSidebarFolderClosed=(folder,closed)=>{folder.closed=closed;};
   vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('const treeNameCollator=', 'function treeWindowBounds('),ctx);
   vm.runInContext(section('function followWikiLink(', 'function wikiSuggestions('),ctx);
@@ -340,7 +340,7 @@ test('workspace search includes Archive and new files clear the filtering query'
   const w={archiveFolder:'archive',folders:[{id:'archive',parent:null},{id:'nested',parent:'archive',closed:true}],notes:[]};
   const input={value:'unrelated',setAttribute(){}};
   const ctx=vm.createContext({workspace:()=>w,query:'unrelated',trashMode:false,searchMode:true,activeFolder:null,quietSidebarFolders:new WeakMap(),workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),folderInTrash:()=>false,clearSelections:()=>{},renderTree:()=>{},$:()=>input,activeSidebarFocus:()=>null,setSidebarFolderClosed:(f,closed)=>{f.closed=closed;}});
-  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function matchesSidebarScope(', 'function filteredNotes('),ctx);
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function sidebarSearchFolderId(', 'function filteredNotes('),ctx);
   const archived={folder:'nested'},ordinary={folder:null};
   ctx.syncArchiveMode();assert.equal(ctx.matchesSidebarScope(archived,w),true);assert.equal(ctx.matchesSidebarScope(ordinary,w),true);assert.equal(ctx.matchesSidebarScope({deleted:1},w),false);
   ctx.revealCreatedFile(ordinary);assert.equal(ctx.query,'');assert.equal(input.value,'');assert.equal(ctx.matchesSidebarScope(archived,w),false);
@@ -533,4 +533,41 @@ test('folder copy names avoid sibling collisions and copied wiki references poin
   assert.equal(ctx.duplicateFolderName('Study',['Study','Study copy','study copy 2']),'Study copy 3');
   assert.equal(ctx.duplicateFolderWikiSource('[[Study]]',owner,{old:'new'},new Map([['old','Folder copy/Study']])),'[Study](note:new)');
   assert.equal(ctx.duplicateFolderWikiSource('[[Study#Intro|Go]]',owner,{old:'new'},new Map([['old','Folder copy/Study']])),'[[Folder copy/Study#Intro|Go]]');
+});
+
+test('folder-scoped search follows folder identities and nested descendants', () => {
+  const folders=[{id:'one',name:'Same',parent:null},{id:'nested',name:'Child',parent:'one'},{id:'two',name:'Same',parent:null}],w={folders,notes:[]};
+  const ctx=vm.createContext({workspace:()=>w,sidebarSearchFolder:{workspace:w,id:'one'},workspaceIndex:()=>({foldersById:new Map(folders.map(f=>[f.id,f]))}),folderInTrash:()=>false});
+  vm.runInContext(section('function sidebarSearchFolderId(', 'function startSidebarFolderSearch('),ctx);
+  assert.equal(ctx.sidebarSearchFolderId(w),'one');
+  assert.equal(ctx.noteInSidebarSearchFolder({folder:'one'},w,'one'),true);
+  assert.equal(ctx.noteInSidebarSearchFolder({folder:'nested'},w,'one'),true);
+  assert.equal(ctx.noteInSidebarSearchFolder({folder:'two'},w,'one'),false);
+  assert.equal(ctx.noteInSidebarSearchFolder({folder:null},w,'one'),false);
+  assert.equal(ctx.sidebarSearchFolderId({folders:[]}),null);
+});
+
+test('collapse all closes only folders in the active Files or Archive tree', () => {
+  const folders=[{id:'regular',closed:false},{id:'archive',closed:false},{id:'archived',closed:false}],w={folders};let renders=0,saves=0;
+  const ctx=vm.createContext({workspace:()=>w,trashMode:false,archiveMode:false,activeSidebarFocus:()=>null,inArchive:id=>id!=='regular',setSidebarFolderClosed:(f,value)=>f.closed=value,changed:()=>saves++,renderTree:()=>renders++});
+  vm.runInContext(section('function collapseSidebarFolders(', 'function filesMenu('),ctx);
+  ctx.collapseSidebarFolders();assert.deepEqual(folders.map(f=>f.closed),[true,false,false]);assert.equal(saves,1);assert.equal(renders,1);
+  ctx.archiveMode=true;ctx.collapseSidebarFolders();assert.deepEqual(folders.map(f=>f.closed),[true,true,true]);
+});
+
+test('plain-text clipboard paste retains selection and rejects stale edits', async () => {
+  let content='unchanged',pasted=null,message='';
+  const engine={root:{isConnected:true},isReadOnly:()=>false,source:()=>content,pastePlain:(text,selection)=>{pasted={text,selection};}};
+  const ctx=vm.createContext({navigator:{clipboard:{readText:async()=>'*text*'}},flash:value=>{message=value;}});
+  vm.runInContext(section('async function pastePlainFromClipboard(', "document.addEventListener('contextmenu',e=>{\n if(e.defaultPrevented)return;const documentBody="),ctx);
+  await ctx.pastePlainFromClipboard(engine,{from:2,to:4},content);assert.deepEqual(pasted,{text:'*text*',selection:{from:2,to:4}});
+  pasted=null;content='changed';await ctx.pastePlainFromClipboard(engine,{from:2,to:4},'unchanged');assert.equal(pasted,null);assert.match(message,/changed/);
+  ctx.navigator.clipboard.readText=async()=>{throw Error('denied');};await ctx.pastePlainFromClipboard(engine,{from:0,to:0},content);assert.match(message,/Clipboard access is unavailable/);
+});
+
+test('file type chips replace only the type filter and preserve quoted folder names', () => {
+  const button={dataset:{searchType:'pdf'}},input={value:'',focus(){}},ctx=vm.createContext({query:'folder:"Research  Notes" draft type:note',searchMode:true,archiveMode:false,trashMode:false,sidebarSearchFolderId:()=>null,renderTree:()=>{},$:()=>input,$$:()=>[button]});
+  vm.runInContext(section('function parseWorkspaceSearch(', 'function matchesWorkspaceFilters(')+section("for(const button of $$('[data-search-type]'))button.onclick=", "$('#import-input').onchange="),ctx);
+  button.onclick();assert.equal(input.value,'folder:"Research  Notes" draft type:pdf');
+  button.onclick();assert.equal(input.value,'folder:"Research  Notes" draft');
 });
