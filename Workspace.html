@@ -2755,6 +2755,7 @@ function smartUrlMarkdown(selected,candidate){
  return '['+label+']('+dest+')';
 }
 function createSourceEditor(root,model,paneIndex,saveModel=changed){
+ const arrowEscapeState={};
  const markdownParser=sourceParser,editing=model.id,bodyEl=()=>root,note=()=>model,clone=structuredClone,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),primaryDocument=()=>true;
  const imageHTML=(ref,alt,title)=>sourceMediaHTML(ref,alt,title,model),mathHTML=sourceMathHTML,wikiAttributes=label=>sourceWikiAttributes(label,model);
  const marker=e=>'<span class="md-marker">'+esc(e)+'</span>',preview=e=>'<span data-md-preview contenteditable="false">'+e+'</span>',codeCopyButton=()=>'<button type="button" class="code-copy" data-code-copy data-md-preview contenteditable="false" aria-label="Copy code" title="Copy code">'+icon('copy')+'</button>';
@@ -3533,7 +3534,7 @@ function headingFoldPlan(change){
 function replaceEditorText(e, t = editorSelection(), o = "action") {
   e = e.replace(/\r\n?/g, "\n");
   if(o==='typing'||o==='paste'){
-    const edit=arrowInputEdit(editorSource,e,t.from,t.to);
+    const edit=arrowInputEdit(editorSource,e,t.from,t.to,arrowEscapeState);
     if(edit.changed){t={from:edit.from,to:edit.to};e=edit.text;}
   }
   if(o==="paste")e=calloutPasteText(e,t,editorBlocks,editorBlockAt);
@@ -5737,30 +5738,42 @@ function cachedMathMarkup(tex,display){
 }
 </script>
 <script>
-// A forward slash before an arrow keeps its characters literal.
-function arrowInputEdit(before, inserted, from, to) {
+// A leading slash is consumed to insert the arrow's literal source.
+function arrowInputEdit(before, inserted, from, to, state={}) {
+  const pending=state.pending;
+  state.pending=null;
+  if(pending===from && from===to && inserted==='>' && before.slice(from-2,from)==='<-'){
+    return {from,to,text:inserted,changed:false};
+  }
   const prefix=before.slice(0,from), tail=prefix.slice(-4), start=from-tail.length;
   const combined=tail+inserted;
+  let pendingLiteral=false;
   const converted=combined.replace(/(\/*)(<->|<-|->|←>)/g,(match,slashes,arrow,offset)=>{
-    // Existing literals must never be reconsidered when later text is typed.
-    if(offset+match.length<=tail.length || slashes.length%2) return match;
+    if(offset+match.length<=tail.length) return match;
+    if(slashes.length%2){
+      if(arrow==='<-' && offset+match.length===combined.length) pendingLiteral=true;
+      return slashes.slice(1)+arrow;
+    }
     return slashes+({'<->':'↔','<-':'←','->':'→','←>':'↔'}[arrow]);
   });
+  if(pendingLiteral)state.pending=start+converted.length;
   return {from:start,to,text:converted,changed:converted!==combined};
 }
+const arrowInputStates=new WeakMap();
+function arrowStateFor(target){let state=arrowInputStates.get(target);if(!state){state={};arrowInputStates.set(target,state);}return state;}
 document.addEventListener('beforeinput',event=>{
   if(event.defaultPrevented||event.isComposing||!['insertText','insertReplacementText'].includes(event.inputType)||!event.data)return;
   const target=event.target;
   if(target.closest?.('.source-editor')||target.matches?.('input[type=password]'))return;
   if(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement && ['text','search',''].includes(target.type)){
     if(target.readOnly||target.disabled||target.selectionStart===null)return;
-    const edit=arrowInputEdit(target.value,event.data,target.selectionStart,target.selectionEnd);
+    const edit=arrowInputEdit(target.value,event.data,target.selectionStart,target.selectionEnd,arrowStateFor(target));
     if(!edit.changed)return;
     event.preventDefault();target.setRangeText(edit.text,edit.from,edit.to,'end');
     target.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:event.inputType,data:event.data}));
   } else if(target.isContentEditable){
     const selection=getSelection();if(!selection.rangeCount||!selection.isCollapsed||selection.anchorNode?.nodeType!==Node.TEXT_NODE)return;
-    const node=selection.anchorNode,offset=selection.anchorOffset,edit=arrowInputEdit(node.data,event.data,offset,offset);
+    const node=selection.anchorNode,offset=selection.anchorOffset,edit=arrowInputEdit(node.data,event.data,offset,offset,arrowStateFor(target));
     if(!edit.changed)return;
     event.preventDefault();const range=document.createRange();range.setStart(node,edit.from);range.setEnd(node,offset);selection.removeAllRanges();selection.addRange(range);document.execCommand('insertText',false,edit.text);
   }
@@ -5772,12 +5785,12 @@ document.addEventListener('paste',event=>{
   if(target.isContentEditable){
     if(event.clipboardData?.getData('text/html'))return;
     const selection=getSelection();if(!selection.rangeCount||!selection.isCollapsed||selection.anchorNode?.nodeType!==Node.TEXT_NODE)return;
-    const node=selection.anchorNode,offset=selection.anchorOffset,edit=arrowInputEdit(node.data,text,offset,offset);if(!edit.changed)return;
+    const node=selection.anchorNode,offset=selection.anchorOffset,edit=arrowInputEdit(node.data,text,offset,offset,arrowStateFor(target));if(!edit.changed)return;
     event.preventDefault();const range=document.createRange();range.setStart(node,edit.from);range.setEnd(node,offset);selection.removeAllRanges();selection.addRange(range);document.execCommand('insertText',false,edit.text);return;
   }
   if(!(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement && ['text','search',''].includes(target.type))||target.readOnly||target.disabled||target.selectionStart===null)return;
   if(target.onpaste && /[\r\n]/.test(text))return;
-  const edit=arrowInputEdit(target.value,text,target.selectionStart,target.selectionEnd);if(!edit.changed)return;
+  const edit=arrowInputEdit(target.value,text,target.selectionStart,target.selectionEnd,arrowStateFor(target));if(!edit.changed)return;
   event.preventDefault();target.setRangeText(edit.text,edit.from,edit.to,'end');target.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertFromPaste',data:text}));
 },true);
 </script>

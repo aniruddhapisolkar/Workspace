@@ -585,21 +585,14 @@ test('Canvas selection flag changes reject removed cards without partial updates
   assert.equal(ctx.setCanvasSelectionFlag({},n,[note,image],'frameless'),false);assert.equal(note.frameless,undefined);assert.equal(recorded,0);
 });
 
-test('arrow shortcuts handle typing, paste, overlap, and forward slash escapes', () => {
-  const ctx=vm.createContext({});
+test('arrow escapes insert literal source and survive subsequent typing and paste', () => {
+  const ctx=vm.createContext({WeakMap});
   vm.runInContext(section('function arrowInputEdit(', "document.addEventListener('beforeinput'"),ctx);
-  const apply=(before,inserted)=>{const e=ctx.arrowInputEdit(before,inserted,before.length,before.length);return before.slice(0,e.from)+e.text;};
-  assert.equal(apply('<','-'),'←');
-  assert.equal(apply('-','>'),'→');
-  assert.equal(apply('←','>'),'↔');
-  assert.equal(apply('','<- -> <->'),'← → ↔');
-  assert.equal(apply('/<','-'),'/<-');
-  assert.equal(apply('/<-','>'),'/<->');
-  assert.equal(apply('/','->'),'/->');
-  assert.equal(apply('','/<- /-> /<->'),'/<- /-> /<->');
-  const type=text=>[...text].reduce(apply,'');
-  assert.equal(type('/<- /-> /<-> followed by text'),'/<- /-> /<-> followed by text');
-  assert.equal(type('before /-> after'),'before /-> after');
+  const apply=(before,inserted,state={})=>{const e=ctx.arrowInputEdit(before,inserted,before.length,before.length,state);return before.slice(0,e.from)+e.text;};
+  const type=text=>{const state={};return [...text].reduce((before,ch)=>apply(before,ch,state),'');};
+  assert.equal(type('/<- /-> /<-> followed by text'),'<- -> <-> followed by text');
+  assert.equal(type('before /-> after'),'before -> after');
   assert.equal(type('<- -> <->'),'← → ↔');
-  assert.equal(apply('/-> x','y'),'/-> xy');
+  assert.equal(apply('','/<- /-> /<->'),'<- -> <->');
+  assert.equal(apply('-> after','x'),'-> afterx');
 });
