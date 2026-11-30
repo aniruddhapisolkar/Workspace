@@ -584,3 +584,16 @@ test('Canvas selection flag changes reject removed cards without partial updates
   vm.runInContext(section('function changeCanvasLayout(', 'function changeCanvasEdges('),ctx);
   assert.equal(ctx.setCanvasSelectionFlag({},n,[note,image],'frameless'),false);assert.equal(note.frameless,undefined);assert.equal(recorded,0);
 });
+
+test('arrow shortcuts handle typing, paste, overlap, and backslash escapes', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function arrowInputEdit(', "document.addEventListener('beforeinput'"),ctx);
+  const apply=(before,inserted)=>{const e=ctx.arrowInputEdit(before,inserted,before.length,before.length);return before.slice(0,e.from)+e.text;};
+  assert.equal(apply('<','-'),'←');
+  assert.equal(apply('-','>'),'→');
+  assert.equal(apply('←','>'),'↔');
+  assert.equal(apply('','<- -> <->'),'← → ↔');
+  assert.equal(apply('\\<','-'),'\\<-');
+  assert.equal(apply('\\<-','>'),'\\<->');
+  assert.equal(apply('\\','->'),'\\->');
+});
