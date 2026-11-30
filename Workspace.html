@@ -8751,7 +8751,7 @@ function mountCanvas(view){
    queueCanvasGuides();return;
   }
   if(drag.type==='pan'){
-   camera.x=drag.origin.x-dx;camera.y=drag.origin.y-dy;queueCameraUpdate();
+   camera.x=drag.origin.x-dx*1.25;camera.y=drag.origin.y-dy*1.25;queueCameraUpdate();
   }else if(drag.type==='move'){
    drag.rawDx=dx;drag.rawDy=dy;queueCanvasGuides();
   }else{
@@ -9170,13 +9170,13 @@ function mountCanvas(view){
   const delta=event.deltaMode===1?16:event.deltaMode===2?surface.clientHeight:1;
   if(event.ctrlKey||event.metaKey){
    const previous=camera.zoom,amount=Math.max(-200,Math.min(200,event.deltaY*delta));
-   const next=Math.max(.01,Math.min(3,previous*Math.exp(-amount*.0055)));
+   const next=Math.max(.01,Math.min(3,previous*Math.exp(-amount*.0065)));
    if(next===previous)return;
    const anchor=pointAt(event.clientX,event.clientY),ratio=1-previous/next;
    camera.x+=(anchor.x-camera.x)*ratio;camera.y+=(anchor.y-camera.y)*ratio;camera.zoom=next;
   }else{
-   camera.x+=(event.shiftKey?event.deltaY:event.deltaX)*delta/camera.zoom;
-   camera.y+=(event.shiftKey?event.deltaX:event.deltaY)*delta/camera.zoom;
+   camera.x+=(event.shiftKey?event.deltaY:event.deltaX)*delta*1.6/camera.zoom;
+   camera.y+=(event.shiftKey?event.deltaX:event.deltaY)*delta*1.6/camera.zoom;
   }
   queueCameraUpdate(true);
  },{passive:false});
@@ -9186,7 +9186,7 @@ function mountCanvas(view){
   const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
   if(!Object.hasOwn(directions,event.key))return;
   const [x,y]=directions[event.key];
-  event.preventDefault();cancelCameraFlight();camera.x+=x*40/camera.zoom;camera.y+=y*40/camera.zoom;updateView();changed(null,false);
+  event.preventDefault();cancelCameraFlight();camera.x+=x*64/camera.zoom;camera.y+=y*64/camera.zoom;updateView();changed(null,false);
  };
  const observer=new ResizeObserver(()=>{updateView();for(const field of $$('.canvas-field',layer))fitField(field);});observer.observe(surface);
  const cardObserver=new ResizeObserver(entries=>{const affected=new Set();for(const entry of entries){const card=entry.target,size=entry.borderBoxSize?.[0]||entry.borderBoxSize;cardSizes.delete(card);if(size?.inlineSize>0&&size?.blockSize>0)cardSizes.set(card,{w:Math.round(size.inlineSize),h:Math.round(size.blockSize)});if(card._canvasItem?.groupId)affected.add(card._canvasItem.groupId);}renderGroups(affected);queueCanvasGuides();});
