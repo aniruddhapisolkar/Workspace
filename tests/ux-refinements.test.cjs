@@ -597,4 +597,9 @@ test('arrow shortcuts handle typing, paste, overlap, and forward slash escapes',
   assert.equal(apply('/<-','>'),'/<->');
   assert.equal(apply('/','->'),'/->');
   assert.equal(apply('','/<- /-> /<->'),'/<- /-> /<->');
+  const type=text=>[...text].reduce(apply,'');
+  assert.equal(type('/<- /-> /<-> followed by text'),'/<- /-> /<-> followed by text');
+  assert.equal(type('before /-> after'),'before /-> after');
+  assert.equal(type('<- -> <->'),'← → ↔');
+  assert.equal(apply('/-> x','y'),'/-> xy');
 });
