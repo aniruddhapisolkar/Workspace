@@ -316,7 +316,7 @@ test('Files, Trash and Archive select distinct trees without toggling off', () =
   assert.equal(ctx.searchMode,false);assert.equal(ctx.trashMode,false);assert.equal(ctx.activeFolder,null);assert.equal(controls.get('#files-nav')['aria-pressed'],'true');
 });
 
-test('unqualified wikilinks from Archive create notes at the Archive root', () => {
+test('unqualified wikilinks create notes beside their source notes', () => {
   const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'nested-archive',name:'Nested',parent:'archive'}],notes:[{id:'owner',folder:'nested-archive',title:'Source'}]},controls=new Map();
   const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',sidebarSearchFolderId:()=>null,activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
   ctx.setSidebarFolderClosed=(folder,closed)=>{folder.closed=closed;};
@@ -324,16 +324,16 @@ test('unqualified wikilinks from Archive create notes at the Archive root', () =
   vm.runInContext(section('function followWikiLink(', 'function wikiSuggestions('),ctx);
   ctx.followWikiLink('From archived note',w.notes[0]);
   ctx.syncArchiveMode();
-  assert.equal(ctx.activeFolder,'archive');
+  assert.equal(ctx.activeFolder,'nested-archive');
   ctx.query='filter excluding new note';
   ctx.followWikiLink('From archive view',null);
   assert.equal(ctx.query,'');
   const rootNotes=ctx.flattenedTreeEntries(w.notes).filter(entry=>entry.kind==='note'&&entry.depth===0);
-  assert.deepEqual(plain(rootNotes.map(entry=>entry.item.title)),['From archive view','From archived note']);
+  assert.deepEqual(plain(rootNotes.map(entry=>entry.item.title)),['From archive view']);
   ctx.followWikiLink('Specific folder/Explicit destination',null);
   ctx.showArchiveTree(false);
   ctx.followWikiLink('Ordinary note',null);
-  assert.deepEqual(w.notes.slice(1).map(note=>note.folder),['archive','archive','Specific folder',null]);
+  assert.deepEqual(w.notes.slice(1).map(note=>note.folder),['nested-archive','archive','Specific folder',null]);
 });
 
 test('workspace search includes Archive and new files clear the filtering query', () => {
