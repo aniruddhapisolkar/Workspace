@@ -595,4 +595,25 @@ test('arrow escapes insert literal source and survive subsequent typing and past
   assert.equal(type('<- -> <->'),'← → ↔');
   assert.equal(apply('','/<- /-> /<->'),'<- -> <->');
   assert.equal(apply('-> after','x'),'-> afterx');
+  assert.equal(type('//->'),'/->');
+  assert.equal(type('/<->/->/<->'),'<->-><->');
+  assert.equal(type('/<-> text <->'),'<-> text ↔');
+});
+
+test('fuzzy search matches out-of-order terms, ranks exact titles first and centers fuzzy excerpts', () => {
+  const ctx=vm.createContext({WeakMap,Map,Intl,wsLazy:new WeakSet()});
+  vm.runInContext(section('function parseWorkspaceSearch(', 'function sidebarSearchFolderId(').replace(/const searchTermCache=new Map\(\);/,'var searchTermCache=new Map();'),ctx);
+  vm.runInContext(section('const searchPassages=new WeakMap();', 'let searchPreviewIndex='),ctx);
+  ctx.plainText=html=>String(html).replace(/<[^>]*>/g,' ');
+  const fuzzy={title:'Notes',html:'<p>Reading about quadratic equations</p>'},title={title:'Quadratic equations',html:'<p>Notes</p>'},both={title:'Quadratic review',html:'<p>Notes and equations</p>'};
+  const get=(term,n,html=n.html)=>ctx.searchMatchScore(n,term,html);
+  assert.equal(get('qudratic',fuzzy)?.score>0,true);
+  assert.equal(get('equations quadratic',fuzzy)?.score>0,true);
+  assert.equal(get('zzzz',fuzzy),null);
+  assert.equal(get('tag:school qqqqqqqzz',fuzzy),null);
+  assert.ok(get('quadratic equations',both).score<get('quadratic equations',title).score);
+  assert.equal(ctx.matchesWorkspaceText(title,title.html,'quadratic equations'),true);
+  const match=get('equations quadratic',fuzzy);
+  ctx.rememberSearchPassage(fuzzy,match.html,match.needle,match.excerpt);
+  assert.match(ctx.searchPassage(fuzzy,'equations quadratic',60),/quadratic equations/i);
 });
