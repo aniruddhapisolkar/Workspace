@@ -80,6 +80,63 @@ test('Canvas guides restore alignment snaps and nearest spacing measurements', (
   assert.match(html,/canvas-guide-line/);
 });
 
+test('spreadsheet paste becomes a table immediately, including quoted and piped cells', () => {
+  const ctx=vm.createContext({});vm.runInContext(section('function serializeMarkdownTable(', 'function reorderTableAxis('),ctx);
+  assert.equal(ctx.spreadsheetMarkdownTable('Name\tScore\nAda\t10\nGrace\t9'),'| Name | Score |\n| --- | --- |\n| Ada | 10 |\n| Grace | 9 |\n\n');
+  assert.equal(ctx.spreadsheetMarkdownTable('A\tB\n"x\ty"\tone|two'),'| A | B |\n| --- | --- |\n| x\ty | one\\|two |\n\n');
+  assert.equal(ctx.spreadsheetMarkdownTable('ordinary\nmultiline text'),null);
+  assert.match(html,/const spreadsheet=spreadsheetMarkdownTable\(text\);\s*if\(spreadsheet\)\{replaceEditorText\(spreadsheet,selection,'paste'\);return;\}/);
+});
+
+test('pinned folders stay at the top without duplicating their normal tree position', () => {
+  const w={folders:[{id:'z',name:'Zeta',parent:null,closed:false},{id:'p',name:'Alpha',parent:'z',closed:false}],notes:[],pinnedFolders:['p']};
+  const index={foldersById:new Map(w.folders.map(f=>[f.id,f])),foldersByParent:new Map([[null,[w.folders[0]]],['z',[w.folders[1]]]]),notesByFolder:new Map()};
+  const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>index,archiveMode:false,trashMode:false,searchMode:false,query:'',activeSidebarFocus:()=>null,archiveRoot:()=>null,inArchive:()=>false,folderInTrash:()=>false,sidebarFolderClosed:f=>f.closed});
+  vm.runInContext(section('const treeNameCollator=', 'function flattenedTreeEntries(')+section('function pinnedFolderIds(', 'function folderMenu(')+section('function flattenedTreeEntries(', 'function treeWindowBounds('),ctx);
+  const entries=ctx.flattenedTreeEntries(w.notes,w);
+  assert.deepEqual(plain(entries.map(entry=>[entry.item.id,entry.depth])),[['p',0],['z',0]]);
+  assert.match(html,/Pin to top/);assert.match(html,/Unpin from top/);
+});
+
+test('unused attachment review ignores referenced notes, canvases and wallpaper', () => {
+  const w={wallpaper:'wall',assets:{wall:{id:'wall'},used:{id:'used'},canvas:{id:'canvas'},orphan:{id:'orphan'}},notes:[{asset:'used'},{canvas:{items:[{type:'image',asset:'canvas'}]}},{html:'<div data-asset="canvas"></div>'}]};
+  const noteAssetIds=note=>note.asset?new Set([note.asset]):note.canvas?new Set(note.canvas.items.map(item=>item.asset).filter(Boolean)):new Set([...String(note.html||'').matchAll(/data-asset="([^"]+)"/g)].map(match=>match[1]));
+  const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function unusedAttachmentAssets(', 'function attachmentSizeLabel('),ctx);
+  assert.deepEqual(plain(ctx.unusedAttachmentAssets(w).map(asset=>asset.id)),['orphan']);
+  assert.match(html,/\{text:'Unused attachments…',icon:'image',run:unusedAttachmentsDialog\}/);
+});
+
+test('offline code highlighting escapes source and does not read comments inside strings', () => {
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ctx=vm.createContext({esc});vm.runInContext(section('const codeLanguageChoices=', 'const sourceParser='),ctx);
+  const result=ctx.codeHighlightHTML('const url = "https://example.com"; // note <tag>\nreturn 42;','js');
+  assert.match(result,/code-token-keyword">const/);assert.match(result,/code-token-string">&quot;https:\/\/example.com&quot;/);assert.match(result,/code-token-comment">\/\/ note &lt;tag&gt;/);assert.match(result,/code-token-number">42/);
+  assert.doesNotMatch(result,/code-token-comment">https/);assert.equal(ctx.codeLanguageName('ts'),'TypeScript');
+  assert.equal(ctx.codeHighlightHTML('<script>alert(1)</script>','text'),'&lt;script&gt;alert(1)&lt;/script&gt;');
+  assert.match(html,/indentMarker\(pre\) \+ codeHighlightHTML\(rest, codeLanguage\)/);assert.match(html,/code fold.*Click the language|Click the language to change it/);
+});
+
+test('identical image imports reuse the existing attachment bytes', async () => {
+  const existing={id:'old',name:'same.png',mime:'image/png',size:3,data:new Blob(['abc'])},fresh={id:'new',name:'copy.png',mime:'image/png',size:3,data:new Blob(['abc'])},other={id:'other',name:'other.png',mime:'image/png',size:3,data:new Blob(['xyz'])},w={assets:{old:existing,other}};
+  const ctx=vm.createContext({attachmentDigest:async bytes=>new TextDecoder().decode(bytes),attachmentBlob:async asset=>asset.data,Blob});vm.runInContext(section('const assetDigestCache=', 'async function assetForFile('),ctx);
+  assert.equal(await ctx.reusableImageAsset(w,fresh),existing);
+  assert.equal(await ctx.reusableImageAsset(w,{...fresh,data:new Blob(['nope']) }),null);
+});
+
+test('image radius accepts editable pixel values within a safe range', () => {
+  const ctx=vm.createContext({});vm.runInContext(section('function imageRadiusValue(', 'function openImageRadiusDialog('),ctx);
+  assert.equal(ctx.imageRadiusValue(5),5);assert.equal(ctx.imageRadiusValue('10'),10);assert.equal(ctx.imageRadiusValue(-3),0);assert.equal(ctx.imageRadiusValue(999),400);assert.match(html,/type="range" min="0" max="200" step="1"/);assert.match(html,/type="number" min="0" max="400"/);assert.match(html,/Border Radius…/);assert.match(html,/Image border radius/);assert.match(html,/imageBorderRadii/);assert.match(html,/image\.style\.borderRadius=/);
+});
+
+test('calendar conflict clicks highlight peers and existing day drags preserve start time', () => {
+  assert.match(html,/block\.classList\.toggle\('conflict',conflicts\.length>0\)/);
+  assert.match(html,/conflict-peer/);
+  assert.match(html,/targetKey=target\.dataset\.timeDate/);
+  assert.match(html,/saveBlock\(key,task,targetKey,next\)/);
+  assert.match(html,/beforeCursor: e\.cursor[\s\S]*afterCursor: t\.cursor/);
+  assert.match(html,/s = e \? t\.afterCursor : t\.beforeCursor/);
+});
+
 test('segmented tracks only cover adjacent visible buttons on the same horizontal run', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function workspaceHorizontalRuns(', 'function workspaceNavSelection('),ctx);
