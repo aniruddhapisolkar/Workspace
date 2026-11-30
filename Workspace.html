@@ -204,8 +204,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-marquee{position:absolute;z-index:4;border:1px dashed var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
 .canvas-guides{position:absolute;inset:0;z-index:3;pointer-events:none}
 .canvas-guides svg{display:block;width:100%;height:100%;overflow:hidden}
-.canvas-guide-line,.canvas-guide-gap path{fill:none;stroke:color-mix(in srgb,var(--accent) 62%,transparent);stroke-width:1;shape-rendering:crispEdges}
-.canvas-guide-line{stroke-dasharray:4 3}
+.canvas-guide-gap path{fill:none;stroke:color-mix(in srgb,var(--accent) 62%,transparent);stroke-width:1;shape-rendering:crispEdges}
 .canvas-guide-gap text{fill:var(--muted);stroke:var(--bg);stroke-width:3;stroke-linejoin:round;paint-order:stroke;font:11px var(--font)}
 .canvas-groups{position:absolute;inset:0;pointer-events:none}
 .canvas-group{position:absolute;border:1px dashed var(--muted);border-radius:var(--radius-md)}
@@ -7500,45 +7499,39 @@ function canvasCardWidth(width,type){return Number.isFinite(width)?Math.max(200,
 function canvasNoteHeight(height){return Number.isFinite(height)?Math.max(120,Math.min(1200,height)):380;}
 // Preserve the original thumbnail fit at the default card width.
 function canvasPreviewHeight(width){return 270*(width-18)/312;}
-function canvasGuideGeometry(moving,references,zoom,{previous=[],resizeFrom=null,exact=false}={}){
+function canvasGuideGeometry(moving,references,zoom,{resizeFrom=null,exact=false}={}){
  const axes=[['left','right','top','bottom'],['top','bottom','left','right']];
- const selection=moving.length>1?moving.reduce((a,b)=>({
+ const selection=moving.reduce((a,b)=>({
   left:Math.min(a.left,b.left),right:Math.max(a.right,b.right),
   top:Math.min(a.top,b.top),bottom:Math.max(a.bottom,b.bottom)
- })):null;
- const alignmentBoxes=selection?[...moving,selection]:moving;
- return axes.map(([start,end,crossStart,crossEnd],index)=>{
-  let alignment=null,spacing=null;
-  const heldAt=previous[index]?.alignment?.at;
-  for(const bounds of alignmentBoxes){
-   const from=bounds[start],to=bounds[end],acrossFrom=bounds[crossStart],acrossTo=bounds[crossEnd];
-   // A bottom-right resize leaves the left and top anchors fixed.
-   if(resizeFrom&&Math.abs((to-from)-(resizeFrom[end]-resizeFrom[start]))<.5)continue;
-   const edges=resizeFrom?[to]:[from,to],center=(from+to)/2;
-   for(const rect of references){
-    const otherFrom=rect[start],otherTo=rect[end],otherAcrossFrom=rect[crossStart],otherAcrossTo=rect[crossEnd];
-    const gap=Math.max(0,otherFrom-to,from-otherTo);
-    const crossGap=Math.max(0,otherAcrossFrom-acrossTo,acrossFrom-otherAcrossTo);
-    const considerAlignment=(anchor,target)=>{
-     const delta=target-anchor,distance=Math.abs(delta),held=target===heldAt;
-     const score=distance+Math.min(gap+crossGap,1000)*.002-(held?2:0);
-     if(distance<=(exact ? .5 : held ? 9 : 6)&&(!alignment||score<alignment.score)){
-      alignment={at:target,delta,from:Math.min(acrossFrom,otherAcrossFrom)-6,to:Math.max(acrossTo,otherAcrossTo)+6,score};
-     }
-    };
-    for(const edge of edges){considerAlignment(edge,otherFrom);considerAlignment(edge,otherTo);}
-    if(!resizeFrom)considerAlignment(center,(otherFrom+otherTo)/2);
-    const pixels=Math.round(gap/zoom);
-    if(bounds!==selection&&gap<=200&&!crossGap&&pixels>0&&(!resizeFrom||otherFrom>=to)&&(!spacing||gap<spacing.gap)){
-     spacing={
-      from:otherFrom>=to?to:otherTo,to:otherFrom>=to?otherFrom:from,
-      at:(Math.max(acrossFrom,otherAcrossFrom)+Math.min(acrossTo,otherAcrossTo))/2,
-      gap,pixels
-     };
-    }
-   }
+ }));
+ const overlap=(a,b,start,end)=>Math.min(a[end],b[end])-Math.max(a[start],b[start]);
+ return axes.map(([start,end,crossStart,crossEnd])=>{
+  const makeGap=(a,b)=>{
+   const cross=overlap(a,b,crossStart,crossEnd);
+   if(cross<=0)return null;
+   const after=a[start]>=b[end],before=b[start]>=a[end];
+   if(!after&&!before)return null;
+   const from=after?b[end]:a[end],to=after?a[start]:b[start],gap=to-from;
+   if(gap<=0||gap>200)return null;
+   return {from,to,at:(Math.max(a[crossStart],b[crossStart])+Math.min(a[crossEnd],b[crossEnd]))/2,gap,pixels:Math.round(gap/zoom),moving:after?1:-1};
+  };
+  const movingGaps=references.map(rect=>makeGap(selection,rect)).filter(gap=>gap&&(!resizeFrom||gap.moving===-1));
+  const fixedGaps=[];
+  for(let i=0;i<references.length;i++)for(let j=i+1;j<references.length;j++){
+   const gap=makeGap(references[i],references[j]);if(gap)fixedGaps.push(gap);
   }
-  return {alignment,spacing};
+  let best=null;
+  const consider=(gap,target,shared=false)=>{
+   const targetGap=shared?(gap.gap+target.gap)/2:target.gap;
+   const delta=gap.moving*(targetGap-gap.gap),distance=Math.abs(delta);
+   if(distance<=(exact?.5:6)&&(!best||distance<best.distance))best={delta,distance,gaps:[gap,target].map(g=>({...g,gap:targetGap,pixels:Math.round(targetGap/zoom)}))};
+  };
+  for(const gap of movingGaps){
+   for(const target of fixedGaps)consider(gap,target);
+   for(const other of movingGaps)if(gap.moving!==other.moving)consider(gap,other,true);
+  }
+  return best?{delta:best.delta,gaps:best.gaps}:{delta:0,gaps:[]};
  });
 }
 function openEmbeddedViewer(view,{asset,kind='image',itemId=asset?.id,imageSource,opener=document.activeElement,focus=true,viewState}){
@@ -7957,10 +7950,10 @@ function mountCanvas(view){
  layer.append(edgeLayer,edgeHandles);
  const guides=document.createElement('div');guides.className='canvas-guides';guides.hidden=true;
  guides.setAttribute('aria-hidden','true');
- guides.innerHTML='<svg>'+('<line class="canvas-guide-line"></line><g class="canvas-guide-gap"><path></path><text></text></g>').repeat(2)+'</svg>';
+ guides.innerHTML='<svg>'+('<g class="canvas-guide-gap"><path></path><text></text></g>').repeat(4)+'</svg>';
  surface.append(guides);
  const dimensionTip=document.createElement('output');dimensionTip.className='canvas-dimension-tip';dimensionTip.hidden=true;dimensionTip.setAttribute('aria-hidden','true');surface.append(dimensionTip);
- const guideLines=$$('.canvas-guide-line',guides),guideGaps=$$('.canvas-guide-gap',guides);
+ const guideGaps=$$('.canvas-guide-gap',guides);
  const groupButton=$('.canvas-group-selection',shell),ungroupButton=$('.canvas-ungroup-selection',shell),selectionCount=$('output',selectionTools);
  groupButton.onclick=()=>groupSelection();ungroupButton.onclick=()=>ungroupSelection();
  title.value=n.title;
@@ -8589,7 +8582,6 @@ function mountCanvas(view){
  function clearCanvasGuides(){
   if(guideFrame)cancelAnimationFrame(guideFrame);
   guideFrame=0;guides.hidden=true;
-  if(drag)drag.guideGeometry=null;
  }
  function queueCanvasGuides(){
   if(!drag?.moved||!['move','resize'].includes(drag.type)){clearCanvasGuides();return;}
@@ -8598,7 +8590,7 @@ function mountCanvas(view){
  function renderCanvasGuides(){
   guideFrame=0;
   if(!drag){guides.hidden=true;return;}
-  if(n.canvas.guides!==true){drag.guideGeometry=null;guides.hidden=true;applyRawCanvasDrag();return;}
+  if(n.canvas.guides!==true){guides.hidden=true;applyRawCanvasDrag();return;}
   const surfaceWidth=surface.clientWidth,surfaceHeight=surface.clientHeight;
   const screenX=surfaceWidth/2-camera.x*camera.zoom,screenY=surfaceHeight/2-camera.y*camera.zoom,scale=camera.zoom;
   const resizing=drag.type==='resize',moving=[],references=[];
@@ -8620,10 +8612,9 @@ function mountCanvas(view){
   for(const item of items)measure(cards.get(item.id),isMoving(item));
   for(const [id,{model,members}]of groups)if(model.collapsed)measure(groupCards.get(id),members.some(isMoving));
   if(!moving.length){applyRawCanvasDrag();guides.hidden=true;return;}
-  const previous=drag.bypassSnap?[]:drag.guideGeometry||[],resizeFrom=drag.resizeFrom,zoom=drag.zoom;
-  const candidates=canvasGuideGeometry(moving,references,zoom,{previous,resizeFrom});
-  const [horizontal,vertical]=candidates.map(result=>result.alignment);
-  drag.guideGeometry=drag.bypassSnap?null:candidates;
+  const resizeFrom=drag.resizeFrom,zoom=drag.zoom;
+  const candidates=canvasGuideGeometry(moving,references,zoom,{resizeFrom,exact:drag.bypassSnap});
+  const [horizontal,vertical]=candidates;
   let geometry=candidates;
   if(drag.bypassSnap)applyRawCanvasDrag();
   else if(resizing){
@@ -8631,33 +8622,28 @@ function mountCanvas(view){
    if(drag.noteResize)placeCanvasResize(canvasCardWidth(rightWidth??drag.rawWidth),canvasNoteHeight(drag.rawHeight+(vertical?.delta||0)/zoom));
    else if(rightWidth!==null&&canvasCardWidth(rightWidth)===rightWidth)placeCanvasResize(rightWidth);
    else if(vertical&&drag.slope>0){
-    // Media height follows width. Keep a bottom-edge snap only if layout confirms it.
+    // Media height follows width. Keep an equal-gap snap only if layout confirms it.
     const raw=moving[0],widthChange=raw.right-raw.left-(resizeFrom.right-resizeFrom.left);
     const heightChange=raw.bottom-raw.top-(resizeFrom.bottom-resizeFrom.top);
     const rate=heightChange/widthChange;
     if(Number.isFinite(rate)&&rate>0){
      placeCanvasResize(canvasCardWidth(drag.rawWidth+vertical.delta/(zoom*rate)));
-     if(Math.abs(rectOf(drag.resizeCard).bottom-vertical.at)>.5)placeCanvasResize(drag.rawWidth);
+     if(!canvasGuideGeometry([rectOf(drag.resizeCard)],references,zoom,{resizeFrom,exact:true})[1].gaps.length)placeCanvasResize(drag.rawWidth);
     }
    }
-   geometry=canvasGuideGeometry([rectOf(drag.resizeCard)],references,zoom,{previous:candidates,resizeFrom,exact:true});
+   geometry=canvasGuideGeometry([rectOf(drag.resizeCard)],references,zoom,{resizeFrom,exact:true});
   }else{
    // Compare with the pointer's free position so the snap releases as you move away.
    const x=horizontal?.delta||0,y=vertical?.delta||0;
    placeCanvasMove(drag.rawDx+x/zoom,drag.rawDy+y/zoom);
-   if(x||y)geometry=canvasGuideGeometry(moving.map(bounds=>offset(bounds,x,y)),references,zoom,{previous:candidates,exact:true});
+   if(x||y)geometry=canvasGuideGeometry(moving.map(bounds=>offset(bounds,x,y)),references,zoom,{exact:true});
   }
-  guides.hidden=!geometry.some(({alignment,spacing})=>alignment||spacing);
-  geometry.forEach(({alignment,spacing},index)=>{
-   const horizontal=index===0,line=guideLines[index],gap=guideGaps[index];
-   line.style.display=alignment?'':'none';gap.style.display=spacing?'':'none';
-   if(alignment){
-    const {at,from,to}=alignment;
-    line.setAttribute('x1',horizontal?at:from);line.setAttribute('y1',horizontal?from:at);
-    line.setAttribute('x2',horizontal?at:to);line.setAttribute('y2',horizontal?to:at);
-   }
+  const visibleGaps=geometry.flatMap(({gaps},axis)=>gaps.map(gap=>({...gap,horizontal:axis===0})));
+  guides.hidden=!visibleGaps.length;
+  guideGaps.forEach((gap,index)=>{
+   const spacing=visibleGaps[index];gap.style.display=spacing?'':'none';
    if(spacing){
-    const {at,from,to,pixels}=spacing,text=$('text',gap);
+    const {at,from,to,pixels,horizontal}=spacing,text=$('text',gap);
     const path=horizontal?
      'M '+from+' '+at+' H '+to+' M '+from+' '+(at-3)+' v 6 M '+to+' '+(at-3)+' v 6':
      'M '+at+' '+from+' V '+to+' M '+(at-3)+' '+from+' h 6 M '+(at-3)+' '+to+' h 6';
