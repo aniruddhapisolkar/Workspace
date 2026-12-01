@@ -125,7 +125,7 @@ test('identical image imports reuse the existing attachment bytes', async () => 
 
 test('image radius accepts editable pixel values within a safe range', () => {
   const ctx=vm.createContext({});vm.runInContext(section('function imageRadiusValue(', 'function openImageRadiusDialog('),ctx);
-  assert.equal(ctx.imageRadiusValue(5),5);assert.equal(ctx.imageRadiusValue('10'),10);assert.equal(ctx.imageRadiusValue(-3),0);assert.equal(ctx.imageRadiusValue(999),400);assert.match(html,/type="range" min="0" max="200" step="1"/);assert.match(html,/type="number" min="0" max="400"/);assert.match(html,/Border Radius…/);assert.match(html,/Image border radius/);assert.match(html,/imageBorderRadii/);assert.match(html,/image\.style\.borderRadius=/);
+  assert.equal(ctx.imageRadiusValue(5),5);assert.equal(ctx.imageRadiusValue('10'),10);assert.equal(ctx.imageRadiusValue(-3),0);assert.equal(ctx.imageRadiusValue(999),100);assert.match(html,/type="range" min="0" max="100" step="1"/);assert.match(html,/type="number" min="0" max="100"/);assert.match(html,/Border Radius…/);assert.match(html,/Image border radius/);assert.match(html,/imageBorderRadii/);assert.match(html,/image\.style\.borderRadius=/);assert.match(html,/image-radius-fields input\[type=range\]\{--radius-progress/);assert.match(html,/image-radius-preview\{height:244px/);assert.doesNotMatch(html,/\{text:'Border Radius…',icon:/);
 });
 
 test('calendar conflict clicks highlight peers and existing day drags preserve start time', () => {
@@ -205,6 +205,41 @@ test('menu split actions can create a pane on either side and retain the origina
   w.panes=[original];ctx.currentPane=0;ctx.openSplitMenuItems('a')[1].run();
   assert.equal(w.panes[0],original);assert.equal(ctx.currentPane,0);assert.equal(w.panes[1].active,'a');
   assert.equal(vm.runInContext('pendingTabSplitAnimation.side',ctx),'right');
+});
+
+test('sidebar files can open a left or right split, and split panes swap in place', () => {
+  const notes=[{id:'a',title:'A'},{id:'b',title:'B'}],w={panes:[{tabs:['a'],pinned:[],active:'a',history:['a'],pos:0,fileViews:{x:1}}],splitRatio:.5};
+  let rendered=0;
+  const ctx=vm.createContext({workspace:()=>w,noteBy:id=>notes.find(n=>n.id===id),folderInTrash:()=>false,normalizePaneTabs:()=>{},clearSelections:()=>{},render:()=>rendered++,changed:()=>{},structuredClone});
+  vm.runInContext('let pendingTabSplitAnimation=null;'+section('function openTreeFilesInSplit(', 'let treeFileSplitTarget='),ctx);
+  assert.equal(ctx.openTreeFilesInSplit(['b'],{index:0,side:'right'}),true);
+  assert.deepEqual(plain(w.panes.map(p=>p.tabs)),[['a'],['b']]);assert.equal(vm.runInContext('pendingTabSplitAnimation.side',ctx),'right');assert.equal(w.splitRatio,.5);
+  w.panes=[{tabs:['a'],pinned:[],active:'a',history:['a'],pos:0},{tabs:['c'],pinned:[],active:'c',history:['c'],pos:0}];
+  assert.equal(ctx.openTreeFilesInSplit(['b'],{index:0,side:'left'}),true);
+  assert.deepEqual(plain(w.panes.map(p=>p.tabs)),[['a','b'],['c']]);
+  const swap=vm.createContext({workspace:()=>w,render:()=>{},changed:()=>{},cancelTabSplitAnimation:()=>{}});vm.runInContext('let pendingTabSplitAnimation={};currentPane=1;'+section('function swapPanes(', 'function paneHistoryDestination('),swap);
+  swap.swapPanes();assert.deepEqual(plain(w.panes.map(p=>p.tabs)),[['c'],['a','b']]);assert.equal(swap.currentPane,0);assert.equal(vm.runInContext('pendingTabSplitAnimation',swap),null);
+  assert.match(html,/treeDragType\)\|\|dragFolder\|\|!dragIds\.length/);
+  assert.match(html,/openTreeFilesInSplit\(ids,target\)/);
+  assert.match(html,/\{text:'Close to the left',disabled:!left\.length/);
+  assert.match(html,/Swap panes/);
+});
+
+test('Alt-click opens note links in the other split without replacing the current note', () => {
+  const notes=[{id:'a'},{id:'b'}],w={panes:[{tabs:['a'],active:'a'}]};let split=null,opened=null,cx=0;
+  const ctx=vm.createContext({workspace:()=>w,noteBy:id=>notes.find(n=>n.id===id),quietNoteAvailable:()=>true,resolveWikiLink:()=>({note:null}),isMediaFile:()=>false,splitPane:(id,side)=>split={id,side},openNote:(id,pane)=>opened={id,pane},get currentPane(){return cx;}});
+  vm.runInContext(section('function navigationNote(', 'function openNavigation('),ctx);
+  assert.equal(ctx.openNavigationInSplit({id:'b'}),true);assert.deepEqual(split,{id:'b',side:'right'});
+  w.panes.push({tabs:['c'],active:'c'});cx=0;assert.equal(ctx.openNavigationInSplit({id:'b'}),true);assert.deepEqual(opened,{id:'b',pane:1});
+  assert.match(html,/if\(e\.altKey&&openNavigationInSplit\(nav\)\)return;/);
+  assert.match(html,/Open link in split/);assert.match(html,/Open link in other split/);
+});
+
+test('file trees use the shared animated navigation pill in Files, Trash and Archive', () => {
+  assert.match(html,/\['#tree','\.tree-row',true\]/);
+  assert.match(html,/group\.id==='tree'/);
+  assert.match(html,/#tree \.tree-row\.ws-nav-overlay\{background:transparent!important/);
+  assert.match(html,/group\.matches\('#menu,#slash-menu,#tree'\)/);
 });
 
 test('image toolbar stays readable when images shrink and stays inside the pane', () => {
