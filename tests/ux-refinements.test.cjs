@@ -219,9 +219,11 @@ test('sidebar files can open a left or right split, and split panes swap in plac
   assert.deepEqual(plain(w.panes.map(p=>p.tabs)),[['a','b'],['c']]);
   const swap=vm.createContext({workspace:()=>w,render:()=>{},changed:()=>{},cancelTabSplitAnimation:()=>{}});vm.runInContext('let pendingTabSplitAnimation={};currentPane=1;'+section('function swapPanes(', 'function paneHistoryDestination('),swap);
   swap.swapPanes();assert.deepEqual(plain(w.panes.map(p=>p.tabs)),[['c'],['a','b']]);assert.equal(swap.currentPane,0);assert.equal(vm.runInContext('pendingTabSplitAnimation',swap),null);
-  assert.match(html,/treeDragType\)\|\|dragFolder\|\|!dragIds\.length/);
+  assert.match(html,/function trackTreeFileSplitTarget/);
   assert.match(html,/openTreeFilesInSplit\(ids,target\)/);
-  assert.match(html,/document\.elementsFromPoint\(x,y\)\.map\(node=>node\.closest\?\.\('\.pane'\)\)/);
+  assert.match(html,/function paneAtPoint\(x,y\)/);
+  assert.match(html,/document\.addEventListener\('dragenter',trackTreeFileSplitTarget,true\)/);
+  assert.match(html,/const target=tabSplitAt\(event\.clientX,event\.clientY\)\|\|treeFileSplitTarget/);
   assert.match(html,/dropEffect='move';showTabSplitTarget\(target\)/);
   assert.match(html,/\{text:'Close to the left',disabled:!left\.length/);
   assert.match(html,/Swap panes/);

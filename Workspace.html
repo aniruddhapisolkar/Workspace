@@ -11799,8 +11799,12 @@ function tabSplitSide(rect,x,y,singlePane=false,preview=null){
  if(preview&&x>=preview.left&&x<=preview.right&&y>=preview.top&&y<=preview.bottom)return preview.side;
  return null;
 }
+function paneAtPoint(x,y){
+ const visiblePane=pane=>{const rect=pane.getBoundingClientRect();return rect.width>0&&rect.height>0&&x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;};
+ return [...document.querySelectorAll('.pane')].find(visiblePane)||null;
+}
 function tabSplitAt(x,y){
- const el=document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
+ const el=paneAtPoint(x,y)||document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
  const rect=el.getBoundingClientRect(),hint=activeTabSplitTarget?.el===el?activeTabSplitTarget.hint:null;
  const preview=hint&&hint.isConnected?{side:activeTabSplitTarget.side,left:rect.left+hint.offsetLeft,right:rect.left+hint.offsetLeft+hint.offsetWidth,top:rect.top+hint.offsetTop,bottom:rect.top+hint.offsetTop+hint.offsetHeight}:null;
  const side=tabSplitSide(rect,x,y,workspace().panes.length===1,preview);
@@ -11873,16 +11877,19 @@ function openTreeFilesInSplit(ids,target){
  clearSelections();render();changed(null,false);return true;
 }
 let treeFileSplitTarget=null;
-document.addEventListener('dragover',event=>{
- if(!event.dataTransfer?.types.includes(treeDragType)||dragFolder||!dragIds.length)return;
+function trackTreeFileSplitTarget(event){
+ if(dragFolder||!dragIds.length){if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}return null;}
  const target=tabSplitAt(event.clientX,event.clientY);
  if(target){event.preventDefault();event.dataTransfer.dropEffect='move';showTabSplitTarget(target);treeFileSplitTarget=target;}
  else if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}
-},true);
+ return target;
+}
+document.addEventListener('dragenter',trackTreeFileSplitTarget,true);
+document.addEventListener('dragover',trackTreeFileSplitTarget,true);
 document.addEventListener('drop',event=>{
- if(!treeFileSplitTarget)return;
- const target=tabSplitAt(event.clientX,event.clientY)||treeFileSplitTarget,ids=[...dragIds];
- event.preventDefault();event.stopImmediatePropagation();showTabSplitTarget(null);treeFileSplitTarget=null;stopTreeDragScroll();
+ if(dragFolder||!dragIds.length)return;
+ const target=tabSplitAt(event.clientX,event.clientY)||treeFileSplitTarget;if(!target)return;
+ const ids=[...dragIds];event.preventDefault();event.stopImmediatePropagation();showTabSplitTarget(null);treeFileSplitTarget=null;stopTreeDragScroll();
  openTreeFilesInSplit(ids,target);
 },true);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&tabDrag){event.preventDefault();event.stopPropagation();clearTabDrag();lastTabDrop=Date.now();}},true);
