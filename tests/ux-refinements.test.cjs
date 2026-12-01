@@ -128,6 +128,18 @@ test('image radius accepts editable pixel values within a safe range', () => {
   assert.equal(ctx.imageRadiusValue(5),5);assert.equal(ctx.imageRadiusValue('10'),10);assert.equal(ctx.imageRadiusValue(-3),0);assert.equal(ctx.imageRadiusValue(999),100);assert.match(html,/type="range" min="0" max="100" step="1"/);assert.match(html,/type="number" min="0" max="100"/);assert.match(html,/Border Radius…/);assert.match(html,/Image border radius/);assert.match(html,/imageBorderRadii/);assert.match(html,/image\.style\.borderRadius=/);assert.match(html,/image-radius-fields input\[type=range\]\{--radius-progress/);assert.match(html,/image-radius-preview\{height:244px/);assert.doesNotMatch(html,/\{text:'Border Radius…',icon:/);
 });
 
+test('calendar month and year views scroll vertically with titles following the visible period', () => {
+  assert.match(html,/\.cal-now-line\{background:var\(--muted\);height:2px;opacity:\.6/);
+  assert.doesNotMatch(html,/\.cal-now-line\{background:var\(--now\)/);
+  assert.match(html,/for\(let offset=-24;offset<=24;offset\+\+\)/);
+  assert.match(html,/for\(let offset=-10;offset<=10;offset\+\+\)/);
+  assert.match(html,/dataset\.calPeriod=calendarKey\(monthStart\)/);
+  assert.match(html,/dataset\.calPeriod=year\+'-01-01'/);
+  assert.match(html,/panelOffset\(candidate\)<=anchor/);
+  assert.match(html,/\$\('\.cal-period',shell\)\.textContent=state\.mode==='year'/);
+  assert.match(html,/body\.addEventListener\('scroll'/);
+});
+
 test('calendar conflict clicks highlight peers and existing day drags preserve start time', () => {
   assert.match(html,/block\.classList\.toggle\('conflict',conflicts\.length>0\)/);
   assert.match(html,/conflict-peer/);
