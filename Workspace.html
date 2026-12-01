@@ -11800,7 +11800,7 @@ function tabSplitSide(rect,x,y,singlePane=false,preview=null){
  return null;
 }
 function tabSplitAt(x,y){
- const el=document.elementFromPoint(x,y)?.closest('.pane');if(!el)return null;
+ const el=document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
  const rect=el.getBoundingClientRect(),hint=activeTabSplitTarget?.el===el?activeTabSplitTarget.hint:null;
  const preview=hint&&hint.isConnected?{side:activeTabSplitTarget.side,left:rect.left+hint.offsetLeft,right:rect.left+hint.offsetLeft+hint.offsetWidth,top:rect.top+hint.offsetTop,bottom:rect.top+hint.offsetTop+hint.offsetHeight}:null;
  const side=tabSplitSide(rect,x,y,workspace().panes.length===1,preview);
@@ -11876,7 +11876,7 @@ let treeFileSplitTarget=null;
 document.addEventListener('dragover',event=>{
  if(!event.dataTransfer?.types.includes(treeDragType)||dragFolder||!dragIds.length)return;
  const target=tabSplitAt(event.clientX,event.clientY);
- if(target){event.preventDefault();event.dataTransfer.dropEffect='copy';showTabSplitTarget(target);treeFileSplitTarget=target;}
+ if(target){event.preventDefault();event.dataTransfer.dropEffect='move';showTabSplitTarget(target);treeFileSplitTarget=target;}
  else if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}
 },true);
 document.addEventListener('drop',event=>{

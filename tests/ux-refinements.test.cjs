@@ -221,6 +221,8 @@ test('sidebar files can open a left or right split, and split panes swap in plac
   swap.swapPanes();assert.deepEqual(plain(w.panes.map(p=>p.tabs)),[['c'],['a','b']]);assert.equal(swap.currentPane,0);assert.equal(vm.runInContext('pendingTabSplitAnimation',swap),null);
   assert.match(html,/treeDragType\)\|\|dragFolder\|\|!dragIds\.length/);
   assert.match(html,/openTreeFilesInSplit\(ids,target\)/);
+  assert.match(html,/document\.elementsFromPoint\(x,y\)\.map\(node=>node\.closest\?\.\('\.pane'\)\)/);
+  assert.match(html,/dropEffect='move';showTabSplitTarget\(target\)/);
   assert.match(html,/\{text:'Close to the left',disabled:!left\.length/);
   assert.match(html,/Swap panes/);
 });
