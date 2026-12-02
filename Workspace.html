@@ -12443,12 +12443,12 @@ function calendarTaskFor(w,key,id){return calendarTimeTasks(key,w).find(task=>ca
 function deleteCalendarTask(w,key,task){
  if(workspace()!==w)return false;
  const tasks=calendarTasks(key,w),index=tasks.findIndex(t=>t.id===task.id);if(index<0)return false;
- const before=structuredClone(w.calendar.days[key]),depth=tasks[index].depth,end=calendarSubtreeEnd(tasks,index);
- // Delete only the selected task, preserving its subtasks at the parent level.
- tasks.splice(index,1);for(let i=index;i<end-1;i++)tasks[i].depth=Math.max(depth,tasks[i].depth-1);
+ const before=structuredClone(w.calendar.days[key]),end=calendarSubtreeEnd(tasks,index),removed=end-index;
+ // Deleting a parent takes its steps with it; the undo snapshot restores both.
+ tasks.splice(index,removed);
  storeCalendarTasks(key,tasks,w);
  const after=JSON.stringify(w.calendar.days[key]);
- flash('Task deleted.',true);
+ flash(removed>1?'Task and '+(removed-1)+' step'+(removed>2?'s':'')+' deleted.':'Task deleted.',true);
  $('#toast').append(calButton('Undo',()=>{
   if(workspace()!==w||JSON.stringify(w.calendar.days[key])!==after){flash('The affected tasks changed. Deletion not undone.');return;}
   w.calendar.days[key]=before;changed(null,false);refreshCalendarViews(w,key);flash('Task restored.');
@@ -12468,7 +12468,8 @@ function calendarTaskActions(w,key,task,event){
  const open=fn=>()=>{const current=workspace()===w&&calendarTaskFor(w,key,id);if(!current){flash('This task has changed.');return;}hideTodayAgenda();if(anchor?.isConnected&&!anchor.closest('#today-agenda'))anchor.focus({preventScroll:true});fn(current);};
  const scheduled=validCalendarTimeBlock(live.timeBlock),locked=live.timeBlock?.locked===true;
  const swap=scheduled&&!locked&&calendarSwapCandidates(w,key,id).length>0;
- menuAt([{label:live.text},{text:'Color…',icon:'edit',run:()=>calendarColorMenu(w,key,live,anchor)},...(!live.rule?[{text:'Add step',run:open(t=>addCalendarStep(w,key,t))}]:[]),{text:scheduled?'Edit time block…':'Schedule…',icon:'calendar',run:open(t=>calendarScheduleDialog(w,key,t))},...(scheduled&&!locked&&live.timeBlock.end-live.timeBlock.start>1?[{text:'Split time block…',run:open(t=>calendarSplitDialog(w,key,t))}]:[]),...(swap?[{text:'Swap time with…',run:open(t=>calendarSwapDialog(w,key,t))}]:[]),...(scheduled?[{text:'Shift time blocks…',run:open(t=>calendarShiftDialog(w,key,false,calendarBlockId(t)))},{text:locked?'Unlock time block':'Lock against dragging',run:open(t=>setCalendarBlockLock(w,key,t,!locked))}]:[]),{text:live.rule?'Move this occurrence…':'Move…',run:open(t=>calendarMoveDialog(w,key,t))},{text:live.rule?'Edit repeating series…':'Repeat…',run:open(t=>t.rule?repeatEditScope(w,key,t):addCalendarRepeat(w,key,t))},taskReminderMenuItem(w,key,live),...(!live.rule?[{text:'Move to Inbox',run:open(t=>moveTaskToInbox(w,key,t))}]:[]),'-',...(live.rule?[{text:'Stop repeating from this date…',run:open(t=>stopCalendarRepeat(w,t,key))}]:[]),{text:live.rule?'Delete this occurrence':'Delete task',icon:'trash',danger:true,run:open(t=>t.rule?skipRepeatOccurrence(w,key,t):deleteCalendarTask(w,key,t))}],event);
+ const liveRows=live.rule?null:calendarTasks(key,w),stepCount=liveRows?calendarStepStats(liveRows,liveRows.findIndex(t=>t.id===live.id)).total:0;
+ menuAt([{label:live.text},{text:'Color…',icon:'edit',run:()=>calendarColorMenu(w,key,live,anchor)},...(!live.rule?[{text:'Add step',run:open(t=>addCalendarStep(w,key,t))}]:[]),{text:scheduled?'Edit time block…':'Schedule…',icon:'calendar',run:open(t=>calendarScheduleDialog(w,key,t))},...(scheduled&&!locked&&live.timeBlock.end-live.timeBlock.start>1?[{text:'Split time block…',run:open(t=>calendarSplitDialog(w,key,t))}]:[]),...(swap?[{text:'Swap time with…',run:open(t=>calendarSwapDialog(w,key,t))}]:[]),...(scheduled?[{text:'Shift time blocks…',run:open(t=>calendarShiftDialog(w,key,false,calendarBlockId(t)))},{text:locked?'Unlock time block':'Lock against dragging',run:open(t=>setCalendarBlockLock(w,key,t,!locked))}]:[]),{text:live.rule?'Move this occurrence…':'Move…',run:open(t=>calendarMoveDialog(w,key,t))},{text:live.rule?'Edit repeating series…':'Repeat…',run:open(t=>t.rule?repeatEditScope(w,key,t):addCalendarRepeat(w,key,t))},taskReminderMenuItem(w,key,live),...(!live.rule?[{text:'Move to Inbox',run:open(t=>moveTaskToInbox(w,key,t))}]:[]),'-',...(live.rule?[{text:'Stop repeating from this date…',run:open(t=>stopCalendarRepeat(w,t,key))}]:[]),{text:live.rule?'Delete this occurrence':stepCount?'Delete task and '+stepCount+' step'+(stepCount===1?'':'s'):'Delete task',icon:'trash',danger:true,run:open(t=>t.rule?skipRepeatOccurrence(w,key,t):deleteCalendarTask(w,key,t))}],event);
 }
 function calendarSplitPlan(w,key,id,minute,newId){
  const before=calendarManageSnapshot(w),draft={...w,calendar:structuredClone(before)},tasks=calendarTasks(key,draft),index=tasks.findIndex(t=>t.id===id),task=tasks[index]||(id.startsWith('repeat:')?calendarTaskFor(draft,key,id):null),range=task?.timeBlock;
