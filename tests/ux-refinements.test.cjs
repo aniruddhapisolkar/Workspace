@@ -421,6 +421,28 @@ test('workload warning compares planned blocks with the hours set aside for work
   assert.equal(ctx.calendarWorkload({},weekend).applicable,false);
 });
 
+test('moving a parent task carries its steps into the destination day', () => {
+  const from='2026-11-27',to='2026-11-28',w={calendar:{days:{[from]:[{id:'p',text:'Study',depth:0},{id:'c1',text:'Review',depth:1},{id:'c2',text:'Solve',depth:1},{id:'n',text:'Next',depth:0}],[to]:[{id:'x',text:'Existing',depth:0}]},repeats:[]}};
+  const subtree=(tasks,index)=>{let end=index+1;while(end<tasks.length&&tasks[end].depth>tasks[index].depth)end++;return end;};
+  const ctx=vm.createContext({structuredClone,validCalendarKey:k=>/^\d{4}-\d{2}-\d{2}$/.test(k),workspace:()=>w,calendarTasks:k=>structuredClone(w.calendar.days[k]||[]),calendarRepeats:()=>[],calendarSubtreeEnd:subtree,calendarBlockId:t=>t.rule?'repeat:'+t.id:t.id,uid:()=>'new',validCalendarTimeBlock:r=>!!r&&r.end>r.start,validTaskReminder:()=>false,copyTaskReminder:v=>v,writeCalendarDay:(k,tasks)=>{w.calendar.days[k]=tasks;},changed(){},refreshCalendarViews(){},flash(){},$:()=>({append(){},hidden:false}),calButton:()=>({text:'Undo'}),setTimeout:()=>0,calendarDate:()=>new Date()});
+  vm.runInContext(section('function calendarMoveSnapshot(','function calendarMoveDialog('),ctx);
+  assert.equal(ctx.calendarMoveTasks(w,from,to,new Set(['p'])),true);
+  assert.deepEqual(plain(w.calendar.days[from].map(t=>t.id)),['n']);
+  assert.deepEqual(plain(w.calendar.days[to].map(t=>[t.id,t.depth])),[['x',0],['p',0],['c1',1],['c2',1]]);
+});
+
+test('deleting a parent task takes its steps with it and undo restores both', () => {
+  const key='2026-11-27',w={calendar:{days:{[key]:[{id:'p',text:'Study',depth:0},{id:'c1',text:'Review',depth:1},{id:'c2',text:'Solve',depth:1},{id:'n',text:'Next',depth:0}]}}};
+  const toast={buttons:[],append(button){this.buttons.push(button);}};
+  const subtree=(tasks,index)=>{let end=index+1;while(end<tasks.length&&tasks[end].depth>tasks[index].depth)end++;return end;};
+  const ctx=vm.createContext({structuredClone,workspace:()=>w,calendarTasks:k=>structuredClone(w.calendar.days[k]),calendarSubtreeEnd:subtree,storeCalendarTasks:(k,tasks)=>{w.calendar.days[k]=tasks;},changed(){},refreshCalendarViews(){},flash(){},$:()=>toast,calButton:(text,run)=>({text,run}),setTimeout:()=>0});
+  vm.runInContext(section('function deleteCalendarTask(','function addCalendarStep('),ctx);
+  assert.equal(ctx.deleteCalendarTask(w,key,w.calendar.days[key][0]),true);
+  assert.deepEqual(w.calendar.days[key].map(t=>t.id),['n']);
+  toast.buttons.at(-1).run();
+  assert.deepEqual(w.calendar.days[key].map(t=>t.id),['p','c1','c2','n']);
+});
+
 test('splitting a recurring block changes only its chosen occurrence', () => {
   const key='2026-11-27',task={id:'r',text:'Repeat',depth:0,rule:{id:'r'},timeBlock:{start:480,end:600}},w={calendar:{repeats:[{id:'r',schedule:{start:480,end:600}}],days:{}}};
   const ctx=vm.createContext({structuredClone,calendarManageSnapshot:w=>structuredClone(w.calendar),calendarTasks:()=>[],calendarTaskFor:()=>structuredClone(task),validCalendarTimeBlock:r=>!!r&&r.end>r.start,writeCalendarDay:(key,tasks,w)=>w.calendar.days[key]={tasks}});vm.runInContext(section('function calendarSplitPlan(', 'function calendarSplitDialog('),ctx);
