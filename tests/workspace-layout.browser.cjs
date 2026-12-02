@@ -63,7 +63,7 @@ async function main() {
       return {sidebar: {left:sidebar.left,right:sidebar.right}, track:{left:track.left,right:track.right}, buttons:[...group.querySelectorAll('button')].map(button=>{const r=button.getBoundingClientRect();return {left:r.left,right:r.right,clipped:button.scrollWidth>button.clientWidth+1};})};
     });
     assert.ok(selectorBounds.track.left >= selectorBounds.sidebar.left && selectorBounds.track.right <= selectorBounds.sidebar.right, 'tree selector stays inside minimum-width sidebar');
-    assert.ok(selectorBounds.buttons.every(button => button.left >= selectorBounds.track.left && button.right <= selectorBounds.track.right && !button.clipped), 'tree labels fit inside selector');
+    assert.ok(selectorBounds.buttons.every(button => button.left >= selectorBounds.track.left && button.right <= selectorBounds.track.right && !button.clipped), 'tree labels fit inside selector '+JSON.stringify(selectorBounds));
     for (const [button,tree] of [['#files-nav','Files'],['#trash-toggle','Trash'],['#archive-nav','Archive'],['#files-nav','Files'],['#archive-nav','Archive'],['#trash-toggle','Trash'],['#files-nav','Files']]) {
       await page.locator(button).click();
       await page.locator(button).click();
