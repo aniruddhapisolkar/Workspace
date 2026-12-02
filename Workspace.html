@@ -1348,13 +1348,13 @@ body.sidebar-hidden .ws-sidebar-toggle-panel{transform:scaleX(.16);opacity:.55}
 body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 @media(max-width:560px){.sidebar-toggle-fixed{right:10px}}
 @media print{.sidebar-toggle-fixed{display:none!important}}
-@media(prefers-reduced-motion:reduce){#sidebar,.ws-sidebar-toggle-panel{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#sidebar,.ws-sidebar-toggle-panel,.pane{transition:none!important}}
 /* Quiet reading affordances */
 .document-scroll{--scroll-fade-top:0px;--scroll-fade-bottom:0px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--scroll-fade-top),#000 calc(100% - var(--scroll-fade-bottom)),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 var(--scroll-fade-top),#000 calc(100% - var(--scroll-fade-bottom)),transparent 100%)}
 .document-scroll.scroll-fade-top{--scroll-fade-top:34px}
 .document-scroll.scroll-fade-bottom{--scroll-fade-bottom:40px}
-#panes.split .pane:not(.focused){filter:brightness(.84)}
-.pane{transition:filter 160ms var(--motion-ease)}
+#panes.split .pane:not(.focused){filter:brightness(.75)}
+.pane{transition:filter 1.5s var(--motion-ease)}
 .source-editor .md-code.code-nowrap{overflow-x:auto}
 .source-editor .md-code.code-nowrap>.code-fold-content{white-space:pre}
 @media print{.document-scroll{-webkit-mask-image:none!important;mask-image:none!important}#panes.split .pane:not(.focused){filter:none}}
