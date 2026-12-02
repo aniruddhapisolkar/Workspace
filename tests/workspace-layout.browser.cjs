@@ -52,11 +52,17 @@ async function main() {
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
     await page.locator('.pane .tab-list').waitFor({ state: 'attached' });
+    // Measure only once the embedded fonts are decoded and the first paint settled.
+    await page.evaluate(() => document.fonts.ready);
+    await settle();
     const handle = await page.locator('#sidebar-resizer').boundingBox();
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
     await page.mouse.down();
     await page.mouse.move(160, handle.y + handle.height / 2);
     await page.mouse.up();
+    // The sidebar animates down to its 200px minimum; measure after the width stops changing.
+    await page.waitForFunction(() => document.querySelector('#sidebar').getBoundingClientRect().width === 200, null, { timeout: 4000 });
+    await settle();
     await settle();
     const selectorBounds = await page.locator('.search-tree-actions').evaluate(group => {
       const sidebar = group.closest('#sidebar').getBoundingClientRect(), track = group.getBoundingClientRect();
