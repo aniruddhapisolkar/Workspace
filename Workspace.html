@@ -13760,7 +13760,9 @@ function setSidebarHidden(hidden){
  const target=!!hidden;
  if(settings().sidebarHidden===target&&sidebarPendingHidden===null)return;
  sidebarPendingHidden=target;
- document.body.classList.add('sidebar-animating');
+ // Only hold the reopen buttons visible while the sidebar is collapsing; once it expands
+ // they must disappear in the same frame, not after the motion timer.
+ document.body.classList.toggle('sidebar-animating',target);
  clearTimeout(sidebarMotionTimer);
  const commit=()=>{
   if(sidebarPendingHidden!==target)return;
