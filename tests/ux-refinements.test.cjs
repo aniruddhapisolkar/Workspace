@@ -128,6 +128,23 @@ test('image radius accepts editable pixel values within a safe range', () => {
   assert.equal(ctx.imageRadiusValue(5),5);assert.equal(ctx.imageRadiusValue('10'),10);assert.equal(ctx.imageRadiusValue(-3),0);assert.equal(ctx.imageRadiusValue(999),100);assert.match(html,/type="range" min="0" max="100" step="1"/);assert.match(html,/type="number" min="0" max="100"/);assert.match(html,/Border Radius…/);assert.match(html,/Image border radius/);assert.match(html,/imageBorderRadii/);assert.match(html,/image\.style\.borderRadius=/);assert.match(html,/image-radius-fields input\[type=range\]\{--radius-progress/);assert.match(html,/image-radius-preview\{height:244px/);assert.doesNotMatch(html,/\{text:'Border Radius…',icon:/);
 });
 
+test('music player accepts YouTube playlists and preserves the sidebar motion contract', () => {
+  const ctx=vm.createContext({URL});vm.runInContext(section('function musicPlaylistId(', 'function initSidebarMusic('),ctx);
+  assert.equal(ctx.musicPlaylistId('https://www.youtube.com/playlist?list=PLv1quoEqqgjAihdJtJZVKWtZWo_vD2y6U'),'PLv1quoEqqgjAihdJtJZVKWtZWo_vD2y6U');
+  assert.equal(ctx.musicPlaylistId('https://music.youtube.com/watch?v=abc&list=OLAK5uy_test-list'),'OLAK5uy_test-list');
+  assert.equal(ctx.musicPlaylistId('https://youtu.be/abc?list=PL_test_12345'),'PL_test_12345');
+  assert.equal(ctx.musicPlaylistId('https://example.com/playlist?list=PL_nope_12345'),'');
+  assert.equal(ctx.musicPlaylistId('https://youtube.com/watch?v=abc'),'');
+  assert.match(html,/id="music-dock" class="music-dock"/);assert.match(html,/id="music-open"[^>]*>Music player</);assert.match(html,/id="music-youtube"/);
+  assert.match(html,/\.music-line\.is-overflowing \.music-marquee\{[^}]*animation:music-marquee/);
+  assert.match(html,/\.music-player\.is-playing \.music-wave i\{animation:music-wave/);
+  assert.match(html,/\.music-wave i\{[^}]*height:var\(--wave-height\)/);
+  assert.match(html,/\.music-youtube\{[^}]*opacity:\.01/);
+  assert.match(html,/\.ws-sidebar-toggle-panel\{fill:currentColor/);
+  assert.match(html,/body\.sidebar-hidden #sidebar\{display:flex!important;width:0!important/);
+  assert.match(html,/body\.sidebar-animating \.show-sidebar/);
+});
+
 test('calendar month and year views scroll vertically with titles following the visible period', () => {
   assert.match(html,/\.cal-now-line\{background:var\(--muted\);height:2px;opacity:\.6/);
   assert.doesNotMatch(html,/\.cal-now-line\{background:var\(--now\)/);
