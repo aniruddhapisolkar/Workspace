@@ -392,6 +392,35 @@ test('task splitting preserves duration, color, original reminder and subtasks',
   const plan=ctx.calendarSplitPlan(w,key,'a',540,'second'),rows=plan.after.days[key];assert.deepEqual(rows.map(row=>row.id),['a','child','second','other']);assert.deepEqual(plain(rows[0].timeBlock),{start:480,end:540});assert.deepEqual(plain(rows[2].timeBlock),{start:540,end:600});assert.equal(rows[2].color,'blue');assert.equal(rows[2].reminder,undefined);assert.equal(rows[0].reminder.at,123);assert.equal(w.calendar.days[key][0].timeBlock.end,600);assert.equal(ctx.calendarSplitPlan(w,key,'a',600,'second'),null);
 });
 
+test('subtask steps stay collapsed under their parent until expanded and report progress', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function calendarSubtreeEnd(','function calendarDaySignature('),ctx);
+  const w={},tasks=[{id:'p',depth:0,text:'Study linear algebra',done:false},{id:'a',depth:1,text:'Review eigenvectors'},{id:'b',depth:1,text:'Solve five problems',done:true},{id:'n',depth:0,text:'Next task'}];
+  assert.deepEqual(plain(ctx.calendarStepStats(tasks,0)),{total:2,done:1});
+  assert.deepEqual([...ctx.calendarHiddenSteps(tasks,w)],['a','b']);
+  ctx.calendarStepState(w).add('p');
+  assert.deepEqual([...ctx.calendarHiddenSteps(tasks,w)],[]);
+  assert.equal(ctx.calendarStepExpanded(w,'p'),true);
+  assert.deepEqual(plain(ctx.calendarStepStats(tasks,3)),{total:0,done:0});
+});
+
+test('workload warning compares planned blocks with the hours set aside for work', () => {
+  const key='2026-11-27',weekend='2026-11-28';
+  const ctx=vm.createContext({
+    settings:()=>({capacity:{enabled:false,breakMinutes:30,bufferMinutes:5}}),
+    workingHours:()=>({enabled:true,start:540,end:1020,days:[1,2,3,4,5]}),
+    calendarDate:value=>new Date(value+'T12:00:00'),
+    validCalendarTimeBlock:r=>!!r&&r.end>r.start,
+    calendarTimeTasks:()=>[{timeBlock:{start:540,end:1020}}]
+  });
+  vm.runInContext(section('function capacitySettings(','function appendWorkloadWarning('),ctx);
+  const full=ctx.calendarWorkload({},key);assert.equal(full.applicable,true);assert.equal(full.available,480);assert.equal(full.remaining,0);
+  ctx.calendarTimeTasks=()=>[{timeBlock:{start:480,end:1020}}];
+  const over=ctx.calendarWorkload({},key);assert.equal(over.remaining,-60);assert.equal(over.planned,540);
+  ctx.calendarTimeTasks=()=>[{timeBlock:{start:540,end:1020}}];
+  assert.equal(ctx.calendarWorkload({},weekend).applicable,false);
+});
+
 test('splitting a recurring block changes only its chosen occurrence', () => {
   const key='2026-11-27',task={id:'r',text:'Repeat',depth:0,rule:{id:'r'},timeBlock:{start:480,end:600}},w={calendar:{repeats:[{id:'r',schedule:{start:480,end:600}}],days:{}}};
   const ctx=vm.createContext({structuredClone,calendarManageSnapshot:w=>structuredClone(w.calendar),calendarTasks:()=>[],calendarTaskFor:()=>structuredClone(task),validCalendarTimeBlock:r=>!!r&&r.end>r.start,writeCalendarDay:(key,tasks,w)=>w.calendar.days[key]={tasks}});vm.runInContext(section('function calendarSplitPlan(', 'function calendarSplitDialog('),ctx);
