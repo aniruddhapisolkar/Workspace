@@ -421,6 +421,23 @@ test('workload warning compares planned blocks with the hours set aside for work
   assert.equal(ctx.calendarWorkload({},weekend).applicable,false);
 });
 
+test('calendar cleanup keeps a selected parent and its steps together', () => {
+  const tasks=[{id:'p',depth:0},{id:'a',depth:1},{id:'b',depth:1},{id:'n',depth:0}],ctx=vm.createContext({});
+  vm.runInContext(section('function calendarManagePartition(','function calendarManageCleanupPlan('),ctx);
+  const {kept,moving}=ctx.calendarManagePartition(tasks,new Set(['p']));
+  assert.deepEqual(plain(kept.map(t=>t.id)),['n']);
+  assert.deepEqual(plain(moving.map(t=>t.id)),['p','a','b']);
+});
+
+test('steps never carry their own time block, color or reminder', () => {
+  const tasks=[{id:'p',text:'Study',depth:0},{id:'s',text:'Review',depth:1},{id:'n',text:'Next',depth:0}],day={blocks:{p:{start:540,end:600},s:{start:600,end:660}},reminders:{s:{at:1}},colors:{s:'#F1B5B8'}};
+  const ctx=vm.createContext({readCalendarDayRecord:()=>({tasks:structuredClone(tasks)}),validTaskColor:c=>typeof c==='string',validCalendarTimeBlock:r=>!!r&&r.end>r.start,validTaskReminder:r=>!!r,structuredClone,copyTaskReminder:v=>v});
+  vm.runInContext(section('function calendarDayTaskCopies(','const calendarOpenCountCache'),ctx);
+  const rows=ctx.calendarDayTaskCopies(day);
+  assert.deepEqual(plain(rows[0].timeBlock),{start:540,end:600});
+  assert.equal(rows[1].timeBlock,undefined);assert.equal(rows[1].reminder,undefined);assert.equal(rows[1].color,undefined);
+});
+
 test('moving a parent task carries its steps into the destination day', () => {
   const from='2026-11-27',to='2026-11-28',w={calendar:{days:{[from]:[{id:'p',text:'Study',depth:0},{id:'c1',text:'Review',depth:1},{id:'c2',text:'Solve',depth:1},{id:'n',text:'Next',depth:0}],[to]:[{id:'x',text:'Existing',depth:0}]},repeats:[]}};
   const subtree=(tasks,index)=>{let end=index+1;while(end<tasks.length&&tasks[end].depth>tasks[index].depth)end++;return end;};
