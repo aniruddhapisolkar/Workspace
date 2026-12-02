@@ -137,6 +137,8 @@ test('fixed sidebar toggle preserves its frame while the inner panel contracts a
   assert.match(html,/body\.sidebar-hidden \.ws-sidebar-toggle-panel\{transform:scaleX\(\.16\)/);
   assert.match(html,/body\.sidebar-hidden #sidebar\{display:flex!important;width:0!important/);
   assert.match(html,/body\.sidebar-animating \.show-sidebar/);
+  // The reopen buttons are held visible only while collapsing, so they vanish on the same frame as expanding.
+  assert.match(html,/classList\.toggle\('sidebar-animating',target\)/);
   assert.doesNotMatch(html,/music|YouTube|youtube/i);
 });
 
