@@ -130,8 +130,9 @@ test('image radius accepts editable pixel values within a safe range', () => {
 
 test('fixed sidebar toggle preserves its frame while the inner panel contracts and expands', () => {
   assert.match(html,/id="sidebar-toggle-fixed"[^>]*data-action="sidebar"/);
-  assert.match(html,/\.sidebar-toggle-fixed\{[^}]*position:fixed[^}]*left:calc\(var\(--side-width\) - 15px\)/);
-  assert.match(html,/body\.sidebar-hidden \.sidebar-toggle-fixed\{left:8px\}/);
+  assert.match(html,/<aside id="sidebar"[\s\S]*?id="sidebar-toggle-fixed"[\s\S]*?<\/aside>/);
+  assert.match(html,/\.sidebar-toggle-fixed\{[^}]*position:absolute[^}]*top:16px[^}]*right:12px/);
+  assert.match(html,/#search-input\{width:calc\(100% - 38px\)/);
   assert.match(html,/\.ws-sidebar-toggle-panel\{fill:currentColor/);
   assert.match(html,/body\.sidebar-hidden \.ws-sidebar-toggle-panel\{transform:scaleX\(\.16\)/);
   assert.match(html,/body\.sidebar-hidden #sidebar\{display:flex!important;width:0!important/);
