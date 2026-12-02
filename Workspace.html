@@ -1336,62 +1336,21 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 @media(prefers-reduced-motion:reduce){.ws-control-thumb,.ws-nav-pill{transition:none}}
 @media print{.ws-control-track,.ws-nav-pill{display:none!important}}
 .search-folder-scope{padding:3px 8px;border:1px solid var(--line);color:var(--muted);font-size:11px}.search-filter-types button[aria-pressed=true]{background:var(--select);color:var(--text)}.search-folder-scope{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal-date-jump{font-size:11px;color:var(--muted);padding:4px 8px;white-space:nowrap}
-/* Sidebar motion, music dock and file-tree overflow. */
+/* Sidebar collapse motion. */
 #sidebar{transition:width 320ms var(--motion-ease),min-width 320ms var(--motion-ease),max-width 320ms var(--motion-ease),opacity 220ms ease,transform 320ms var(--motion-ease),border-color 220ms ease,visibility 0s;overflow:hidden}
 body.sidebar-hidden #sidebar{display:flex!important;width:0!important;min-width:0!important;max-width:0!important;opacity:0;transform:translateX(-10px);border-right-color:transparent;visibility:hidden;pointer-events:none;transition:width 320ms var(--motion-ease),min-width 320ms var(--motion-ease),max-width 320ms var(--motion-ease),opacity 200ms ease,transform 320ms var(--motion-ease),border-color 220ms ease,visibility 0s linear 320ms}
 body.sidebar-hidden #sidebar-resizer{display:none}#sidebar-resizer{right:0}
 body.sidebar-hidden .show-sidebar,body.sidebar-animating .show-sidebar{display:inline-flex!important}
 .ws-sidebar-toggle-panel{fill:currentColor;stroke:none;transform-box:fill-box;transform-origin:center;transition:transform 320ms var(--motion-ease),opacity 220ms ease}
 body.sidebar-hidden .ws-sidebar-toggle-panel{transform:scaleX(.16);opacity:.55}
-.tree-scroll::after{content:'';position:absolute;left:0;right:8px;bottom:0;height:34px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--side));opacity:0;transition:opacity 180ms ease;z-index:3}
-.tree-scroll.can-scroll-more::after{opacity:1}
-.music-dock{position:relative;z-index:4;flex:none;height:0;padding:0 10px;transition:height 320ms var(--motion-ease)}
-.music-dock.is-open{height:190px}
-.music-open{position:absolute;left:20px;right:20px;bottom:7px;min-height:24px;padding:2px 0;text-align:left;font-size:11px;color:var(--muted);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(3px);transition:opacity 160ms ease,transform 160ms ease,visibility 0s linear 160ms}
-#sidebar:is(:hover,:focus-within) .music-dock:not(.is-open) .music-open,.music-open:focus-visible{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s}
-.music-dock.is-open .music-open{opacity:0;visibility:hidden;pointer-events:none}
-.music-player{position:absolute;left:10px;right:10px;bottom:8px;height:172px;padding:8px;display:flex;flex-direction:column;background:var(--side);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-small);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(9px);transition:opacity 220ms ease,transform 280ms var(--motion-ease),visibility 0s linear 280ms}
-.music-dock.is-open .music-player{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s}
-.music-close{position:absolute;right:4px;top:4px;width:20px;height:20px;padding:0;display:grid;place-items:center;color:var(--muted);z-index:2}
-.music-close:hover,.music-close:focus-visible{color:var(--text)}
-.music-close svg{width:12px;height:12px}
-.music-track-ui{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
-.music-player.is-setup .music-track-ui{display:none}
-.music-top{display:flex;align-items:center;gap:8px;height:38px;padding-right:18px;flex:none}
-.music-artwork{width:38px;height:38px;flex:none;padding:0;display:grid;place-items:center;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:5px;color:var(--muted);font-size:16px}
-.music-artwork:hover{color:var(--text);border-color:var(--muted)}
-.music-artwork img{display:block;width:100%;height:100%;object-fit:cover}
-.music-wave{flex:1;min-width:0;height:26px;display:flex;align-items:center;gap:2px;overflow:hidden;color:var(--muted);opacity:.86}
-.music-wave i{display:block;width:2px;height:var(--wave-height);border-radius:2px;background:currentColor;transform:scaleY(.32);transform-origin:center}
-.music-player.is-playing .music-wave i{animation:music-wave 900ms ease-in-out infinite alternate;animation-delay:var(--wave-delay)}
-@keyframes music-wave{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
-.music-meta{margin-top:8px;text-align:center;min-width:0}
-.music-line{position:relative;width:100%;overflow:hidden;white-space:nowrap}
-.music-title{font-size:12px;line-height:1.5;color:var(--text)}
-.music-artist{font-size:10.5px;line-height:1.55;color:var(--muted)}
-.music-marquee{display:flex;width:max-content;max-width:100%;gap:24px}
-.music-line:not(.is-overflowing) .music-marquee{width:auto;max-width:100%;justify-content:center}
-.music-line:not(.is-overflowing) .music-marquee-copy{display:none}
-.music-line.is-overflowing{mask-image:linear-gradient(to right,transparent 0,black 8%,black 92%,transparent 100%);-webkit-mask-image:linear-gradient(to right,transparent 0,black 8%,black 92%,transparent 100%)}
-.music-line.is-overflowing .music-marquee{width:max-content;max-width:none;animation:music-marquee var(--music-marquee-duration,10s) linear infinite}
-@keyframes music-marquee{to{transform:translateX(calc(-50% - 12px))}}
-.music-controls{margin-top:auto;padding-bottom:1px;display:flex;align-items:center;justify-content:center;gap:18px;flex:none}
-.music-controls button{width:26px;height:24px;padding:0;display:grid;place-items:center;color:var(--muted)}
-.music-controls button:hover,.music-controls button:focus-visible{color:var(--text)}
-.music-controls .music-play{color:var(--text)}
-.music-controls svg{width:14px;height:14px}
-.music-status{position:absolute;left:10px;right:10px;bottom:36px;margin:0;padding:2px 4px;text-align:center;font-size:10px;line-height:1.45;color:var(--muted);background:color-mix(in srgb,var(--side) 92%,transparent);pointer-events:none}.music-status.is-error{color:var(--danger)}
-.music-status[hidden],.music-setup[hidden]{display:none!important}
-.music-setup{display:flex;flex-direction:column;justify-content:center;gap:6px;flex:1;min-height:0;padding:16px 2px 2px}
-.music-setup label{font-size:10.5px;color:var(--muted);margin:0}
-.music-url-row{display:flex;align-items:stretch;gap:4px}
-.music-url-row input{flex:1;min-width:0;width:100%;padding:6px 7px;font-size:10.5px;background:var(--bg)}
-.music-url-row button{flex:none;padding:4px 8px;border:1px solid var(--line);font-size:10.5px;color:var(--text)}
-.music-setup-error{min-height:13px;margin:0;font-size:10px;line-height:1.4;color:var(--muted)}
-.music-setup-error.is-error{color:var(--danger)}
-.music-youtube{position:absolute;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
-@media(prefers-reduced-motion:reduce){#sidebar,.music-dock,.music-player,.music-open,.ws-sidebar-toggle-panel{transition:none!important}.music-player.is-playing .music-wave i,.music-line.is-overflowing .music-marquee{animation:none!important}.music-line.is-overflowing .music-marquee-copy{display:none}}
-@media print{.music-dock,.tree-scroll::after{display:none!important}}
+.sidebar-toggle-fixed{position:fixed;z-index:30;top:50%;left:calc(var(--side-width) - 15px);width:30px;height:30px;padding:5px;transform:translateY(-50%);display:grid;place-items:center;background:var(--side);border:1px solid var(--line);border-radius:8px;color:var(--muted);opacity:.72;box-shadow:var(--shadow-small);transition:left 320ms var(--motion-ease),opacity 160ms ease,color 160ms ease,background-color 160ms ease}
+.sidebar-toggle-fixed:hover,.sidebar-toggle-fixed:focus-visible{opacity:1;color:var(--text)}
+body.sidebar-hidden .sidebar-toggle-fixed{left:8px}
+body.sidebar-resizing .sidebar-toggle-fixed{transition:opacity 160ms ease,color 160ms ease,background-color 160ms ease}
+body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
+@media(max-width:560px){.sidebar-toggle-fixed{left:calc(min(var(--side-width),80vw) - 15px)}}
+@media print{.sidebar-toggle-fixed{display:none!important}}
+@media(prefers-reduced-motion:reduce){#sidebar,.ws-sidebar-toggle-panel{transition:none!important}}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -1399,34 +1358,6 @@ body.sidebar-hidden .ws-sidebar-toggle-panel{transform:scaleX(.16);opacity:.55}
 <div class="file-actions"><button class="icon" data-action="new-note" title="New note · Ctrl/⌘ N" aria-label="New note" id="new-note-btn"></button><button class="icon" data-action="new-folder" title="New folder" aria-label="New folder" id="new-folder-btn"></button><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><button type="button" class="icon" data-action="new-canvas" title="New canvas" aria-label="New canvas" id="new-canvas-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" title="File options" aria-label="File options" id="files-menu-btn"></button></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
-<div id="music-dock" class="music-dock">
-<button id="music-open" class="music-open" type="button" aria-controls="music-player" aria-label="Open music player">Music player</button>
-<section id="music-player" class="music-player" aria-label="Music player" aria-hidden="true">
-<button id="music-close" class="music-close" type="button" aria-label="Close music player" title="Close music player">×</button>
-<div class="music-track-ui">
-<div class="music-top">
-<button id="music-artwork" class="music-artwork" type="button" title="Change YouTube playlist" aria-label="Change YouTube playlist"><img id="music-thumb" alt="" hidden><span id="music-art-fallback" aria-hidden="true">♪</span></button>
-<div class="music-wave" aria-hidden="true"><i style="--wave-height:11px;--wave-delay:0ms"></i><i style="--wave-height:17px;--wave-delay:-180ms"></i><i style="--wave-height:8px;--wave-delay:-360ms"></i><i style="--wave-height:15px;--wave-delay:-90ms"></i><i style="--wave-height:21px;--wave-delay:-280ms"></i><i style="--wave-height:12px;--wave-delay:-430ms"></i><i style="--wave-height:18px;--wave-delay:-150ms"></i><i style="--wave-height:9px;--wave-delay:-330ms"></i><i style="--wave-height:16px;--wave-delay:-60ms"></i><i style="--wave-height:20px;--wave-delay:-250ms"></i><i style="--wave-height:13px;--wave-delay:-400ms"></i><i style="--wave-height:18px;--wave-delay:-120ms"></i><i style="--wave-height:10px;--wave-delay:-310ms"></i><i style="--wave-height:19px;--wave-delay:-70ms"></i><i style="--wave-height:14px;--wave-delay:-470ms"></i><i style="--wave-height:8px;--wave-delay:-220ms"></i></div>
-</div>
-<div class="music-meta">
-<div id="music-title-line" class="music-line music-title"><div class="music-marquee"><span id="music-title">Song Name</span><span id="music-title-copy" class="music-marquee-copy" aria-hidden="true">Song Name</span></div></div>
-<div id="music-artist-line" class="music-line music-artist"><div class="music-marquee"><span id="music-artist">Author</span><span id="music-artist-copy" class="music-marquee-copy" aria-hidden="true">Author</span></div></div>
-</div>
-<p id="music-status" class="music-status" role="status" hidden></p>
-<div class="music-controls">
-<button id="music-prev" type="button" aria-label="Previous track" title="Previous track"></button>
-<button id="music-play" class="music-play" type="button" aria-label="Play" title="Play"></button>
-<button id="music-next" type="button" aria-label="Next track" title="Next track"></button>
-</div>
-</div>
-<form id="music-setup" class="music-setup" hidden novalidate>
-<label for="music-playlist-url">YouTube playlist URL</label>
-<div class="music-url-row"><input id="music-playlist-url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtube.com/playlist?list=…"><button type="submit">Save</button></div>
-<p id="music-setup-error" class="music-setup-error" role="status"></p>
-</form>
-</section>
-<div id="music-youtube" class="music-youtube" aria-hidden="true"></div>
-</div>
 <div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"></div>
 <section id="today-agenda" class="today-agenda" aria-labelledby="today-agenda-title" inert>
 <div class="today-agenda-heading"><strong id="today-agenda-title">Today</strong><time></time></div>
@@ -1442,6 +1373,7 @@ body.sidebar-hidden .ws-sidebar-toggle-panel{transform:scaleX(.16);opacity:.55}
 <div class="sidebar-footer"><button class="workspace-button" data-action="workspaces" title="Switch workspace"><span id="workspace-name"></span></button><button class="icon" data-action="settings" title="Settings" aria-label="Settings" id="settings-btn"></button></div>
 <div id="sidebar-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical"></div>
 </aside>
+<button id="sidebar-toggle-fixed" class="sidebar-toggle-fixed" type="button" data-action="sidebar" aria-label="Hide sidebar" title="Hide sidebar"></button>
 <main id="panes" aria-label="Note workspace"></main>
 </div>
 <div id="wiki-peek" class="wiki-peek" role="tooltip" hidden></div>
@@ -5997,8 +5929,6 @@ paths.grid='<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" wi
 paths.refresh='<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-3l2 3M19 15a8 8 0 0 1-13 3l-2-3"/>';
 paths.grip='<path d="M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1" stroke-width="3"/>';
 paths.pin='<path d="m8 3 8 0-1 6 4 4-6 1-1 7-1-7-6-1 4-4Z"/>';
-paths.play='<path d="M8 5v14l11-7Z"/>';
-paths.pause='<path d="M8 5v14M16 5v14"/>';
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[n]||paths.note)+'</svg>';
 const fileIconChoices=[['note','Note'],['folder','Folder'],['book','Book'],['star','Star'],['heart','Heart'],['flag','Flag'],['calendar','Calendar'],['check','Check'],['target','Target'],['bulb','Idea'],['briefcase','Work'],['person','Person'],['home','Home'],['globe','Globe'],['code','Code'],['image','Image'],['pdf','PDF'],['table','Table']];
 function validFileIcon(value){return fileIconChoices.some(([name])=>name===value)?value:'';}
@@ -7006,11 +6936,11 @@ function initStatic(){
  const tree=$('#tree');
  createScrollRuler(tree.parentElement,tree,{label:'File tree scroll position',content:null});
 
- for(const [id,name]of [['new-note-btn','edit'],['new-folder-btn','folderPlus'],['passwords-btn','key'],['new-canvas-btn','graph'],['files-menu-btn','more'],['settings-btn','settings']])$('#'+id).innerHTML=icon(name);
+ for(const [id,name]of [['new-note-btn','edit'],['new-folder-btn','folderPlus'],['passwords-btn','key'],['new-canvas-btn','graph'],['files-menu-btn','more'],['settings-btn','settings'],['sidebar-toggle-fixed','sidebar']])$('#'+id).innerHTML=icon(name);
  $('#selection-toolbar').innerHTML='<button data-format="bold" title="Bold · Ctrl/⌘ B"><b>B</b></button><button data-format="italic" title="Italic · Ctrl/⌘ I"><i>I</i></button><button data-format="strikeThrough" title="Strikethrough"><s>S</s></button><button data-format="inlineCode" title="Inline code">&lt;/&gt;</button><span class="divider"></span><button type="button" class="format-style-trigger" id="format-heading" aria-label="Text style" aria-haspopup="menu"><span>Text</span>'+icon('down')+'</button><button type="button" class="format-list-trigger" id="format-list" title="List style" aria-label="List style" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="18" r=".8"/></svg>'+icon('down')+'</button><button data-format="link" title="Link">'+icon('link')+'</button><button data-format="math" title="Equation">∑</button><button data-format="removeFormat" title="Clear formatting">Tx</button>';
  wireHighlightToolbar();
 }
-function applySettings(){applyNightMode();settings().theme=settings().theme==='light'?'light':'dark';document.body.classList.toggle('light',settings().theme==='light');document.body.classList.toggle('subtle-hierarchy',settings().subtleHierarchy===true);document.body.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');}
+function applySettings(){applyNightMode();settings().theme=settings().theme==='light'?'light':'dark';document.body.classList.toggle('light',settings().theme==='light');document.body.classList.toggle('subtle-hierarchy',settings().subtleHierarchy===true);document.body.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){const label=settings().sidebarHidden?'Show sidebar':'Hide sidebar';fixedSidebarToggle.title=label;fixedSidebarToggle.setAttribute('aria-label',label);}}
 // Note bodies are stored independently. A normal save rewrites only changed notes.
 const persistedNotes=new Map(),pendingJournalNotes=new Map();
 let changeGeneration=0,savedGeneration=-1,journalTimer=0,statusTimer=0;
@@ -11416,7 +11346,7 @@ document.addEventListener('contextmenu',e=>{
  if(actions.length){e.preventDefault();menuAt(actions,e);}
 });
 
-$('#sidebar-resizer').onpointerdown=e=>{e.preventDefault();const move=e=>{settings().sidebarWidth=Math.max(200,Math.min(480,e.clientX));applySettings();};const end=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);changed();};document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);};
+$('#sidebar-resizer').onpointerdown=e=>{e.preventDefault();document.body.classList.add('sidebar-resizing');const move=e=>{settings().sidebarWidth=Math.max(200,Math.min(480,e.clientX));applySettings();};const end=()=>{document.body.classList.remove('sidebar-resizing');document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);changed();};document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);};
 // File-tree drops use the flattened hierarchy, not the header DOM nodes. This
 // keeps both the hit area and its highlight correct while rows are virtualized.
 const fileTree=$('#tree'),fileTreeSurface=fileTree.closest('.tree-scroll'),treeDragType='text/workspace-notes';
@@ -13846,164 +13776,6 @@ function setSidebarHidden(hidden){
  else commit();
 }
 function toggleSidebar(){setSidebarHidden(sidebarPendingHidden??!settings().sidebarHidden);}
-function musicPlaylistId(value){
- const text=String(value||'').trim();if(!text)return '';
- if(/^[\w-]{10,}$/.test(text))return text;
- try{const url=new URL(text);if(!/(^|\.)youtube\.com$/i.test(url.hostname)&&url.hostname!=='youtu.be')return '';return url.searchParams.get('list')||'';}catch{return '';}
-}
-function initSidebarMusic(){
- const dock=$('#music-dock'),card=$('#music-player'),openButton=$('#music-open'),closeButton=$('#music-close'),setup=$('#music-setup'),setupInput=$('#music-playlist-url'),setupError=$('#music-setup-error'),artwork=$('#music-artwork'),thumb=$('#music-thumb'),fallback=$('#music-art-fallback'),titleLine=$('#music-title-line'),artistLine=$('#music-artist-line'),titleNode=$('#music-title'),titleCopy=$('#music-title-copy'),artistNode=$('#music-artist'),artistCopy=$('#music-artist-copy'),status=$('#music-status'),playButton=$('#music-play'),previousButton=$('#music-prev'),nextButton=$('#music-next');
- if(!dock||!card||!openButton)return;
- const storageKey='workspace-youtube-playlist';
- const statusLine=text=>{status.hidden=!text;status.textContent=text||'';status.classList.toggle('is-error',/unavailable|failed|embedding|could not/i.test(text||''));};
- const savedPlaylist=()=>{try{return localStorage.getItem(storageKey)||'';}catch{return '';}};
- const storePlaylist=id=>{try{if(id)localStorage.setItem(storageKey,id);else localStorage.removeItem(storageKey);}catch{}};
- const playlistIdFrom=musicPlaylistId;
- let playlistId=playlistIdFrom(savedPlaylist()),ytPlayer=null,apiPromise=null,loadedPlaylist='',opened=false,ready=false,playing=false,lastTitle='',lastArtist='',lastThumb='',metadataTimer=0,metadataAttempt=0,errorTimer=0,errorCount=0,marqueeObserver=null;
- previousButton.innerHTML=icon('left');nextButton.innerHTML=icon('right');playButton.innerHTML=icon('play');
- const playlistUrl=()=>playlistId?'https://www.youtube.com/playlist?list='+encodeURIComponent(playlistId):'';
- function setSetup(active){
-  card.classList.toggle('is-setup',active);setup.hidden=!active;
-  if(active){setupInput.value=playlistUrl();setupError.textContent='';setTimeout(()=>setupInput.focus({preventScroll:true}),40);}
- }
- function setPlaybackState(value){
-  playing=value===1;
-  card.classList.toggle('is-playing',playing);
-  playButton.innerHTML=icon(value===1||value===3?'pause':'play');
-  playButton.setAttribute('aria-label',value===1||value===3?'Pause':'Play');
-  playButton.title=value===1||value===3?'Pause':'Play';
- }
- function setThumb(videoId){
-  if(videoId===lastThumb)return;lastThumb=videoId;
-  if(!videoId){thumb.hidden=true;fallback.hidden=false;thumb.removeAttribute('src');return;}
-  thumb.onload=()=>{thumb.hidden=false;fallback.hidden=true;};
-  thumb.onerror=()=>{thumb.hidden=true;fallback.hidden=false;};
-  thumb.src='https://i.ytimg.com/vi/'+encodeURIComponent(videoId)+'/mqdefault.jpg';
- }
- function setMarquee(name,value,force=false){
-  const line=name==='title'?titleLine:artistLine,node=name==='title'?titleNode:artistNode,copy=name==='title'?titleCopy:artistCopy;
-  if(!force&&node.textContent===value&&copy.textContent===value)return;
-  line.classList.remove('is-overflowing');line.style.removeProperty('--music-marquee-duration');
-  node.textContent=value;copy.textContent=value;
-  requestAnimationFrame(()=>{
-   if(!line.isConnected)return;
-   const width=node.getBoundingClientRect().width,available=line.clientWidth;
-   if(width>available+1){line.style.setProperty('--music-marquee-duration',Math.max(9,width/18)+'s');line.classList.add('is-overflowing');}
-  });
- }
- function refreshMarquees(){
-  setMarquee('title',lastTitle||'Song Name',true);setMarquee('artist',lastArtist||'Author',true);
- }
- function syncMetadata(attempt=0){
-  if(!ytPlayer||typeof ytPlayer.getVideoData!=='function')return;
-  const data=ytPlayer.getVideoData()||{},videoId=data.video_id||'';
-  if(videoId)setThumb(videoId);
-  const title=String(data.title||'').trim(),artist=String(data.author||'').trim();
-  if(title)lastTitle=title;
-  if(artist)lastArtist=artist;else if(title&&!lastArtist)lastArtist='YouTube';
-  if(lastTitle)setMarquee('title',lastTitle);
-  if(lastArtist)setMarquee('artist',lastArtist);
-  if(title)statusLine('');
-  if((!title||!artist)&&attempt<3){
-   clearTimeout(metadataTimer);metadataAttempt=attempt+1;
-   metadataTimer=setTimeout(()=>syncMetadata(metadataAttempt),500*(attempt+1));
-  }
- }
- function loadYouTubeApi(){
-  if(window.YT?.Player)return Promise.resolve(window.YT);
-  if(apiPromise)return apiPromise;
-  apiPromise=new Promise((resolve,reject)=>{
-   let settled=false,timeout=0;
-   const finish=()=>{if(settled)return;settled=true;clearTimeout(timeout);resolve(window.YT);};
-   const prior=window.onYouTubeIframeAPIReady;
-   window.onYouTubeIframeAPIReady=()=>{try{prior?.();}finally{finish();}};
-   if(window.YT?.Player){finish();return;}
-   if(!document.querySelector('script[src*="youtube.com/iframe_api"]')){const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timeout);apiPromise=null;reject(Error('YouTube player could not load.'));};document.head.append(script);}
-   timeout=setTimeout(()=>{if(settled)return;settled=true;apiPromise=null;reject(Error('YouTube player could not load.'));},15000);
-  });
-  return apiPromise;
- }
- async function ensurePlayer(){
-  if(ytPlayer)return ytPlayer;
-  const YT=await loadYouTubeApi();
-  await new Promise((resolve,reject)=>{
-   let settled=false,timeout=0;
-   const complete=()=>{if(settled)return;settled=true;clearTimeout(timeout);resolve();};
-   const host=document.createElement('div');host.id='music-youtube-frame';$('#music-youtube').append(host);
-   const vars={autoplay:0,controls:0,disablekb:1,playsinline:1,rel:0,modestbranding:1};
-   if(/^https?:$/.test(location.protocol))vars.origin=location.origin;
-   if(playlistId){vars.listType='playlist';vars.list=playlistId;loadedPlaylist=playlistId;}
-   try{
-    ytPlayer=new YT.Player('music-youtube-frame',{height:'2',width:'2',playerVars:vars,events:{
-     onReady(){ready=true;complete();refreshMarquees();syncMetadata();},
-     onStateChange(event){
-      if(event.data===1){errorCount=0;statusLine('');}
-      if(event.data===1||event.data===3)setPlaybackState(event.data);else setPlaybackState(event.data===2?2:-1);
-      syncMetadata();
-     },
-     onError(event){
-      errorCount++;setPlaybackState(-1);
-      statusLine(event.data===101||event.data===150?'This video does not allow embedding.':event.data===100?'Video unavailable.':event.data===5?'Playback failed in this browser.':'YouTube could not play this item.');
-      if(errorCount<4&&opened&&ytPlayer?.getPlaylist?.().length>1){clearTimeout(errorTimer);errorTimer=setTimeout(()=>{if(opened&&ytPlayer)ytPlayer.nextVideo();},1400);}
-     }
-    }});
-    requestAnimationFrame(()=>{const frame=document.querySelector('#music-youtube iframe');if(frame){frame.tabIndex=-1;frame.inert=true;frame.setAttribute('aria-hidden','true');}});
-   }catch(error){reject(error);return;}
-   timeout=setTimeout(()=>{if(settled)return;settled=true;try{ytPlayer?.destroy?.();}catch{}ytPlayer=null;loadedPlaylist='';$('#music-youtube').replaceChildren();reject(Error('YouTube player did not become ready.'));},15000);
-  });
-  return ytPlayer;
- }
- async function preparePlaylist(){
-  if(!playlistId){setSetup(true);return;}
-  setSetup(false);statusLine('Loading playlist…');
-  try{await ensurePlayer();if(ytPlayer&&loadedPlaylist!==playlistId){ytPlayer.cuePlaylist({listType:'playlist',list:playlistId,index:0});loadedPlaylist=playlistId;}syncMetadata();}
-  catch(error){statusLine(error.message||'YouTube player could not load.');}
- }
- async function openPlayer(){
-  if(opened)return;opened=true;dock.classList.add('is-open');card.setAttribute('aria-hidden','false');scheduleTreeFade();
-  if(!playlistId){statusLine('');setSetup(true);return;}
-  setSetup(false);await preparePlaylist();
- }
- function closePlayer(){
-  if(!opened)return;opened=false;dock.classList.remove('is-open');card.setAttribute('aria-hidden','true');
-  clearTimeout(errorTimer);if(ytPlayer?.pauseVideo)ytPlayer.pauseVideo();setPlaybackState(-1);scheduleTreeFade();
- }
- async function togglePlayback(){
-  if(!playlistId){setSetup(true);return;}
-  try{
-   await ensurePlayer();if(!ytPlayer)return;
-   const state=ytPlayer.getPlayerState();if(state===1||state===3)ytPlayer.pauseVideo();else{ytPlayer.playVideo();setPlaybackState(3);statusLine('');}
-  }catch(error){statusLine(error.message||'YouTube player could not load.');}
- }
- async function savePlaylist(){
-  const id=playlistIdFrom(setupInput.value);
-  if(!id){setupError.textContent='Paste a public YouTube playlist link with a list parameter.';setupError.classList.add('is-error');return;}
-  playlistId=id;storePlaylist(id);loadedPlaylist='';lastTitle='';lastArtist='';lastThumb='';errorCount=0;clearTimeout(metadataTimer);clearTimeout(errorTimer);setThumb('');titleNode.textContent='Loading…';titleCopy.textContent='Loading…';artistNode.textContent='YouTube';artistCopy.textContent='YouTube';setupError.textContent='';setupError.classList.remove('is-error');setSetup(false);setPlaybackState(-1);await preparePlaylist();
- }
- openButton.addEventListener('click',()=>{void openPlayer();});
- closeButton.addEventListener('click',closePlayer);
- playButton.addEventListener('click',()=>void togglePlayback());
- previousButton.addEventListener('click',()=>{if(ytPlayer?.previousVideo)ytPlayer.previousVideo();});
- nextButton.addEventListener('click',()=>{if(ytPlayer?.nextVideo)ytPlayer.nextVideo();});
- artwork.addEventListener('click',()=>{if(ytPlayer?.pauseVideo)ytPlayer.pauseVideo();setPlaybackState(-1);setSetup(true);});
- setup.addEventListener('submit',event=>{event.preventDefault();void savePlaylist();});
- setup.addEventListener('keydown',event=>{if(event.key==='Escape'&&playlistId){event.preventDefault();event.stopPropagation();setSetup(false);}});
- setupInput.addEventListener('input',()=>{setupError.textContent='';setupError.classList.remove('is-error');});
- card.addEventListener('contextmenu',event=>{if(event.target.closest('input'))return;event.preventDefault();event.stopPropagation();menuAt([{text:'Change playlist…',run:()=>setSetup(true)},...(playlistId?[{text:'Clear saved playlist',danger:true,run:()=>{playlistId='';storePlaylist('');loadedPlaylist='';if(ytPlayer?.pauseVideo)ytPlayer.pauseVideo();setPlaybackState(-1);setSetup(true);}}]:[])],event);});
- dock.addEventListener('transitionend',event=>{if(event.target===dock&&event.propertyName==='height')scheduleTreeFade();});
- if(typeof ResizeObserver==='function'){marqueeObserver=new ResizeObserver(()=>{if(opened)refreshMarquees();});marqueeObserver.observe(card);}
- refreshMarquees();
-}
-const musicTree=$('#tree'),musicTreeScroll=$('.tree-scroll');let treeFadeFrame=0;
-function scheduleTreeFade(){
- if(treeFadeFrame)return;
- treeFadeFrame=requestAnimationFrame(()=>{treeFadeFrame=0;if(!musicTree||!musicTreeScroll)return;const more=musicTree.scrollHeight>musicTree.clientHeight+2&&musicTree.scrollTop+musicTree.clientHeight<musicTree.scrollHeight-3;musicTreeScroll.classList.toggle('can-scroll-more',more);});
-}
-musicTree?.addEventListener('scroll',scheduleTreeFade,{passive:true});
-if(typeof ResizeObserver==='function'&&musicTree){const treeResize=new ResizeObserver(scheduleTreeFade);treeResize.observe(musicTree);}
-if(musicTree&&typeof MutationObserver==='function')new MutationObserver(scheduleTreeFade).observe(musicTree,{childList:true,subtree:true});
-scheduleTreeFade();
-initSidebarMusic();
 installQuietInterface();
 
 // Shared control presentation. Do not replace/reparent real controls: their
