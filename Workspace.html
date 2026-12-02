@@ -2452,7 +2452,11 @@ function wireImageRowInteractions(root,engine){
   if(!overlay){overlay=document.createElement('div');overlay.className='image-drop-overlay';overlay.setAttribute('aria-hidden','true');document.body.append(overlay);}
   overlay.style.left=bounds.left+'px';overlay.style.top=top+'px';overlay.style.width=bounds.width+'px';overlay.style.height=height+'px';
   const x=event.clientX-bounds.left,y=event.clientY-top;
-  activeSpot=plan.spots.findIndex(p=>x>=p.left-5&&x<=p.left+p.width+5&&y>=-24&&y<=Math.max(height,media?.getBoundingClientRect().height||height));
+  const inRow=y>=-24&&y<=Math.max(height,media?.getBoundingClientRect().height||height);
+  activeSpot=plan.spots.findIndex(p=>inRow&&x>=p.left-5&&x<=p.left+p.width+5);
+  // Dropping anywhere on the row uses the nearest slot rather than requiring
+  // the pointer to land exactly on the dashed placeholder.
+  if(activeSpot<0&&inRow&&plan.spots.length)activeSpot=plan.spots.reduce((best,p,index)=>{const distance=Math.abs(x-(p.left+p.width/2));return distance<best.distance?{index,distance}:best;},{index:0,distance:Infinity}).index;
   const signature=height+'|'+plan.spots.map(p=>p.left+':'+p.width).join('|');
   if(overlay.dataset.signature!==signature){
    overlay.dataset.signature=signature;
@@ -4862,7 +4866,7 @@ function growMarkdownTable(block, axis) {
   for(const row of blocks){
    const r=row.rect;if(y<r.top)return boundary(row,false);
    if(y<=r.bottom){
-    if(imageRowMembers(row.element).length){
+    if(imageBlockMembers(row.element).length){
      if(y<r.top+18)return boundary(row,false);
      if(y>r.bottom-18)return boundary(row,true);
      if(x<r.left||x>r.left+r.width)return boundary(row,y>(r.top+r.bottom)/2);
