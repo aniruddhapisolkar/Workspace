@@ -4172,6 +4172,15 @@ function renderEditor(e = editorCursor, t, headingFolds=null) {
       for (; c < n.length - l && c < i.length - l && editorSignature(n[n.length - 1 - c]) === editorSignature(i[i.length - 1 - c]);) c++;
     }
   } else l = i.changedIndex, c = n.length - l - 1;
+  // Replacing a tall code block temporarily removes much of the document.
+  // Browsers can clamp or anchor the scroll position during that removal.
+  const selectionNode=getSelection()?.anchorNode;
+  const selectedCode=(selectionNode?.nodeType===1?selectionNode:selectionNode?.parentElement)?.closest('.editor-block.md-code');
+  const selectedIndex=selectedCode?.parentElement===o?Number(selectedCode.dataset.mdBlock):-1;
+  const preserveCodeScroll=selectedIndex>=l&&selectedIndex<n.length-c;
+  const scroller=preserveCodeScroll?o.closest('.document-scroll,.scratchpad-scroll,.canvas-inline-editor'):null;
+  const scrollPosition=scroller?{top:scroller.scrollTop,left:scroller.scrollLeft}:null;
+  const codeScrollLeft=preserveCodeScroll?selectedCode.scrollLeft:0;
   const previousParagraph=typeof i.changedIndex==='number'?o.children[i.changedIndex]:null;
   editorBlocks = i;
   const d = c ? r ? r[n.length - c] : o.children[n.length - c] : null;
@@ -4228,7 +4237,10 @@ function renderEditor(e = editorCursor, t, headingFolds=null) {
       e = { from: position, to: position };
     }
   }
-  lastMediaStamp=mediaStamp();o.dataset.sourceEmpty=String(!editorSource);for(let index=l;index<i.length-c;index++){hydrateMedia(o.children[index]);hydrateMath(o.children[index]);if(readOnly)syncReadingControls(o.children[index]);}decorateImageRows(o,model,Array.from({length:i.length-c-l},(_,j)=>o.children[l+j]));applyChecklistFilters();setEditorSelection(e);if(mayFocus&&!suppressCaretReveal)revealCaret();
+  lastMediaStamp=mediaStamp();o.dataset.sourceEmpty=String(!editorSource);for(let index=l;index<i.length-c;index++){hydrateMedia(o.children[index]);hydrateMath(o.children[index]);if(readOnly)syncReadingControls(o.children[index]);}decorateImageRows(o,model,Array.from({length:i.length-c-l},(_,j)=>o.children[l+j]));applyChecklistFilters();setEditorSelection(e);
+  if(preserveCodeScroll){const code=o.children[editorBlockAt(e.to)];if(code?.classList.contains('md-code'))code.scrollLeft=codeScrollLeft;}
+  if(scrollPosition){scroller.scrollTop=scrollPosition.top;scroller.scrollLeft=scrollPosition.left;}
+  if(mayFocus&&!suppressCaretReveal)revealCaret();
 }
 
 function recordEditorFrame(e, t = editorFrame(), o = !1) {
