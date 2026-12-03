@@ -44,6 +44,18 @@ const path = require('node:path');
     after = await measure();
     assert.ok(Math.abs(after.top-before.top)<3 && Math.abs(after.caret-before.caret)<3, 'pasting preserves the visible caret position');
     assert.equal(after.source.slice(before.selection.from,before.selection.from+11),'pasted text');
+    // Exercise the missing collapsed-range geometry path (e.g. at a syntax
+    // span boundary). A tall block's bounding box is never a caret rectangle.
+    await page.evaluate(() => {
+      const original=Range.prototype.getBoundingClientRect;
+      Range.prototype.getBoundingClientRect=function(){return this.collapsed?new DOMRect():original.call(this);};
+    });
+    before=after;
+    await page.keyboard.insertText('Y');
+    await settle();
+    after=await measure();
+    assert.ok(Math.abs(after.top-before.top)<3,'missing caret geometry must not scroll to the bottom of a tall code block');
+    assert.equal(after.selection.from,before.selection.from+1);
     console.log('Code block typing and paste preserve scroll and caret.');
   } finally { await browser.close(); }
 })().catch(error => {console.error(error);process.exitCode=1;});
