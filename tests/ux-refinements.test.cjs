@@ -834,3 +834,17 @@ test('fuzzy search matches out-of-order terms, ranks exact titles first and cent
   ctx.rememberSearchPassage(fuzzy,match.html,match.needle,match.excerpt);
   assert.match(ctx.searchPassage(fuzzy,'equations quadratic',60),/quadratic equations/i);
 });
+
+test('exports offer Remove metadata and keep Workspace identifiers out of Markdown and HTML files', () => {
+  const dialog = section('function exportDialog(ids)', 'async function readableHTML(');
+  assert.match(dialog, /<input id="export-clean" type="checkbox" name="clean">/);
+  assert.match(dialog, /removeMetadata:data\.has\('clean'\)/);
+  const notes = section('async function exportNotes(notes,type', '// A small ZIP writer');
+  assert.match(notes, /\(removeMetadata\?'':'<!-- workspace-note-id: '/);
+  assert.match(notes, /readableHTML\(n,removeMetadata\)/);
+  assert.match(html, /function stripExportMetadata\(root\)\{/);
+  assert.match(html, /if\(removeMetadata\)stripExportMetadata\(root\);/);
+  // Stripped exports must still render margin notes and callouts.
+  assert.match(html, /blockquote\.margin-note/);
+  assert.match(html, /\.workspace-callout\.untitled:not\(\[open\]\)>summary::after/);
+});

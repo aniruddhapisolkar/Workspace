@@ -10739,8 +10739,20 @@ async function exportCanvasSelectionZip(snapshot){
  return zipFiles(files);
 }
 async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}});w.panes=w.panes.map(persistentPane);const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace');}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
-function exportDialog(ids){const notes=ids.map(noteBy).filter(Boolean);if(!notes.length){flash('No files to export.');return;}if(notes.length===1&&isMediaFile(notes[0])){const a=workspace().assets[notes[0].asset];if(a)void downloadAttachment(a);return;}if(notes.every(isCanvasFile)){void exportNotes(notes,'cnvs').catch(error=>flash(error.message||'Could not export the canvas.'));return;}showDialog('Export '+(notes.length===1?'note':notes.length+' files'),'<label for="export-format">Format</label><select id="export-format" name="format"><option value="note">Note file (.note) — editable, includes attachments</option><option value="md">Markdown (.md)</option><option value="html">HTML (.html) — formatted, includes attachments</option><option value="txt">Plain text (.txt)</option></select><p>'+(notes.length>1?'Notes download together in one ZIP, preserving their folder paths. Markdown attachments are included in an assets folder.':'Each file downloads with its title. The .note format preserves all editing details.')+'</p>',async data=>{$('#dialog').close();await exportNotes(notes,data.get('format'));},'Export');}
-async function readableHTML(n){
+function exportDialog(ids){const notes=ids.map(noteBy).filter(Boolean);if(!notes.length){flash('No files to export.');return;}if(notes.length===1&&isMediaFile(notes[0])){const a=workspace().assets[notes[0].asset];if(a)void downloadAttachment(a);return;}if(notes.every(isCanvasFile)){void exportNotes(notes,'cnvs').catch(error=>flash(error.message||'Could not export the canvas.'));return;}showDialog('Export '+(notes.length===1?'note':notes.length+' files'),'<label for="export-format">Format</label><select id="export-format" name="format"><option value="note">Note file (.note) — editable, includes attachments</option><option value="md">Markdown (.md)</option><option value="html">HTML (.html) — formatted, includes attachments</option><option value="txt">Plain text (.txt)</option></select><div class="dialog-row"><label for="export-clean">Remove metadata</label><input id="export-clean" type="checkbox" name="clean"></div><p>'+(notes.length>1?'Notes download together in one ZIP, preserving their folder paths. Markdown attachments are included in an assets folder.':'Each file downloads with its title. The .note format preserves all editing details.')+' Remove metadata leaves Workspace identifiers and internal attributes out of Markdown and HTML files.</p>',async data=>{$('#dialog').close();await exportNotes(notes,data.get('format'),{removeMetadata:data.has('clean')});},'Export');}
+// Exports can leave out the attributes Workspace uses to track notes,
+// attachments and editor blocks; the class equivalents keep margin notes and
+// untitled callouts rendering the way they do inside the app.
+function stripExportMetadata(root){
+ const classes={'data-margin-note':'margin-note','data-callout-untitled':'untitled'};
+ for(const node of [root,...$$('*',root)])for(const attribute of [...node.attributes]){
+  if(!attribute.name.startsWith('data-'))continue;
+  const className=classes[attribute.name];
+  if(className)node.classList.add(className);
+  node.removeAttribute(attribute.name);
+ }
+}
+async function readableHTML(n,removeMetadata=false){
  const root=document.createElement('div');root.innerHTML=safeHTML(n.html);renderMathWidgets(root);
  if(marginNotes(n.marginalia).length){const aside=document.createElement('aside'),heading=document.createElement('h2');heading.textContent='Margin notes';aside.append(heading);for(const note of marginNotes(n.marginalia)){const section=document.createElement('section'),quote=document.createElement('small'),text=document.createElement('p');quote.textContent=note.quote||'Margin note';text.textContent=note.text;section.append(quote,text);aside.append(section);}root.append(aside);}
  for(const m of $$('.media',root)){
@@ -10758,10 +10770,11 @@ async function readableHTML(n){
   }
   m.replaceWith(d);
  }
+ if(removeMetadata)stripExportMetadata(root);
  const mathStyle=$('#math-style-source').textContent;
- return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n.title)+'</title><style>body{font:18px/1.7 system-ui,sans-serif;max-width:900px;margin:50px auto;padding:0 25px;color:#222;background:#faf9f6}*{box-sizing:border-box}pre{background:#eee;padding:16px;white-space:pre-wrap}table{border-collapse:collapse;border:1px solid #aaa}td,th{border:1px solid #aaa;padding:6px 10px}blockquote{border-left:3px solid #bbb;padding-left:20px}blockquote[data-margin-note]{border-left-width:1px;font-size:.85em;color:#666}img{max-width:100%}figcaption{font-size:.8em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.image-row-export{break-inside:avoid}.math-widget.block{display:block;text-align:center}.workspace-callout{background:#e0e0e0;border-left:2px solid #999;border-radius:5px;padding:10px 16px;margin:1em 0}.workspace-callout summary{cursor:pointer;font-weight:600}.workspace-callout .callout-content{padding-left:16px}.workspace-callout[data-callout-untitled]:not([open])>summary::after{content:"Callout"}'+mathStyle+'</style></head><body><h1>'+esc(n.title)+'</h1>'+root.innerHTML+'<\/body></html>';
+ return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n.title)+'</title><style>body{font:18px/1.7 system-ui,sans-serif;max-width:900px;margin:50px auto;padding:0 25px;color:#222;background:#faf9f6}*{box-sizing:border-box}pre{background:#eee;padding:16px;white-space:pre-wrap}table{border-collapse:collapse;border:1px solid #aaa}td,th{border:1px solid #aaa;padding:6px 10px}blockquote{border-left:3px solid #bbb;padding-left:20px}blockquote[data-margin-note],blockquote.margin-note{border-left-width:1px;font-size:.85em;color:#666}img{max-width:100%}figcaption{font-size:.8em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.image-row-export{break-inside:avoid}.math-widget.block{display:block;text-align:center}.workspace-callout{background:#e0e0e0;border-left:2px solid #999;border-radius:5px;padding:10px 16px;margin:1em 0}.workspace-callout summary{cursor:pointer;font-weight:600}.workspace-callout .callout-content{padding-left:16px}.workspace-callout[data-callout-untitled]:not([open])>summary::after,.workspace-callout.untitled:not([open])>summary::after{content:"Callout"}'+mathStyle+'</style></head><body><h1>'+esc(n.title)+'</h1>'+root.innerHTML+'<\/body></html>';
 }
-async function exportNotes(notes,type){
+async function exportNotes(notes,type,{removeMetadata=false}={}){
  flushPendingNoteHTML();flash('Preparing export…');
  const files=[],used=new Set(),reserved=new Set(),attachmentPaths=new Map();
  const entries=[];
@@ -10790,8 +10803,8 @@ async function exportNotes(notes,type){
   if(isCanvasFile(n)||type==='note')text=JSON.stringify(await portableNote(n));
   else if(type==='md'){
    const relativePrefix='../'.repeat((name.match(/\//g)||[]).length);
-   text='<!-- workspace-note-id: '+n.id+' -->\n# '+n.title+'\n\n'+await exportSourceMarkdown(n,attachmentPaths,relativePrefix);
-  }else text=type==='txt'?n.title+'\n\n'+plainText(n.html)+marginNotes(n.marginalia).map(row=>'\n\nMargin note — '+(row.quote?row.quote+'\n':'')+row.text).join(''):await readableHTML(n);
+   text=(removeMetadata?'':'<!-- workspace-note-id: '+n.id+' -->\n')+'# '+n.title+'\n\n'+await exportSourceMarkdown(n,attachmentPaths,relativePrefix);
+  }else text=type==='txt'?n.title+'\n\n'+plainText(n.html)+marginNotes(n.marginalia).map(row=>'\n\nMargin note — '+(row.quote?row.quote+'\n':'')+row.text).join(''):await readableHTML(n,removeMetadata);
   files.push({name,data:new TextEncoder().encode(text)});
  }
  if(!files.length){flash('No files to export.');return;}
@@ -12387,7 +12400,7 @@ openNote=function(id,target=currentPane,options={}){const n=noteBy(id),w=workspa
 const wsOriginalPeek=showWikiPeek;showWikiPeek=function(link){const w=workspace(),owner=sourceEditors.get(editorForNode(link))?.model||noteBy(link.dataset.wikiOwner),n=resolveWikiLink(link.dataset.wikiName,owner).note;if(n&&wsLazy.has(n)){wsLoadNote(n,w).then(()=>{if(workspace()===w)wsOriginalPeek(link);wsScheduleEvict();}).catch(()=>{});}else wsOriginalPeek(link);};
 const wsOriginalWikiOpen=openWikiNote;openWikiNote=function(n,fragment){const w=workspace();if(wsLazy.has(n))return wsLoadNote(n,w).then(()=>{if(workspace()===w)wsOriginalWikiOpen(n,fragment);}).catch(e=>flash(e.message));return wsOriginalWikiOpen(n,fragment);};
 const wsOriginalNoteMenu=noteMenu;noteMenu=function(n,e){const w=workspace(),targets=selected.has(n.id)?[...selected].map(noteBy).filter(Boolean):[n];if(targets.some(x=>wsLazy.has(x))){const anchor={clientX:e.clientX,clientY:e.clientY};void wsLoadMany(targets,w).then(()=>{if(workspace()===w)wsOriginalNoteMenu(n,anchor);}).catch(err=>flash(err.message));}else wsOriginalNoteMenu(n,e);};
-const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type){const w=workspace();await wsLoadMany(notes,w);if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type);}finally{wsScheduleEvict();}};
+const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
 const wsOriginalExportWorkspace=exportWorkspace;exportWorkspace=async function(){const w=workspace();await wsLoadMany(w.notes,w);if(w!==workspace())return;try{return await wsOriginalExportWorkspace();}finally{wsScheduleEvict();}};
 const wsOriginalRenderTree=renderTree;renderTree=function(){
  syncArchiveMode();
