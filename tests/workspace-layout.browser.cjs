@@ -7,6 +7,90 @@ const { mkdir } = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
 
+async function checkCollapsedListDeletion(browser) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
+    await page.locator('#new-note-btn').click();
+    const editor = page.locator('.pane.focused .editor');
+    const load = async source => {
+      await editor.evaluate((root, markdown) => {
+        const engine = sourceEditors.get(root);
+        engine.replace(markdown, {from: 0, to: engine.source().length});
+      }, source);
+    };
+    const source = () => editor.evaluate(root => sourceEditors.get(root).source());
+    const fold = async type => {
+      const toggle = editor.locator(`button[data-section-toggle^='["${type}",']`).first();
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+      assert.ok(await editor.locator('.section-hidden').count() > 0);
+    };
+    const select = async text => {
+      await editor.evaluate((root, selection) => {
+        const engine = sourceEditors.get(root), from = engine.source().indexOf(selection);
+        if (from < 0) throw new Error('Missing test selection: ' + selection);
+        engine.setSelection({from, to: from + selection.length});
+      }, text);
+    };
+
+    const nested = '- Parent item\n  - Hidden child\n    - Hidden grandchild\n- Keep sibling\n\nKeep paragraph';
+    await load(nested);
+    await fold('list');
+    await select('Parent');
+    await page.keyboard.press('Backspace');
+    assert.equal(await source(), nested.replace('Parent item', ' item'), 'partial title selection only edits text');
+    await page.keyboard.press('Control+z');
+    assert.equal(await source(), nested);
+    assert.equal(await editor.locator('button[data-section-toggle]').first().getAttribute('aria-expanded'), 'false');
+
+    await select('Parent item');
+    await page.keyboard.press('Backspace');
+    assert.equal(await source(), '- Keep sibling\n\nKeep paragraph', 'Backspace removes the collapsed item and descendants, not siblings');
+    await page.keyboard.press('Control+z');
+    assert.equal(await source(), nested, 'one undo restores the entire list subtree');
+    assert.equal(await editor.locator('button[data-section-toggle]').first().getAttribute('aria-expanded'), 'false');
+
+    // Expanding the list keeps deletion of its title an ordinary text edit.
+    await editor.locator('button[data-section-toggle]').first().click();
+    await select('Parent item');
+    await page.keyboard.press('Delete');
+    assert.match(await source(), /Hidden child/);
+    assert.match(await source(), /Keep sibling/);
+
+    await load('First item title\n\n- Hidden one\n- Hidden two\n\nKeep paragraph');
+    await fold('list');
+    await select('First item title');
+    await page.keyboard.press('Delete');
+    assert.equal(await source(), '\nKeep paragraph', 'Delete removes a collapsed paragraph-titled list');
+
+    await load('1. Ordered parent\n   1. Hidden ordered child\n2. Keep ordered sibling');
+    await fold('list');
+    await select('Ordered parent');
+    const clipboard = await editor.evaluate(root => {
+      const data = new DataTransfer();
+      root.dispatchEvent(new ClipboardEvent('cut', {clipboardData: data, bubbles: true, cancelable: true}));
+      return data.getData('text/plain');
+    });
+    assert.equal(clipboard, '1. Ordered parent\n   1. Hidden ordered child');
+    assert.equal(await source(), '1. Keep ordered sibling', 'Cut removes the collapsed subtree and leaves the renumbered sibling');
+
+    await load('- First row\n- Hidden peer\n- Another hidden peer\n\nKeep paragraph');
+    await fold('list');
+    await select('First row');
+    await page.keyboard.press('Backspace');
+    assert.equal((await source()).trim(), 'Keep paragraph', 'a collapsed top-level list removes all grouped rows');
+
+    await load('# Heading\n\nHidden contents\n\n# Keep heading\n\nKeep contents');
+    await fold('heading');
+    await select('Heading');
+    await page.keyboard.press('Backspace');
+    assert.equal(await source(), '\n# Keep heading\n\nKeep contents', 'heading deletion is unchanged');
+  } finally {
+    await page.close();
+  }
+}
+
 async function main() {
   const output = path.resolve('test-results/workspace-layout');
   await mkdir(output, { recursive: true });
@@ -225,7 +309,8 @@ async function main() {
     assert.equal(await page.locator('#menu button').filter({hasText:'Crop image'}).count(),1);
     await shot('08-canvas-mixed-selection');
     assert.deepEqual(errors, [], 'uncaught browser errors');
-    console.log('Workspace browser layout checks passed.');
+    await checkCollapsedListDeletion(browser);
+    console.log('Workspace browser layout and collapsed list deletion checks passed.');
   } finally {
     await shot('last-state').catch(() => {});
     await browser.close();

@@ -3897,7 +3897,7 @@ function handleEditorInput(e) {
   if(a!==null){
     e.preventDefault();
     let range={from:Math.max(0,o),to:Math.min(editorSource.length,n)};
-    if(a===''&&e.inputType.startsWith('delete'))range=headingDeleteSelection(range);
+    if(a===''&&e.inputType.startsWith('delete'))range=deletionSelection(range);
     replaceEditorText(a,range,i);
   }
 }
@@ -5027,13 +5027,15 @@ function growMarkdownTable(block, axis) {
   clone.querySelectorAll('img').forEach(element=>element.replaceWith(element.alt||''));
   return (clone.textContent||'').replace(/\s+/g,' ').trim();
  }
- function copiedSourceSelection(){
-  const selected=editorSelection();if(selected.from===selected.to)return selected;
-  const folded=new Set(model.foldedSections||[]),domSelection=getSelection(),range=domSelection.rangeCount?domSelection.getRangeAt(0):null;
+ // A fully selected collapsed list title represents its hidden subtree.
+ // Deletion also removes the trailing block separator; copying does not.
+ function expandFoldedSelection(selected,deletingList=false){
+  if(selected.from===selected.to)return selected;
+  const folded=new Set(model.foldedSections||[]),domSelection=getSelection(),range=domSelection.rangeCount&&!domSelection.isCollapsed?domSelection.getRangeAt(0):null;
   if(!folded.size||!range)return selected;
   let from=selected.from,to=selected.to;
   for(const section of noteSections.get(root)||[]){
-   if(!folded.has(section.key))continue;
+   if(!folded.has(section.key)||deletingList&&!section.key.startsWith('["list",'))continue;
    const anchor=section.anchor,block=editorBlocks[+anchor.dataset.mdBlock];
    if(!block||selected.to<block.start||selected.from>block.start+block.source.length||!range.intersectsNode(anchor))continue;
    const whole=document.createRange(),part=range.cloneRange();whole.selectNodeContents(anchor);
@@ -5041,10 +5043,12 @@ function growMarkdownTable(block, axis) {
    if(part.compareBoundaryPoints(Range.END_TO_END,whole)>0)part.setEnd(anchor,anchor.childNodes.length);
    const label=clipboardSectionLabel(anchor);if(!label||clipboardSectionLabel(part.cloneContents())!==label)continue;
    const last=section.targets.map(target=>editorBlocks[+target.dataset.mdBlock]).filter(Boolean).at(-1);if(!last)continue;
-   from=Math.min(from,block.start);to=Math.max(to,last.start+last.source.length);
+   from=Math.min(from,block.start);to=Math.max(to,last.start+last.source.length+(deletingList?last.after.length:0));
   }
   return {from,to};
  }
+ function copiedSourceSelection(){return expandFoldedSelection(editorSelection());}
+ function deletionSelection(range){return headingDeleteSelection(expandFoldedSelection(range,true));}
  function copy(event,cut=false){
   if(readOnly||$('#dialog').open)return;
   const selection=copiedSourceSelection();
@@ -5063,7 +5067,7 @@ function growMarkdownTable(block, axis) {
     void navigator.clipboard.write([new ClipboardItem(clipboard)]).catch(()=>{});
    }catch{} // The synchronous clipboard text still works within this workspace.
   }
-  if(cut)replaceEditorText('',headingDeleteSelection(selection));
+  if(cut)replaceEditorText('',deletionSelection(selection));
  }
  function contextTable(target,operation){
   if(readOnly)return false;
