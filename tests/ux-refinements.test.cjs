@@ -881,3 +881,41 @@ test('exports offer Remove metadata and keep Workspace identifiers out of Markdo
   assert.match(html, /blockquote\.margin-note/);
   assert.match(html, /\.workspace-callout\.untitled:not\(\[open\]\)>summary::after/);
 });
+
+test('the shared calendar editor preserves saved metadata, nested steps, and recurring exceptions', () => {
+  const key='2026-11-27',w={calendar:{version:1,days:{},repeats:[]}};
+  let n=0,changes=0;
+  const ctx=vm.createContext({workspace:()=>w,uid:()=>`new-${++n}`,TAB_GROUP_COLORS:[['Sky','#B4D3F7']],activeTaskReminder:null,changed:()=>changes++,refreshCalendarViews(){},checkTaskReminders(){}});
+  vm.runInContext([
+    section('function calendarKey(', 'function calendarState('),
+    section('function parseCalendarTasks(', 'function calendarColorMenu('),
+    section('function writeCalendarDay(', 'function refreshCalendarViews('),
+    section('function calendarSubtreeEnd(', 'function calendarDaySignature('),
+    section('function validCalendarTimeBlock(', 'function storeCalendarTimeBlock('),
+    section('function validTaskReminder(', 'function reminderDateValue('),
+    section('const calendarDayReadCache=', 'function deleteCalendarTask('),
+    section('function calendarRepeatPaused(', 'function calendarManageSnapshot('),
+    section('function repeatTimeBlock(', 'function repeatScheduleFields('),
+    section('function calendarEditorTimeMode(', 'function calendarTaskEditor(')
+  ].join('\n'),ctx);
+  const oldReminder={at:1800000000000,firedAt:1800000000001};
+  const block={start:480,end:540,locked:true};
+  ctx.writeCalendarDay(key,[{id:'p',text:'Study',depth:0,done:false,timeBlock:block,reminder:oldReminder,color:'#B4D3F7'},{id:'c',text:'Read',depth:1,done:false},{id:'g',text:'Proof',depth:2,done:false},{id:'s',text:'Sibling',depth:0,done:false}],w);
+  const task=id=>ctx.calendarTaskFor(w,key,id);
+  const original=plain(w.calendar);ctx.calendarApplyTaskEditor(w,key,task('p'),{});
+  assert.deepEqual(plain(w.calendar),original,'opening and saving an unchanged task preserves undo fingerprints');assert.equal(changes,0);
+  ctx.calendarApplyTaskEditor(w,key,task('p'),{text:'Study physics',steps:[['g',true]],additions:['Exercises']});
+  assert.equal(task('p').text,'Study physics');assert.deepEqual(plain(task('p').timeBlock),block);assert.deepEqual(plain(task('p').reminder),oldReminder);assert.equal(task('p').color,'#B4D3F7');
+  assert.deepEqual(plain(ctx.calendarTasks(key,w).map(t=>[t.text,t.depth,t.done])),[['Study physics',0,false],['Read',1,false],['Proof',2,true],['Exercises',1,false],['Sibling',0,false]]);
+  const reminder={at:1900000000000};ctx.calendarApplyTaskEditor(w,key,task('p'),{reminder});assert.deepEqual(plain(task('p').reminder),reminder);
+  ctx.calendarApplyTaskEditor(w,key,task('p'),{time:null,reminder:null});assert.equal(task('p').timeBlock,undefined);assert.equal(task('p').reminder,undefined);
+  const created=ctx.calendarApplyTaskEditor(w,key,null,{text:'New task',done:false,time:null,additions:['One step']});assert.equal(created.text,'New task');assert.equal(created.timeBlock,undefined);
+
+  const rule={id:'r',text:'Practice',start:key,frequency:'daily',states:{},schedule:{mode:'same',range:{start:600,end:660}},occurrences:{},pauses:[]};w.calendar.repeats.push(rule);
+  assert.equal(ctx.calendarEditorTimeMode(w,key,task('repeat:r')),'inherit');
+  ctx.calendarApplyTaskEditor(w,key,task('repeat:r'),{text:'Special practice',done:true});
+  assert.equal(task('repeat:r').text,'Special practice');assert.equal(task('repeat:r').done,true);assert.equal(rule.text,'Practice');assert.equal(w.calendar.days[key].blocks['repeat:r'],undefined,'unrelated edits do not turn inherited times into overrides');
+  assert.equal(ctx.calendarTaskFor(w,'2026-11-28','repeat:r').text,'Practice');
+  ctx.calendarApplyTaskEditor(w,key,task('repeat:r'),{time:null});assert.equal(ctx.calendarEditorTimeMode(w,key,task('repeat:r')),'flexible');assert.equal(w.calendar.days[key].blocks['repeat:r'],null);
+  ctx.calendarApplyTaskEditor(w,key,task('repeat:r'),{time:'inherit',text:'Practice'});assert.equal(ctx.calendarEditorTimeMode(w,key,task('repeat:r')),'inherit');assert.deepEqual(plain(task('repeat:r').timeBlock),rule.schedule.range);assert.equal(rule.occurrences[key],undefined);
+});

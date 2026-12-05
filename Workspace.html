@@ -790,6 +790,16 @@ body.subtle-hierarchy button:disabled{opacity:.45}
 .cal-capacity-options{border:0;padding:4px 0 0;margin:0;min-width:0}.cal-capacity-options p{grid-column:1/-1;font-size:11px;color:var(--muted)}
 .cal-setting-error,.cal-move-error{font-size:12px;color:var(--danger);margin:0}.cal-setting-error:empty,.cal-move-error:empty{display:none}
 .cal-form-options{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.cal-form-options button{font-size:11px;color:var(--muted)}
+.cal-task-editor .cal-task-field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.cal-task-editor .cal-task-field button,.cal-task-editor .cal-task-advanced button{font-size:12px;color:var(--text);padding:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.cal-task-editor .cal-task-field button:hover,.cal-task-editor .cal-task-advanced button:hover{background:var(--hover)}
+.cal-task-editor .cal-task-advanced{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cal-task-editor .cal-task-advanced button.danger{color:var(--danger)}
+.cal-task-editor .cal-editor-steps label{display:flex;align-items:baseline;gap:8px;margin:4px 0;overflow-wrap:anywhere}
+.cal-task-editor .cal-editor-steps input[type=checkbox]{flex:none;width:auto;margin:0}
+.cal-task-editor .cal-setting-error{margin-top:8px}
+.cal-toolbar .cal-new-task{font-size:11px;white-space:nowrap;padding:4px 8px;background:var(--hover);color:var(--text)}
+.cal-day-caption>.cal-capacity{margin:0;min-width:112px}
 .cal-move-undo{margin-left:8px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
 /* The tab + always opens Home; this is the root's separate create action. */
@@ -11709,7 +11719,7 @@ function mountCalendarTimeline(w,state,body,paneEl,redraw){
   if(target!==key)return calendarMoveTasks(w,key,target,new Set([calendarBlockId(task)]),range);
   if(storeCalendarTimeBlock(w,key,task,target,range)){refreshCalendarViews(w,key);return true;}return false;
  }
- const editBlock=(key,task=null,at=dayStart??hours.start)=>calendarScheduleDialog(w,key,task,at);
+ const editBlock=(key,task=null,at=dayStart??hours.start)=>task?calendarTaskEditor(w,key,task,{focusTime:true}):calendarScheduleDialog(w,key,null,at);
  add.onclick=()=>editBlock(state.date);
  function drawColumn(key,index){
   const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{state.mode='day';state.date=key;refreshCalendarViews(w,key);},'cal-week-open-day');dateButton.title='Open day';heading.append(dateButton);appendCalendarCapacity(heading,w,key);if(!capacitySettings().enabled)appendWorkloadWarning(heading,w,key);
@@ -12111,12 +12121,12 @@ function validTaskReminder(value){return !!value&&Number.isFinite(value.at)&&val
 function copyTaskReminder(value){return {at:value.at,...(value.firedAt?{firedAt:value.firedAt}:{})};}
 function taskReminder(w,key,task){return w.calendar?.days[key]?.reminders?.[calendarBlockId(task)];}
 function reminderTask(w,key,id){return calendarTimeTasks(key,w).find(task=>calendarBlockId(task)===id);}
-function saveTaskReminder(w,key,task,value){
+function saveTaskReminder(w,key,task,value,notify=true){
  const current=reminderTask(w,key,calendarBlockId(task));if(!current)return false;
  const days=calendarData(w).days,day=days[key]??={markdown:'',taskIds:[],blocks:{}};
  if(value){if(!validTaskReminder(value))return false;(day.reminders??={})[calendarBlockId(task)]=copyTaskReminder(value);}
  else if(day.reminders)delete day.reminders[calendarBlockId(task)];
- day.updated=Date.now();changed(null,false);refreshCalendarViews(w,key);return true;
+ day.updated=Date.now();if(notify){changed(null,false);refreshCalendarViews(w,key);}return true;
 }
 function reminderDateValue(at){const date=new Date(at);return calendarKey(date)+'T'+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');}
 function reminderLabel(value){return new Date(value.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(value.firedAt?' · Delivered':'');}
@@ -12468,14 +12478,134 @@ function addCalendarStep(w,key,task){
  if(input){input.focus({preventScroll:false});input.select();}
  return true;
 }
+// The same editor is used for a dated task, a time block, or an occurrence.
+// Keep the existing recurrence, move, and bulk-operation engines as the source of truth.
+function calendarTaskMoreItems(w,key,live,open){
+ const id=calendarBlockId(live),scheduled=validCalendarTimeBlock(live.timeBlock),locked=live.timeBlock?.locked===true;
+ const swap=scheduled&&!locked&&calendarSwapCandidates(w,key,id).length>0;
+ const rows=live.rule?null:calendarTasks(key,w),steps=rows?calendarStepStats(rows,rows.findIndex(t=>t.id===live.id)).total:0;
+ return [
+  ...(scheduled&&!locked&&live.timeBlock.end-live.timeBlock.start>1?[{text:'Split time block…',run:open(t=>calendarSplitDialog(w,key,t))}]:[]),
+  ...(swap?[{text:'Swap time with…',run:open(t=>calendarSwapDialog(w,key,t))}]:[]),
+  ...(scheduled?[{text:'Shift time blocks…',run:open(t=>calendarShiftDialog(w,key,false,calendarBlockId(t)))},{text:locked?'Unlock time block':'Lock against dragging',run:open(t=>setCalendarBlockLock(w,key,t,!locked))}]:[]),
+  ...(!live.rule?[{text:'Move to Inbox',run:open(t=>moveTaskToInbox(w,key,t))}]:[]),
+  ...(live.rule?[{text:'Stop repeating from this date…',run:open(t=>stopCalendarRepeat(w,t,key))},{text:'Delete entire series…',danger:true,run:open(t=>{const plan=calendarManageSeriesPlan(w,[t.rule.id],'delete');if(plan.error){flash(plan.error);return;}confirmAction('Delete entire series?','“'+t.rule.text+'” and all its past and future occurrences will be removed.',()=>{if(!calendarManageCommit(w,plan))flash('Calendar changed. Review the series again.');},'Delete');})}]:[]),
+  {key:'delete-task',text:live.rule?'Delete this occurrence':steps?'Delete task and '+steps+' step'+(steps===1?'':'s'):'Delete task',icon:'trash',danger:true,run:open(t=>t.rule?skipRepeatOccurrence(w,key,t):deleteCalendarTask(w,key,t))}
+ ];
+}
+function calendarEditorTimeMode(w,key,task){
+ if(task?.rule&&!Object.hasOwn(w.calendar?.days?.[key]?.blocks||{},calendarBlockId(task)))return 'inherit';
+ return validCalendarTimeBlock(task?.timeBlock)?'scheduled':'flexible';
+}
+function calendarApplyTaskEditor(w,key,live,patch){
+ const id=live&&calendarBlockId(live),has=field=>Object.hasOwn(patch,field);
+ let targetId=id,mutated=false;
+ if(live?.rule){
+  if(has('text')){if(patch.text===live.rule.text)delete (live.rule.occurrences||{})[key];else (live.rule.occurrences??={})[key]={text:patch.text};mutated=true;}
+  if(has('done')){setCalendarRepeatDone(live,key,patch.done);mutated=true;}
+  if(has('time')){const day=calendarData(w).days[key]??={markdown:'',taskIds:[]},blocks=day.blocks??={};if(patch.time==='inherit')delete blocks[id];else blocks[id]=patch.time;day.updated=Date.now();mutated=true;}
+  if(has('color')){setCalendarRepeatColor(w,live.rule,patch.color);mutated=true;}
+ }else{
+  const rows=calendarTasks(key,w),row=live?rows.find(t=>t.id===live.id):{id:uid(),text:patch.text,depth:0,done:false};if(!row)return null;
+  if(has('text'))row.text=patch.text;if(has('done'))row.done=patch.done;
+  if(has('time')){if(patch.time)row.timeBlock=patch.time;else delete row.timeBlock;}
+  if(has('color')){if(patch.color)row.color=patch.color;else delete row.color;}
+  if(!live)rows.push(row);targetId=row.id;
+  const index=rows.indexOf(row),children=calendarStepChildren(rows,index).rows;
+  for(const [id,done] of patch.steps||[]){const child=children.find(t=>t.id===id);if(child)child.done=done;}
+  const additions=(patch.additions||[]).map(text=>({id:uid(),depth:1,text,done:false}));if(additions.length)rows.splice(calendarSubtreeEnd(rows,index),0,...additions);
+  if(!live||Object.keys(patch).some(field=>field!=='reminder')){writeCalendarDay(key,rows,w);mutated=true;}
+ }
+ const saved=calendarTaskFor(w,key,targetId);
+ if(saved&&has('reminder'))mutated=saveTaskReminder(w,key,saved,patch.reminder,false)||mutated;
+ if(mutated){changed(null,false);refreshCalendarViews(w,live?.rule&&has('color')?null:key);}
+ if(has('reminder')||activeTaskReminder)checkTaskReminders();
+ return saved&&calendarTaskFor(w,key,targetId);
+}
+function calendarTaskEditor(w,key,task=null,{focusTime=false}={}){
+ const id=task&&calendarBlockId(task),current=id&&calendarTaskFor(w,key,id);
+ if(id&&!current||workspace()!==w)return;
+ if(current?.depth>0)return;
+ const rule=current?.rule,block=current?.timeBlock,initialMode=calendarEditorTimeMode(w,key,current),initialReminder=current&&taskReminder(w,key,current);
+ const initialColor=current?.color||'',start=block?.start??workingHours().start,duration=block?block.end-block.start:Math.min(60,1440-start);
+ const initialSteps=current&&!rule?(()=>{const rows=calendarTasks(key,w);return calendarStepChildren(rows,rows.findIndex(t=>t.id===current.id)).rows.filter(t=>t.text.trim());})():[];
+ let selectedColor=initialColor;
+ const checked=b=>b?' checked':'',option=(value,label)=>'<option value="'+value+'">'+label+'</option>';
+ const d=showDialog(current?'Edit task':'New task',
+  (current?'<div class="cal-task-field"><span>'+esc(calendarDate(key).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))+'</span><button type="button" data-task-move>Save &amp; move…</button></div>':'<label for="task-editor-date">Date</label><input type="date" name="date" id="task-editor-date" value="'+esc(key)+'" min="1000-01-01" max="9999-12-31" required>')+
+  '<label for="task-editor-name">Task</label><input name="text" id="task-editor-name" maxlength="2000" value="'+esc(current?.text||'')+'" placeholder="Task name" required>'+
+  (rule?'<p class="quiet-context">Name, time, completion and reminder apply to this occurrence. Edit the series under Repeat.</p>':'')+
+  '<div class="cal-form-options"><label><input type="checkbox" name="done"'+checked(current?.done)+'> Done</label></div>'+
+  '<label for="task-editor-time">Time</label><select name="timeMode" id="task-editor-time">'+(rule?option('inherit','Use series schedule'):'')+option('flexible','Any time')+option('scheduled','Scheduled time')+'</select><fieldset class="cal-form-pair cal-editor-time" style="border:0;padding:8px 0;margin:0;min-width:0"><label>Start<input type="time" name="start" step="60" value="'+calendarTimeLabel(start)+'" required></label><label>Minutes<input type="number" name="duration" min="1" max="1440" step="1" value="'+duration+'" required></label></fieldset><p class="cal-time-dialog-summary" aria-live="polite"></p>'+
+  (block?'<div class="cal-form-options"><button type="button" data-editor-clear-time>Remove time block</button></div>':'')+
+  '<div class="cal-task-field"><span>Repeat · '+esc(rule?calendarRepeatLabel(rule):'Never')+'</span><button type="button" data-task-repeat>'+(current?'Save &amp; edit repeat…':'Add &amp; set repeat…')+'</button></div>'+
+  (!rule?'<details class="quiet-details"><summary>Steps'+(initialSteps.length?' · '+initialSteps.filter(t=>t.done).length+'/'+initialSteps.length:'')+'</summary><div class="cal-editor-steps"></div><button type="button" class="cal-add-task" data-add-editor-step>+ Add step</button></details>':'')+
+  '<details class="quiet-details"'+(initialReminder?' open':'')+'><summary>Reminder'+(initialReminder?' · '+esc(reminderLabel(initialReminder)):' (optional)')+'</summary><div class="cal-form-options"><label><input type="checkbox" name="remind"'+checked(initialReminder)+'> Remind me</label></div><fieldset class="cal-editor-reminder" style="border:0;padding:0;margin:0;min-width:0"><label>When<input type="datetime-local" name="reminderAt" required></label><div class="reminder-presets"><button type="button" data-editor-reminder="10">In 10 min</button><button type="button" data-editor-reminder="60">In 1 hour</button><button type="button" data-editor-reminder="tomorrow">Tomorrow</button></div><p class="reminder-hint">A quiet toast while Workspace is open. Missed reminders appear when you return.</p></fieldset></details>'+
+  '<details class="quiet-details"><summary>Color'+(rule?' · entire series':'')+'</summary><div class="calendar-color-field" aria-label="Task and time block color"></div></details>'+
+  (current?'<details class="quiet-details"><summary>More actions</summary><div class="cal-task-advanced"></div><p class="quiet-context">Actions save any edits before continuing.</p></details>':'')+
+  '<p class="cal-setting-error" role="status"></p>',()=>commit(),current?'Save':'Add task','cal-edit-dialog cal-task-editor');
+ const form=$('form',d),mode=$('[name=timeMode]',form),timeFields=$('.cal-editor-time',form),remind=$('[name=remind]',form),reminderFields=$('.cal-editor-reminder',form),reminderInput=$('[name=reminderAt]',form),error=$('.cal-setting-error',form);
+ const focusedInherited=focusTime&&initialMode==='inherit'&&!!block;
+ mode.value=focusTime?'scheduled':initialMode;
+ let explicitlyChangedMode=false;mode.addEventListener('change',()=>{explicitlyChangedMode=true;});
+ let suggested=calendarDate(key);suggested.setHours(Math.floor(start/60),start%60,0,0);if(suggested.getTime()<=Date.now())suggested=new Date(Math.ceil((Date.now()+600000)/60000)*60000);
+ reminderInput.value=reminderDateValue(initialReminder?.at||suggested.getTime());const initialReminderInput=reminderInput.value;
+ colorSwatches($('.calendar-color-field',form),selectedColor,color=>selectedColor=color,true);
+ const stepsList=$('.cal-editor-steps',form),newSteps=[];
+ if(stepsList){
+  for(const step of initialSteps){const label=calElement('label'),check=calElement('input');check.type='checkbox';check.checked=step.done;check.dataset.stepId=step.id;label.style.paddingInlineStart=Math.min(8,step.depth-1)*14+'px';label.append(check,calElement('span','',step.text));stepsList.append(label);}
+  $('[data-add-editor-step]',form).onclick=()=>{const input=calElement('input');input.type='text';input.maxLength=2000;input.placeholder='Step name';input.setAttribute('aria-label','New step');newSteps.push(input);stepsList.append(input);input.focus();};
+ }
+ function preview(){
+  timeFields.hidden=timeFields.disabled=mode.value!=='scheduled';reminderFields.hidden=reminderFields.disabled=!remind.checked;
+  const data=new FormData(form),from=calendarParseClock(data.get('start')),next={start:from,end:from+Number(data.get('duration'))};let message='';
+  if(mode.value==='scheduled'){
+   message=validCalendarTimeBlock(next)?calendarTimeSpan(next):'The time block must fit within this day.';
+   if(validCalendarTimeBlock(next)){const date=current?key:data.get('date'),work=validCalendarKey(date)&&calendarWorkload(w,date);if(work?.applicable){const delta=next.end-next.start-(block?block.end-block.start:0),remaining=work.remaining-delta;if(remaining<0)message+=' · '+planningMinutes(-remaining)+' over capacity';}const conflicts=calendarConflicts(calendarTimeTasks(date,w),id,next);if(conflicts.length)message+=' · '+conflicts.length+' overlap'+(conflicts.length===1?'':'s');if(focusedInherited&&!explicitlyChangedMode&&next.start===block.start&&next.end===block.end)message+=' · Series schedule';}
+  }else if(mode.value==='inherit'&&block&&initialMode==='inherit')message=calendarTimeSpan(block)+' · Series schedule';
+  $('.cal-time-dialog-summary',d).textContent=message;error.textContent='';
+ }
+ function commit(nextAction=null){
+  if(!form.reportValidity())return;
+  const data=new FormData(form),date=current?key:data.get('date'),text=String(data.get('text')||'').trim(),from=calendarParseClock(data.get('start')),range={start:from,end:from+Number(data.get('duration'))};
+  const timeMode=focusedInherited&&!explicitlyChangedMode&&range.start===block.start&&range.end===block.end?'inherit':data.get('timeMode');
+  if(workspace()!==w||!validCalendarKey(date)||!text){error.textContent='Enter a task name and valid date.';return;}
+  if(timeMode==='scheduled'&&!validCalendarTimeBlock(range)){error.textContent='Choose a valid time and duration within the day.';return;}
+  const live=id&&calendarTaskFor(w,key,id);if(id&&(!live||live.depth>0)){error.textContent='This task has changed. Reopen it to edit.';return;}
+  // A reminder firing while the editor is open must not be reset by an unrelated edit.
+  const reminderChanged=remind.checked!==!!initialReminder||(remind.checked&&reminderInput.value!==initialReminderInput);
+  const reminderAt=reminderChanged&&remind.checked?new Date(reminderInput.value).getTime():null;
+  if(reminderChanged&&remind.checked&&(!Number.isFinite(reminderAt)||reminderAt<=Date.now())){error.textContent='Choose a reminder time in the future.';return;}
+  const timeChanged=timeMode!==initialMode||(timeMode==='scheduled'&&(!block||range.start!==block.start||range.end!==block.end));
+  const colorChanged=selectedColor!==initialColor;
+  const newRange=timeMode==='scheduled'?{...range,...(live?.timeBlock?.locked?{locked:true}:{})}:null;
+  const patch={};
+  if(!live||text!==current.text)patch.text=text;if(!live||data.has('done')!==current.done)patch.done=data.has('done');
+  if(!live||timeChanged)patch.time=timeMode==='inherit'?'inherit':newRange;
+  if(!live||colorChanged)patch.color=selectedColor;
+  if(reminderChanged)patch.reminder=remind.checked?{at:reminderAt}:null;
+  const stepChecks=stepsList?$$('[data-step-id]',stepsList):[],steps=stepChecks.filter(check=>initialSteps.find(t=>t.id===check.dataset.stepId)?.done!==check.checked).map(check=>[check.dataset.stepId,check.checked]);
+  const additions=newSteps.map(input=>input.value.trim()).filter(Boolean);if(steps.length)patch.steps=steps;if(additions.length)patch.additions=additions;
+  const saved=calendarApplyTaskEditor(w,date,live,patch);if(!saved){error.textContent='This task has changed. Reopen it to edit.';return;}
+  d.close();
+  if(nextAction&&saved)nextAction(saved,date);else if(!current)flash('Task added.');
+ }
+ form.addEventListener('input',preview);form.addEventListener('change',preview);
+ $('[data-editor-clear-time]',form)?.addEventListener('click',()=>{mode.value='flexible';explicitlyChangedMode=true;preview();commit();});
+ for(const btn of $$('[data-editor-reminder]',form))btn.onclick=()=>{const preset=btn.dataset.editorReminder,next=new Date();if(preset==='tomorrow'){next.setDate(next.getDate()+1);next.setHours(9,0,0,0);}else next.setTime(Date.now()+Number(preset)*60000);reminderInput.value=reminderDateValue(next.getTime());preview();};
+ $('[data-task-repeat]',form).onclick=()=>commit((saved,date)=>saved.rule?repeatEditScope(w,date,saved):addCalendarRepeat(w,date,saved));
+ if(current){
+  $('[data-task-move]',form).onclick=()=>commit((saved,date)=>calendarMoveDialog(w,date,saved));
+  const more=$('.cal-task-advanced',form);for(const item of calendarTaskMoreItems(w,key,current,fn=>fn)){const button=calButton(item.text,()=>commit(saved=>{const action=calendarTaskMoreItems(w,key,saved,fn=>()=>fn(saved)).find(option=>(option.key||option.text)===(item.key||item.text));if(action)action.run();else flash('Task updated; this action is no longer available.');}),item.danger?'danger':'');more.append(button);}
+ }
+ preview();setTimeout(()=>{if(d.open&&mode.isConnected)(focusTime?(timeFields.hidden?mode:$('[name=start]',form)):$('#task-editor-name',form)).focus();},0);
+}
 function calendarTaskActions(w,key,task,event){
  const id=calendarBlockId(task),live=calendarTaskFor(w,key,id),anchor=event?.currentTarget;if(!live)return;
  const open=fn=>()=>{const current=workspace()===w&&calendarTaskFor(w,key,id);if(!current){flash('This task has changed.');return;}hideTodayAgenda();if(anchor?.isConnected&&!anchor.closest('#today-agenda'))anchor.focus({preventScroll:true});fn(current);};
  if(live.depth>0){menuAt([{label:live.text},{text:'Delete step',icon:'trash',danger:true,run:open(t=>deleteCalendarTask(w,key,t))}],event);return;}
- const scheduled=validCalendarTimeBlock(live.timeBlock),locked=live.timeBlock?.locked===true;
- const swap=scheduled&&!locked&&calendarSwapCandidates(w,key,id).length>0;
- const liveRows=live.rule?null:calendarTasks(key,w),stepCount=liveRows?calendarStepStats(liveRows,liveRows.findIndex(t=>t.id===live.id)).total:0;
- menuAt([{label:live.text},{text:'Color…',icon:'edit',run:()=>calendarColorMenu(w,key,live,anchor)},...(!live.rule?[{text:'Add step',run:open(t=>addCalendarStep(w,key,t))}]:[]),{text:scheduled?'Edit time block…':'Schedule…',icon:'calendar',run:open(t=>calendarScheduleDialog(w,key,t))},...(scheduled&&!locked&&live.timeBlock.end-live.timeBlock.start>1?[{text:'Split time block…',run:open(t=>calendarSplitDialog(w,key,t))}]:[]),...(swap?[{text:'Swap time with…',run:open(t=>calendarSwapDialog(w,key,t))}]:[]),...(scheduled?[{text:'Shift time blocks…',run:open(t=>calendarShiftDialog(w,key,false,calendarBlockId(t)))},{text:locked?'Unlock time block':'Lock against dragging',run:open(t=>setCalendarBlockLock(w,key,t,!locked))}]:[]),{text:live.rule?'Move this occurrence…':'Move…',run:open(t=>calendarMoveDialog(w,key,t))},{text:live.rule?'Edit repeating series…':'Repeat…',run:open(t=>t.rule?repeatEditScope(w,key,t):addCalendarRepeat(w,key,t))},taskReminderMenuItem(w,key,live),...(!live.rule?[{text:'Move to Inbox',run:open(t=>moveTaskToInbox(w,key,t))}]:[]),'-',...(live.rule?[{text:'Stop repeating from this date…',run:open(t=>stopCalendarRepeat(w,t,key))}]:[]),{text:live.rule?'Delete this occurrence':stepCount?'Delete task and '+stepCount+' step'+(stepCount===1?'':'s'):'Delete task',icon:'trash',danger:true,run:open(t=>t.rule?skipRepeatOccurrence(w,key,t):deleteCalendarTask(w,key,t))}],event);
+ const scheduled=validCalendarTimeBlock(live.timeBlock),more=calendarTaskMoreItems(w,key,live,open),remove=more.pop();
+ menuAt([{label:live.text},{text:'Edit task…',icon:'edit',run:open(t=>calendarTaskEditor(w,key,t))},{text:scheduled?'Edit time block…':'Schedule…',icon:'calendar',run:open(t=>calendarTaskEditor(w,key,t,{focusTime:true}))},{text:live.rule?'Move this occurrence…':'Move…',run:open(t=>calendarMoveDialog(w,key,t))},{text:live.rule?'Edit repeating series…':'Repeat…',run:open(t=>t.rule?repeatEditScope(w,key,t):addCalendarRepeat(w,key,t))},taskReminderMenuItem(w,key,live),...(!live.rule?[{text:'Add step',run:open(t=>addCalendarStep(w,key,t))}]:[]),{text:'Color…',icon:'edit',run:()=>calendarColorMenu(w,key,live,anchor)},...(more.length?['-',{label:'More actions'},...more]:[]),'-',remove],event);
 }
 function calendarSplitPlan(w,key,id,minute,newId){
  const before=calendarManageSnapshot(w),draft={...w,calendar:structuredClone(before)},tasks=calendarTasks(key,draft),index=tasks.findIndex(t=>t.id===id),task=tasks[index]||(id.startsWith('repeat:')?calendarTaskFor(draft,key,id):null),range=task?.timeBlock;
@@ -12901,15 +13031,16 @@ function calendarOverdueDisclosure(w,key,openDate){
 }
 function mountCalendarDay(w,key,body,paneEl,openDate){
  const day=calElement('section','cal-day'),bar=calElement('div','cal-day-caption'),counter=calElement('span','cal-task-count'),tools=calElement('div','cal-day-actions'),list=calElement('div','cal-task-list'),repeating=calElement('div','cal-repeat-list'),empty=calElement('p','cal-day-empty','No tasks');
- const add=calButton('+ Add task',()=>{const draft={id:uid(),depth:0,done:false,text:''};tasks.push(draft);sync();entries.get(draft.id)?.input.focus();},'cal-add-task'),repeat=calButton('Add repeating task…',()=>addCalendarRepeat(w,key),'cal-add-task'),move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');tools.append(add,repeat,move);bar.append(counter);appendWorkloadWarning(bar,w,key);bar.append(tools);
+ const add=calButton('+ Add task',()=>{const draft={id:uid(),depth:0,done:false,text:''};tasks.push(draft);sync();entries.get(draft.id)?.input.focus();},'cal-add-task'),repeat=calButton('Add repeating task…',()=>addCalendarRepeat(w,key),'cal-add-task'),move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');add.title='Quick add a task to this day';tools.append(add,repeat,move);bar.append(counter,tools);
  list.setAttribute('role','group');list.setAttribute('aria-label','Daily checklist');day.append(bar,empty,list,repeating);const overdue=key===calendarKey()?calendarOverdueDisclosure(w,key,openDate):null;if(overdue)day.append(overdue.section);body.append(day);
  let tasks=calendarTasks(key,w),repeats=[];const entries=new Map(),repeatEntries=new Map();
  const fit=input=>{input.style.height='auto';input.style.height=Math.max(32,input.scrollHeight)+'px';};
  function updateCounts(){const active=[...tasks.filter(t=>t.text.trim()),...repeats];counter.textContent=active.length?active.filter(t=>t.done).length+' / '+active.length+' done':'Tasks';empty.hidden=!!(tasks.length||repeats.length);move.hidden=!active.some(t=>!t.done);}
- function save(){storeCalendarTasks(key,tasks,w,paneEl);updateCounts();}
+ function updatePlanning(){bar.querySelector('.cal-workload-warning,.cal-capacity')?.remove();if(capacitySettings().enabled)appendCalendarCapacity(bar,w,key);else appendWorkloadWarning(bar,w,key);const summary=bar.querySelector('.cal-workload-warning,.cal-capacity');if(summary)bar.insertBefore(summary,tools);}
+ function save(){storeCalendarTasks(key,tasks,w,paneEl);updateCounts();updatePlanning();}
  function select(i,pos){const input=entries.get(tasks[i]?.id)?.input;if(input){input.focus();input.setSelectionRange(pos,pos);}}
  function timeBadge(){return calButton('',null,'cal-task-time');}
- function updateTime(button,task){if(task.depth>0){button.hidden=true;button.disabled=true;button.classList.remove('quick-preview');return;}const block=task.timeBlock;button.disabled=false;button.classList.remove('quick-preview');button.hidden=!validCalendarTimeBlock(block);if(button.hidden)return;button.textContent=calendarTimeLabel(block.start)+'–'+calendarTimeLabel(block.end);button.title='Edit time block';button.setAttribute('aria-label','Edit time block for '+task.text);button.onclick=()=>calendarScheduleDialog(w,key,task);}
+ function updateTime(button,task){if(task.depth>0){button.hidden=true;button.disabled=true;button.classList.remove('quick-preview');return;}const block=task.timeBlock,scheduled=validCalendarTimeBlock(block);button.disabled=false;button.classList.remove('quick-preview');button.hidden=!task.text.trim();if(button.hidden)return;button.textContent=scheduled?calendarTimeLabel(block.start)+'–'+calendarTimeLabel(block.end):'Any time';button.title=scheduled?'Edit time block':'Schedule task';button.setAttribute('aria-label',(scheduled?'Edit time block for ':'Schedule ')+task.text);button.onclick=()=>calendarTaskEditor(w,key,task,{focusTime:true});}
  function updateDraftTime(button,input,task){
   updateTime(button,task);
   if(task.depth>0){input.title='A step follows its parent’s time.';return;}
@@ -12954,7 +13085,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
    const regularById=new Map(tasks.map(t=>[t.id,t])),incoming=calendarTasks(key,w),ids=new Set(incoming.map(t=>t.id));
    const drafts=tasks.filter(t=>!t.text.trim()&&!ids.has(t.id));tasks=incoming.map(t=>{const prior=regularById.get(t.id);if(!prior)return t;delete prior.timeBlock;delete prior.reminder;delete prior.color;return Object.assign(prior,t);});tasks.push(...drafts);
    repeats=calendarTimeTasks(key,w).filter(t=>t.rule);sync();
-   bar.querySelector('.cal-workload-warning')?.remove();const warning=appendWorkloadWarning(bar,w,key);if(warning)bar.insertBefore(warning,tools);
+   updatePlanning();
   }
   overdue?.refresh(keys);
  }
@@ -12967,6 +13098,7 @@ function mountCalendar(paneEl){
  shell.innerHTML='<header class="cal-toolbar"><div class="cal-navigation"><button type="button" class="icon" data-cal-nav="-1" aria-label="Previous period" title="Previous period">'+icon('left')+'</button><button type="button" class="icon" data-cal-nav="1" aria-label="Next period" title="Next period">'+icon('right')+'</button></div><h1 class="cal-period"></h1><div class="cal-modes" role="group" aria-label="Calendar view"><button type="button" data-cal-mode="day">Today</button><button type="button" data-cal-mode="week">Week</button><button type="button" data-cal-mode="month">Month</button><button type="button" data-cal-mode="year">Year</button></div><button type="button" class="icon cal-planning-options" aria-label="Calendar options" title="Calendar options" aria-haspopup="menu">'+icon('settings')+'</button></header><div class="cal-body"></div>';
  const jumpButton=calButton('Go to date…',()=>{const d=showDialog('Go to date','<label>Date<input type="date" name="date" min="1000-01-01" max="9999-12-31" value="'+state.date+'" required></label>',data=>{const date=data.get('date');if(!validCalendarKey(date))return;d.close();state.date=date;paint(true);},'Go','cal-edit-dialog');},'cal-date-jump');$('.cal-modes',shell).before(jumpButton);
  const inboxButton=calButton('Inbox',()=>calendarInboxDialog(w,state.date),'cal-inbox-button');inboxButton.title='Undated tasks';$('.cal-planning-options',shell).before(inboxButton);
+ const newTaskButton=calButton('+ Task…',()=>calendarTaskEditor(w,state.date),'cal-new-task');newTaskButton.title='Create a task with details';newTaskButton.setAttribute('aria-label','New task with details');inboxButton.before(newTaskButton);
  paneEl.append(shell);const body=$('.cal-body',shell),dates=new Map();let cleanup=null,updateDay=null,lastMode=null,lastDate=null,lastVisualStart=null,scrollWindowDate=null;[...paneViews.values()].find(view=>view.el===paneEl)?.cleanups.push(()=>cleanup?.());
  shell.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes(INBOX_DRAG)&&e.target.closest('[data-cal-date],[data-time-date],.cal-day')){e.preventDefault();e.dataTransfer.dropEffect='move';}});shell.addEventListener('drop',e=>{const id=e.dataTransfer.getData(INBOX_DRAG),target=e.target.closest('[data-cal-date],[data-time-date],.cal-day');if(id&&target){e.preventDefault();placeInboxTask(w,id,target.dataset.calDate||target.dataset.timeDate||state.date);}});
  const label=key=>calendarDate(key).toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});

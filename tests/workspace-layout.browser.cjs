@@ -91,6 +91,80 @@ async function checkCollapsedListDeletion(browser) {
   }
 }
 
+async function checkCalendarTaskEditor(browser) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
+    await page.waitForFunction(() => typeof workspace === 'function' && !!workspace());
+    await page.evaluate(() => openCalendar());
+    const dialog = page.locator('#dialog');
+    const openNew = () => page.getByRole('button', { name: 'New task with details' }).click();
+    const save = () => dialog.locator('button[type=submit]').click();
+    const rows = () => page.evaluate(() => calendarTasks(calendarState().date, workspace()));
+
+    await openNew();
+    await dialog.getByLabel('Task', { exact: true }).fill('Study physics');
+    assert.equal(await dialog.locator('.cal-editor-time').isVisible(), false);
+    await dialog.locator('[name=timeMode]').selectOption('scheduled');
+    await dialog.locator('[name=start]').fill('08:00');
+    await dialog.locator('[name=duration]').fill('90');
+    await dialog.locator('summary').filter({ hasText: /^Steps/ }).click();
+    await dialog.getByRole('button', { name: '+ Add step' }).click();
+    await dialog.getByLabel('New step').fill('Solve problems');
+    await dialog.locator('summary').filter({ hasText: /^Reminder/ }).click();
+    await dialog.getByLabel('Remind me').check();
+    await dialog.getByRole('button', { name: 'In 1 hour' }).click();
+    await dialog.locator('summary').filter({ hasText: /^Color/ }).click();
+    await dialog.locator('.calendar-color-field button[data-color]:not([data-color=""])').first().click();
+    await save();
+    assert.equal(await dialog.isVisible(), false);
+    let [parent, step] = await rows();
+    assert.equal(parent.text, 'Study physics');
+    assert.deepEqual(parent.timeBlock, { start: 480, end: 570 });
+    assert.ok(parent.color && parent.reminder.at > Date.now());
+    assert.deepEqual([step.text, step.depth], ['Solve problems', 1]);
+
+    await page.getByRole('button', { name: 'Task actions for Study physics' }).click();
+    await page.getByRole('menuitem', { name: 'Lock against dragging' }).click();
+    await page.getByRole('button', { name: 'Edit time block for Study physics' }).click();
+    await dialog.locator('[name=duration]').fill('60');
+    await save();
+    [parent] = await rows();
+    assert.deepEqual(parent.timeBlock, { start: 480, end: 540, locked: true });
+    assert.ok(parent.reminder && parent.color);
+
+    await page.getByRole('button', { name: 'Edit time block for Study physics' }).click();
+    await dialog.locator('[name=timeMode]').selectOption('flexible');
+    await save();
+    assert.equal((await rows())[0].timeBlock, undefined);
+    assert.equal(await page.getByRole('button', { name: 'Schedule Study physics' }).textContent(), 'Any time');
+    await page.getByRole('button', { name: 'Schedule Study physics' }).click();
+    assert.equal(await dialog.locator('[name=timeMode]').inputValue(), 'scheduled');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+    const key = await page.evaluate(() => calendarState().date);
+    await page.evaluate(key => {
+      const w = workspace();
+      w.calendar.repeats = [{ id: 'browser-repeat', text: 'Daily practice', start: key, frequency: 'daily', states: {}, schedule: { mode: 'same', range: { start: 600, end: 660 } } }];
+      refreshCalendarViews(w, key);
+    }, key);
+    await page.getByRole('button', { name: 'Edit time block for Daily practice' }).click();
+    await save();
+    assert.equal(await page.evaluate(key => Object.hasOwn(workspace().calendar.days[key]?.blocks || {}, 'repeat:browser-repeat'), key), false);
+    await page.getByRole('button', { name: 'Task actions for Daily practice' }).click();
+    await page.getByRole('menuitem', { name: 'Edit task…' }).click();
+    assert.equal(await dialog.locator('[name=timeMode]').inputValue(), 'inherit');
+    await dialog.getByLabel('Task', { exact: true }).fill('Special practice');
+    await save();
+    assert.deepEqual(await page.evaluate(key => [calendarTaskFor(workspace(), key, 'repeat:browser-repeat').text, workspace().calendar.repeats[0].text], key), ['Special practice', 'Daily practice']);
+    assert.deepEqual(errors, [], 'uncaught Calendar browser errors');
+  } finally {
+    await page.close();
+  }
+}
+
 async function main() {
   const output = path.resolve('test-results/workspace-layout');
   await mkdir(output, { recursive: true });
@@ -310,6 +384,7 @@ async function main() {
     await shot('08-canvas-mixed-selection');
     assert.deepEqual(errors, [], 'uncaught browser errors');
     await checkCollapsedListDeletion(browser);
+    await checkCalendarTaskEditor(browser);
     console.log('Workspace browser layout and collapsed list deletion checks passed.');
   } finally {
     await shot('last-state').catch(() => {});
