@@ -608,12 +608,10 @@ test('sidebar counts use singular labels for one', () => {
   assert.equal(ctx.countLabel(1,'item','items'),'1 item');
 });
 
-test('copied note links follow wiki link disambiguation', () => {
-  const note={id:'n1',title:'Alpha'},ctx=vm.createContext({wikiLinkPath:()=>note.title,resolveWikiLink:()=>({note})});
-  vm.runInContext(section('function workspaceNoteLink(', 'async function copyNoteLink('),ctx);
-  assert.equal(ctx.workspaceNoteLink(note),'[[Alpha]]');
-  ctx.wikiLinkPath=()=>'Folder/Alpha';assert.equal(ctx.workspaceNoteLink(note),'[[Folder/Alpha]]');
-  ctx.resolveWikiLink=()=>({note:{id:'other'}});assert.equal(ctx.workspaceNoteLink(note),'[Alpha](note:n1)');
+test('tree file drags do not show split drop targets when panes are split', () => {
+  const ctx=vm.createContext({workspace:()=>({panes:[{},{}]}),dragFolder:null,dragIds:['n']});
+  vm.runInContext(section('let treeFileSplitTarget=null;', "document.addEventListener('dragenter'"),ctx);
+  assert.equal(ctx.trackTreeFileSplitTarget({clientX:10,clientY:10}),null);
 });
 
 test('callout checklists render interactive controls with correct source positions', () => {

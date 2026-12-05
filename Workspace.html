@@ -380,7 +380,8 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 @media print{.editor-block .md-marker,.editor-block .md-math-source,.md-table-source{display:none!important}.editor-block [data-md-preview]{display:inline!important}.md-table-preview{display:block!important}}
 /* File and editor refinements. */
 .note-title{border:0;padding:0;margin-bottom:24px}
-.tab.dragging-tab{opacity:.35}.tab.drop-before:before,.tab.drop-after:after{content:'';position:absolute;top:8px;bottom:8px;width:2px;background:var(--text);border-radius:var(--radius-sm)}.tab.drop-before:before{left:-2px}.tab.drop-after:after{right:-2px}.tabs.tab-drop-end{box-shadow:inset -2px 0 var(--muted)}body.tab-dragging,body.tab-dragging *{cursor:grabbing!important;user-select:none!important}.tab-list.tab-reordering>:is(.tab,.tab-group-label):not(.tab-sliding){transition:transform 170ms cubic-bezier(.2,.8,.2,1),background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease);will-change:transform}.tab-list.tab-reordering>:is(.tab,.tab-group-label).tab-sliding{opacity:1;z-index:20;position:relative;transition:none!important;will-change:transform;background:var(--bg);box-shadow:0 3px 12px color-mix(in srgb,var(--shadow-ink) 22%,transparent);pointer-events:none}.tab-list.tab-reordering .tab-group-label.tab-sliding{background:color-mix(in srgb,var(--group-color) 28%,var(--bg))}.tab-list.tab-reordering :is(.tab,.tab-group-label).drop-before:before,.tab-list.tab-reordering :is(.tab,.tab-group-label).drop-after:after{display:none}@media(prefers-reduced-motion:reduce){.tab-list.tab-reordering>:is(.tab,.tab-group-label){transition:none!important}}
+.tab.dragging-tab{opacity:.35}.tab.drop-before:before,.tab.drop-after:after{content:'';position:absolute;top:8px;bottom:8px;width:2px;background:var(--text);border-radius:var(--radius-sm)}.tab.drop-before:before{left:-2px}.tab.drop-after:after{right:-2px}.tabs.tab-drop-end{box-shadow:inset -2px 0 var(--muted)}body.tab-dragging,body.tab-dragging *{cursor:grabbing!important;user-select:none!important}
+.tabs{position:relative}.tabs.tab-drop-zone::after{content:'Drop to open in new tab';position:absolute;inset:3px 6px;z-index:8;display:flex;align-items:center;justify-content:center;padding:0 8px;border:1px dashed var(--muted);border-radius:var(--radius-md);background:color-mix(in srgb,var(--bg) 94%,transparent);color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}.tab-list.tab-reordering>:is(.tab,.tab-group-label):not(.tab-sliding){transition:transform 170ms cubic-bezier(.2,.8,.2,1),background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease);will-change:transform}.tab-list.tab-reordering>:is(.tab,.tab-group-label).tab-sliding{opacity:1;z-index:20;position:relative;transition:none!important;will-change:transform;background:var(--bg);box-shadow:0 3px 12px color-mix(in srgb,var(--shadow-ink) 22%,transparent);pointer-events:none}.tab-list.tab-reordering .tab-group-label.tab-sliding{background:color-mix(in srgb,var(--group-color) 28%,var(--bg))}.tab-list.tab-reordering :is(.tab,.tab-group-label).drop-before:before,.tab-list.tab-reordering :is(.tab,.tab-group-label).drop-after:after{display:none}@media(prefers-reduced-motion:reduce){.tab-list.tab-reordering>:is(.tab,.tab-group-label){transition:none!important}}
 .workspace-row{display:flex;align-items:center;border-bottom:1px solid var(--line);gap:4px}.workspace-row .workspace-open{flex:1;min-width:0;border:0}.workspace-row .workspace-delete{width:28px;height:28px;padding:4px;flex-shrink:0;border:0}.workspace-row .workspace-delete:hover{color:var(--danger)}
 .file-reader{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}.file-toolbar{height:44px;min-height:44px;display:flex;align-items:center;gap:4px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:12px;overflow-x:auto}.file-toolbar button{height:28px;min-width:28px;padding:4px 8px;white-space:nowrap}.file-toolbar svg{width:16px;height:16px}.file-viewer-name{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%}.file-zoom-label{color:var(--faint);min-width:42px;text-align:center;font-size:11px}.file-page-label{display:flex;align-items:center;gap:4px;color:var(--muted);white-space:nowrap}.file-page-input{width:47px;height:27px;padding:2px 4px;text-align:center;appearance:textfield;-moz-appearance:textfield}.file-page-input::-webkit-inner-spin-button{display:none}.file-stage{flex:1;min-height:0;overflow:auto;position:relative;outline:0;cursor:grab;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}.file-stage.panning{cursor:grabbing;user-select:none}.file-sheet{min-width:100%;min-height:100%;display:grid;place-items:center;box-sizing:border-box;padding:24px}.file-page{display:block;max-width:none;max-height:none;flex-shrink:0;box-shadow:0 3px 22px color-mix(in srgb,var(--shadow-ink) 13%,transparent)}.file-page:is(img){object-fit:contain}.file-loading{position:absolute;inset:0;display:grid;place-content:center;color:var(--muted);font-size:12px;pointer-events:none;padding:24px;text-align:center}
 .section-anchor{position:relative}.section-toggle{position:absolute;left:calc(var(--section-indent,0)*1ch - 22px);top:.16em;width:18px;height:1.35em;min-height:18px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--muted);opacity:.5;z-index:2;background:none;border:0}.section-toggle:hover,.section-toggle:focus-visible{opacity:1;background:none}.section-toggle:before{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:rotate(45deg);transition:transform var(--motion-fast) var(--motion-ease)}.section-toggle[aria-expanded=false]:before{transform:rotate(-45deg)}.section-hidden{display:none!important}
@@ -439,9 +440,6 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .layout-row{display:flex;gap:8px;align-items:center}
 .layout-restore{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:8px;text-align:left}
 .layout-restore span{max-width:100%}.layout-restore small{color:var(--muted)}
-.wiki-peek{position:fixed;z-index:60;width:min(360px,calc(100vw - 24px));overflow:hidden;pointer-events:none;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);padding:12px 16px;box-shadow:0 10px 32px color-mix(in srgb,var(--shadow-ink) 33%,transparent)}
-.wiki-peek strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wiki-peek p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;margin:8px 0 0;color:var(--muted);font-size:12px;white-space:pre-line;overflow-wrap:anywhere}
 .cal-repeat-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
 .cal-repeat-row{display:flex;align-items:flex-start;gap:12px;padding:4px 0}
 .cal-repeat-row label{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1;overflow-wrap:anywhere}
@@ -465,7 +463,6 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .repeat-preview{margin:16px 0 0}
 .repeat-preview strong{display:block;color:var(--text);font-weight:600}
 .cal-move-list label{display:flex;align-items:baseline;gap:8px;margin:4px 0;overflow-wrap:anywhere}
-@media print{.wiki-peek{display:none!important}}
 #sidebar-clock{cursor:pointer}#sidebar-clock:hover,#sidebar-clock[aria-pressed=true]{color:var(--text);opacity:1}#sidebar-clock:focus-visible{outline-offset:-3px}
 .calendar-pane>.pane-top{display:none}.calendar-pane>.tabs>.show-sidebar{order:-1}
 .calendar-shell{display:flex;flex-direction:column;flex:1;min-height:0;container-type:inline-size}
@@ -1065,7 +1062,7 @@ body.light{
  .document-outline{top:72px}
  .tab-split-target{top:68px}
 }
-:is(.menu,.floating-toolbar,dialog,#toast,#reminder-toast,.wiki-peek,.document-outline,.today-agenda,.workspace-tooltip,.canvas-nav,.canvas-minimap,.media-tools,.home-wallpaper-tools){
+:is(.menu,.floating-toolbar,dialog,#toast,#reminder-toast,.document-outline,.today-agenda,.workspace-tooltip,.canvas-nav,.canvas-minimap,.media-tools,.home-wallpaper-tools){
  background:var(--surface-raised);border:1px solid var(--border-elevated);box-shadow:var(--edge-light),var(--shadow-soft);backdrop-filter:blur(12px);border-radius:var(--radius-lg)
 }
 body.light :is(.menu,.floating-toolbar,dialog,#reminder-toast){border-color:var(--border-elevated)}
@@ -1406,7 +1403,6 @@ body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 </aside>
 <main id="panes" aria-label="Note workspace"></main>
 </div>
-<div id="wiki-peek" class="wiki-peek" role="tooltip" hidden></div>
 <div id="selection-toolbar" class="floating-toolbar" hidden role="toolbar" aria-label="Format text"></div>
 <div id="menu" class="menu" hidden role="menu"></div>
 <div id="slash-menu" class="menu slash-menu" hidden role="listbox" aria-label="Insert content"></div>
@@ -2162,77 +2158,14 @@ function wikiContent(n){if(isMediaFile(n)||isCanvasFile(n))return {spans:[],head
 function wikiAnchor(n,fragment){const content=wikiContent(n);if(fragment.startsWith('^'))return content.blocks.find(block=>block.fragment===fragment);const path=fragment.split('#').map(wikiKey);return content.headings.find(h=>path.length<=h.path.length&&path.every((name,index)=>wikiKey(h.path[h.path.length-path.length+index])===name));}
 function openWikiNote(n,fragment){openNote(n.id);if(!fragment||isMediaFile(n)||isCanvasFile(n))return;const anchor=wikiAnchor(n,fragment);if(!anchor){flash('This note has no '+(fragment.startsWith('^')?'block':'heading')+' named “'+fragment+'”.');return;}requestAnimationFrame(()=>{const engine=activeSourceEditor();if(!engine||engine.model!==n)return;engine.setSelection({from:anchor.position,to:anchor.position});const range=getSelection().rangeCount?getSelection().getRangeAt(0):null,element=(range?.startContainer.nodeType===1?range.startContainer:range?.startContainer.parentElement)?.closest('[data-md-block]');element?.scrollIntoView({block:'center'});element?.classList.add('wiki-target');setTimeout(()=>element?.classList.remove('wiki-target'),1500);});}
 
-let wikiPeekAnchor=null,wikiPeekTimer=0;
-function hideWikiPeek(){
- clearTimeout(wikiPeekTimer);wikiPeekTimer=0;
- if(wikiPeekAnchor)wikiPeekAnchor.removeAttribute('aria-describedby');
- wikiPeekAnchor=null;$('#wiki-peek').hidden=true;
-}
-
-function wikiPreviewText(html){
- const template=document.createElement('template');template.innerHTML=html;
- const root=template.content;
- $$('script,style',root).forEach(node=>node.remove());
- $$('img,.media,.math-widget',root).forEach(node=>node.replaceWith(node.getAttribute('alt')||node.dataset.imageAlt||node.dataset.tex||workspace().assets[node.dataset.asset]?.name||''));
- $$('br',root).forEach(node=>node.replaceWith('\n'));
- $$('p,div,h1,h2,h3,h4,h5,h6,li,tr,pre,blockquote',root).forEach(node=>node.append('\n'));
- return root.textContent.replace(/\n{3,}/g,'\n\n');
-}
-function showWikiPeek(link){
- if(!link.isConnected||wikiPeekAnchor!==link||$('#dialog').open)return;
- const owner=sourceEditors.get(editorForNode(link))?.model||noteBy(link.dataset.wikiOwner);
- const {note,link:target}=resolveWikiLink(link.dataset.wikiName,owner);
- if(!note)return;
- const peek=$('#wiki-peek'),title=document.createElement('strong'),body=document.createElement('p');
- title.textContent=note.title+(target.fragment?' › '+target.fragment.replaceAll('#',' › '):'');
- if(isCanvasFile(note)){
-  body.textContent='Canvas';
- }else if(isMediaFile(note)){
-  body.textContent=workspace().assets[note.asset]?.name|| (note.type==='pdf'?'PDF':'Image');
- }else{
-  const content=target.fragment?wikiContent(note):{source:sourceForNote(note)},anchor=target.fragment?wikiAnchor(note,target.fragment):null;
-  if(target.fragment&&!anchor)body.textContent='This heading or block is unavailable.';
-  else{
-   const start=anchor?.position||0;
-   let end=start+900;
-   if(anchor?.depth){
-    const next=content.headings.find(heading=>heading.position>start&&heading.depth<=anchor.depth);
-    if(next)end=Math.min(end,next.position);
-   }
-   let excerpt=content.source.slice(start,end);
-   if(anchor?.fragment.startsWith('^')){
-    const marker=new RegExp('(?:^|[ \t])\\^'+anchor.label+'[ \t]*(?:\\n|$)').exec(excerpt);
-    if(marker)excerpt=excerpt.slice(0,marker.index);
-   }
-   body.textContent=renderSourceHTML(excerpt,note,wikiPreviewText).trim()||'Empty note.';
-  }
- }
- peek.replaceChildren(title,body);peek.hidden=false;link.setAttribute('aria-describedby',peek.id);
- const rect=link.getBoundingClientRect(),above=rect.top-peek.offsetHeight-8;
- peek.style.left=Math.max(8,Math.min(rect.left,innerWidth-peek.offsetWidth-8))+'px';
- peek.style.top=Math.max(8,above>=8?above:Math.min(innerHeight-peek.offsetHeight-8,rect.bottom+8))+'px';
-}
-function queueWikiPeek(link,delay=350){
- if(!link||wikiPeekAnchor===link)return;
- hideWikiPeek();wikiPeekAnchor=link;wikiPeekTimer=setTimeout(()=>showWikiPeek(link),delay);
-}
-document.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')queueWikiPeek(e.target.closest('.editor [data-wiki-name]'));});
-document.addEventListener('pointerout',e=>{
- if(wikiPeekAnchor?.contains(e.target)&&!wikiPeekAnchor.contains(e.relatedTarget)&&document.activeElement!==wikiPeekAnchor)hideWikiPeek();
-});
-document.addEventListener('focusin',e=>queueWikiPeek(e.target.closest('.editor [data-wiki-name]'),120));
-document.addEventListener('focusout',e=>{if(e.target===wikiPeekAnchor)hideWikiPeek();});
 document.addEventListener('contextmenu',e=>{
  const link=e.target.closest('.editor [data-wiki-name]');
  if(!link)return;
- e.preventDefault();hideWikiPeek();queueWikiPeek(link,0);
+ e.preventDefault();
  const owner=noteBy(link.dataset.wikiOwner)||sourceEditors.get(link.closest('.editor'))?.model||activeNote();
  const target=resolveWikiLink(link.dataset.wikiName,owner).note;
  menuAt([{text:'Open in new tab',icon:'plus',disabled:!target,run:()=>{if(target)openNote(target.id,currentPane,{newTab:true});}},{text:'Open link in split',icon:'split',disabled:!target,run:()=>{const nav=navigationFor(link);if(nav&&navigationNote(nav))openNavigationInSplit(nav);}}],e);
 });
-document.addEventListener('scroll',hideWikiPeek,{capture:true,passive:true});
-window.addEventListener('resize',hideWikiPeek);
-window.addEventListener('blur',hideWikiPeek);
 function followWikiLink(raw,owner){const result=resolveWikiLink(raw,owner);if(result.note)return openWikiNote(result.note,result.link.fragment);if(result.candidates.length){showDialog('Choose linked note','<p>Several notes have this name. Choose a folder-qualified target.</p><div class="move-list" id="wiki-choices"></div>');for(const n of result.candidates){const button=document.createElement('button');button.type='button';button.textContent=wikiNotePath(n);button.onclick=()=>{$('#dialog').close();openWikiNote(n,result.link.fragment);};$('#wiki-choices').append(button);}return;}
  if(!result.link.file){flash('No note is selected for this link.');return;}
  const relative=/^\.{1,2}\//.test(result.link.file),path=wikiPathParts((relative?wikiFolderPath(owner?.folder)+'/':'')+result.link.file).replace(/\.md$/i,''),parts=path.split('/'),title=parts.pop();if(!title||/[#|\[\]]/.test(title)){flash('Enter a valid note name.');return;}
@@ -5452,7 +5385,7 @@ function tabDropAt(x,y,drag=tabDrag){
  return result;
 }
 let tabDragSession=null;
-function clearTabDropHints(){$$('.drop-before,.drop-after,.drop-into,.tab-drop-end').forEach(x=>x.classList.remove('drop-before','drop-after','drop-into','tab-drop-end'));}
+function clearTabDropHints(){$$('.drop-before,.drop-after,.drop-into,.tab-drop-end').forEach(x=>x.classList.remove('drop-before','drop-after','drop-into','tab-drop-end'));$$('.tabs.tab-drop-zone').forEach(x=>x.classList.remove('tab-drop-zone'));}
 function resetTabListTransforms(list){
  if(!list)return;
  list.classList.remove('tab-reordering');
@@ -5653,10 +5586,12 @@ function wireTabDrag(tab,paneIndex,id,group=false){
  if(!group)tab.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();e.stopPropagation();const p=workspace().panes[paneIndex],i=p.tabs.indexOf(id);reorderTab(paneIndex,id,paneIndex,e.key==='ArrowLeft'?i-1:i+2);renderPanes();changed(null,false);}});
 }
 function wireTabDrop(container,paneIndex){
- container.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes(treeDragType)){e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='copy';clearTabDropHints();container.classList.add('tab-drop-end');return;}if(!tabDrag||tabDrag.workspace!==workspace().id)return;e.preventDefault();e.dataTransfer.dropEffect='move';clearTabDropHints();showTabDropHint(tabDropAt(e.clientX,e.clientY));});
- container.addEventListener('dragleave',e=>{if(!container.contains(e.relatedTarget)){container.classList.remove('tab-drop-end');clearTabDropHints();}});
+ const treeDragOver=e=>{if(!e.dataTransfer?.types.includes(treeDragType))return false;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';clearTabDropHints();container.classList.add('tab-drop-zone');return true;};
+ container.addEventListener('dragenter',treeDragOver);
+ container.addEventListener('dragover',e=>{if(treeDragOver(e))return;if(!tabDrag||tabDrag.workspace!==workspace().id)return;e.preventDefault();e.dataTransfer.dropEffect='move';clearTabDropHints();showTabDropHint(tabDropAt(e.clientX,e.clientY));});
+ container.addEventListener('dragleave',e=>{if(!container.contains(e.relatedTarget)){container.classList.remove('tab-drop-zone');clearTabDropHints();}});
  container.addEventListener('drop',e=>{
-  if(e.dataTransfer?.types.includes(treeDragType)){e.preventDefault();e.stopPropagation();container.classList.remove('tab-drop-end');let payload;try{payload=JSON.parse(e.dataTransfer.getData(treeDragType));}catch{return;}const notes=(payload.ids||[]).map(noteBy).filter(n=>n&&!n.deleted&&!folderInTrash(n.folder));for(const note of notes)openNote(note.id,paneIndex,{newTab:true,activate:true,local:true});return;}
+  if(e.dataTransfer?.types.includes(treeDragType)){e.preventDefault();e.stopPropagation();container.classList.remove('tab-drop-zone');let payload;try{payload=JSON.parse(e.dataTransfer.getData(treeDragType));}catch{return;}const notes=(payload.ids||[]).map(noteBy).filter(n=>n&&!n.deleted&&!folderInTrash(n.folder));for(const note of notes)openNote(note.id,paneIndex,{newTab:true,activate:true,local:true});return;}
   if(!tabDrag||tabDrag.workspace!==workspace().id)return;e.preventDefault();e.stopPropagation();const drag=tabDrag,at=tabDropAt(e.clientX,e.clientY);clearTabDrag();lastTabDrop=Date.now();if(finishTabDrop(drag,at)){render();changed(null,false);}});
  container.addEventListener('contextmenu',e=>{if(e.defaultPrevented||e.target.closest('.tab,.tab-group-label,button'))return;const items=savedTabGroupMenuItems(paneIndex,e);if(items.length){e.preventDefault();menuAt(items,e);}});
 }
@@ -5676,12 +5611,12 @@ function openNavigationInSplit(nav){
 }
 function openNavigation(nav){if(nav.wiki!==undefined)return followWikiLink(nav.wiki,nav.owner);if(nav.id){if(quietNoteAvailable(noteBy(nav.id)))openNote(nav.id);else flash('That file is not available in this workspace.');}else if(nav.url)window.open(nav.url,'_blank','noopener,noreferrer');else if(nav.missing)flash('No file named “'+nav.missing+'”.');else flash('This link cannot be opened.');}
 document.addEventListener('pointerdown',e=>{const nav=navigationFor(e.target);if(nav&&!nav.element.closest('.note-reading .editor'))e.preventDefault();},{capture:true});
-function followNavigation(e){hideWikiPeek();if(e.type==='auxclick'&&e.button!==1)return;const nav=navigationFor(e.target);if(!nav)return;e.preventDefault();e.stopImmediatePropagation();
+function followNavigation(e){if(e.type==='auxclick'&&e.button!==1)return;const nav=navigationFor(e.target);if(!nav)return;e.preventDefault();e.stopImmediatePropagation();
  if(e.detail&&nav.element.closest('.note-reading .editor')&&!getSelection().isCollapsed)return;
  if(e.altKey&&openNavigationInSplit(nav))return;
  openNavigation(nav);
 }
-document.addEventListener('click',followNavigation,true);document.addEventListener('auxclick',followNavigation,true);document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-wiki-name]')){hideWikiPeek();const nav=navigationFor(e.target);if(nav){e.preventDefault();e.stopImmediatePropagation();openNavigation(nav);}}},true);
+document.addEventListener('click',followNavigation,true);document.addEventListener('auxclick',followNavigation,true);document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-wiki-name]')){const nav=navigationFor(e.target);if(nav){e.preventDefault();e.stopImmediatePropagation();openNavigation(nav);}}},true);
 // Render nearby pages only; keep placeholders for a continuous document surface.
 const pdfContinuousViews=new WeakMap();
 function pdfRotation(value){return [0,90,180,270].includes(value)?value:0;}
@@ -7169,7 +7104,7 @@ function updateStatus(label){
 function plainText(html){return cachedPlainText(String(html||''));}
 function extractPlainText(html){const el=document.createElement('div');el.innerHTML=html;$$('.math-widget',el).forEach(m=>m.replaceWith(m.dataset.tex||''));$$('.media',el).forEach(m=>m.replaceWith(workspace()?.assets[m.dataset.asset]?.name||''));$$('br',el).forEach(b=>b.replaceWith('\n'));$$('p,div,h1,h2,h3,h4,h5,h6,li,tr,pre,blockquote',el).forEach(b=>b.append('\n'));return (el.textContent||'').replace(/\n{3,}/g,'\n\n');}
 function refreshTreeSelection(){for(const row of $$('.note-row',$('#tree'))){row.classList.toggle('current',row.dataset.note===pane().active);row.classList.toggle('selected',selected.has(row.dataset.note));row.setAttribute('aria-selected',String(selected.has(row.dataset.note)));}}
-function render(navigation=false){if(activeTaskReminder&&activeTaskReminder.workspace!==workspace().id)closeTaskReminder();hideWikiPeek();if(navigation&&!searchMode&&treeViewport?.workspace===workspace()&&!$('.batch-bar',$('#tree'))&&treeEntries.some(entry=>entry.kind==='note'&&entry.item.id===pane().active))refreshTreeSelection();else renderTree();renderPanes();renderFavorites();$('#workspace-name').textContent=workspace().name;document.title='Workspace';$('#passwords-btn').setAttribute('aria-pressed',String(pane()?.active===PASSWORD_TAB));$('#sidebar-clock').setAttribute('aria-pressed',String(pane()?.active===CALENDAR_TAB));refreshTodayAgenda();}
+function render(navigation=false){if(activeTaskReminder&&activeTaskReminder.workspace!==workspace().id)closeTaskReminder();if(navigation&&!searchMode&&treeViewport?.workspace===workspace()&&!$('.batch-bar',$('#tree'))&&treeEntries.some(entry=>entry.kind==='note'&&entry.item.id===pane().active))refreshTreeSelection();else renderTree();renderPanes();renderFavorites();$('#workspace-name').textContent=workspace().name;document.title='Workspace';$('#passwords-btn').setAttribute('aria-pressed',String(pane()?.active===PASSWORD_TAB));$('#sidebar-clock').setAttribute('aria-pressed',String(pane()?.active===CALENDAR_TAB));refreshTodayAgenda();}
 function parseWorkspaceSearch(value){
  const filters={type:[],folder:[],tag:[]};const text=String(value||'').replace(/(?:^|\s)(type|folder|tag):(?:"([^"]+)"|'([^']+)'|(\S+))/gi,(_,kind,a,b,c)=>{filters[kind.toLowerCase()].push((a||b||c).trim().toLocaleLowerCase());return ' ';}).trim().replace(/\s+/g,' ').toLocaleLowerCase();return {text,filters};
 }
@@ -7771,7 +7706,7 @@ function openEmbeddedViewer(view,{asset,kind='image',itemId=asset?.id,imageSourc
  const {el,pane:p,note:n,scroll}=view,shell=$('.canvas-pane',el),top=$('.pane-top',el);
  if(!top||(!shell&&!scroll))return;
  view.embeddedViewer?.close(false);
- hideWikiPeek();closeNoteFind();hideFloating();closeMenu();hideTodayAgenda();
+ closeNoteFind();hideFloating();closeMenu();hideTodayAgenda();
  documentOutlineViews.get($('.editor',el))?.close();
  const position=scroll?{top:scroll.scrollTop,left:scroll.scrollLeft}:null;
  if(position)capturePanePosition(view);
@@ -8969,7 +8904,7 @@ function mountCanvas(view){
   if(!textView)return;
   const {panel,engine,item,outline,disposeOutline,disposeSticky}=textView;textView=null;
   disposeOutline?.();disposeSticky?.();if(outline)outline.hidden=true;
-  engine.dispose();releasePdfs(panel);panel.remove();hideFloating();hideWikiPeek();
+  engine.dispose();releasePdfs(panel);panel.remove();hideFloating();
   heading.hidden=surface.hidden=false;updateView();
   if(restoreFocus)$('.canvas-text-full',cards.get(item.id))?.focus({preventScroll:true});
  }
@@ -9991,7 +9926,7 @@ function wireDurationPresets(dialog){
   input.addEventListener('input',sync);sync();host.after(row);
  }
 }
-function showDialog(title,body,submit=null,label='Save',className=''){hideWikiPeek();closeNoteFind();for(const view of documentOutlineViews.values())view.close();hideFloating();closeMenu();const d=$('#dialog');if(d.open)d.close();releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const values=new FormData(e.currentTarget);try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}}};wireDurationPresets(d);d.showModal();setTimeout(()=>$('input:not([type=checkbox]),textarea,select,button.primary',d)?.focus(),0);return d;}
+function showDialog(title,body,submit=null,label='Save',className=''){closeNoteFind();for(const view of documentOutlineViews.values())view.close();hideFloating();closeMenu();const d=$('#dialog');if(d.open)d.close();releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const values=new FormData(e.currentTarget);try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}}};wireDurationPresets(d);d.showModal();setTimeout(()=>$('input:not([type=checkbox]),textarea,select,button.primary',d)?.focus(),0);return d;}
 function askName(title,value,callback,{blankExportName=''}={}){
  showDialog(title,'<label for="name-field">Name</label><input id="name-field" name="name" value="'+esc(value)+'"'+(blankExportName?' aria-describedby="name-field-help"':' required')+' maxlength="500">'+(blankExportName?'<p id="name-field-help">Leave blank to export as '+esc(blankExportName)+'.</p>':''),data=>{
   const name=data.get('name').trim();if(!name&&!blankExportName)return;$('#dialog').close();callback(name);
@@ -10008,15 +9943,6 @@ function createStandaloneSourceNote(w,folder,title,source,formatting={}){
 function workspaceNoteLink(note,owner=null,stable=false){
  const path=wikiLinkPath(note);if(!stable&&!/[\[\]#|\\]/.test(path)&&resolveWikiLink(path,owner).note===note)return '[['+path+']]';
  return '['+note.title.replace(/[\\\[\]]/g,'\\$&')+'](note:'+note.id+')';
-}
-async function copyNoteLink(note){
- const text=workspaceNoteLink(note),focused=document.activeElement;
- try{
-  let copied=false;if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);copied=true;}catch{}}
-  if(!copied){const input=document.createElement('textarea');input.value=text;input.setAttribute('readonly','');input.style.cssText='position:fixed;top:0;left:-10000px;opacity:0';document.body.append(input);input.select();try{copied=document.execCommand('copy');}finally{input.remove();focused?.focus({preventScroll:true});}}
-  if(!copied)throw Error('Clipboard unavailable');
-  flash('Note link copied.');
- }catch{flash('Could not copy the note link.');}
 }
 function selectionExtractionOwner(engine,w=workspace()){
  if(!engine||engine.isReadOnly()||!engine.root.isConnected)return null;
@@ -10099,7 +10025,6 @@ function canvasSelectionMenuItem(n){
 function fileActionItems(n,ids=[n.id]){
  return [favoriteAction('note',n),{text:'Edit tags…',disabled:ids.length!==1,run:()=>editFileTags(n)},
   {text:inArchive(n.folder)?'Move out of Archive':'Archive',run:()=>moveArchiveItems(ids,[],!inArchive(n.folder))},
-  ...(ids.length===1?[{text:'Copy note link',icon:'link',run:()=>copyNoteLink(n)}]:[]),
   ...(ids.length===1&&n.type==='image'&&workspace().assets[n.asset]?[{text:'Crop image…',run:()=>cropImageDialog(workspace(),workspace().assets[n.asset])}]:[]),
   {text:ids.length>1?'Rename selected…':'Rename…',icon:'edit',run:()=>ids.length>1?bulkRenameDialog(ids):renameNote(n)},
   {text:ids.length>1?'Move selected…':'Move to folder…',icon:'folder',run:()=>moveDialog(ids)},
@@ -10131,7 +10056,7 @@ function layoutPane(raw,w,remap=id=>id,allowTrashed=false){
 function restoreLayout(layout){
  const w=workspace(),panes=layout.panes.map(p=>layoutPane(p,w));
  if(!panes.some(p=>p.tabs.length)){flash('The files in this layout are unavailable.');return;}
- flushPendingNoteHTML();hideWikiPeek();clearSelections();
+ flushPendingNoteHTML();clearSelections();
  w.panes=panes;w.splitRatio=layout.ratio;currentPane=layout.focused;
  $('#dialog').close();render(true);changed(null,false);
 }
@@ -11469,7 +11394,7 @@ updateSidebarClock();
 document.addEventListener('visibilitychange',updateSidebarClock);
 window.addEventListener('focus',updateSidebarClock);
 $('#dialog').addEventListener('close',()=>{const dialog=$('#dialog');if(dialog.open)return;releasePdfs(dialog);$('#dialog-content').replaceChildren();});$('#dialog').addEventListener('click',e=>{if(e.target===$('#dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideWikiPeek();if(todayAgenda.contains(document.activeElement))sidebarClock.focus({preventScroll:true});hideTodayAgenda();closeMenu();hideFloating();if(selected.size||selectedFolders.size){clearSelections();renderTree();}if(pane()?.active===PASSWORD_TAB){const state=passwordView();state.selectedFolders.clear();state.folderAnchor=null;refreshPasswordManagers();}return;}if(!$('#menu').hidden){const buttons=$$('#menu button:not(:disabled)');const i=buttons.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();buttons[(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();return;}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(todayAgenda.contains(document.activeElement))sidebarClock.focus({preventScroll:true});hideTodayAgenda();closeMenu();hideFloating();if(selected.size||selectedFolders.size){clearSelections();renderTree();}if(pane()?.active===PASSWORD_TAB){const state=passwordView();state.selectedFolders.clear();state.folderAnchor=null;refreshPasswordManagers();}return;}if(!$('#menu').hidden){const buttons=$$('#menu button:not(:disabled)');const i=buttons.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();buttons[(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();return;}}
  if($('#dialog').open)return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase(),editable=isEditableTarget(e.target)||!!e.target.closest('.note-reading .document,.embedded-file-reader,.embedded-file-back');if(!editable&&['Backspace','Delete'].includes(e.key)){if(selected.size||selectedFolders.size){e.preventDefault();deleteWorkspaceSelection();return;}if(pane()?.active===PASSWORD_TAB&&passwordView().selectedFolders.size){e.preventDefault();deletePasswordFolders([...passwordView().selectedFolders]);return;}}if(!e.defaultPrevented&&!editable&&mod&&(key==='z'||key==='y')&&!e.altKey){
  const redo=e.shiftKey||key==='y',canvas=paneViews.get(pane())?.undoCanvas;
  if((!e.target.closest('#sidebar')&&canvas?.(redo))||undoNoteDeletion(redo)){e.preventDefault();return;}
@@ -12063,6 +11988,7 @@ function openTreeFilesInSplit(ids,target){
 }
 let treeFileSplitTarget=null;
 function trackTreeFileSplitTarget(event){
+ if(workspace().panes.length>1){if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}return null;}
  if(dragFolder||!dragIds.length){if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}return null;}
  const target=tabSplitAt(event.clientX,event.clientY);
  if(target){event.preventDefault();event.dataTransfer.dropEffect='move';showTabSplitTarget(target);treeFileSplitTarget=target;}
@@ -12072,7 +11998,7 @@ function trackTreeFileSplitTarget(event){
 document.addEventListener('dragenter',trackTreeFileSplitTarget,true);
 document.addEventListener('dragover',trackTreeFileSplitTarget,true);
 document.addEventListener('drop',event=>{
- if(dragFolder||!dragIds.length)return;
+ if(workspace().panes.length>1||dragFolder||!dragIds.length)return;
  const target=tabSplitAt(event.clientX,event.clientY)||treeFileSplitTarget;if(!target)return;
  const ids=[...dragIds];event.preventDefault();event.stopImmediatePropagation();showTabSplitTarget(null);treeFileSplitTarget=null;stopTreeDragScroll();
  openTreeFilesInSplit(ids,target);
@@ -12413,7 +12339,6 @@ openNote=function(id,target=currentPane,options={}){const n=noteBy(id),w=workspa
  if(!n||!wsLazy.has(n))return wsOriginalOpen(id,target,options);
  return wsLoadNote(n,w).then(()=>{if(workspace()===w&&token===wsNavRequest)return wsOriginalOpen(id,target,options);}).catch(e=>flash(e.message,true));
 };
-const wsOriginalPeek=showWikiPeek;showWikiPeek=function(link){const w=workspace(),owner=sourceEditors.get(editorForNode(link))?.model||noteBy(link.dataset.wikiOwner),n=resolveWikiLink(link.dataset.wikiName,owner).note;if(n&&wsLazy.has(n)){wsLoadNote(n,w).then(()=>{if(workspace()===w)wsOriginalPeek(link);wsScheduleEvict();}).catch(()=>{});}else wsOriginalPeek(link);};
 const wsOriginalWikiOpen=openWikiNote;openWikiNote=function(n,fragment){const w=workspace();if(wsLazy.has(n))return wsLoadNote(n,w).then(()=>{if(workspace()===w)wsOriginalWikiOpen(n,fragment);}).catch(e=>flash(e.message));return wsOriginalWikiOpen(n,fragment);};
 const wsOriginalNoteMenu=noteMenu;noteMenu=function(n,e){const w=workspace(),targets=selected.has(n.id)?[...selected].map(noteBy).filter(Boolean):[n];if(targets.some(x=>wsLazy.has(x))){const anchor={clientX:e.clientX,clientY:e.clientY};void wsLoadMany(targets,w).then(()=>{if(workspace()===w)wsOriginalNoteMenu(n,anchor);}).catch(err=>flash(err.message));}else wsOriginalNoteMenu(n,e);};
 const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
