@@ -107,7 +107,9 @@ async function checkCalendarTaskEditor(browser) {
     await openNew();
     await dialog.getByLabel('Task', { exact: true }).fill('Study physics');
     assert.equal(await dialog.locator('.cal-editor-time').isVisible(), false);
+    assert.equal(await dialog.locator('.duration-presets').isVisible(), false);
     await dialog.locator('[name=timeMode]').selectOption('scheduled');
+    assert.equal(await dialog.locator('.cal-editor-time > .duration-presets').isVisible(), true);
     await dialog.locator('[name=start]').fill('08:00');
     await dialog.locator('[name=duration]').fill('90');
     await dialog.locator('summary').filter({ hasText: /^Steps/ }).click();

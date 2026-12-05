@@ -877,6 +877,8 @@ body.subtle-hierarchy button:disabled{opacity:.45}
 .pdf-thumbnail canvas{max-width:72px;max-height:76px;object-fit:contain;background:white}
 .pdf-thumbnail-strip[hidden]{display:none}
 .duration-presets{display:flex;gap:4px;justify-content:flex-end;margin:-3px 0 8px}
+.cal-editor-time>.duration-presets{grid-column:1/-1;margin:0 0 4px}
+.cal-task-editor .cal-time-dialog-summary:empty{display:none}
 .duration-presets button{font-size:11px;padding:4px 8px;border:1px solid var(--line);color:var(--muted)}
 .duration-presets button[aria-pressed=true]{color:var(--text);background:var(--select)}
 .storage-health{font-size:11px;line-height:1.6;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
@@ -9933,7 +9935,7 @@ function wireDurationPresets(dialog){
   const row=document.createElement('div');row.className='duration-presets';row.setAttribute('role','group');row.setAttribute('aria-label','Duration presets');
   const buttons=[15,30,60].map(minutes=>{const b=document.createElement('button');b.type='button';b.textContent=minutes+' min';b.onclick=()=>{input.value=minutes;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));};row.append(b);return b;});
   const sync=()=>buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(+input.value===[15,30,60][i])));
-  input.addEventListener('input',sync);sync();host.after(row);
+  input.addEventListener('input',sync);sync();if(host.matches('fieldset'))host.append(row);else host.after(row);
  }
 }
 function showDialog(title,body,submit=null,label='Save',className=''){closeNoteFind();for(const view of documentOutlineViews.values())view.close();hideFloating();closeMenu();const d=$('#dialog');if(d.open)d.close();releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const values=new FormData(e.currentTarget);try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}}};wireDurationPresets(d);d.showModal();setTimeout(()=>$('input:not([type=checkbox]),textarea,select,button.primary',d)?.focus(),0);return d;}
