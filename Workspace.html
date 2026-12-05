@@ -7357,7 +7357,7 @@ function displayTreeNotes(notes,searching=false){
  tree.append(list);treeViewport={workspace:w,scope,searching,list,rowHeight,excerpts,nodes:new Map()};
  if(trashMode&&(workspace().notes.some(n=>n.deleted)||workspace().folders.some(f=>f.deleted))){const button=document.createElement('button');button.className='empty-trash';button.textContent='Empty trash…';button.onclick=()=>emptyTrash();tree.append(button);}
  if(!treeEntries.length){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=searching?'Searching…':query.trim()?'No matches':trashMode?'Trash is empty':'No files';tree.append(empty);}
- $('#search-count').textContent=searchMode?(trashMode?treeEntries.length+' items':notes.length+' notes')+(searching?' · searching…':''):treeEntries.length+' items';tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
+ const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes);$('#search-count').textContent=searchMode?(trashMode?treeEntries.length+' items':(focusCounts?focusCounts.files:notes.length)+' notes')+(searching?' · searching…':''):(focusCounts?focusCounts.items:treeEntries.length)+' items';tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
  if(focused&&!searching){const at=treeEntries.findIndex(e=>e.item.id===focused);if(at>=0)focusTreeIndex(at,false);else tree.focus({preventScroll:true});}
  refreshSearchPreview(notes);tree.onscroll=scheduleTreeWindow;if(!treeResizeObserver){treeResizeObserver=new ResizeObserver(scheduleTreeWindow);treeResizeObserver.observe(tree);}
 }
@@ -13199,6 +13199,11 @@ function activeSidebarFocus(w=workspace()){
  const state=quietSidebarFolders.get(w);if(!state)return null;
  if(!workspaceIndex(w).foldersById.has(state.id)||folderInTrash(state.id,w)||inArchive(state.id,w)!==archiveMode){quietSidebarFolders.delete(w);return null;}
  return state;
+}
+function sidebarCounts(notes,w=workspace()){
+ const focus=activeSidebarFocus(w);if(!focus)return null;
+ const subtree=descendants(focus.id),files=notes.filter(n=>subtree.has(n.folder)).length;
+ return {files,items:files+w.folders.filter(f=>!f.deleted&&f.id!==focus.id&&subtree.has(f.id)).length};
 }
 function sidebarFolderClosed(folder,w=workspace()){if(dragPreviewWorkspace===w&&dragPreviewFolders.has(folder.id))return false;return activeSidebarFocus(w)?.closed.get(folder.id)??folder.closed;}
 function setSidebarFolderClosed(folder,closed){const state=activeSidebarFocus();if(state)state.closed.set(folder.id,closed);else folder.closed=closed;}

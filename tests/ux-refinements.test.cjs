@@ -588,6 +588,17 @@ test('folder focus works inside Archive and temporarily pauses while searching',
   ctx.archiveMode=false;assert.equal(ctx.activeSidebarFocus(w),null);
 });
 
+test('sidebar count follows the focused folder in Files and Archive', () => {
+  const w={archiveFolder:'a',folders:[{id:'a',parent:null},{id:'f',parent:'a'},{id:'g',parent:'f'},{id:'other',parent:'a'},{id:'trashed',parent:'a',deleted:1}],notes:[{id:'n1',folder:'f'},{id:'n2',folder:'g'},{id:'n3',folder:'other'},{id:'n4',folder:'trashed'}]};
+  const notes=w.notes.filter(note=>note.folder!=='trashed');
+  const ctx=vm.createContext({workspace:()=>w,workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),archiveMode:true,searchMode:true,trashMode:false,query:'',folderInTrash:id=>id==='trashed'});
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('function archiveRoot(', 'function ensureArchive(')+section('function descendants(', 'let archiveMode=false')+section('const quietSidebarFolders=', 'function sidebarFolderClosed('),ctx);
+  assert.equal(ctx.sidebarCounts(notes),null);
+  vm.runInContext("quietSidebarFolders.set(workspace(),{id:'f',closed:new Map()})",ctx);
+  assert.deepEqual(plain(ctx.sidebarCounts(notes)),{files:2,items:3});
+  ctx.query='find';assert.equal(ctx.activeSidebarFocus(w),null);assert.equal(ctx.sidebarCounts(notes),null);
+});
+
 test('callout checklists render interactive controls with correct source positions', () => {
   const ctx=vm.createContext({indentCols:s=>s.length,esc:s=>s,marker:s=>'<span>'+s+'</span>',inlineSource:s=>s});
   vm.runInContext(section('function quotedListHTML(', 'function editorBlockHTML(')+section('function noteChecklistEntry(', 'function noteChecklistAt('),ctx);
