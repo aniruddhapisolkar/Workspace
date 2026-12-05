@@ -599,6 +599,23 @@ test('sidebar count follows the focused folder in Files and Archive', () => {
   ctx.query='find';assert.equal(ctx.activeSidebarFocus(w),null);assert.equal(ctx.sidebarCounts(notes),null);
 });
 
+test('sidebar counts use singular labels for one', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function countLabel(', 'function sidebarCounts('),ctx);
+  assert.equal(ctx.countLabel(0,'note','notes'),'0 notes');
+  assert.equal(ctx.countLabel(1,'note','notes'),'1 note');
+  assert.equal(ctx.countLabel(2,'note','notes'),'2 notes');
+  assert.equal(ctx.countLabel(1,'item','items'),'1 item');
+});
+
+test('copied note links follow wiki link disambiguation', () => {
+  const note={id:'n1',title:'Alpha'},ctx=vm.createContext({wikiLinkPath:()=>note.title,resolveWikiLink:()=>({note})});
+  vm.runInContext(section('function workspaceNoteLink(', 'async function copyNoteLink('),ctx);
+  assert.equal(ctx.workspaceNoteLink(note),'[[Alpha]]');
+  ctx.wikiLinkPath=()=>'Folder/Alpha';assert.equal(ctx.workspaceNoteLink(note),'[[Folder/Alpha]]');
+  ctx.resolveWikiLink=()=>({note:{id:'other'}});assert.equal(ctx.workspaceNoteLink(note),'[Alpha](note:n1)');
+});
+
 test('callout checklists render interactive controls with correct source positions', () => {
   const ctx=vm.createContext({indentCols:s=>s.length,esc:s=>s,marker:s=>'<span>'+s+'</span>',inlineSource:s=>s});
   vm.runInContext(section('function quotedListHTML(', 'function editorBlockHTML(')+section('function noteChecklistEntry(', 'function noteChecklistAt('),ctx);
