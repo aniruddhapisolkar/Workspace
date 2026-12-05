@@ -152,6 +152,8 @@ async function checkCalendarTaskEditor(browser) {
       w.calendar.repeats = [{ id: 'browser-repeat', text: 'Daily practice', start: key, frequency: 'daily', states: {}, schedule: { mode: 'same', range: { start: 600, end: 660 } } }];
       refreshCalendarViews(w, key);
     }, key);
+    const centers = await page.locator('.cal-repeat-row').evaluate(row => [...row.querySelectorAll('input[type=checkbox],.cal-repeat-text,.cal-repeat-mark,.cal-task-time,.cal-task-options')].map(el => { const rect = el.getBoundingClientRect(); return rect.top + rect.height / 2; }));
+    assert.ok(Math.max(...centers) - Math.min(...centers) < 1, 'recurring task row controls share one centerline');
     await page.getByRole('button', { name: 'Edit time block for Daily practice' }).click();
     await save();
     assert.equal(await page.evaluate(key => Object.hasOwn(workspace().calendar.days[key]?.blocks || {}, 'repeat:browser-repeat'), key), false);

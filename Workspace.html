@@ -441,8 +441,9 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .layout-restore{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:8px;text-align:left}
 .layout-restore span{max-width:100%}.layout-restore small{color:var(--muted)}
 .cal-repeat-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
-.cal-repeat-row{display:flex;align-items:flex-start;gap:12px;padding:4px 0}
-.cal-repeat-row label{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1;overflow-wrap:anywhere}
+.cal-repeat-row{display:flex;align-items:center;gap:12px;padding:4px 0;min-height:40px}
+.cal-repeat-row label{display:flex;align-items:center;gap:12px;min-width:0;flex:1;overflow-wrap:anywhere}
+.cal-repeat-row label>input[type=checkbox]{margin:0;width:13px;height:13px;flex:none}
 .cal-repeat-row.done .cal-repeat-text{color:var(--muted);text-decoration:line-through}
 .cal-repeat-mark{display:inline-flex;align-items:center;color:var(--muted);flex:none;font-size:11px}
 .cal-repeat-mark svg{margin-right:4px}
@@ -775,6 +776,7 @@ body.subtle-hierarchy button:disabled{opacity:.45}
 .cal-day-empty,.cal-context-date,.cal-time-dialog-summary,.cal-schedule-summary{color:var(--muted);font-size:12px;line-height:1.5}
 .cal-day-empty{margin:12px 0 16px}
 .cal-task-time{align-self:flex-start;flex:none;margin-top:4px;padding:4px 8px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.cal-repeat-row>.cal-task-time{align-self:center;margin-top:0}
 .cal-task-time:hover{color:var(--text);background:var(--hover)}
 .cal-day .cal-task-options:not([hidden]){opacity:.65}.cal-day .cal-task-options:hover,.cal-day .cal-task-options:focus-visible{opacity:1}
 .cal-week-open-day{padding:2px 4px;font-size:inherit;text-align:left;white-space:nowrap;color:inherit}
