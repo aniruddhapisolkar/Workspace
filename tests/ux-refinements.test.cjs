@@ -608,6 +608,13 @@ test('sidebar counts use singular labels for one', () => {
   assert.equal(ctx.countLabel(1,'item','items'),'1 item');
 });
 
+test('button menus drop below the button and right-align when needed', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function menuViewportPosition(', 'let currentMenuAnchor'),ctx);
+  const position=ctx.menuViewportPosition({left:900,right:980,top:20,bottom:50,align:'right'},240,300,1000,800);
+  assert.deepEqual(plain(position),{left:740,top:54});
+});
+
 test('tree file drags do not show split drop targets when panes are split', () => {
   const ctx=vm.createContext({workspace:()=>({panes:[{},{}]}),dragFolder:null,dragIds:['n']});
   vm.runInContext(section('let treeFileSplitTarget=null;', "document.addEventListener('dragenter'"),ctx);
