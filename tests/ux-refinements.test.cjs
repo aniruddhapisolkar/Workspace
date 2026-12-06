@@ -508,7 +508,7 @@ test('table row and column moves preserve cells and column alignment', () => {
 test('archive moves folder subtrees and selected files in and out without deletion', () => {
   const w={folders:[{id:'parent',parent:null},{id:'child',parent:'parent'}],notes:[{id:'inside',folder:'child'},{id:'loose',folder:null}]};
   const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(w.folders.map(f=>[f.id,f]))}),uid:()=> 'archive',invalidateWorkspaceIndex:()=>{},changed:()=>{},captureWikiReferences:()=>[],maintainWikiReferences:()=>{},folderInTrash:()=>false,noteBy:id=>w.notes.find(n=>n.id===id),quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{}});
-  vm.runInContext(section('function descendants(', "$('#archive-nav').onclick"),ctx);
+  vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('function descendants(', "$('#archive-nav').onclick"),ctx);
   ctx.moveArchiveItems(['loose'],['parent','child'],true);
   assert.equal(w.archiveFolder,'archive');assert.equal(w.folders[0].parent,'archive');assert.equal(w.folders[1].parent,'parent');
   assert.equal(ctx.inArchive('child'),true);assert.equal(w.notes[1].folder,'archive');
@@ -521,7 +521,7 @@ test('Files, Trash and Archive select distinct trees without toggling off', () =
   assert.match(html, /<div class="search-tree-actions"[^>]*><button id="files-nav"[^>]*>Files<\/button><button id="trash-toggle"[^>]*>Trash<\/button><button id="archive-nav"[^>]*>Archive<\/button>/);
   const w={folders:[],notes:[]},controls=new Map();
   const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(w.folders.map(f=>[f.id,f]))}),uid:()=> 'archive',invalidateWorkspaceIndex:()=>{},changed:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);},searchMode:true,trashMode:false,query:'',activeFolder:null});
-  vm.runInContext(section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick"),ctx);
+  vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick"),ctx);
   ctx.showArchiveTree(true);ctx.syncArchiveMode();
   assert.equal(ctx.searchMode,true);assert.equal(ctx.activeFolder,'archive');assert.equal(controls.get('#archive-nav')['aria-pressed'],'true');
   ctx.toggleTrashTree();ctx.syncArchiveMode();
@@ -537,7 +537,7 @@ test('unqualified wikilinks create notes beside their source notes', () => {
   const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'nested-archive',name:'Nested',parent:'archive'}],notes:[{id:'owner',folder:'nested-archive',title:'Source'}]},controls=new Map();
   const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',sidebarSearchFolderId:()=>null,activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
   ctx.setSidebarFolderClosed=(folder,closed)=>{folder.closed=closed;};
-  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('const treeNameCollator=', 'function treeWindowBounds('),ctx);
+  vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('const treeNameCollator=', 'function treeWindowBounds('),ctx);
   vm.runInContext(section('function followWikiLink(', 'function wikiSuggestions('),ctx);
   ctx.followWikiLink('From archived note',w.notes[0]);
   ctx.syncArchiveMode();
@@ -557,7 +557,7 @@ test('workspace search includes Archive and new files clear the filtering query'
   const w={archiveFolder:'archive',folders:[{id:'archive',parent:null},{id:'nested',parent:'archive',closed:true}],notes:[]};
   const input={value:'unrelated',setAttribute(){}};
   const ctx=vm.createContext({workspace:()=>w,query:'unrelated',trashMode:false,searchMode:true,activeFolder:null,quietSidebarFolders:new WeakMap(),workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),folderInTrash:()=>false,clearSelections:()=>{},renderTree:()=>{},$:()=>input,activeSidebarFocus:()=>null,setSidebarFolderClosed:(f,closed)=>{f.closed=closed;}});
-  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function sidebarSearchFolderId(', 'function filteredNotes('),ctx);
+  vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function sidebarSearchFolderId(', 'function filteredNotes('),ctx);
   const archived={folder:'nested'},ordinary={folder:null};
   ctx.syncArchiveMode();assert.equal(ctx.matchesSidebarScope(archived,w),true);assert.equal(ctx.matchesSidebarScope(ordinary,w),true);assert.equal(ctx.matchesSidebarScope({deleted:1},w),false);
   ctx.revealCreatedFile(ordinary);assert.equal(ctx.query,'');assert.equal(input.value,'');assert.equal(ctx.matchesSidebarScope(archived,w),false);
@@ -603,6 +603,26 @@ test('folder focus works inside Archive and temporarily pauses while searching',
   ctx.query='test';assert.equal(ctx.activeSidebarFocus(w),null);
   ctx.query='';assert.equal(ctx.activeSidebarFocus(w).id,'f');
   ctx.archiveMode=false;assert.equal(ctx.activeSidebarFocus(w),null);
+});
+
+test('folder focus and its independent folds survive refresh per workspace and clear on exit', () => {
+  const storage=new Map(),localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
+  const original={id:'one',archiveFolder:'a',folders:[{id:'a',parent:null},{id:'f',parent:'a'},{id:'g',parent:'f',closed:false}],notes:[]};
+  const makeContext=w=>{
+    const ctx=vm.createContext({workspace:()=>w,localStorage,workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),trashMode:false,searchMode:false,query:'',activeFolder:null,folderInTrash:id=>w.folders.some(f=>f.id===id&&f.deleted),$:()=>({setAttribute(){}})});
+    vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('const quietSidebarFolders=new WeakMap();', 'function focusSidebarFolder('),ctx);
+    return ctx;
+  };
+  let ctx=makeContext(original);
+  ctx.saveSidebarFocus(original,{id:'f',closed:new Map(),top:42,active:'a',origin:'f'});
+  ctx.syncArchiveMode();ctx.setSidebarFolderClosed(original.folders[2],true);
+  assert.equal(original.folders[2].closed,false);
+  const reloaded=structuredClone(original);ctx=makeContext(reloaded);ctx.syncArchiveMode();
+  assert.equal(ctx.activeSidebarFocus().id,'f');assert.equal(ctx.activeFolder,'f');assert.equal(ctx.defaultCreationFolder(),'f');
+  assert.equal(ctx.activeSidebarFocus().top,42);assert.equal(ctx.activeSidebarFocus().closed.get('g'),true);
+  assert.equal(makeContext({...reloaded,id:'two'}).rememberedSidebarFocus({...reloaded,id:'two'}),null);
+  ctx.clearSidebarFocus(reloaded);ctx=makeContext(structuredClone(reloaded));ctx.syncArchiveMode();assert.equal(ctx.activeSidebarFocus(),null);
+  ctx.saveSidebarFocus(reloaded,{id:'missing',closed:new Map()});ctx=makeContext(structuredClone(reloaded));ctx.syncArchiveMode();assert.equal(ctx.activeSidebarFocus(),null);assert.equal(storage.size,0);
 });
 
 test('sidebar count follows the focused folder in Files and Archive', () => {
