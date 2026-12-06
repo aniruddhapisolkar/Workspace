@@ -575,6 +575,23 @@ test('folder imports in Archive use the same destination in review and creation'
   assert.equal(ctx.inArchive(target,w),true);
   assert.equal(ctx.importDestinationFolder('note.md',w,'archive'),'archive');
   assert.equal(ctx.importDestinationFolder('Project/note.md',w,null),'public');
+  assert.equal(ctx.importDestinationPath('Project/Sub/note.md',w,'public'),'Project/Project/Sub');
+  const nested=ctx.importDestinationFolder('Project/Sub/note.md',w,'public');
+  assert.equal(ctx.indexedFolderPath(nested,w),'Project/Project/Sub');
+});
+
+test('creation defaults to the focused folder even after the row selection changes', () => {
+  const w={folders:[{id:'f',parent:null},{id:'g',parent:'f'},{id:'trashed',deleted:1}],notes:[]};
+  const ctx=vm.createContext({workspace:()=>w,workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),archiveMode:false,trashMode:false,query:'',activeFolder:null,folderInTrash:id=>id==='trashed'});
+  vm.runInContext(section('const workspaceIndexCache=', 'const plainTextCache=')+section('function archiveRoot(', 'function ensureArchive(')+section('const quietSidebarFolders=new WeakMap();', 'function sidebarFolderClosed('),ctx);
+  assert.equal(ctx.defaultCreationFolder(),null);
+  ctx.activeFolder='g';assert.equal(ctx.defaultCreationFolder(),'g');
+  vm.runInContext("quietSidebarFolders.set(workspace(),{id:'f',closed:new Map()})",ctx);
+  assert.equal(ctx.defaultCreationFolder(),'f');
+  ctx.activeFolder=null;assert.equal(ctx.defaultCreationFolder(),'f');
+  vm.runInContext('quietSidebarFolders.delete(workspace())',ctx);
+  ctx.activeFolder='trashed';assert.equal(ctx.defaultCreationFolder(),null);
+  ctx.activeFolder='missing';assert.equal(ctx.defaultCreationFolder(),null);
 });
 
 test('folder focus works inside Archive and temporarily pauses while searching', () => {
