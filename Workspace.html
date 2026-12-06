@@ -178,7 +178,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-pane{display:flex;flex-direction:column;flex:1;min-height:0}
 .canvas-heading{display:flex;align-items:center;gap:12px;padding:4px 16px 8px}
 .canvas-title{flex:1;min-width:0;padding:4px 0;border:0;background:transparent;font-size:15px}
-.canvas-surface{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;outline-offset:-2px;cursor:crosshair;border-top:1px solid var(--line)}
+.canvas-surface{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip;overflow-anchor:none;touch-action:none;-webkit-user-select:none;user-select:none;outline-offset:-2px;cursor:crosshair;border-top:1px solid var(--line)}
 .canvas-grid{position:absolute;inset:-80px;z-index:0;pointer-events:none;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) 10%,transparent) 1px,transparent 1.4px);background-size:inherit;background-position:80px 80px;will-change:transform}
 .canvas-surface.canvas-pan-ready{cursor:grab}
 .canvas-surface.canvas-file-drop::after{content:'Drop files to add to canvas';position:absolute;inset:0;z-index:12;pointer-events:none;display:grid;justify-items:center;align-content:start;padding:16px;border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--text);font-size:12px;font-weight:600}
@@ -8219,6 +8219,7 @@ function mountCanvas(view){
  const shell=document.createElement('section');shell.className='canvas-pane';shell.setAttribute('aria-label','Infinite canvas');
  shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false"><div class="canvas-selection-tools" hidden><output aria-live="polite"></output><button type="button" class="canvas-group-selection" title="Group selection · Ctrl/⌘ G">Group</button><button type="button" class="canvas-ungroup-selection" title="Ungroup selection · Ctrl/⌘ Shift G">Ungroup</button></div>'+canvasButton('upload','Upload images, PDFs, or Markdown notes','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
  const heading=$('.canvas-heading',shell),title=$('.canvas-title',shell),surface=$('.canvas-surface',shell),layer=$('.canvas-layer',shell),input=$('.canvas-input',shell);
+ const contextInput=document.createElement('input');contextInput.type='file';contextInput.accept='image/*,application/pdf,.pdf';contextInput.hidden=true;heading.append(contextInput);
  const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');surface.prepend(grid);
  const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell),selectionTools=$('.canvas-selection-tools',shell);
  const chrome=document.createElement('div');chrome.className='canvas-chrome';
@@ -8460,7 +8461,7 @@ function mountCanvas(view){
   if(spaceHeld){startDrag(event,null,surface);return;}
   if(drag||event.button!==0)return;cancelCameraFlight(true);spotlightFor(null);
   event.preventDefault();event.stopPropagation();closeInlineText();surface.focus({preventScroll:true});
-  drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target:surface,startSelection:new Set(selected),moved:false,...details};
+  drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target:surface,captureTarget:surface,startSelection:new Set(selected),moved:false,...details};
   drag.end=pointAt(event.clientX,event.clientY);
   if(type==='connect'){
    selectedEdge=null;edgeHandles.replaceChildren();edgePreview=edgeTip=null;
@@ -8827,7 +8828,7 @@ function mountCanvas(view){
     {text:applies('Rename attachment…',attachments),disabled:!available.length,run:()=>choose('Rename attachment',available,item=>renameCanvasAttachment(w,n,item))},
     {text:applies(available.length===1?'Download original':'Download originals…',attachments),disabled:!available.length,run:()=>{if(available.length===1)void downloadAttachment(w.assets[available[0].asset]);else exportCanvasSelectionDialog(w,n,available);}}]:[]),
    ...(images.length?[{text:applies('Border Radius…',images),run:()=>setCanvasImageRadius(images)},{text:images.length===1?'Crop image…':'Choose image to crop…',run:()=>choose('Crop image',images,item=>cropImageDialog(w,w.assets[item.asset]))}]:[]),'-',
-   {text:multiple?'Delete selection':'Delete',icon:'trash',danger:true,run:deleteSelection}],event);
+   canvasUploadAction(event),{text:multiple?'Delete selection':'Delete',icon:'trash',danger:true,run:deleteSelection}],event);
  }
  function convertCanvasCards(members){
   closeInlineText();const rows=members.map(item=>({item,original:item.text,formatting:structuredClone(item.formatting||{})}));
@@ -9106,7 +9107,7 @@ function mountCanvas(view){
    if(revision!==preview.revision)return;
    const {width,height}=doc.pages[0];
    const ratio=width/height;
-   preview.body.dataset.measured='';preview.body.style.setProperty('--pdf-preview-ratio',String(ratio));
+   sizeCanvasPdfPreview(preview.body,ratio);
    const displayWidth=Math.min(preview.body.clientWidth,preview.body.clientHeight*ratio);
    await pdfEngine.render(preview.page,doc,1,displayWidth,scale);
    if(revision===preview.revision){preview.renderedKey=key;preview.status.hidden=true;}
@@ -9117,6 +9118,9 @@ function mountCanvas(view){
   }finally{
    if(revision===preview.revision)pdfEngine.release(preview.card);
   }
+ }
+ function sizeCanvasPdfPreview(body,ratio){
+  body.dataset.measured='';body.style.setProperty('--pdf-preview-ratio',String(ratio));
  }
  function canvasImage(image,asset){
   image.decoding='async';image.draggable=false;
@@ -9186,7 +9190,7 @@ function mountCanvas(view){
   if(type!=='resize'||inlineText?.item!==resizeItem)closeInlineText();
   event.preventDefault();target.focus({preventScroll:true});
   const additive=isAdditive(event);
-  drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target,startSelection,additive,moved:false,dx:0,dy:0};
+  drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target,captureTarget:target,startSelection,additive,moved:false,dx:0,dy:0};
   if(type==='resize'){
    const card=cards.get(resizeItem.id),width=canvasCardWidth(resizeItem.width,resizeItem.type);
    Object.assign(drag,{resizeCard:card,item:resizeItem,width,noteResize:resizeItem.type==='text'&&resizeItem.collapsed!==true,height:canvasNoteHeight(card.offsetHeight),slope:($('.canvas-preview',card)?.offsetHeight||0)/(width-18)});
@@ -9237,6 +9241,10 @@ function mountCanvas(view){
   if(!drag.moved){
    if(Math.abs(screenX)+Math.abs(screenY)<4)return;
    drag.moved=true;
+   // Keep a move captured by the stable surface even if a redraw reparents its card.
+   if(drag.type==='move'&&event.type==='pointermove'&&drag.captureTarget!==surface){
+    surface.setPointerCapture(drag.pointer);drag.captureTarget=surface;
+   }
    if(drag.type==='move'||drag.type==='pan')surface.classList.add('canvas-dragging');
   }
   const dx=screenX/drag.zoom+(drag.autoPanX||0),dy=screenY/drag.zoom+(drag.autoPanY||0);
@@ -9265,7 +9273,7 @@ function mountCanvas(view){
   if(marqueeFrame){cancelAnimationFrame(marqueeFrame);marqueeFrame=0;}
   const current=drag;drag=null;stopCanvasAutoPan();if(current.autoPanX||current.autoPanY)changed(null,false);hideDimensions();marquee.hidden=true;clearCanvasGuides();surface.classList.remove('canvas-dragging','canvas-resizing','canvas-connecting');current.port?.classList.remove('is-connecting');
   if(current.moved)lastDrag={target:current.target,ended:Date.now()};
-  if(current.target.hasPointerCapture(current.pointer))current.target.releasePointerCapture(current.pointer);
+  if(current.captureTarget.hasPointerCapture(current.pointer))current.captureTarget.releasePointerCapture(current.pointer);
   if(current.type==='connect'||current.type==='edge'){
    if(!cancel&&current.moved){
     if(current.type==='connect'){
@@ -9304,7 +9312,7 @@ function mountCanvas(view){
    }else setSelection(current.members);
   }else if(!current.moved&&!current.additive)setSelection([]);
  }
- function makeCard(item){
+ function makeCard(item,previewSize){
   const asset=w.assets[item.asset],isText=item.type==='text',isImage=item.type==='image',isPdf=item.type==='pdf';
   const card=document.createElement('article');card.className=isText?'canvas-card canvas-card-note':'canvas-card canvas-card-attachment';
   card._canvasItem=item;card.style.setProperty('--canvas-image-radius',imageRadiusValue(item.borderRadius||0)+'px');
@@ -9400,12 +9408,14 @@ function mountCanvas(view){
     full.onclick=()=>openCanvasAttachment(asset,item.type,view,item.id,full);
     if(isImage){
      const image=document.createElement('img');image.alt=asset.name;image.title='Double-click to open full view';preview.append(image);
+     if(previewSize){image.width=previewSize.width;image.height=previewSize.height;}
      card.ondblclick=event=>{if(canDoubleClick(event)&&!isControl(event.target))full.click();};
      cardImages.set(card,[canvasImage(image,asset)]);mediaObserver.observe(card);
     }else if(isPdf){
      const page=document.createElement('canvas'),status=document.createElement('span');
      page.hidden=true;status.textContent='PDF preview';preview.append(page,status);
      preview.classList.add('canvas-preview-pdf');
+     if(previewSize)sizeCanvasPdfPreview(preview,previewSize.width/previewSize.height);
      pdfPreviews.set(card,{asset,card,page,status,body:preview,revision:0,width:canvasCardWidth(item.width,item.type)});mediaObserver.observe(card);
     }else mediaObserver.observe(card);
    }
@@ -9539,24 +9549,44 @@ function mountCanvas(view){
   const item={id:uid(),type:'text',...point,text:'',frameless:n.canvas.framelessMode===true};recordCanvasItems(w,n,[item],items.length,true);items.push(item);commit();
   setSelection([item]);editInline(cards.get(item.id),item);
  }
- async function addFiles(files,origin=null){
+ async function canvasUploadPreviewSize(asset,kind){
+  try{
+   if(kind==='pdf')return await pdfEngine.withDocument(asset,doc=>doc.pages[0]);
+   const image=new Image(),url=URL.createObjectURL(asset.data);
+   try{
+    image.src=url;await image.decode();
+    if(image.naturalWidth&&image.naturalHeight)return {width:image.naturalWidth,height:image.naturalHeight};
+   }finally{URL.revokeObjectURL(url);}
+  }catch{} // Use the attachment's placeholder size if a preview cannot be decoded.
+ }
+ async function addFiles(files,origin=null,centered=false){
   const point=origin?{...origin}:{x:camera.x-165,y:camera.y-110};
   const read=async file=>{
-   if(/\.(md|markdown)$/i.test(file.name)||/^text\/(?:x-)?markdown$/i.test(file.type))return {kind:'text',text:await file.text()};
+   if(!centered&&(/\.(md|markdown)$/i.test(file.name)||/^text\/(?:x-)?markdown$/i.test(file.type)))return {kind:'text',text:await file.text()};
    const mime=file.type.startsWith('image/')||file.type==='application/pdf'?file.type:mimeFor(file.name);
    const supported=assetKind({name:file.name,mime});
    const kind=supported==='image'?'image':supported==='pdf'?'pdf':supported?'file':null;
-   if(!kind)throw Error('Unsupported attachment');
+   if(!kind||centered&&!['image','pdf'].includes(kind))throw Error('Unsupported attachment');
    const data=await snapshotAttachmentFile(file,mime);
-   return {kind,asset:{id:uid(),name:file.name||(kind==='pdf'?'Document.pdf':'Image'),mime,data,size:file.size}};
+   const asset={id:uid(),name:file.name||(kind==='pdf'?'Document.pdf':'Image'),mime,data,size:file.size};
+   return {kind,asset,previewSize:centered?await canvasUploadPreviewSize(asset,kind):null};
   };
   // Avoid allocating temporary ArrayBuffers for an entire large batch at once.
   const results=[];for(const file of files){try{results.push({status:'fulfilled',value:await read(file)});}catch{results.push({status:'rejected'});}}
   if(!storeState.workspaces.includes(w)||!w.notes.includes(n)||n.deleted||folderInTrash(n.folder,w))return;
+  if(centered&&(canvasDisposed||surface.hidden))return;
   const start=items.length;
   for(const result of results){
    if(result.status!=='fulfilled')continue;
-   const {asset,kind,text}=result.value;
+   const {asset,kind,text,previewSize}=result.value;
+   if(centered){
+    w.assets[asset.id]=asset;
+    const item={id:uid(),type:kind,...point,asset:asset.id,caption:''},card=makeCard(item,previewSize);
+    cards.set(item.id,card);syncCard(card,item);
+    const rect=card.getBoundingClientRect();
+    item.x-=rect.width/(2*camera.zoom);item.y-=rect.height/(2*camera.zoom);
+    items.push(item);continue;
+   }
    if(origin&&items.length===start){
     const step=32/camera.zoom;
     while(items.some(item=>item.x===point.x&&item.y===point.y)){point.x+=step;point.y+=step;}
@@ -9569,6 +9599,16 @@ function mountCanvas(view){
  }
  $('.canvas-upload',shell).onclick=()=>input.click();
  input.onchange=()=>{const files=[...input.files];input.value='';if(files.length)void addFiles(files);};
+ function canvasUploadAction(event){
+  const point=pointAt(event.clientX,event.clientY);
+  return {text:'Upload file…',icon:'upload',run:()=>{
+   contextInput.onchange=()=>{
+    const file=contextInput.files[0];contextInput.value='';
+    if(file){surface.focus({preventScroll:true});void addFiles([file],point,true);}
+   };
+   contextInput.click();
+  }};
+ }
  // Browser download trays can advertise a URL before exposing actual files.
  // Catch the drag at the window boundary so navigation cannot win the drop.
  function canvasDragTypes(transfer){return Array.from(transfer?.types||[],type=>type.toLowerCase());}
@@ -9646,17 +9686,19 @@ function mountCanvas(view){
   event.preventDefault();void addFiles(files,canUseCanvasClipboard(event.target)?canvasPointerPoint():null);return true;
  };
  surface.oncontextmenu=event=>{
-  if(event.target!==surface)return;
+  if(event.target!==surface&&!event.target.matches('.canvas-edge-hit'))return;
   if(selected.size){selectionContextMenu(event,[...selected]);return;}
   event.preventDefault();focusPane(view.index);const point=pointAt(event.clientX,event.clientY);
-  menuAt([{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection(point)},{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind}],event);
+  menuAt([{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection(point)},{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind},canvasUploadAction(event)],event);
  };
  surface.ondblclick=event=>{if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY));};
  surface.addEventListener('pointerdown',event=>{if(spaceHeld)startDrag(event,null,surface);},true);
  surface.onpointerdown=event=>{if(event.target===surface)startDrag(event);};
  surface.onpointermove=event=>{if(drag&&event.pointerId===drag.pointer){dragTo(event);trackCanvasAutoPan(event);}};
  surface.onpointerup=event=>endDrag(event);
- surface.onpointercancel=surface.onlostpointercapture=event=>endDrag(event,true);
+ surface.onpointercancel=event=>endDrag(event,true);
+ surface.onlostpointercapture=event=>{if(event.target===drag?.captureTarget)endDrag(event,true);};
+ surface.ondragstart=event=>{if(drag)event.preventDefault();};
  surface.addEventListener('pointerenter',trackGridPointer);
  surface.addEventListener('pointermove',trackGridPointer);
  surface.addEventListener('pointerleave',hideGridPointer);
