@@ -5065,7 +5065,7 @@ function growMarkdownTable(block, axis) {
    applyEditorSource(prefix+value+suffix,{from:prefix.length+value.length,to:prefix.length+value.length},'paste-choice',span);
   });
  }
- function insertPastedHTML(html,selection=sourceSavedRange||editorSelection(),kind='action'){const d=document.createElement('div');d.innerHTML=safeHTML(html);for(const img of $$('img',d)){if(!img.src.startsWith('data:image/'))continue;const id=uid();workspace().assets[id]={id,name:img.alt||'Pasted image',mime:img.src.match(/^data:([^;,]+)/)?.[1]||'image/png',data:img.src,addedAt:Date.now()};const wrap=document.createElement('div');wrap.innerHTML=mediaHTML(id);img.replaceWith(wrap.firstElementChild);}replaceEditorText(closeUnfinishedCodeFence(htmlToSource(d.innerHTML,model)),selection,kind);}
+ function insertPastedHTML(html,selection=sourceSavedRange||editorSelection(),kind='action'){const d=document.createElement('div');d.innerHTML=safeHTML(html);for(const img of $$('img',d)){if(!img.src.startsWith('data:image/'))continue;const id=uid(),mime=img.src.match(/^data:([^;,]+)/)?.[1]||'image/png';workspace().assets[id]={id,name:imageNameWithExtension({mime},'image'),mime,data:img.src,addedAt:Date.now()};const wrap=document.createElement('div');wrap.innerHTML=mediaHTML(id);img.replaceWith(wrap.firstElementChild);}replaceEditorText(closeUnfinishedCodeFence(htmlToSource(d.innerHTML,model)),selection,kind);}
  function clipboardSectionLabel(node){
   const clone=node.cloneNode(true);
   clone.querySelectorAll('.section-toggle,.code-copy,.md-marker,input,button,ul,ol').forEach(element=>element.remove());
@@ -5281,7 +5281,7 @@ function normalizeSourceEmbeds(source){
   const data=token.href,mime=/^data:(image\/[\w.+-]+|application\/pdf)[;,]/i.exec(data||'')?.[1]?.toLowerCase();
   if(!mime||Object.hasOwn(refs,data))return;
   refs[data]=()=>{
-   const id=uid();workspace().assets[id]={id,name:token.text||(mime==='application/pdf'?'document.pdf':'Pasted image'),mime,data,addedAt:Date.now()};return 'cnvx:'+id;
+   const id=uid();workspace().assets[id]={id,name:mime.startsWith('image/')?imageNameWithExtension({mime},'image'):token.text||'document.pdf',mime,data,addedAt:Date.now()};return 'cnvx:'+id;
   };
  });
  return rewriteImportedMedia(source,refs);
@@ -9394,16 +9394,16 @@ function mountCanvas(view){
     lastCaptionEdit=time;changeCanvasItem(w,n,item,{caption},captionGroup);
    };
    const preview=$('.canvas-preview',card),label=$('.canvas-filename',card),download=$('.canvas-download',card),full=$('.canvas-full',card);
-   label.value=asset?.name??'Attachment unavailable';
+   label.value=asset?(isImage?imageLabel(asset):asset.name):'Attachment unavailable';
    label.title=label.value;
    label.disabled=!asset;
    download.disabled=full.disabled=!asset;
    if(asset){
     const kind=isImage?'image':isPdf?'PDF':'attachment';
-    label.title=asset.name?asset.name+' · Click to rename':'Click to name this '+kind;
-    label.setAttribute('aria-label',asset.name?'Rename '+asset.name:'Name this '+kind);
-    label.onkeydown=event=>{event.stopPropagation();if(event.key==='Enter'){event.preventDefault();label.blur();}else if(event.key==='Escape'){event.preventDefault();label.value=w.assets[item.asset]?.name||'';label.blur();}};
-    label.onblur=()=>{const current=w.assets[item.asset];if(!current||!items.includes(item))return;let name=label.value.trim();if(!name){label.value=current.name;return;}const extension=current.name.match(/\.[a-z][a-z0-9]*$/i)?.[0]||'';if(extension&&!/\.[a-z][a-z0-9]*$/i.test(name))name+=extension;if(name!==current.name)renameCanvasAsset(w,n,item.asset,name);label.value=w.assets[item.asset]?.name||name;label.title=label.value;};
+    label.title=label.value?label.value+' · Click to rename':'Click to name this '+kind;
+    label.setAttribute('aria-label',label.value?'Rename '+label.value:'Name this '+kind);
+    label.onkeydown=event=>{event.stopPropagation();if(event.key==='Enter'){event.preventDefault();label.blur();}else if(event.key==='Escape'){event.preventDefault();const current=w.assets[item.asset];label.value=current?(isImage?imageLabel(current):current.name):'';label.blur();}};
+    label.onblur=()=>{const current=w.assets[item.asset];if(!current||!items.includes(item))return;let name=label.value.trim();if(isImage)name=imageNameWithExtension(current,name);else{if(!name){label.value=current.name;return;}const extension=current.name.match(/\.[a-z][a-z0-9]*$/i)?.[0]||'';if(extension&&!/\.[a-z][a-z0-9]*$/i.test(name))name+=extension;}if(name!==current.name)renameCanvasAsset(w,n,item.asset,name);const updated=w.assets[item.asset];label.value=updated?(isImage?imageLabel(updated):updated.name):name;label.title=label.value;};
     download.onclick=()=>void downloadAttachment(asset);
     full.onclick=()=>openCanvasAttachment(asset,item.type,view,item.id,full);
     if(isImage){
@@ -9568,7 +9568,7 @@ function mountCanvas(view){
    const kind=supported==='image'?'image':supported==='pdf'?'pdf':supported?'file':null;
    if(!kind||centered&&!['image','pdf'].includes(kind))throw Error('Unsupported attachment');
    const data=await snapshotAttachmentFile(file,mime);
-   const asset={id:uid(),name:file.name||(kind==='pdf'?'Document.pdf':'Image'),mime,data,size:file.size};
+   const asset={id:uid(),name:kind==='image'?imageNameWithExtension({name:file.name,mime},'image'):file.name||'Document.pdf',mime,data,size:file.size};
    return {kind,asset,previewSize:centered?await canvasUploadPreviewSize(asset,kind):null};
   };
   // Avoid allocating temporary ArrayBuffers for an entire large batch at once.
@@ -10152,14 +10152,26 @@ function scheduleNoteChecklist(text){
   storeCalendarTasks(date,[...calendarTasks(date,w),task],w);$('#dialog').close();flash('Task scheduled for '+date);
  },'Schedule','cal-edit-dialog');
 }
-const imageLabel=asset=>asset.name||'Unnamed image';
-function imageFileTitle(asset){return asset.name.replace(/\.[^.]+$/,'')||imageLabel(asset);}
+function imageExtension(asset){
+ const mime=(typeof asset.data==='string'?asset.data.match(/^data:(image\/[\w.+-]+)/i)?.[1]:asset.data?.type)||asset.mime;
+ const original=asset.name?.match(/\.([a-z][a-z0-9]*)$/i)?.[1];
+ if(original&&mimeFor('file.'+original)===mime)return original;
+ return ({'image/jpeg':'jpg','image/svg+xml':'svg','image/x-icon':'ico','image/vnd.microsoft.icon':'ico','image/x-ms-bmp':'bmp','image/tiff':'tiff','image/heic':'heic','image/heif':'heif'})[mime]||mime?.match(/^image\/([a-z0-9]+)$/i)?.[1]||original||'png';
+}
+function imageBaseName(name,asset){
+ const ext=name?.match(/\.([a-z][a-z0-9]*)$/i)?.[1];
+ return (ext&&(ext.toLowerCase()===imageExtension(asset).toLowerCase()||mimeFor('file.'+ext).startsWith('image/'))?name.slice(0,-ext.length-1):name)?.trim()||'image';
+}
+function imageNameWithExtension(asset,name){return imageBaseName(name,asset)+'.'+imageExtension(asset);}
+const imageLabel=asset=>imageBaseName(asset.name,asset);
+function imageFileTitle(asset){return imageLabel(asset);}
 function renameImage(w,id,applyName=null){
  const asset=w.assets[id];if(!asset)return;
- askName('Rename image',asset.name,name=>{
+ askName('Rename image',imageLabel(asset),name=>{
   const current=w.assets[id];if(!current)return;
+  name=imageNameWithExtension(current,name);
   if(applyName)applyName(name);else renameAttachmentAsset(w,id,name);
- },{blankExportName:'image.png'});
+ },{blankExportName:'image.'+imageExtension(asset)});
 }
 function confirmAction(title,text,callback,label='Continue'){const d=showDialog(title,'<p>'+esc(text)+'</p>',()=>{releasePdfs($('#dialog'));$('#dialog').close();callback();},label);if(/^(delete|remove|clear|erase|empty|discard)/i.test(label))$('button.primary',d)?.classList.add('destructive');}
 function mathDialog(existing=null){rememberSelection();const tex=existing?.dataset.tex||getSelection().toString();showDialog(existing?'Edit equation':'Insert equation','<label for="math-source">LaTeX</label><textarea id="math-source" name="tex" placeholder="\\frac{a}{b} or E = mc^2">'+esc(tex)+'</textarea><label><input type="checkbox" name="display" '+(existing?.dataset.display==='1'?'checked':'')+'> Display on its own line</label><div id="math-preview" class="math-preview"></div>',data=>{const t=data.get('tex');if(!t.trim())return;const display=data.has('display');$('#dialog').close();if(existing?.isConnected){existing.dataset.tex=t;existing.dataset.display=display?'1':'0';existing.classList.toggle('block',display);renderMathWidgets(existing.parentElement);saveEditor(existing.closest('.editor'));}else insertHTML(mathHTML(t,display)+(display?'<p><br></p>':'\u00a0'));});const update=()=>{ensureMath();try{$('#math-preview').innerHTML=katex.renderToString($('#math-source').value,{throwOnError:false,displayMode:true,trust:false});}catch{}};$('#math-source').oninput=update;update();}
@@ -10555,7 +10567,7 @@ async function displayAttachmentBlob(asset,crop=asset.imageCrop){
  }finally{URL.revokeObjectURL(url);}
 }
 async function displayAttachmentDataURL(asset){return validImageCrop(asset.imageCrop)?readFileData(await displayAttachmentBlob(asset)):attachmentDataURL(asset);}
-function displayedAttachmentFilename(asset){return validImageCrop(asset.imageCrop)?filename((asset.name||'Image').replace(/\.[^.]+$/,'')+'-cropped')+'.png':attachmentFilename(asset);}
+function displayedAttachmentFilename(asset){return validImageCrop(asset.imageCrop)?filename(imageLabel(asset)+'-cropped')+'.png':attachmentFilename(asset);}
 function saveImageCrop(w,asset,crop,rendered=null){
  if(workspace()!==w||w.assets[asset.id]!==asset)return false;
  const previous=validImageCrop(asset.imageCrop)?asset.imageCrop:null,next=validImageCrop(crop)&&!(crop.x===0&&crop.y===0&&crop.w===1&&crop.h===1)?{...crop}:null;
@@ -10657,14 +10669,14 @@ function chooseMedia(intent='viewer'){if(intent==='editor'&&activeSourceEditor()
 async function readAssetForFile(file){
  if(unsupportedAV(file))throw Error('Audio and video attachments are not supported.');
  const mime=file.type&&file.type!=='application/octet-stream'?file.type:mimeFor(file.name);
- return {id:uid(),name:file.name||'Pasted image',mime,data:await snapshotAttachmentFile(file,mime),size:file.size,addedAt:Date.now()};
+ return {id:uid(),name:mime.startsWith('image/')?imageNameWithExtension({name:file.name,mime},'image'):file.name||'Pasted image',mime,data:await snapshotAttachmentFile(file,mime),size:file.size,addedAt:Date.now()};
 }
 const assetDigestCache=new WeakMap();
 async function reusableImageAsset(w,asset){
  if(!asset.mime?.startsWith('image/'))return null;
  const digest=await attachmentDigest(new Uint8Array(await (asset.data instanceof Blob?asset.data:await attachmentBlob(asset)).arrayBuffer()));
  for(const existing of Object.values(w.assets)){
-  if(existing===asset||existing.mime!==asset.mime||Number.isFinite(existing.size)&&Number.isFinite(asset.size)&&existing.size!==asset.size)continue;
+  if(existing===asset||existing.mime!==asset.mime||existing.name!==asset.name||Number.isFinite(existing.size)&&Number.isFinite(asset.size)&&existing.size!==asset.size)continue;
   let cached=assetDigestCache.get(existing);if(cached?.data!==existing.data){cached={data:existing.data,digest:await attachmentDigest(new Uint8Array(await (await attachmentBlob(existing)).arrayBuffer()))};assetDigestCache.set(existing,cached);}
   if(cached.digest===digest)return existing;
  }
@@ -10748,24 +10760,12 @@ function attachmentFilename(asset){
  const kind=assetKind(asset);
  if(kind==='pdf'&&!asset.name.trim())return 'document.pdf';
  if(kind!=='image')return filename(asset.name);
- if(!asset.name.trim())return 'image.png';
- const mime=(typeof asset.data==='string'?asset.data.match(/^data:(image\/[\w.+-]+)/i)?.[1]:asset.data.type)||asset.mime;
- const extension=({'image/jpeg':'jpg','image/svg+xml':'svg','image/x-icon':'ico','image/vnd.microsoft.icon':'ico','image/x-ms-bmp':'bmp'})[mime]||mime?.match(/^image\/([a-z0-9]+)$/i)?.[1];
- const name=filename(asset.name);
- return extension&&!/\.[a-z][a-z0-9]*$/i.test(name)?filename(name.slice(0,179-extension.length))+'.'+extension:name;
+ const extension=imageExtension(asset);
+ return filename(imageLabel(asset).slice(0,179-extension.length))+'.'+extension;
 }
-function isUnnamedImage(asset){return assetKind(asset)==='image'&&!asset.name.trim();}
 function isUnnamedMedia(asset){return !asset.name.trim()&&!!assetKind(asset);}
 async function attachmentExportBlob(asset){
- const blob=await attachmentBlob(asset);
- if(!isUnnamedImage(asset)||blob.type==='image/png')return blob;
- const url=URL.createObjectURL(blob),image=new Image();
- try{
-  image.src=url;await image.decode();
-  const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
-  canvas.getContext('2d').drawImage(image,0,0);
-  return await new Promise((resolve,reject)=>canvas.toBlob(png=>png?resolve(png):reject(Error('Could not export this image as PNG.')),'image/png'));
- }finally{URL.revokeObjectURL(url);}
+ return attachmentBlob(asset);
 }
 async function downloadAttachment(asset){
  try{downloadBlob(attachmentFilename(asset),await attachmentExportBlob(asset));}
@@ -11101,7 +11101,7 @@ async function importFiles(inputFiles,folder=defaultCreationFolder()){if(!inputF
  for(const a of $$('a',root)){const href=a.getAttribute('href')||'';const file=byPath.get(resolvePath(path,href));if(file&&(/\.pdf$/i.test(file.name)||file.type==='application/pdf')){const aid=await localAsset(file),holder=document.createElement('div');sourceMediaRefs[href]='cnvx:'+aid;holder.innerHTML=mediaHTML(aid);a.replaceWith(holder.firstElementChild);}else if(/^data:application\/pdf/.test(href)){const aid=uid();workspace().assets[aid]={id:aid,name:a.getAttribute('download')||a.textContent.replace(/^Download /,'')||'document.pdf',mime:'application/pdf',data:href};const holder=document.createElement('div');holder.innerHTML=mediaHTML(aid);a.replaceWith(holder.firstElementChild);}else if(href.startsWith('note:')){a.dataset.note=Object.fromEntries(noteIds)[href.slice(5)]||href.slice(5);a.setAttribute('href','#note-'+a.dataset.note);}}
  if(typeof sourceMetadata.source==='string'){sourceMetadata.source=rewriteImportedMedia(sourceMetadata.source,sourceMediaRefs);sourceMetadata=remapSourceMetadata(sourceMetadata,{},Object.fromEntries(noteIds));}const n={id,title,html:root.innerHTML,...sourceMetadata,folder:workspace().folders.some(f=>f.id===folder)?folder:null,tags:Array.isArray(tags)?tags.map(String):[],created:Date.now(),updated:Date.now()};if(typeof n.source==='string'&&!isMediaFile(n)){captureSourceMedia(root,n);setSourceNote(n,n.source);}await commitReviewedImport(workspace(),n,f,preview);imported.push(n.id);
  }catch(e){failures.push(f.name+': '+e.message);}}
- for(const f of files){await importTick();if(assetRefs.has(f)||!(/^(image\/|application\/pdf)/.test(f.type)||/\.(png|jpe?g|gif|webp|svg|avif|pdf)$/i.test(f.name)))continue;try{const a=await assetForFile(new File([f],f.name,{type:f.type!=='application/octet-stream'?f.type:mimeFor(f.name)})),path=pathOf(f),n={id:uid(),title:f.name.replace(/\.[^.]+$/,''),type:assetKind(a),asset:a.id,html:'',folder:importDestinationFolder(path,importOwner,importFolder),tags:[],created:Date.now(),updated:Date.now()};await commitReviewedImport(workspace(),n,f,preview);imported.push(n.id);}catch(e){failures.push(f.name+': '+e.message);}}
+ for(const f of files){await importTick();if(assetRefs.has(f)||!(/^(image\/|application\/pdf)/.test(f.type)||/\.(png|jpe?g|gif|webp|svg|avif|pdf)$/i.test(f.name)))continue;try{const a=await assetForFile(new File([f],f.name,{type:f.type!=='application/octet-stream'?f.type:mimeFor(f.name)})),path=pathOf(f),n={id:uid(),title:assetKind(a)==='image'?imageLabel(a):f.name.replace(/\.[^.]+$/,''),type:assetKind(a),asset:a.id,html:'',folder:importDestinationFolder(path,importOwner,importFolder),tags:[],created:Date.now(),updated:Date.now()};await commitReviewedImport(workspace(),n,f,preview);imported.push(n.id);}catch(e){failures.push(f.name+': '+e.message);}}
  recordFileImports(importOwner,importOwner.notes.filter(n=>!priorNotes.has(n)),importOwner.folders.filter(f=>!priorFolders.has(f)),new Map(Object.entries(importOwner.assets).filter(([id])=>!priorAssets.has(id))),preview.replacements);
  workspaceBatchDepth--;invalidateWorkspaceIndex();if(imported.length&&noteBy(imported[0])){const first=noteBy(imported[0]);revealCreatedFile(first);openNote(first.id);}else{if(lastImportedWorkspace){storeState.active=lastImportedWorkspace.id;showArchiveTree(false);currentPane=0;}else if(importWasArchive){archiveWorkspace=importOwner;archiveMode=true;activeFolder=importFolder;trashMode=false;clearSidebarQuery();}render();}changed();await saveNow();flash((imported.length?imported.length+' notes imported. ':'')+(workspaceCount?workspaceCount+' workspace(s) imported. ':'')+(passwordCount?passwordCount+' passwords imported. ':'')+(preview.replacements.length?preview.replacements.length+' replaced. ':'')+(allFiles.length-files.length?allFiles.length-files.length+' skipped. ':'')+(failures.length?failures.length+' file(s) could not be imported.':'')||(canceledCount?'Import canceled.':'No supported files found.'));if(failures.length)showDialog('Import results','<p>Other supported files were imported.</p><ul>'+failures.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>');}finally{if(workspaceBatchDepth){workspaceBatchDepth--;invalidateWorkspaceIndex();}}}
 /* In-note find/replace and heading navigation. No persisted UI state. */
@@ -13533,7 +13533,7 @@ function bulkRenameDialog(ids){
   if(errors)rows.sort((a,b)=>Number(!!b.issue)-Number(!!a.issue));
   const size=60,start=page*size,end=Math.min(start+size,rows.length);nav.hidden=rows.length<=size;prev.disabled=page===0;next.disabled=end>=rows.length;$('span',nav).textContent=(start+1)+'–'+end+' of '+rows.length;
   for(const row of rows.slice(start,end)){const pair=document.createElement('div');pair.className='bulk-rename-row';const was=document.createElement('span'),next=document.createElement('span');
-   was.textContent=row.before;next.textContent=row.after;pair.append(was,next);
+   was.textContent=row.n.type==='image'&&row.asset?imageLabel(row.asset):row.before;next.textContent=row.n.type==='image'&&row.asset?imageLabel({...row.asset,name:row.after}):row.after;pair.append(was,next);
    if(row.issue){const error=document.createElement('small');error.className='quiet-warning';error.textContent=row.issue;pair.append(error);}list.append(pair);
   }
   $('.bulk-rename-status',d).textContent=errors?errors+' file'+(errors===1?' needs':'s need')+' attention.':count?count+' of '+rows.length+' names will change.':'Type above to preview changes.';
