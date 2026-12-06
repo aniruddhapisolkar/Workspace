@@ -492,6 +492,20 @@ test('checklist conversion preserves checked items, indentation and selection', 
   assert.equal(result.text.slice(result.selection.from,result.selection.to),'Alpha\n  - [x] Beta\n- [ ] Gamma');
 });
 
+test('list and block formatting toggles off when applied twice', () => {
+  const ctx=editorHelpers();
+  const convert=(source,kind)=>{const from=source.indexOf('word');return ctx.noteListConversion(source,{from,to:from+4},kind).text;};
+  assert.equal(convert('word',false),'- word');
+  assert.equal(convert('- word',false),'word');
+  assert.equal(convert('word',true),'1. word');
+  assert.equal(convert('1. word',true),'word');
+  assert.equal(convert('word','checklist'),'- [ ] word');
+  assert.equal(convert('- [ ] word','checklist'),'word');
+  assert.equal(convert('- [x] word','checklist'),'word');
+  assert.equal(ctx.clearNoteInlineMarkdown('plain **bold** and `code`'),'plain bold and code');
+  assert.equal(ctx.clearNoteFormattingMarkdown('# Heading\n- item\n> quote'),'Heading\nitem\nquote');
+});
+
 test('table row and column moves preserve cells and column alignment', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function reorderTableAxis(', 'function showTableCellGrid('),ctx);

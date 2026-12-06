@@ -2599,19 +2599,48 @@ function noteListConversion(source,range,ordered){
  const last=range.to>range.from&&source[range.to-1]==='\n'?range.to-1:range.to;
  const newline=source.indexOf('\n',last),end=newline<0?source.length:newline;
  const lines=source.slice(start,end).split('\n'),levels=[],prefixes=[];let position=start;
+ const kind=ordered==='checklist'?'checklist':ordered?'ordered':'bullet';
+ const lineKind=line=>{
+  const body=line.replace(/^[ \t]*/,'');
+  if(/^(?:[-+*]|\d+[.)])[ \t]+\[[ xX]\][ \t]*/.test(body))return 'checklist';
+  if(/^\d+[.)][ \t]+/.test(body))return 'ordered';
+  if(/^[-+*][ \t]+/.test(body))return 'bullet';
+  return '';
+ };
+ const active=lines.some(line=>line.trim())&&lines.filter(line=>line.trim()).every(line=>lineKind(line)===kind);
  const text=lines.map(line=>{
   const lineStart=position;position+=line.length+1;
   if(!line.trim()&&lines.length>1)return line;
   const lead=line.match(/^[ \t]*/)[0],depth=lead.replace(/\t/g,'    ').length;
-  const rest=line.slice(lead.length).replace(/^(?:(?:[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]*)?|#{1,6}[ \t]+|>[ \t]?)/,'');
+  const rest=line.slice(lead.length).replace(/^(?:(?:[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]*)?|#{1,6}[ \t]+|>[ \t]?)/,''),rawMarker=line.slice(lead.length,line.length-rest.length);
   while(levels.length&&levels.at(-1).depth>depth)levels.pop();
   if(!levels.length||levels.at(-1).depth!==depth)levels.push({depth,next:1});
-  const marker=ordered==='checklist'?'- ['+(/\[[xX]\]/.test(line.slice(lead.length,line.length-rest.length))?'x':' ')+'] ':ordered?String(levels.at(-1).next++)+'. ':'- ';
-  prefixes.push({start:lineStart+lead.length,before:line.length-lead.length-rest.length,after:marker.length});
+  const marker=active?'':ordered==='checklist'?'- ['+(/\[[xX]\]/.test(rawMarker)?'x':' ')+'] ':ordered?String(levels.at(-1).next++)+'. ':'- ';
+  prefixes.push({start:lineStart+lead.length,before:rawMarker.length,after:marker.length});
   return lead+marker+rest;
  }).join('\n');
  const remap=point=>{let delta=0;for(const e of prefixes){if(point<e.start)break;if(point<=e.start+e.before)return e.start+delta+e.after;delta+=e.after-e.before;}return point+delta;};
  return {from:start,to:end,text,selection:{from:remap(range.from),to:remap(range.to)}};
+}
+function clearNoteInlineMarkdown(source){
+ let text=String(source??'');
+ text=text.replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1');
+ text=text.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1');
+ text=text.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1');
+ for(let i=0;i<4;i++)text=text.replace(/\*\*\*([^*\n]+)\*\*\*/g,'$1').replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/__([^_\n]+)__/g,'$1').replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,'$1').replace(/(?<!_)_([^_\n]+)_(?!_)/g,'$1').replace(/~~([^~\n]+)~~/g,'$1').replace(/==([^=\n]+)==/g,'$1');
+ text=text.replace(/`+([^`\n]+)`+/g,'$1');
+ return text.replace(/\\([\\`*_{}\[\]()#+\-.!>~|])/g,'$1');
+}
+function clearNoteFormattingMarkdown(source){
+ return String(source??'').split('\n').map(line=>{
+  const lead=line.match(/^[ \t]*/)[0];let rest=line.slice(lead.length),stripped=false;
+  const strip=pattern=>{const next=rest.replace(pattern,'');if(next!==rest){stripped=true;rest=next;}};
+  strip(/^#{1,6}(?:[ \t]+|$)/);
+  strip(/^(?:[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?/);
+  for(let i=0;i<3;i++)strip(/^>[ \t]?/);
+  strip(/^(?:[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?/);
+  return (stripped?'':lead)+clearNoteInlineMarkdown(rest);
+ }).join('\n');
 }
 // Work on visible text only: the caller supplies source-aligned pieces, so
 // changing case never changes Markdown delimiters, URLs, or equations.
@@ -3734,12 +3763,30 @@ function format(e) {
         to: t.from + n.length + a.length + o.length
       });
     }
-  } else if (/^h[1-6]$/.test(e)) applyHeading(+e[1], t);else if (["list", "quote", "checklist"].includes(e)) {
+  } else if (/^h[1-6]$/.test(e)) {
+    const level=+e[1],start=0===t.from?0:editorSource.lastIndexOf("\n",t.from-1)+1,
+      last=t.to>t.from&&"\n"===editorSource[t.to-1]?t.to-1:t.to,
+      newline=editorSource.indexOf("\n",last),end=newline<0?editorSource.length:newline,
+      levels=editorSource.slice(start,end).split("\n").filter(line=>line.trim()).map(line=>{
+        const match=line.match(/^[ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?(#{1,6})(?:[ \t]+|$)/)||line.match(/^[ \t]*(#{1,6})(?:[ \t]+|$)/);
+        return match?match[1].length:0;
+      });
+    applyHeading(levels.length&&levels.every(value=>value===level)?0:level,t);
+  } else if (["list", "quote", "checklist"].includes(e)) {
     const o = 0 === t.from ? 0 : editorSource.lastIndexOf("\n", t.from - 1) + 1,
       n = editorSource.indexOf("\n", t.to),
       a = n < 0 ? editorSource.length : n,
+      lines = editorSource.slice(o, a).split("\n"),
+      marker = "list" === e ? /^[ \t]*[-+*][ \t]+(?!\[[ xX]\][ \t])/ : "quote" === e ? /^[ \t]*>[ \t]?/ : /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+\[[ xX]\][ \t]+/,
+      filled = lines.filter(line => line.trim()),
+      active = filled.length > 0 && filled.every(line => marker.test(line)),
       i = "list" === e ? "- " : "quote" === e ? "> " : "- [ ] ";
-    replaceEditorText(editorSource.slice(o, a).split("\n").map(line => {
+    replaceEditorText(lines.map(line => {
+      if (active) {
+        if ("quote" === e) return line.replace(/^([ \t]*)>[ \t]?/, "$1");
+        if ("checklist" === e) return line.replace(/^([ \t]*)(?:[-+*]|\d+[.)])[ \t]+\[[ xX]\][ \t]+/, "$1");
+        return line.replace(/^([ \t]*)[-+*][ \t]+/, "$1");
+      }
       const lead = line.match(/^[ \t]*/)[0];
       const rest = line.slice(lead.length).replace(/^(?:(?:[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|#{1,6}[ \t]+|>[ \t]?)/, "");
       return lead + i + rest;
@@ -4913,7 +4960,38 @@ function growMarkdownTable(block, axis) {
   if(value.startsWith('case-')){restoreRange();changeSelectionCase(value.slice(5));return;}
   if(value==='superscript'||value==='subscript'){restoreRange();const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const states=selectionFormatStates(noteSelectedTextNodes(s.getRangeAt(0),root));highlightSelection(states[value]==='true'?'':value==='superscript'?'sup':'sub',editorSelection(),true);return;}
   if(value==='p'){restoreRange();applyHeading(0,editorSelection());return;}
-  if(value==='removeFormat'){restoreRange();const s=editorSelection(),start=s.from===s.to?editorSource.lastIndexOf('\n',Math.max(0,s.from-1))+1:s.from,end=s.from===s.to?(editorSource.indexOf('\n',s.to)<0?editorSource.length:editorSource.indexOf('\n',s.to)):s.to;const d=document.createElement('div');d.innerHTML=renderSourceHTML(editorSource.slice(start,end),model);const text=d.textContent;replaceEditorText(text,{from:start,to:end});if(s.from!==s.to&&text.length)setEditorSelection({from:Math.max(0,editorCursor.to-text.length),to:editorCursor.to});return;}
+  if(value==='removeFormat'){
+   restoreRange();const s=editorSelection();
+   if(s.from===s.to){
+    const start=s.from===0?0:editorSource.lastIndexOf('\n',Math.max(0,s.from-1))+1,endLine=editorSource.indexOf('\n',s.to),end=endLine<0?editorSource.length:endLine,text=clearNoteFormattingMarkdown(editorSource.slice(start,end));
+    replaceEditorText(text,{from:start,to:end});
+    if(text.length)setEditorSelection({from:start,to:start+text.length});
+   }else{
+    let from=s.from,to=s.to;
+    const lineStart=s.from===0?0:editorSource.lastIndexOf('\n',Math.max(0,s.from-1))+1,lastEnd=s.to>s.from&&"\n"===editorSource[s.to-1]?s.to-1:s.to,endLine=editorSource.indexOf('\n',lastEnd),lineEnd=endLine<0?editorSource.length:endLine,blockFormatted=/^[ \t]*(?:#{1,6}[ \t]+|[-+*][ \t]+|\d+[.)][ \t]+|>)/.test(editorSource.slice(lineStart,lineEnd));
+    if(blockFormatted){from=lineStart;to=lineEnd;}
+    else if(editorSource.slice(from,to).includes('\n')){from=lineStart;to=lineEnd;}
+    else{
+     const selection=getSelection(),node=selection.anchorNode,element=node?.nodeType===1?node:node?.parentElement,wrapper=element?.closest('strong,em,del,code,mark.md-highlight');
+     if(wrapper&&wrapper.contains(selection.focusNode)){
+      const start=editorOffset(wrapper,0),whole=editorTextOf(wrapper),end=start+whole.length,selected=editorSource.slice(from,to),at=whole.indexOf(selected);
+      if(selected&&at>=0&&/^[*_~`=]*$/.test(whole.slice(0,at))&&/^[*_~`=]*$/.test(whole.slice(at+selected.length))){from=start;to=end;}
+     }
+     for(let i=0;i<3;i++){
+      let expanded=false;
+      for(const marker of ['**','__','~~','=='])if(editorSource.slice(from-marker.length,from)===marker&&editorSource.slice(to,to+marker.length)===marker){from-=marker.length;to+=marker.length;expanded=true;break;}
+      if(expanded)continue;
+      const open=editorSource.slice(0,from).match(/`+$/),close=editorSource.slice(to).match(/^`+/);
+      if(open&&close&&open[0]===close[0]){from-=open[0].length;to+=close[0].length;continue;}
+      break;
+     }
+    }
+    const selected=editorSource.slice(from,to),text=blockFormatted||selected.includes('\n')?clearNoteFormattingMarkdown(selected):clearNoteInlineMarkdown(selected);
+    replaceEditorText(text,{from,to});
+    if(text.length)setEditorSelection({from,to:from+text.length});
+   }
+   return;
+  }
   if(value==='underline'){restoreRange();const s=editorSelection();replaceEditorText('<u>'+editorSource.slice(s.from,s.to)+'</u>',s);setEditorSelection({from:s.from+3,to:s.to+3});return;}format(value);}
  function onKey(e){if(readOnly||e.isComposing||editorComposition)return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();if(menuState&&!$('#slash-menu').hidden&&['ArrowDown','ArrowUp','Enter','Tab','Escape'].includes(e.key)){e.preventDefault();if(e.key==='Escape')hideSlash();else if(e.key==='Enter'||e.key==='Tab')chooseMenu(menuState.index);else{menuState.index=(menuState.index+(e.key==='ArrowDown'?1:-1)+menuState.items.length)%menuState.items.length;$$('#slash-menu button').forEach((b,i)=>b.classList.toggle('active',i===menuState.index));$$('#slash-menu button')[menuState.index]?.scrollIntoView({block:'nearest'});}return;}
   if(!mod&&!e.altKey&&e.key==='['&&editorBlocks[editorBlockAt(editorSelection().from)]?.token.type!=='code'){const selection=editorSelection();if(selection.from!==selection.to){e.preventDefault();replaceEditorText('['+editorSource.slice(selection.from,selection.to)+']',selection);setEditorSelection({from:selection.from+1,to:selection.to+1});return;}}
