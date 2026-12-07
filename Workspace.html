@@ -5431,7 +5431,7 @@ function unsupportedAV(asset){
  const dataType=typeof asset?.data==='string'?asset.data.match(/^data:([^;,]+)/i)?.[1]:asset?.data?.type;
  return [asset?.mime,asset?.type,dataType].some(type=>typeof type==='string'&&/^(?:audio|video)(?:\/|$)|^application\/(?:ogg|x-mpegurl|vnd\.apple\.mpegurl|dash\+xml)(?:;|$)/i.test(type))||/\.(?:mp[234]|m4[avbp]|mov|avi|mkv|webm|wm[av]|wav|wave|aac|flac|ogg|og[av]|opus|aiff?|aifc|amr|mid|midi|mpeg|mpg|mpe|mpv|m2ts|m3u8?|3g[2p]|flv|f4v|asf|vob|mka|caf|au|ra|rmvb|rm)$/i.test(asset?.name||'');
 }
-function assetKind(asset){if(unsupportedAV(asset))return null;const mime=asset?.mime||(typeof asset?.data==='string'?asset.data.match(/^data:([^;,]+)/)?.[1]:asset?.data?.type)||'';if(typeof mime==='string'&&mime.startsWith('image/'))return 'image';return mime==='application/pdf'||/\.pdf$/i.test(asset?.name||'')?'pdf':/\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i.test(asset?.name||'')?'image':null;}
+function assetKind(asset){if(unsupportedAV(asset))return null;const mime=asset?.mime||(typeof asset?.data==='string'?asset.data.match(/^data:([^;,]+)/)?.[1]:asset?.data?.type)||'';if(typeof mime==='string'&&mime.startsWith('image/'))return 'image';return mime==='application/pdf'||/\.pdf$/i.test(asset?.name||'')?'pdf':/\.(png|apng|jpe?g|jpe|jfif|pjp|pjpeg|gif|webp|svg|svgz|avif|bmp|dib|ico|cur|tiff?|heic|heif)$/i.test(asset?.name||'')?'image':null;}
 function createMediaFile(asset,folder=defaultCreationFolder()){const n={id:uid(),title:assetKind(asset)==='image'?imageFileTitle(asset):asset.name.replace(/\.[^.]+$/,''),type:assetKind(asset),asset:asset.id,html:'',folder,tags:[],created:Date.now(),updated:Date.now()};workspace().notes.push(n);return n;}
 async function openUploadedFiles(files){
  const w=workspace(),folder=defaultCreationFolder(),assets=[];
@@ -7953,13 +7953,14 @@ function changeCanvasItem(w,n,item,changes,group=null){
 function moveCanvasItems(w,n,positions,dx,dy){
  if(!dx&&!dy)return false;
  const current=new Set(n.canvas.items);
- if([...positions.keys()].some(item=>!current.has(item)||item.locked))return false;
- const next=new Map([...positions].map(([item,{x,y}])=>[item,{x:x+dx,y:y+dy}]));
+ const movable=new Map([...positions].filter(([item])=>current.has(item)&&!item.locked));
+ if(!movable.size)return false;
+ const next=new Map([...movable].map(([item,{x,y}])=>[item,{x:x+dx,y:y+dy}]));
  const apply=values=>{
   for(const [item,position]of values)Object.assign(item,position);
   commitCanvas(w,n);return true;
  };
- recordCanvasChange(n,apply,positions,next);return apply(next);
+ recordCanvasChange(n,apply,movable,next);return apply(next);
 }
 function reorderCanvasItems(w,n,chosen,front){
  const items=n.canvas.items,before=items.slice(),rest=before.filter(item=>!chosen.has(item)),moving=before.filter(item=>chosen.has(item));
@@ -8688,7 +8689,7 @@ function mountCanvas(view){
   const removing=items.filter(item=>selected.has(item));
   if(!removing.length||drag)return false;
   recordCanvasItems(w,n,removing,0,false);
-  for(const item of removing)items.splice(items.indexOf(item),1);
+  for(const item of removing){items.splice(items.indexOf(item),1);selected.delete(item);}
   commit();surface.focus({preventScroll:true});return true;
  }
  function canUseCanvasClipboard(target){
@@ -9265,7 +9266,8 @@ function mountCanvas(view){
  }
  function endDrag(event,cancel=false){
   if(!drag||event.pointerId!==drag.pointer)return;
-  if(!cancel){
+  const lostCapture=event.type==='lostpointercapture';
+  if(!cancel&&!lostCapture){
    dragTo(event);
    if(guideFrame){cancelAnimationFrame(guideFrame);renderCanvasGuides();}
    if(marqueeFrame){cancelAnimationFrame(marqueeFrame);marqueeFrame=0;if(drag.type==='select'&&drag.marqueePoint)drawMarquee(drag.marqueePoint);}
@@ -9697,7 +9699,7 @@ function mountCanvas(view){
  surface.onpointermove=event=>{if(drag&&event.pointerId===drag.pointer){dragTo(event);trackCanvasAutoPan(event);}};
  surface.onpointerup=event=>endDrag(event);
  surface.onpointercancel=event=>endDrag(event,true);
- surface.onlostpointercapture=event=>{if(event.target===drag?.captureTarget)endDrag(event,true);};
+ surface.onlostpointercapture=event=>{if(event.target===drag?.captureTarget)endDrag(event);};
  surface.ondragstart=event=>{if(drag)event.preventDefault();};
  surface.addEventListener('pointerenter',trackGridPointer);
  surface.addEventListener('pointermove',trackGridPointer);
