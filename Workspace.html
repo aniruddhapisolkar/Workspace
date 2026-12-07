@@ -8084,7 +8084,12 @@ function renameCanvasAttachment(w,n,item){
 }
 function canvasConnectionAnchors(e,t,o={}){const n=t.x+t.w/2-e.x-e.w/2,a=t.y+t.h/2-e.y-e.h/2,i=Math.abs(n)>=Math.abs(a);return{from:o.fromAnchor||{side:i?n>=0?"right":"left":a>=0?"bottom":"top",t:.5},to:o.toAnchor||{side:i?n>=0?"left":"right":a>=0?"top":"bottom",t:.5}}}function canvasAnchorPoint(e,t){const{side:o,t:n}=t,a=e.h;return{x:e.x+("left"===o?0:"right"===o?e.w:e.w*n),y:e.y+("top"===o?0:"bottom"===o?a:a*n)}}function canvasNearestAnchor(e,t,o){const n=Math.max(0,Math.min(e.w,t.x-e.x)),a=Math.max(0,Math.min(e.h,t.y-e.y)),i=[{side:"top",t:n/e.w},{side:"right",t:a/e.h},{side:"bottom",t:n/e.w},{side:"left",t:a/e.h}];return i.sort((e,t)=>Number(t.side===o?.side)-Number(e.side===o?.side)),i.reduce((o,n)=>{const a=canvasAnchorPoint(e,n),i=Math.hypot(a.x-t.x,a.y-t.y);return!o||i<o.d-.001?{a:n,d:i}:o},null).a}function canvasAnchoredConnectionPath(from,to,edge={}){
   const anchors=canvasConnectionAnchors(from,to,edge),start=canvasAnchorPoint(from,anchors.from),end=canvasAnchorPoint(to,anchors.to);
-  if(edge.via)return 'M'+start.x+','+start.y+' L'+edge.via.x+','+edge.via.y+' L'+end.x+','+end.y;
+  if(edge.via){
+   const vx=Math.round(edge.via.x),vy=Math.round(edge.via.y),horizontal=['left','right'].includes(anchors.from.side);
+   return horizontal?
+    'M'+start.x+','+start.y+' L'+vx+','+start.y+' L'+vx+','+vy+' L'+end.x+','+vy+' L'+end.x+','+end.y:
+    'M'+start.x+','+start.y+' L'+start.x+','+vy+' L'+vx+','+vy+' L'+vx+','+end.y+' L'+end.x+','+end.y;
+  }
   const directions={top:[0,-1],right:[1,0],bottom:[0,1],left:[-1,0]},out=directions[anchors.from.side],into=directions[anchors.to.side];
   const clearance=24;
   let stubLength=clearance;
