@@ -8087,8 +8087,8 @@ function canvasConnectionAnchors(e,t,o={}){const n=t.x+t.w/2-e.x-e.w/2,a=t.y+t.h
   if(edge.via){
    const vx=Math.round(edge.via.x),vy=Math.round(edge.via.y),horizontal=['left','right'].includes(anchors.from.side);
    return horizontal?
-    'M'+start.x+','+start.y+' L'+vx+','+start.y+' L'+vx+','+vy+' L'+end.x+','+vy+' L'+end.x+','+end.y:
-    'M'+start.x+','+start.y+' L'+start.x+','+vy+' L'+vx+','+vy+' L'+vx+','+end.y+' L'+end.x+','+end.y;
+    'M'+start.x+','+start.y+' L'+vx+','+start.y+' L'+vx+','+end.y+' L'+end.x+','+end.y:
+    'M'+start.x+','+start.y+' L'+start.x+','+vy+' L'+end.x+','+vy+' L'+end.x+','+end.y;
   }
   const directions={top:[0,-1],right:[1,0],bottom:[0,1],left:[-1,0]},out=directions[anchors.from.side],into=directions[anchors.to.side];
   const clearance=24;
