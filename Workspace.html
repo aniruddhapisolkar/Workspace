@@ -2178,7 +2178,7 @@ function wikiScan(source){
 }
 function wikiContent(n){if(isMediaFile(n)||isCanvasFile(n))return {spans:[],headings:[],blocks:[]};const source=sourceForNote(n),cached=wikiContentCache.get(n);if(cached?.source===source)return cached;const result={source,...wikiScan(source)};wikiContentCache.set(n,result);return result;}
 function wikiAnchor(n,fragment){const content=wikiContent(n);if(fragment.startsWith('^'))return content.blocks.find(block=>block.fragment===fragment);const path=fragment.split('#').map(wikiKey);return content.headings.find(h=>path.length<=h.path.length&&path.every((name,index)=>wikiKey(h.path[h.path.length-path.length+index])===name));}
-function openWikiNote(n,fragment){openNote(n.id);if(!fragment||isMediaFile(n)||isCanvasFile(n))return;const anchor=wikiAnchor(n,fragment);if(!anchor){flash('This note has no '+(fragment.startsWith('^')?'block':'heading')+' named “'+fragment+'”.');return;}requestAnimationFrame(()=>{const engine=activeSourceEditor();if(!engine||engine.model!==n)return;engine.setSelection({from:anchor.position,to:anchor.position});const range=getSelection().rangeCount?getSelection().getRangeAt(0):null,element=(range?.startContainer.nodeType===1?range.startContainer:range?.startContainer.parentElement)?.closest('[data-md-block]');element?.scrollIntoView({block:'center'});element?.classList.add('wiki-target');setTimeout(()=>element?.classList.remove('wiki-target'),1500);});}
+function openWikiNote(n,fragment,targetPane=currentPane){openNote(n.id,targetPane);if(!fragment||isMediaFile(n)||isCanvasFile(n))return;const anchor=wikiAnchor(n,fragment);if(!anchor){flash('This note has no '+(fragment.startsWith('^')?'block':'heading')+' named “'+fragment+'”.');return;}requestAnimationFrame(()=>{const engine=activeSourceEditor();if(!engine||engine.model!==n)return;engine.setSelection({from:anchor.position,to:anchor.position});const range=getSelection().rangeCount?getSelection().getRangeAt(0):null,element=(range?.startContainer.nodeType===1?range.startContainer:range?.startContainer.parentElement)?.closest('[data-md-block]');element?.scrollIntoView({block:'center'});element?.classList.add('wiki-target');setTimeout(()=>element?.classList.remove('wiki-target'),1500);});}
 
 document.addEventListener('contextmenu',e=>{
  const link=e.target.closest('.editor [data-wiki-name]');
@@ -7300,26 +7300,22 @@ function searchTerms(value){
  if(searchTermCache.size>256)searchTermCache.clear();
  searchTermCache.set(key,terms);return terms;
 }
-function searchSubsequence(term,text,at=0){
- let index=at,gap=0,first=-1,last=-1;
- for(const char of term){
-  const found=text.indexOf(char,index);
-  if(found<0)return null;
-  if(first<0)first=found;
-  gap+=found-index;index=found+1;last=found;
- }
- return {first,last,gap};
-}
 function searchFuzzy(term,text){
+ const chars=[...term],first=chars[0];if(!first)return null;
+ const maxGap=Math.max(2,Math.floor(term.length/5)),lastStart=text.lastIndexOf(chars.at(-1));
+ if(lastStart<0)return null;
  let best=null;
- for(let at=text.indexOf(term[0]);at>=0;at=text.indexOf(term[0],at+1)){
-  const candidate=searchSubsequence(term,text.slice(at),0);
-  if(!candidate)continue;
-  candidate.gap-=candidate.first;
-  candidate.first+=at;candidate.last+=at;
-  // Allow one dropped character for every five typed, which catches typos and omissions.
-  if(candidate.gap>Math.max(2,Math.floor(term.length/5)))continue;
-  if(!best||candidate.gap<best.gap||candidate.gap===best.gap&&candidate.first<best.first)best=candidate;
+ // Reject each candidate once its total gap exceeds the allowed typo budget.
+ // Do not repeatedly search or allocate the entire suffix of a long note.
+ for(let at=text.indexOf(first);at>=0&&at<=lastStart;at=text.indexOf(first,at+first.length)){
+  let index=at+first.length,gap=0,last=at,matched=true;
+  for(let i=1;i<chars.length;i++){
+   const ch=chars[i];let skip=0;
+   while(skip<=maxGap-gap&&index+skip<=lastStart&&!text.startsWith(ch,index+skip))skip++;
+   if(skip>maxGap-gap||index+skip>lastStart){matched=false;break;}
+   gap+=skip;last=index+skip;index=last+ch.length;
+  }
+  if(matched&&(!best||gap<best.gap)){best={first:at,last,gap};if(!gap)break;}
  }
  return best;
 }
@@ -7338,23 +7334,22 @@ function searchMatchScore(n,query,html=null){
  if(!terms.length)return null;
  if(html===null&&typeof n.html==='string')html=n.html;
  const title=String(n.title||'').toLocaleLowerCase();
- const body=html==null?'':plainText(html).toLocaleLowerCase();
- let score=0,full=true,excerpt=-1,exactBody=-1;
+ const text=html==null?'':plainText(html),body=text.toLocaleLowerCase(),exactTitle=spec.text===title;
+ let score=0,excerpt=-1,exactBody=-1;
  for(const term of terms){
   const match=searchTermMatch(term,title,body);
-  if(!match){full=false;continue;}
+  if(!match)return null;
   const exact=term.length>=3&&(match.field==='title'||match.direct>=0);
   score+=match.field==='title'?60:0;
   score+=match.gap===0?30:0;
   score+=exact?15:0;
   score+=Math.max(0,8-Math.min(8,match.first/40));
   score+=Math.max(0,6-Math.min(6,match.gap));
-  if(spec.text.toLocaleLowerCase().split(/\s+/).join(' ')===title)score+=40;
+  if(exactTitle)score+=40;
   if(excerpt<0||match.direct>=0&&exactBody<0){excerpt=match.direct>=0?match.direct:match.first;}
   if(match.direct>=0&&exactBody<0)exactBody=match.direct;
  }
- if(!full)return null;
- return {score,needle:spec.text,html,excerpt};
+ return {score,needle:spec.text,html,excerpt,text};
 }
 function matchesWorkspaceText(n,html,needle){return !needle||!!searchMatchScore(n,needle,html);}
 function sidebarSearchFolderId(w=workspace()){
@@ -7393,11 +7388,11 @@ function treeEntryCompare(a,b){
  }
  return rank(x)-rank(y)||treeNameCollator.compare(x,y);
 }
-function flattenedTreeEntries(notes,w=workspace(),flat=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))){
- if(trashMode)return visibleTrashTreeEntries(trashTreeEntries(notes,w),w);if(flat&&query.trim()){
-  const ranked=notes.map(note=>({note,match:searchMatchScore(note,query)})).sort((a,b)=>(b.match?.score??0)-(a.match?.score??0)||treeNameCollator.compare(a.note.title||'New Note',b.note.title||'New Note'));
-  for(const {note,match} of ranked)if(match&&match.html!=null)rememberSearchPassage(note,match.html,match.needle,match.excerpt);
-  return ranked.map(({note})=>({kind:'note',item:note,depth:0}));
+function flattenedTreeEntries(notes,w=workspace(),flat=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w)),searchScores){
+ if(trashMode)return visibleTrashTreeEntries(trashTreeEntries(notes,w),w);
+ if(flat&&query.trim()&&searchScores){
+  return notes.slice().sort((a,b)=>(searchScores.get(b)??0)-(searchScores.get(a)??0)||treeNameCollator.compare(a.title||'New Note',b.title||'New Note'))
+   .map(item=>({kind:'note',item,depth:0}));
  }
  if(flat)return notes.map(note=>({kind:'note',item:note,depth:0})).sort(treeEntryCompare);
  const index=workspaceIndex(w),allowed=new Set(notes.map(n=>n.id)),entries=[],seen=new Set();
@@ -7459,12 +7454,12 @@ $('#tree').addEventListener('keydown',event=>{
  if(event.key==='ArrowRight'&&entry.kind==='folder'){if(closed)changeTreeFolderFold(entry.item,false);else if(treeEntries[index+1]?.depth>entry.depth)focusTreeIndex(index+1);return;}
  if(event.key==='ArrowLeft'){if(entry.kind==='folder'&&!closed){changeTreeFolderFold(entry.item,true);return;}for(let i=index-1;i>=0;i--)if(treeEntries[i].kind==='folder'&&treeEntries[i].depth<entry.depth){focusTreeIndex(i);break;}}
 },true);
-function displayTreeNotes(notes,searching=false){
+function displayTreeNotes(notes,searching=false,searchScores){
  const tree=$('#tree'),w=workspace(),scope=sidebarTreeScope(),old=treeViewport,focused=treeRowId(document.activeElement?.closest('#tree .tree-row'));
  if(old&&!old.excerpts&&!old.searching)treePositions(old.workspace).set(old.scope,tree.scrollTop);
  const top=old?.workspace===w&&old.scope===scope?tree.scrollTop:treePositions(w).get(scope)||0;
  if(!searching&&!notes.length&&old?.searching)tree.scrollTop=0;
- tree.replaceChildren();treeEntries=flattenedTreeEntries(notes);const list=document.createElement('div');list.className='tree-virtual-list';const excerpts=searchMode&&!!query.trim(),rowHeight=excerpts?58:32;list.style.height=treeEntries.length*rowHeight+'px';
+ tree.replaceChildren();treeEntries=flattenedTreeEntries(notes,w,undefined,searchScores);const list=document.createElement('div');list.className='tree-virtual-list';const excerpts=searchMode&&!!query.trim(),rowHeight=excerpts?58:32;list.style.height=treeEntries.length*rowHeight+'px';
  addSidebarFocusHeader(tree);
  if(selected.size){const bar=document.createElement('div');bar.className='batch-bar';bar.innerHTML='<span>'+selected.size+' notes selected</span><span class="flex"></span>'+(trashMode?'<button data-action="restore-selection" title="Restore selection" aria-label="Restore selection">'+icon('left')+'</button>':'<button data-action="export-selected" title="Export selected notes">↓</button><button data-action="move-selected" title="Move selected notes">'+icon('folder')+'</button>')+'<button data-action="delete-selection" title="Delete selection · Backspace" aria-label="Delete selection">'+icon('trash')+'</button><button data-action="clear-selection" title="Clear selection">×</button>';tree.append(bar);}
  tree.append(list);treeViewport={workspace:w,scope,searching,list,rowHeight,excerpts,nodes:new Map()};
@@ -7472,7 +7467,7 @@ function displayTreeNotes(notes,searching=false){
  if(!treeEntries.length){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=searching?'Searching…':query.trim()?'No matches':trashMode?'Trash is empty':'No files';tree.append(empty);}
  const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes),notesCount=focusCounts?focusCounts.files:notes.length,itemsCount=focusCounts?focusCounts.items:treeEntries.length;$('#search-count').textContent=searchMode?(trashMode?countLabel(treeEntries.length,'item','items'):countLabel(notesCount,'note','notes'))+(searching?' · searching…':''):countLabel(itemsCount,'item','items');tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
  if(focused&&!searching){const at=treeEntries.findIndex(e=>e.item.id===focused);if(at>=0)focusTreeIndex(at,false);else tree.focus({preventScroll:true});}
- refreshSearchPreview(notes);tree.onscroll=scheduleTreeWindow;if(!treeResizeObserver){treeResizeObserver=new ResizeObserver(scheduleTreeWindow);treeResizeObserver.observe(tree);}
+ refreshSearchPreview(excerpts?treeEntries.filter(entry=>entry.kind==='note').map(entry=>entry.item):notes);tree.onscroll=scheduleTreeWindow;if(!treeResizeObserver){treeResizeObserver=new ResizeObserver(scheduleTreeWindow);treeResizeObserver.observe(tree);}
 }
 
 function favoriteItems(w=workspace()){
@@ -7562,8 +7557,18 @@ function renderTree(){
  $('#archive-nav').classList.toggle('active',archiveMode);$('#trash-toggle').classList.toggle('active',trashMode);
  const generation=++treeSearchGeneration,w=workspace(),searchSpec=parseWorkspaceSearch(query),notes=w.notes.filter(n=>matchesSidebarScope(n,w)&&matchesWorkspaceFilters(n,w,searchSpec)),needle=searchSpec.text;
  if(!needle){displayTreeNotes(notes);return;}flushPendingNoteHTML();
- const matches=[];let index=0,lastPaint=0;displayTreeNotes([],true);
- const search=()=>{if(generation!==treeSearchGeneration||w!==workspace())return;const start=performance.now();while(index<notes.length&&performance.now()-start<8){const n=notes[index++];if(matchesWorkspaceText(n,n.html,needle))matches.push(n);}const done=index===notes.length;if(done||performance.now()-lastPaint>80){displayTreeNotes(matches,!done);lastPaint=performance.now();}if(!done)setTimeout(search,0);};setTimeout(search,0);
+ const matches=[],scores=new Map();let index=0,lastPaint=0;displayTreeNotes([],true);
+ const search=()=>{
+  if(generation!==treeSearchGeneration||w!==workspace())return;
+  const start=performance.now();
+  while(index<notes.length&&performance.now()-start<8){
+   const n=notes[index++],match=searchMatchScore(n,needle,n.html);
+   if(match){scores.set(n,match.score);rememberSearchPassage(n,match.html,needle,match.excerpt,match.text);matches.push(n);}
+  }
+  const done=index===notes.length;
+  if(done||performance.now()-lastPaint>80){displayTreeNotes(matches,!done,scores);lastPaint=performance.now();}
+  if(!done)setTimeout(search,0);
+ };setTimeout(search,0);
 }
 
 function noteRow(n){const r=document.createElement('div');r.className='tree-row note-row'+(n.id===activeNote()?.id?' current':'')+(selected.has(n.id)?' selected':'');r.role='treeitem';r.tabIndex=-1;r.dataset.note=n.id;r.draggable=!n.deleted;r.setAttribute('aria-selected',selected.has(n.id));r.innerHTML='<span class="chevron"></span>'+fileIconButton(n)+'<span class="tree-label">'+esc(n.title||'New Note')+'</span><button class="row-menu" aria-label="Note options">'+icon('more')+'</button>';r.onclick=e=>{selectedFolders.clear();folderAnchor=null;if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([n]);}if(e.target.closest('.row-menu'))return noteMenu(n,e);if(e.ctrlKey||e.metaKey||e.shiftKey){if(e.shiftKey&&anchorId){const rows=treeEntries.filter(entry=>entry.kind==='note'),a=rows.findIndex(entry=>entry.item.id===anchorId),b=rows.findIndex(entry=>entry.item.id===n.id);if(a>=0&&b>=0)for(const row of rows.slice(Math.min(a,b),Math.max(a,b)+1))selected.add(row.item.id);else selected.add(n.id);}else{selected.has(n.id)?selected.delete(n.id):selected.add(n.id);anchorId=n.id;}renderTree();return;}clearSelections();anchorId=n.id;if(n.deleted)return noteMenu(n,e);browseNoteFromTree(n,e);};r.onauxclick=e=>{if(e.button===1&&!n.deleted&&!e.target.closest('button,[data-file-icon]')){e.preventDefault();openNote(n.id,currentPane,{newTab:true});}};r.oncontextmenu=e=>{e.preventDefault();noteMenu(n,e);};return r;}
@@ -7954,7 +7959,12 @@ function cloneCanvasSelection(w,snapshot,dx,dy){
   }
   return item;
  });
- const edges=snapshot.edges.map(edge=>({...structuredClone(edge),id:uid(),from:itemIds.get(edge.from),to:itemIds.get(edge.to)}));
+ const edges=snapshot.edges.map(edge=>{
+  const copy={...structuredClone(edge),id:uid(),from:itemIds.get(edge.from),to:itemIds.get(edge.to)};
+  // Bend coordinates are in canvas space, so they move with the copied cards.
+  if(copy.via){copy.via.x+=dx;copy.via.y+=dy;}
+  return copy;
+ });
  return {items,groups,edges,assets};
 }
 function insertCanvasCopies(w,n,copies){
@@ -8419,7 +8429,7 @@ function mountCanvas(view){
  findBar.innerHTML='<input type="search" aria-label="Find on canvas" placeholder="Find on canvas…"><output aria-live="polite"></output><button type="button" data-prev title="Previous match" aria-label="Previous match">↑</button><button type="button" data-next title="Next match" aria-label="Next match">↓</button><button type="button" data-close title="Close search" aria-label="Close search">×</button>';
  surface.append(findBar);const findInput=$('input',findBar),findOutput=$('output',findBar);let findIndex=0,findMatches=[];
  function stepCanvasFind(step=0){
-  const term=findInput.value.trim().toLocaleLowerCase();findMatches=term?items.filter(item=>[item.text,item.caption,w.assets[item.asset]?.name,(n.canvas.groups||[]).find(group=>group.id===item.groupId)?.label].some(value=>String(value||'').toLocaleLowerCase().includes(term))):[];
+  const term=findInput.value.trim().toLocaleLowerCase();findMatches=term?items.filter(item=>[item.text,item.caption,w.assets[item.asset]?.name,groups.get(item.groupId)?.model.label].some(value=>String(value||'').toLocaleLowerCase().includes(term))):[];
   if(!findMatches.length){findIndex=0;findOutput.textContent=term?'0 matches':'';return;}
   findIndex=(findIndex+step+findMatches.length)%findMatches.length;const item=findMatches[findIndex],box=visualBox(item);
   cancelCameraFlight();setSelection([item]);camera.x=box.x+box.w/2;camera.y=box.y+box.h/2;updateView();changed(null,false);findOutput.textContent=(findIndex+1)+' / '+findMatches.length;
@@ -10791,10 +10801,13 @@ async function readAssetForFile(file){
 const assetDigestCache=new WeakMap();
 async function reusableImageAsset(w,asset){
  if(!asset.mime?.startsWith('image/'))return null;
- const digest=await attachmentDigest(new Uint8Array(await (asset.data instanceof Blob?asset.data:await attachmentBlob(asset)).arrayBuffer()));
+ let digest;
  for(const existing of Object.values(w.assets)){
   if(existing===asset||existing.mime!==asset.mime||existing.name!==asset.name||Number.isFinite(existing.size)&&Number.isFinite(asset.size)&&existing.size!==asset.size)continue;
-  let cached=assetDigestCache.get(existing);if(cached?.data!==existing.data){cached={data:existing.data,digest:await attachmentDigest(new Uint8Array(await (await attachmentBlob(existing)).arrayBuffer()))};assetDigestCache.set(existing,cached);}
+  // Most imports have no same-name candidate. Avoid reading or hashing their
+  // bytes again here; storage will hash them once when it writes the payload.
+  digest??=await attachmentDigest(new Uint8Array(await (await attachmentBlob(asset)).arrayBuffer()));
+  let cached=assetDigestCache.get(existing);if(!cached||cached.data!==existing.data){cached={data:existing.data,digest:await attachmentDigest(new Uint8Array(await (await attachmentBlob(existing)).arrayBuffer()))};assetDigestCache.set(existing,cached);}
   if(cached.digest===digest)return existing;
  }
  return null;
@@ -11107,6 +11120,7 @@ function importCanvasItems(n,assetIds,assets,noteIds={},groupIds=new Map(),itemI
   if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.y))throw Error('This canvas contains an invalid position.');
   const base={id:uid(),type:item.type,x:item.x,y:item.y};
   if(item.frameless===true&&['text','image'].includes(item.type))base.frameless=true;
+  if(item.type==='image'&&Number.isFinite(item.borderRadius))base.borderRadius=imageRadiusValue(item.borderRadius);
   if(typeof item.id==='string'){if(itemIds.has(item.id))throw Error('This canvas contains duplicate item IDs.');itemIds.set(item.id,base.id);}
   if(item.locked===true)base.locked=true;
   if(Number.isFinite(item.width))base.width=canvasCardWidth(item.width);
@@ -11142,6 +11156,7 @@ function importCanvasModel(n,assetIds,assets,noteIds={}){
   if(!from||!to||from===to||pairs.has(pair))continue;
   pairs.add(pair);
   const next={id:uid(),from,to};if(typeof edge.label==='string')next.label=edge.label.slice(0,500);
+  if(Number.isFinite(edge.via?.x)&&Number.isFinite(edge.via?.y))next.via={x:edge.via.x,y:edge.via.y};
   for(const end of ['fromAnchor','toAnchor']){const value=anchor(edge[end]);if(value)next[end]=value;}
   edges.push(next);
  }
@@ -12624,15 +12639,21 @@ const wsOriginalRenderPanes=renderPanes;
 renderPanes=function(){
  const w=workspace(),missing=w.panes.map(p=>noteBy(p.active)).filter(n=>n&&wsLazy.has(n));const token=++wsRenderRequest;
  const unblock=()=>{for(const el of $$('.pane[aria-busy=true]',$('#panes'))){el.inert=false;el.removeAttribute('aria-busy');}$('#panes').removeAttribute('aria-busy');};
- if(missing.length){$('#panes').setAttribute('aria-busy','true');for(const v of paneViews.values())if(v.workspace!==w||v.active!==v.pane.active||!w.panes.includes(v.pane)){v.el.inert=true;v.el.setAttribute('aria-busy','true');}wsLoadMany(missing,w).then(()=>{if(token===wsRenderRequest&&workspace()===w){unblock();wsOriginalRenderPanes();wsScheduleEvict();}}).catch(e=>{unblock();flash(e.message,true);});return;}
+ if(missing.length){$('#panes').setAttribute('aria-busy','true');for(const v of paneViews.values())if(v.workspace!==w||v.active!==v.pane.active||!w.panes.includes(v.pane)){v.el.inert=true;v.el.setAttribute('aria-busy','true');}wsLoadMany(missing,w).then(()=>{if(token===wsRenderRequest&&workspace()===w){unblock();wsOriginalRenderPanes();wsScheduleEvict();}}).catch(e=>{if(token===wsRenderRequest&&workspace()===w){unblock();flash(e.message,true);}});return;}
  unblock();wsOriginalRenderPanes();for(const v of paneViews.values())if(v.note){wsLoaded.delete(v.note);wsLoaded.add(v.note);}wsScheduleEvict();
 };
 const wsOriginalOpen=openNote;
 openNote=function(id,target=currentPane,options={}){const n=noteBy(id),w=workspace(),token=++wsNavRequest;
  if(!n||!wsLazy.has(n))return wsOriginalOpen(id,target,options);
- return wsLoadNote(n,w).then(()=>{if(workspace()===w&&token===wsNavRequest)return wsOriginalOpen(id,target,options);}).catch(e=>flash(e.message,true));
+ return wsLoadNote(n,w).then(()=>{if(workspace()===w&&token===wsNavRequest)return wsOriginalOpen(id,target,options);}).catch(e=>{if(workspace()===w&&token===wsNavRequest)flash(e.message,true);});
 };
-const wsOriginalWikiOpen=openWikiNote;openWikiNote=function(n,fragment){const w=workspace();if(wsLazy.has(n))return wsLoadNote(n,w).then(()=>{if(workspace()===w)wsOriginalWikiOpen(n,fragment);}).catch(e=>flash(e.message));return wsOriginalWikiOpen(n,fragment);};
+const wsOriginalWikiOpen=openWikiNote;
+openWikiNote=function(n,fragment){
+ const w=workspace(),target=currentPane,token=++wsNavRequest;
+ if(!wsLazy.has(n))return wsOriginalWikiOpen(n,fragment,target);
+ return wsLoadNote(n,w).then(()=>{if(workspace()===w&&token===wsNavRequest)return wsOriginalWikiOpen(n,fragment,target);})
+  .catch(e=>{if(workspace()===w&&token===wsNavRequest)flash(e.message,true);});
+};
 const wsOriginalNoteMenu=noteMenu;noteMenu=function(n,e){const w=workspace(),targets=selected.has(n.id)?[...selected].map(noteBy).filter(Boolean):[n];if(targets.some(x=>wsLazy.has(x))){const anchor={clientX:e.clientX,clientY:e.clientY};void wsLoadMany(targets,w).then(()=>{if(workspace()===w)wsOriginalNoteMenu(n,anchor);}).catch(err=>flash(err.message));}else wsOriginalNoteMenu(n,e);};
 const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
 const wsOriginalExportWorkspace=exportWorkspace;exportWorkspace=async function(){const w=workspace();await wsLoadMany(w.notes,w);if(w!==workspace())return;try{return await wsOriginalExportWorkspace();}finally{wsScheduleEvict();}};
@@ -12641,12 +12662,14 @@ const wsOriginalRenderTree=renderTree;renderTree=function(){
  if(!query.trim()||!workspace().notes.some(n=>wsLazy.has(n)))return wsOriginalRenderTree();
  const w=workspace(),searchSpec=parseWorkspaceSearch(query),needle=searchSpec.text,generation=++treeSearchGeneration;refreshTreeSelection();
  $('#archive-nav').classList.toggle('active',archiveMode);$('#trash-toggle').classList.toggle('active',trashMode);
- const list=w.notes.filter(n=>matchesSidebarScope(n,w)&&matchesWorkspaceFilters(n,w,searchSpec)),matches=[];if(!needle){displayTreeNotes(list);return;}displayTreeNotes([],true);
- (async()=>{let last=performance.now();for(const n of list){if(generation!==treeSearchGeneration||workspace()!==w)return;let html=n.html;
-  if(wsLazy.has(n))html=(await request(db.transaction('notes').objectStore('notes').get(w.id+':'+n.id)))?.note?.html||'';
-  const match=searchMatchScore(n,query,html);if(match){rememberSearchPassage(n,html,needle,match.excerpt);matches.push(n);}
-  if(performance.now()-last>80){displayTreeNotes(matches,true);await yieldToUI();last=performance.now();}
- }if(generation===treeSearchGeneration&&workspace()===w)displayTreeNotes(matches);})().catch(e=>flash(e.message));
+ const list=w.notes.filter(n=>matchesSidebarScope(n,w)&&matchesWorkspaceFilters(n,w,searchSpec)),matches=[],scores=new Map();if(!needle){displayTreeNotes(list);return;}flushPendingNoteHTML();displayTreeNotes([],true);
+ const current=()=>generation===treeSearchGeneration&&workspace()===w;
+ (async()=>{let last=performance.now();for(const n of list){if(!current())return;let html=n.html;
+  if(wsLazy.has(n)){html=(await request(db.transaction('notes').objectStore('notes').get(w.id+':'+n.id)))?.note?.html||'';if(!current())return;}
+  const match=searchMatchScore(n,needle,html);
+  if(match){scores.set(n,match.score);rememberSearchPassage(n,html,needle,match.excerpt,match.text);matches.push(n);}
+  if(performance.now()-last>80){displayTreeNotes(matches,true,scores);await yieldToUI();last=performance.now();}
+ }if(current())displayTreeNotes(matches,false,scores);})().catch(e=>{if(current())flash(e.message);});
 };
 /* Structural operations reconcile lightweight metadata; edits dirty a single record. */
 saveBinaryState=async function(){
@@ -13886,13 +13909,13 @@ function mountReadingSettings(){
 
 // Search excerpts are centered on the matching passage, even for evicted notes.
 const searchPassages=new WeakMap();
-function rememberSearchPassage(n,html,needle,at=-1){
- const text=plainText(html),lower=text.toLocaleLowerCase(),i=at>=0?at:lower.indexOf(needle),length=Math.max(1,needle.length);
- searchPassages.set(n,{needle,text:i<0?text.slice(0,320):text.slice(Math.max(0,i-180),i+length+180),before:i>180,after:i<0?text.length>320:i+length+180<text.length});
+function rememberSearchPassage(n,html,needle,at=-1,text=plainText(html)){
+ const i=at>=0?at:text.toLocaleLowerCase().indexOf(needle),length=Math.max(1,needle.length);
+ searchPassages.set(n,{needle,updated:n.updated,text:i<0?text.slice(0,320):text.slice(Math.max(0,i-180),i+length+180),before:i>180,after:i<0?text.length>320:i+length+180<text.length});
 }
 function searchPassage(n,term,max=400){
  const needle=parseWorkspaceSearch(term).text;let cached=searchPassages.get(n);
- if((!cached||cached.needle!==needle||!wsLazy.has(n))&&typeof n.html==='string'){rememberSearchPassage(n,n.html,needle);cached=searchPassages.get(n);}
+ if((!cached||cached.needle!==needle||cached.updated!==n.updated)&&typeof n.html==='string'){rememberSearchPassage(n,n.html,needle);cached=searchPassages.get(n);}
  let text=cached?.needle===needle?cached.text:'',i=text.toLocaleLowerCase().indexOf(needle);
  if(i<0&&needle){const terms=searchTerms(needle);for(const term of terms){const at=text.toLocaleLowerCase().indexOf(term);if(at>=0&&(i<0||at<i))i=at;}}
  if(i<0)i=0;

@@ -7,6 +7,39 @@ const { mkdir } = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
 
+async function checkSavedSearchRanking(browser) {
+  const page=await browser.newPage({viewport:{width:1280,height:800}});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  try {
+    await page.goto(pathToFileURL(path.resolve(__dirname,'../Workspace.html')).href);
+    await page.locator('#new-note-btn').waitFor();
+    const ids=await page.evaluate(async()=>{
+      function create(title,body){
+        const note=newNote();note.title=title;
+        const editor=paneViews.get(pane()).engine;
+        editor.replace(body,{from:0,to:editor.source().length});
+        return note.id;
+      }
+      const weak=create('Alpha','A fuzzy n_eedle match.');
+      const strong=create('Zulu','A direct needle match.');
+      create('Not a result','Nothing matches here.');
+      if(!await saveNow())throw Error('Unable to save search fixture.');
+      return {weak,strong};
+    });
+    await page.reload();
+    await page.waitForFunction(ids=>typeof storeState!=='undefined'&&!!storeState&&wsLazy.has(noteBy(ids.strong))&&wsLazy.has(noteBy(ids.weak)),ids);
+    await page.locator('#search-input').fill('needle');
+    await page.waitForFunction(()=>treeEntries.length===2&&!treeViewport.searching);
+    assert.deepEqual(await page.evaluate(()=>treeEntries.map(row=>row.item.id)),[ids.strong,ids.weak],
+      'exact body matches rank above fuzzy ones even after both bodies were evicted');
+    assert.equal(await page.locator('#tree .note-row').first().getAttribute('data-note'),ids.strong);
+    await page.locator('#search-input').fill('Not a result');
+    await page.waitForFunction(()=>treeEntries.length===1&&!treeViewport.searching&&treeEntries[0].item.title==='Not a result');
+    assert.deepEqual(errors,[]);
+  } finally {await page.close();}
+}
+
 async function checkCanvasCodeFolds(browser) {
   const page = await browser.newPage({viewport:{width:1360,height:900}});
   const errors=[];
@@ -503,10 +536,11 @@ async function main() {
     assert.equal(await page.locator('#menu button').filter({hasText:'Crop image'}).count(),1);
     await shot('08-canvas-mixed-selection');
     assert.deepEqual(errors, [], 'uncaught browser errors');
+    await checkSavedSearchRanking(browser);
     await checkCanvasCodeFolds(browser);
     await checkCollapsedListDeletion(browser);
     await checkCalendarTaskEditor(browser);
-    console.log('Workspace browser layout, Canvas code folds, and collapsed list deletion checks passed.');
+    console.log('Workspace browser layout, saved search, Canvas code folds, and collapsed list deletion checks passed.');
   } finally {
     await shot('last-state').catch(() => {});
     await browser.close();

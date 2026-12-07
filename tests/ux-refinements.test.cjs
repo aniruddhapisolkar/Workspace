@@ -15,8 +15,10 @@ const plain = value => JSON.parse(JSON.stringify(value));
 
 test('all executable scripts parse', () => {
   for (const [, attrs, source] of scripts) {
-    const type = attrs.match(/\btype="([^"]+)"/);
-    if (!type || type[1] === 'text/javascript') new vm.Script(source);
+    const type = attrs.match(/\btype="([^"]+)"/)?.[1];
+    const id = attrs.match(/\bid="([^"]+)"/)?.[1];
+    if (!type || type === 'text/javascript' || id === 'math-engine-source') new vm.Script(source, {filename:id||'Workspace.html'});
+    if (type === 'application/json') JSON.parse(source);
   }
 });
 
@@ -116,11 +118,44 @@ test('offline code highlighting escapes source and does not read comments inside
   assert.match(html,/indentMarker\(pre\) \+ codeHighlightHTML\(rest, codeLanguage\)/);assert.match(html,/code fold.*Click the language|Click the language to change it/);
 });
 
-test('identical image imports reuse the existing attachment bytes', async () => {
-  const existing={id:'old',name:'same.png',mime:'image/png',size:3,data:new Blob(['abc'])},fresh={id:'new',name:'copy.png',mime:'image/png',size:3,data:new Blob(['abc'])},other={id:'other',name:'other.png',mime:'image/png',size:3,data:new Blob(['xyz'])},w={assets:{old:existing,other}};
-  const ctx=vm.createContext({attachmentDigest:async bytes=>new TextDecoder().decode(bytes),attachmentBlob:async asset=>asset.data,Blob});vm.runInContext(section('const assetDigestCache=', 'async function assetForFile('),ctx);
+test('image imports deduplicate matching filenames and bytes without hashing unmatched imports', async () => {
+  const existing={id:'old',name:'same.png',mime:'image/png',size:3,data:new Blob(['abc'])};
+  const fresh={...existing,id:'new',data:new Blob(['abc'])},w={assets:{old:existing}};
+  let hashes=0;
+  const ctx=vm.createContext({attachmentDigest:async bytes=>{hashes++;return new TextDecoder().decode(bytes);},attachmentBlob:async asset=>asset.data});
+  vm.runInContext(section('const assetDigestCache=', 'async function assetForFile('),ctx);
+  assert.equal(await ctx.reusableImageAsset(w,{...fresh,name:'copy.png'}),null);
+  assert.equal(await ctx.reusableImageAsset(w,{...fresh,mime:'image/gif'}),null);
+  assert.equal(await ctx.reusableImageAsset(w,{...fresh,size:4,data:new Blob(['nope'])}),null);
+  assert.equal(hashes,0,'unmatched filenames, formats, and sizes do not read or hash the image');
   assert.equal(await ctx.reusableImageAsset(w,fresh),existing);
-  assert.equal(await ctx.reusableImageAsset(w,{...fresh,data:new Blob(['nope']) }),null);
+  assert.equal(hashes,2);
+  assert.equal(await ctx.reusableImageAsset(w,{...fresh,data:new Blob(['xyz'])}),null);
+  assert.equal(hashes,3,'the stored candidate digest is reused');
+});
+
+test('a slow wiki link cannot override newer note navigation', async () => {
+  const slow={id:'slow'},next={id:'next'},w={};
+  let resolveRead;
+  const read=new Promise(resolve=>{resolveRead=resolve;});
+  const calls=[];
+  const ctx=vm.createContext({
+    wsLazy:new WeakSet([slow]),wsNavRequest:0,currentPane:0,workspace:()=>w,
+    wsLoadNote:()=>read, noteBy:id=>({slow,next})[id],
+    openNote:(id,target)=>calls.push([id,target]),openWikiNote:(n,fragment,target)=>calls.push([n.id,target,fragment]),
+    flash:message=>assert.fail(message)
+  });
+  vm.runInContext(section('const wsOriginalOpen=openNote;', 'const wsOriginalNoteMenu=noteMenu;'),ctx);
+  const pending=ctx.openWikiNote(slow,'Heading');
+  ctx.openNote(next.id,1);
+  resolveRead();
+  await pending;
+  assert.deepEqual(calls,[['next',1]]);
+  calls.length=0;
+  const latest=ctx.openWikiNote(slow,'Heading');
+  ctx.currentPane=1;
+  await latest;
+  assert.deepEqual(calls,[['slow',0,'Heading']],'the active request keeps its original target pane');
 });
 
 test('image radius accepts editable pixel values within a safe range', () => {
@@ -969,4 +1004,63 @@ test('the shared calendar editor preserves saved metadata, nested steps, and rec
   assert.equal(ctx.calendarTaskFor(w,'2026-11-28','repeat:r').text,'Practice');
   ctx.calendarApplyTaskEditor(w,key,task('repeat:r'),{time:null});assert.equal(ctx.calendarEditorTimeMode(w,key,task('repeat:r')),'flexible');assert.equal(w.calendar.days[key].blocks['repeat:r'],null);
   ctx.calendarApplyTaskEditor(w,key,task('repeat:r'),{time:'inherit',text:'Practice'});assert.equal(ctx.calendarEditorTimeMode(w,key,task('repeat:r')),'inherit');assert.deepEqual(plain(task('repeat:r').timeBlock),rule.schedule.range);assert.equal(rule.occurrences[key],undefined);
+});
+
+test('Canvas import preserves image corners and finite connection bends', () => {
+  let nextId=0;
+  const ctx=vm.createContext({uid:()=>String(++nextId),normalizeCanvasLocations:()=>[],remapSourceMetadata:n=>n});
+  vm.runInContext(section('function imageRadiusValue(', 'function openImageRadiusDialog(')+section('function importCanvasItems(', 'function importCanvasFile('),ctx);
+  const image={id:'a',type:'image',x:0,y:0,asset:'original',borderRadius:37};
+  const text={id:'b',type:'text',x:100,y:200,text:'Card'};
+  const edge={from:'a',to:'b',via:{x:20.5,y:-30},fromAnchor:{side:'right',t:.5}};
+  const load=(items,edges)=>ctx.importCanvasModel({canvas:{items,edges}},{original:'mapped'},{mapped:{mime:'image/png'}});
+  const canvas=load([image,text],[edge]);
+  assert.equal(canvas.items[0].borderRadius,37);
+  assert.deepEqual(plain(canvas.edges[0].via),edge.via);
+  assert.equal(canvas.edges[0].from,canvas.items[0].id);
+  assert.deepEqual(plain(canvas.edges[0].fromAnchor),edge.fromAnchor);
+  const invalid=load([{...image,borderRadius:700},text],[{...edge,via:{x:'20.5',y:-30}}]);
+  assert.equal(invalid.items[0].borderRadius,100);
+  assert.equal(invalid.edges[0].via,undefined);
+  assert.equal(load([image,text],[{from:'a',to:'b'}]).edges[0].via,undefined);
+});
+
+test('Canvas copy translates connection bends with the copied cards', () => {
+  let nextId=0;
+  const ctx=vm.createContext({uid:()=>String(++nextId),structuredClone});
+  vm.runInContext(section('function cloneCanvasSelection(', 'function insertCanvasCopies('),ctx);
+  const via={x:20,y:-30};
+  const snapshot={assets:new Map(),groups:[],items:[{id:'a',type:'image',x:0,y:0},{id:'b',type:'image',x:10,y:20},{id:'c',type:'image',x:100,y:100}],
+    edges:[{id:'ab',from:'a',to:'b',via},{id:'bc',from:'b',to:'c'}]};
+  // Clipboard paste/dedicated duplicate use the same clone operation with a board-space offset.
+  const clone=ctx.cloneCanvasSelection({},snapshot,100,200);
+  assert.deepEqual(plain(clone.edges[0].via),{x:120,y:170});
+  assert.deepEqual(plain(clone.items.map(({x,y})=>[x,y])),[[100,200],[110,220],[200,300]]);
+  assert.equal(clone.edges[0].from,clone.items[0].id);
+  assert.equal(clone.edges[1].via,undefined);
+  assert.deepEqual(via,{x:20,y:-30});
+});
+
+test('fuzzy matching stays within its gap budget and handles Unicode', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function searchFuzzy(', 'function searchTermMatch('),ctx);
+  assert.deepEqual(plain(ctx.searchFuzzy('abc','a___bc a_bc a_bc')),{first:7,last:10,gap:1});
+  assert.equal(ctx.searchFuzzy('abc','a________bc'),null);
+  assert.deepEqual(plain(ctx.searchFuzzy('𐐨b','x𐐨_b')),{first:1,last:4,gap:1});
+  // An adversarial miss with the final letter present must not scan an
+  // unbounded suffix from each occurrence of the first letter.
+  const text='a'.repeat(400000)+'------z';let probes=0;
+  const bounded={indexOf:(...args)=>text.indexOf(...args),lastIndexOf:(...args)=>text.lastIndexOf(...args),
+    startsWith:(...args)=>{probes++;return text.startsWith(...args);}};
+  assert.equal(ctx.searchFuzzy('az',bounded),null);
+  assert.ok(probes<=3*400000);
+});
+
+test('search ranks unloaded matches using their measured body scores', () => {
+  const ctx=vm.createContext({searchMode:true,query:'needle',trashMode:false,
+    searchMatchScore:()=>assert.fail('unloaded bodies must not be rescored')});
+  vm.runInContext(section('const treeNameCollator=', 'function treeWindowBounds('),ctx);
+  const weak={id:'weak',title:'Alpha'},strong={id:'strong',title:'Zulu'};
+  const ranked=ctx.flattenedTreeEntries([weak,strong],{},true,new Map([[weak,2],[strong,45]]));
+  assert.deepEqual(plain(ranked.map(row=>row.item.id)),['strong','weak']);
 });
