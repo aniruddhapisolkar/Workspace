@@ -277,6 +277,9 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-card[data-frameless=true]:not([data-collapsed=true]){background:transparent;border-color:transparent;box-shadow:none}
 .canvas-card-note[data-frameless=true]:not([data-collapsed=true])>.canvas-card-tools{opacity:0;transition:opacity .23s ease}
 .canvas-card-note[data-frameless=true]:is(:hover,:focus-within,[data-selected=true])>.canvas-card-tools{opacity:1}
+/* Frameless cards show a quiet outline on hover so their movable extent is visible. */
+.canvas-card[data-frameless=true]:is(:hover,:focus-within,[data-selected=true]):not([data-collapsed=true]){outline:1px dashed color-mix(in srgb,var(--muted) 45%,transparent);outline-offset:3px}
+.canvas-move-grip{cursor:grab}
 .canvas-card[data-frameless=true][data-image-card=true]{padding:0;border:0;border-radius:0}
 .canvas-card[data-frameless=true][data-image-card=true]>.canvas-card-tools{position:absolute;top:0;left:0;right:0;z-index:2;margin:0;padding:4px;background:color-mix(in srgb,var(--side) 92%,transparent);border-radius:var(--radius-sm);opacity:0;pointer-events:none;transition:opacity .23s ease}
 .canvas-card[data-frameless=true][data-image-card=true]:is(:hover,:focus-within,[data-selected=true])>.canvas-card-tools{opacity:1;pointer-events:auto}
@@ -324,7 +327,7 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .source-editor>.md-paragraph:has(>.image-wrap-preview){padding-left:var(--block-indent,0px);min-height:1em}.source-editor>.md-paragraph:has(>.image-wrap-preview)>.md-indent-prefix{display:none!important}
 @media(prefers-reduced-motion:reduce){.canvas-edge-line,body.adaptive-interface .pane :is(.pane-top,.statusbar,.tabs),body.paragraph-spotlight .source-editor>[data-md-block]{transition:none!important}}
 @media print{.canvas-dimension-tip,.image-wrap-preview{display:none!important}.document>.source-editor:has(>[data-margin-note=true]){padding-right:0!important}.editor-block[data-margin-note=true]{float:none!important;width:auto!important;margin:.6em 0!important}.editor table :is(th,td){border:1px solid #aaa!important}.editor table{border:1px solid #aaa!important}}
-.canvas-edge-hit{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
+.canvas-edge-hit{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:grab}
 .canvas-edge-handle{cursor:grab;touch-action:none}
 .canvas-edge-end-hit{fill:transparent;stroke:none;pointer-events:all}
 .canvas-edge-end-dot{fill:var(--side);stroke:var(--accent);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
@@ -8081,6 +8084,7 @@ function renameCanvasAttachment(w,n,item){
 }
 function canvasConnectionAnchors(e,t,o={}){const n=t.x+t.w/2-e.x-e.w/2,a=t.y+t.h/2-e.y-e.h/2,i=Math.abs(n)>=Math.abs(a);return{from:o.fromAnchor||{side:i?n>=0?"right":"left":a>=0?"bottom":"top",t:.5},to:o.toAnchor||{side:i?n>=0?"left":"right":a>=0?"top":"bottom",t:.5}}}function canvasAnchorPoint(e,t){const{side:o,t:n}=t,a=e.h;return{x:e.x+("left"===o?0:"right"===o?e.w:e.w*n),y:e.y+("top"===o?0:"bottom"===o?a:a*n)}}function canvasNearestAnchor(e,t,o){const n=Math.max(0,Math.min(e.w,t.x-e.x)),a=Math.max(0,Math.min(e.h,t.y-e.y)),i=[{side:"top",t:n/e.w},{side:"right",t:a/e.h},{side:"bottom",t:n/e.w},{side:"left",t:a/e.h}];return i.sort((e,t)=>Number(t.side===o?.side)-Number(e.side===o?.side)),i.reduce((o,n)=>{const a=canvasAnchorPoint(e,n),i=Math.hypot(a.x-t.x,a.y-t.y);return!o||i<o.d-.001?{a:n,d:i}:o},null).a}function canvasAnchoredConnectionPath(from,to,edge={}){
   const anchors=canvasConnectionAnchors(from,to,edge),start=canvasAnchorPoint(from,anchors.from),end=canvasAnchorPoint(to,anchors.to);
+  if(edge.via)return 'M'+start.x+','+start.y+' L'+edge.via.x+','+edge.via.y+' L'+end.x+','+end.y;
   const directions={top:[0,-1],right:[1,0],bottom:[0,1],left:[-1,0]},out=directions[anchors.from.side],into=directions[anchors.to.side];
   const clearance=24;
   let stubLength=clearance;
@@ -8429,6 +8433,18 @@ function mountCanvas(view){
   const edge={id:uid(),from:from.id,to:to.id,...anchors};selectedEdge=edge.id;selected.clear();paintSelection();
   changeCanvasEdges(w,n,[...(n.canvas.edges||[]),edge]);
  }
+ // Every outgoing line gets its own point on the card border, so connections never
+ // pile onto the port and an element can hold unlimited outgoing connections.
+ function canvasOutgoingAnchor(item,point){
+  const side=canvasNearestAnchor(visualBox(item),point).side;
+  const taken=(n.canvas.edges||[]).filter(e=>e.from===item.id).map(e=>e.fromAnchor);
+  const used=taken.filter(a=>a&&a.side===side).map(a=>a.t).sort((a,b)=>Math.abs(a-.5)-Math.abs(b-.5));
+  for(let k=0;k<24;k++){
+   const candidate=k%2?.5+Math.ceil((k+1)/2)*.14:.5-Math.ceil((k+1)/2)*.14;
+   if(!used.some(t=>Math.abs(t-candidate)<.08))return {side,t:Math.max(.05,Math.min(.95,candidate))};
+  }
+  return {side,t:.5};
+ }
  connectButton.onclick=()=>{
   const units=selectedUnits();if(units.length===2)addConnection(units[0].members[0],units[1].members[0]);
   surface.focus({preventScroll:true});
@@ -8469,6 +8485,7 @@ function mountCanvas(view){
    const port=event.currentTarget||event.target;
    drag.fromAnchor={side:'right',t:.5};drag.start=canvasAnchorPoint(visualBox(details.item),drag.fromAnchor);drag.port=port;port.classList.add('is-connecting');
   }
+  if(type==='edge-body')drag.originalVia=details.edge.via;
   surface.classList.add('canvas-connecting');surface.setPointerCapture(event.pointerId);queueCanvasChrome();
  }
  function selectConnection(edge){
@@ -8490,7 +8507,7 @@ function mountCanvas(view){
    let end=drag.end,path;
    if(target){
     const box=visualBox(target),toAnchor=canvasNearestAnchor(box,drag.end);end=canvasAnchorPoint(box,toAnchor);
-    path=canvasConnectionPath(visualBox(drag.item),box,{fromAnchor:drag.fromAnchor,toAnchor});
+    path=canvasConnectionPath(visualBox(drag.item),box,{fromAnchor:canvasOutgoingAnchor(drag.item,drag.end),toAnchor});
    }else{const bend=end.x>=start.x?(start.x+end.x)/2:start.x+24;path='M'+start.x+','+start.y+'L'+bend+','+start.y+'L'+bend+','+end.y+'L'+end.x+','+end.y;}
    edgePreview.setAttribute('d',canvasRoundConnectionPath(path));
    edgeTip.setAttribute('cx',end.x);edgeTip.setAttribute('cy',end.y);edgeTip.setAttribute('r',2.5/camera.zoom);
@@ -8499,7 +8516,7 @@ function mountCanvas(view){
  function paintConnections(dirty){
   const viewport=canvasViewportBounds(camera,surface.clientWidth,surface.clientHeight,100);if(!canvasBoundsContain(edgeWindow,viewport)||edgeWindow.right-edgeWindow.left>4*(viewport.right-viewport.left)){edgeWindow=canvasViewportBounds(camera,surface.clientWidth,surface.clientHeight,400);dirty=true;}
   if(!dirty&&drag?.type==='connect'){paintConnectionPreview();return;}
-  if(!dirty&&!['connect','edge'].includes(drag?.type)){sizeConnectionHandles();return;}
+  if(!dirty&&!['connect','edge','edge-body'].includes(drag?.type)){sizeConnectionHandles();return;}
   const byId=new Map(items.map(item=>[item.id,item])),visible=new Set(),aggregates=new Set();
   let selectedGeometry=null;
   for(const edge of n.canvas.edges||[]){
@@ -8512,12 +8529,13 @@ function mountCanvas(view){
    let nodes=edgeElements.get(key);
    if(!nodes){
     const line=svgElement('path'),hit=svgElement('path');line.setAttribute('class','canvas-edge-line');hit.setAttribute('class','canvas-edge-hit');
-    hit.onpointerdown=event=>{if(spaceHeld){startDrag(event,null,surface);return;}if(event.button!==0)return;event.preventDefault();event.stopPropagation();selectConnection(nodes.edge);};
+    hit.onpointerdown=event=>{if(spaceHeld){startDrag(event,null,surface);return;}if(event.button!==0)return;event.preventDefault();event.stopPropagation();selectConnection(nodes.edge);startLineDrag(event,'edge-body',{edge:nodes.edge});};
     edgeLayer.append(line,hit);nodes={line,hit,edge};edgeElements.set(key,nodes);
    }
    nodes.edge=edge;nodes.hit.style.pointerEvents=aggregate?'none':'';
    if(aggregate&&selectedEdge===edge.id)selectedEdge=null;
    const model={...edge};
+   if(drag?.type==='edge-body'&&drag.edge===edge&&drag.via)model.via=drag.via;
    if(aggregate&&a.id!==from.id)delete model.fromAnchor;if(aggregate&&b.id!==to.id)delete model.toAnchor;
    if(moving&&drag.anchor)model[drag.endName+'Anchor']=drag.anchor;
    const raw=canvasConnectionPath(a,b,model);
@@ -9233,10 +9251,11 @@ function mountCanvas(view){
  function trackCanvasAutoPan(event){if(!drag||!['move','connect','edge'].includes(drag.type))return;autoPanPointer={clientX:event.clientX,clientY:event.clientY,altKey:event.altKey};if(!autoPanFrame)autoPanFrame=requestAnimationFrame(canvasAutoPan);}
  function dragTo(event){
   const screenX=event.clientX-drag.clientX,screenY=event.clientY-drag.clientY;
-  if(drag.type==='edge'||drag.type==='connect'){
+  if(drag.type==='edge'||drag.type==='connect'||drag.type==='edge-body'){
    if(Math.abs(screenX)+Math.abs(screenY)>=2)drag.moved=true;
    drag.end=pointAt(event.clientX,event.clientY);
    if(drag.type==='edge'){const peer=items.find(item=>item.id===drag.edge[drag.endName==='from'?'to':'from']);const target=hitCanvasItem(drag.end,12/camera.zoom,peer),box=target&&visualBox(target);drag.targetItem=target&&box.id===target.id&&canvasCanReconnect(n.canvas.edges,drag.edge,drag.endName,target.id)?target:null;drag.box=drag.targetItem?box:{x:drag.end.x,y:drag.end.y,w:0,h:0,id:'preview'};drag.anchor=drag.targetItem?canvasNearestAnchor(box,drag.end):{side:'left',t:.5};}
+   if(drag.type==='edge-body'){drag.via=drag.end;}
    queueCanvasChrome(false);return;
   }
   if(!drag.moved){
@@ -9280,13 +9299,17 @@ function mountCanvas(view){
    if(!cancel&&current.moved){
     if(current.type==='connect'){
      const target=hitCanvasItem(current.end,12/camera.zoom,current.item);
-     if(target)addConnection(current.item,target,{fromAnchor:current.fromAnchor,toAnchor:canvasNearestAnchor(visualBox(target),current.end)});
+     if(target)addConnection(current.item,target,{fromAnchor:canvasOutgoingAnchor(current.item,current.end),toAnchor:canvasNearestAnchor(visualBox(target),current.end)});
      else if(isEmptyConnectorDrop(current.end,event))createConnectedNote(current);
     }else if(current.targetItem&&items.includes(current.targetItem)&&canvasCanReconnect(n.canvas.edges,current.edge,current.endName,current.targetItem.id)){
      const updated={...current.edge,[current.endName]:current.targetItem.id,[current.endName+'Anchor']:current.anchor};changeCanvasEdges(w,n,(n.canvas.edges||[]).map(edge=>edge===current.edge?updated:edge));
     }else if(isEmptyConnectorDrop(current.end,event))createConnectedNote(current);
    }
    queueCanvasChrome();
+  }else if(current.type==='edge-body'){
+   const via=cancel?current.originalVia:current.via;
+   const previous=current.edge.via;
+   if(current.moved&&((previous?1:0)!==(via?1:0)||previous&&via&&(previous.x!==via.x||previous.y!==via.y)))changeCanvasEdges(w,n,(n.canvas.edges||[]).map(edge=>edge===current.edge?{...edge,via}:edge));
   }else if(current.type==='resize'){
    current.target.classList.remove('is-resizing');
    const {item,resizeCard}=current;
@@ -9324,7 +9347,7 @@ function mountCanvas(view){
   card.setAttribute('aria-label',isText?'Text card':asset?.name||(isImage?'Image card':'PDF card'));
   let tools,actions='';
   if(isText){
-   tools='<span class="flex canvas-text-summary"></span><button type="button" class="icon canvas-text-collapse" title="Collapse note card" aria-label="Collapse note card" aria-expanded="true">'+icon('down')+'</button>'+canvasButton('expand','Open full text editor','canvas-text-full');
+   tools=(item.frameless===true?'<button type="button" class="icon canvas-move-grip" title="Drag to move" aria-label="Drag to move">'+icon('grip')+'</button>':'')+'<span class="flex canvas-text-summary"></span><button type="button" class="icon canvas-text-collapse" title="Collapse note card" aria-label="Collapse note card" aria-expanded="true">'+icon('down')+'</button>'+canvasButton('expand','Open full text editor','canvas-text-full');
   }else{
    tools='<input type="text" class="canvas-filename" aria-label="Attachment name">';
    const caption=canvasButton('note','Add caption','canvas-caption-button');
@@ -9339,6 +9362,8 @@ function mountCanvas(view){
    '<button type="button" class="canvas-resize" title="'+(isText?'Drag to resize width and height · Arrow keys':'Drag to resize · Left and right arrows')+'" aria-label="Resize card"></button>';
   const resize=$('.canvas-resize',card);
   resize.onpointerdown=event=>startDrag(event,null,resize,item);
+  const moveGrip=$('.canvas-move-grip',card);
+  if(moveGrip)moveGrip.onpointerdown=event=>startDrag(event,selectionUnit(item),event.currentTarget);
   resize.onkeydown=event=>{
    if(drag||!(isText?['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']).includes(event.key))return;
    event.preventDefault();
@@ -9449,6 +9474,7 @@ function mountCanvas(view){
   card.dataset.frameless=String(item.frameless===true&&['text','image'].includes(item.type));card.dataset.imageCard=String(item.type==='image');
   if(item.type==='text'&&item.collapsed===true&&inlineText?.item===item)closeInlineText();
   card.dataset.locked=String(!!item.locked);let lock=$('.canvas-lock-indicator',card);if(item.locked&&!lock){lock=document.createElement('span');lock.className='canvas-lock-indicator';lock.title='Position locked; content is editable';lock.setAttribute('aria-label',lock.title);lock.innerHTML=icon('key');$('.canvas-card-tools',card).append(lock);}else if(!item.locked&&lock)lock.remove();
+  if(item.type==='text'&&item.frameless===true&&!$('.canvas-move-grip',card)){const grip=document.createElement('button');grip.type='button';grip.className='icon canvas-move-grip';grip.title='Drag to move';grip.setAttribute('aria-label',grip.title);grip.innerHTML=icon('grip');grip.onpointerdown=event=>startDrag(event,selectionUnit(item),event.currentTarget);$('.canvas-card-tools',card).prepend(grip);}else if(item.type==='text'&&item.frameless!==true)$('.canvas-move-grip',card)?.remove();
   let port=$('.canvas-port',card);
   if(!port){
    port=document.createElement('button');port.type='button';port.className='canvas-port';port.title='Drag to connect or create a note';port.setAttribute('aria-label',port.title);
@@ -9693,7 +9719,17 @@ function mountCanvas(view){
   event.preventDefault();focusPane(view.index);const point=pointAt(event.clientX,event.clientY);
   menuAt([{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection(point)},{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind},canvasUploadAction(event)],event);
  };
- surface.ondblclick=event=>{if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY));};
+ surface.ondblclick=event=>{
+  // A double-click on a line body clears its waypoint and returns to the automatic route.
+  const target=document.elementFromPoint(event.clientX,event.clientY);
+  if(target?.closest('.canvas-edge-hit')){
+   event.preventDefault();event.stopPropagation();
+   const nodes=[...edgeElements.values()].find(nodes=>nodes.hit===target);
+   if(nodes?.edge?.via)changeCanvasEdges(w,n,(n.canvas.edges||[]).map(edge=>edge===nodes.edge?{...edge,via:undefined}:edge));
+   return;
+  }
+  if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY));
+ };
  surface.addEventListener('pointerdown',event=>{if(spaceHeld)startDrag(event,null,surface);},true);
  surface.onpointerdown=event=>{if(event.target===surface)startDrag(event);};
  surface.onpointermove=event=>{if(drag&&event.pointerId===drag.pointer){dragTo(event);trackCanvasAutoPan(event);}};
