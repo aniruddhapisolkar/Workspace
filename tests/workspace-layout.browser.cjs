@@ -7,6 +7,93 @@ const { mkdir } = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
 
+async function checkCanvasCodeFolds(browser) {
+  const page = await browser.newPage({viewport:{width:1360,height:900}});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  try {
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
+    await page.locator('#new-canvas-btn').click();
+    const canvas=page.locator('.pane.focused .canvas-surface');
+    await canvas.focus();
+    await page.keyboard.press('Enter');
+    const card=canvas.locator('.canvas-card-note').first();
+    const editor=card.locator('.canvas-inline-editor');
+    if(!await editor.isVisible()){await card.focus();await page.keyboard.press('Enter');}
+    await editor.waitFor();
+    const repeated=['~~~js','const token = 1;','~~~'].join('\n');
+    const indented=['    ~~~py','    message = "wrap me"','    ~~~'].join('\n');
+    const source=['Example','',repeated,'',indented,'',repeated].join('\n');
+    const setSource=(editor,source)=>editor.evaluate((root,source)=>{
+      const engine=sourceEditors.get(root);engine.replace(source,{from:0,to:engine.source().length});
+    },source);
+    await setSource(editor,source);
+    const codeButtons=editor.locator('.code-fold');
+    assert.equal(await codeButtons.count(),3);
+    await codeButtons.nth(0).locator('svg').click();
+    await codeButtons.nth(2).locator('svg').click();
+    await codeButtons.nth(1).locator('span').click();
+    await page.locator('#menu').getByText('Soft wrap',{exact:true}).click();
+    assert.equal(await codeButtons.nth(2).getAttribute('aria-expanded'),'false');
+    await editor.press('Escape');
+
+    const preview=card.locator('.canvas-text-preview');
+    const blocks=preview.locator('details.canvas-code-block');
+    const opens=()=>blocks.evaluateAll(nodes=>nodes.map(node=>node.open));
+    await blocks.nth(2).waitFor();
+    assert.deepEqual(await opens(),[false,true,false],'Escape preserves each occurrence of identical fences independently');
+    assert.equal(await blocks.nth(0).locator('pre').isVisible(),false);
+    assert.equal(await blocks.nth(1).locator('pre').evaluate(node=>getComputedStyle(node).whiteSpace),'pre','The preview keeps the wrap setting for an indented fence');
+
+    const firstSummary=blocks.nth(0).locator('summary');
+    await firstSummary.press('Enter');
+    assert.deepEqual(await opens(),[true,true,false],'Preview reopens only the selected block');
+    assert.equal(await firstSummary.evaluate(node=>node===document.activeElement),true,'Preview keeps keyboard focus on the fold control');
+    await card.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await codeButtons.nth(0).getAttribute('aria-expanded'),'true','Preview changes flow back to the editor');
+    assert.equal(await codeButtons.nth(2).getAttribute('aria-expanded'),'false','Re-entering inline edit does not unfold the final block');
+    await editor.press('Escape');
+
+    await card.getByRole('button',{name:'Open full text editor'}).click();
+    const full=page.locator('.canvas-text-detail .editor');
+    await full.waitFor();
+    assert.equal(await full.locator('.code-fold').nth(2).getAttribute('aria-expanded'),'false','The full editor also opens without unfolding the final block');
+    await full.locator('.code-fold').nth(1).locator('svg').click();
+    await page.getByRole('button',{name:'Back to canvas'}).click();
+    assert.deepEqual(await opens(),[true,false,false],'Folds made in the full editor carry through to the preview');
+
+    await page.evaluate(()=>saveNow());
+    await page.reload();
+    await blocks.nth(2).waitFor();
+    assert.deepEqual(await opens(),[true,false,false],'Canvas folds survive saving and reloading');
+    assert.equal(await blocks.nth(1).locator('pre').evaluate(node=>getComputedStyle(node).whiteSpace),'pre');
+    assert.equal(await card.evaluate(card=>card._canvasItem.text),source,'Folding never changes Markdown');
+
+    await card.focus();await page.keyboard.press('Enter');
+    await setSource(editor,repeated);
+    // This card now contains only one code block. Re-entering may focus its
+    // toggle, but must not invent a caret inside the hidden code.
+    if(await codeButtons.first().getAttribute('aria-expanded')==='true')await codeButtons.first().locator('svg').click();
+    await editor.press('Escape');
+    await card.focus();await page.keyboard.press('Enter');
+    assert.equal(await codeButtons.first().getAttribute('aria-expanded'),'false','A code-only card can reopen for editing without expanding');
+    await codeButtons.first().press('Escape');
+
+    await page.locator('#new-note-btn').click();
+    const note=page.locator('.pane.focused .document>.editor');
+    await setSource(note,repeated);
+    await note.locator('.code-fold svg').click();
+    await page.evaluate(()=>toggleNoteReading(true));
+    assert.equal(await note.locator('.code-fold').getAttribute('aria-expanded'),'false','Standalone Reading mode preserves folds');
+    await page.getByRole('button',{name:'Exit reading mode and edit'}).click();
+    assert.equal(await note.locator('.code-fold').getAttribute('aria-expanded'),'false','Leaving Reading mode preserves folds');
+    assert.deepEqual(errors,[]);
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkCollapsedListDeletion(browser) {
   const page = await browser.newPage();
   try {
@@ -416,9 +503,10 @@ async function main() {
     assert.equal(await page.locator('#menu button').filter({hasText:'Crop image'}).count(),1);
     await shot('08-canvas-mixed-selection');
     assert.deepEqual(errors, [], 'uncaught browser errors');
+    await checkCanvasCodeFolds(browser);
     await checkCollapsedListDeletion(browser);
     await checkCalendarTaskEditor(browser);
-    console.log('Workspace browser layout and collapsed list deletion checks passed.');
+    console.log('Workspace browser layout, Canvas code folds, and collapsed list deletion checks passed.');
   } finally {
     await shot('last-state').catch(() => {});
     await browser.close();
