@@ -9568,7 +9568,7 @@ function mountCanvas(view){
    const kind=supported==='image'?'image':supported==='pdf'?'pdf':supported?'file':null;
    if(!kind||centered&&!['image','pdf'].includes(kind))throw Error('Unsupported attachment');
    const data=await snapshotAttachmentFile(file,mime);
-   const asset={id:uid(),name:kind==='image'?imageNameWithExtension({name:file.name,mime},'image'):file.name||'Document.pdf',mime,data,size:file.size};
+   const asset={id:uid(),name:kind==='image'?imageNameWithExtension({name:file.name,mime},file.name||'image'):file.name||'Document.pdf',mime,data,size:file.size};
    return {kind,asset,previewSize:centered?await canvasUploadPreviewSize(asset,kind):null};
   };
   // Avoid allocating temporary ArrayBuffers for an entire large batch at once.
@@ -10669,7 +10669,7 @@ function chooseMedia(intent='viewer'){if(intent==='editor'&&activeSourceEditor()
 async function readAssetForFile(file){
  if(unsupportedAV(file))throw Error('Audio and video attachments are not supported.');
  const mime=file.type&&file.type!=='application/octet-stream'?file.type:mimeFor(file.name);
- return {id:uid(),name:mime.startsWith('image/')?imageNameWithExtension({name:file.name,mime},'image'):file.name||'Pasted image',mime,data:await snapshotAttachmentFile(file,mime),size:file.size,addedAt:Date.now()};
+ return {id:uid(),name:mime.startsWith('image/')?imageNameWithExtension({name:file.name,mime},file.name||'Pasted image'):file.name||'Pasted image',mime,data:await snapshotAttachmentFile(file,mime),size:file.size,addedAt:Date.now()};
 }
 const assetDigestCache=new WeakMap();
 async function reusableImageAsset(w,asset){
