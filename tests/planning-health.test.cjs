@@ -1,0 +1,30 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../Workspace.html'),'utf8');
+function section(a,b){const i=html.indexOf(a),j=html.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return html.slice(i,j);}
+test('password health checks active entries locally and tracks password age separately',()=>{
+ const ctx=vm.createContext({});vm.runInContext(section('function passwordHealth(entries','function passwordHealthDialog('),ctx);
+ const now=500*86400000,entries=[
+  {name:'old',password:'123456',passwordChangedAt:now-366*86400000,updated:now},
+  {name:'reused',password:'123456',updated:1},
+  {name:'good',password:'A long unique passphrase!',passwordChangedAt:now},
+  {name:'trash',password:'A long unique passphrase!',deleted:1},
+  {name:'empty',password:''}
+ ];
+ const report=ctx.passwordHealth(entries,now);
+ assert.deepEqual(Array.from(report,x=>[x.entry.name,x.weak,x.reused,x.stale,x.unknown]),[
+  ['old',true,true,true,false],['reused',true,true,false,true],['good',false,false,false,false]
+ ]);
+});
+test('calendar search includes dated tasks, inbox and recurring occurrence edits',()=>{
+ const rule={id:'r',text:'Weekly review',start:'2025-01-01',occurrences:{'2025-02-01':{text:'Special review'},'2025-03-01':{text:'Skipped review'}}};
+ const w={calendar:{days:{'2020-01-01':{},'2030-01-01':{}},inbox:[{text:'Inbox review'}],repeats:[rule]}};
+ const ctx=vm.createContext({validCalendarKey:k=>/^\d{4}-\d\d-\d\d$/.test(k),calendarTasks:k=>k==='2020-01-01'?[{text:'Old review',done:true}]:[{text:'Other task'}],calendarDate:k=>new Date(k+'T12:00:00Z'),firstCalendarRepeatDate:()=>rule.start,calendarRepeatLabel:()=> 'Weekly',calendarRepeats:k=>k==='2025-03-01'?[]:[{rule}]});
+ vm.runInContext(section('function calendarSearchRows(','function calendarSearchDialog('),ctx);
+ const rows=ctx.calendarSearchRows(w,'REVIEW');
+ assert.deepEqual(Array.from(rows,r=>r.text),['Old review','Inbox review','Weekly review','Special review']);
+ assert.equal(rows[0].key,'2020-01-01');assert.equal(rows[1].inbox,true);assert.equal(ctx.calendarSearchRows(w,'  ').length,0);
+});
