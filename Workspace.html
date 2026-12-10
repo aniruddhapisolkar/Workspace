@@ -181,7 +181,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-surface{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip;overflow-anchor:none;touch-action:none;-webkit-user-select:none;user-select:none;outline-offset:-2px;cursor:crosshair;border-top:1px solid var(--line)}
 .canvas-grid{position:absolute;inset:-80px;z-index:0;pointer-events:none;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) 10%,transparent) 1px,transparent 1.4px);background-size:inherit;background-position:80px 80px;will-change:transform}
 .canvas-surface.canvas-pan-ready{cursor:grab}
-.canvas-surface.canvas-file-drop::after{content:'Drop files to add to canvas';position:absolute;inset:0;z-index:12;pointer-events:none;display:grid;justify-items:center;align-content:start;padding:16px;border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--text);font-size:12px;font-weight:600}
+.canvas-surface:not(:has(.canvas-card))::after{content:'Drop an image, PDF or note, or double-click to write a card.';position:absolute;inset:0;display:grid;place-content:center;pointer-events:none;color:var(--muted);font-size:12px;text-align:center}.canvas-surface.canvas-file-drop::after{content:'Drop files to add to canvas';position:absolute;inset:0;z-index:12;pointer-events:none;display:grid;justify-items:center;align-content:start;padding:16px;border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--text);font-size:12px;font-weight:600}
 .canvas-surface::before{content:'';position:absolute;left:0;top:0;width:360px;height:360px;z-index:1;pointer-events:none;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) 48%,transparent) 1px,transparent 1.4px);background-size:inherit;background-position:calc(var(--grid-offset-x,0px) - var(--grid-pointer-x,-300px) + 180px) calc(var(--grid-offset-y,0px) - var(--grid-pointer-y,-300px) + 180px);transform:translate3d(calc(var(--grid-pointer-x,-300px) - 180px),calc(var(--grid-pointer-y,-300px) - 180px),0);--grid-mask:radial-gradient(circle 180px at center,black 0%,color-mix(in srgb,var(--shadow-ink) 67%,transparent) 35%,transparent 100%);-webkit-mask-image:var(--grid-mask);mask-image:var(--grid-mask);opacity:0;transition:opacity var(--motion-reveal) var(--motion-ease)}
 .canvas-surface[data-grid-hover=true]::before{opacity:1}
 .canvas-surface.canvas-navigating::before{opacity:0;transition:none}
@@ -1142,6 +1142,8 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .home-welcome{position:absolute;inset:0;pointer-events:none}
 .home-welcome svg,.pane-empty svg{width:32px;height:32px;opacity:.65}.home-welcome strong{font-weight:500;font-size:15px;color:var(--text)}.home-welcome small{font-size:11px}
 .home-welcome button{pointer-events:auto;color:var(--muted)}
+.home-welcome a{pointer-events:auto;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.home-welcome a:hover{color:var(--text)}
 .pane-home:has(.home-wallpaper:not([hidden])) .home-welcome,.pane-home.wallpaper-positioning .home-welcome,.pane-home:has(.scratchpad) .home-welcome{display:none}
 .home-scratch-trigger{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:1;padding:8px 12px;background:var(--surface-raised);border:1px solid var(--border-elevated);border-radius:var(--radius-md);backdrop-filter:blur(12px);font-size:11px;display:flex;gap:8px;align-items:center}
 .pane-home:has(.scratchpad) .home-scratch-trigger,.pane-home.wallpaper-positioning .home-scratch-trigger{display:none}
@@ -1340,7 +1342,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){flex:0 0 auto;width:max-content;min-width:78px;max-width:152px}
 .tab-list .tab.pinned{width:30px;min-width:30px;max-width:30px;flex:none;padding:0;justify-content:center}
 .tab-list .tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.tab-list .tab-close{flex:none;padding:2px;width:18px;height:18px;justify-content:center}
+.tab-list .tab-close{flex:none;padding:6px;width:24px;height:24px;justify-content:center}
 .tab-list .tab-close svg{width:12px;height:12px}
 .tab-list .tab-pin-icon svg{width:14px;height:14px}
 .tab-list .tab-group-label{max-width:100px;height:21px;padding:2px 6px;margin:0 2px;font-size:10px}
@@ -5272,7 +5274,7 @@ function growMarkdownTable(block, axis) {
   }
   root.querySelector(':scope > .code-folded:not(.section-hidden) > .code-fold')?.focus({preventScroll:true});
  };
- api.pastePlain=(text,selection)=>{const block=editorBlocks[editorBlockAt(selection.from)];replaceEditorText(block?.token.type==='code'?text:quietMarkdownLiteral(text),selection,'paste');};api.foldAllHeadings=foldAllHeadings;api.extractionSelection=copiedSourceSelection;api.sectionAction=sectionAction;api.imageWrapTarget=imageWrapTarget;api.imageWrapAnchor=imageWrapAnchor;api.wrapImage=wrapImage;api.wrappedImageMenu=wrappedImageMenu;api.resizeWrappedImage=resizeWrappedImage;api.highlightSelection=highlightSelection;api.checklistActions=checklistActions;
+ api.pastePlain=(text,selection)=>{const block=editorBlocks[editorBlockAt(selection.from)];replaceEditorText(block?.token.type==='code'?text:quietMarkdownLiteral(text),selection,'paste');};api.foldAllHeadings=foldAllHeadings;api.headingFoldState=()=>{const keys=(noteSections.get(root)||[]).filter(section=>section.key.startsWith('["heading",')).map(section=>section.key),folded=new Set(model.foldedSections||[]);return {total:keys.length,folded:keys.filter(key=>folded.has(key)).length};};api.extractionSelection=copiedSourceSelection;api.sectionAction=sectionAction;api.imageWrapTarget=imageWrapTarget;api.imageWrapAnchor=imageWrapAnchor;api.wrapImage=wrapImage;api.wrappedImageMenu=wrappedImageMenu;api.resizeWrappedImage=resizeWrappedImage;api.highlightSelection=highlightSelection;api.checklistActions=checklistActions;
  api.toolbarCommand=value=>{
   const scroll=root.closest('.document-scroll,.scratchpad-scroll,.canvas-inline-editor'),top=scroll?.scrollTop,left=scroll?.scrollLeft,previous=suppressCaretReveal;
   cancelAnimationFrame(caretFrame);caretFrame=0;suppressCaretReveal=true;
@@ -6634,7 +6636,7 @@ function mountPasswordManager(paneEl){
  function renderPasswordTree(){
   const scroll=tree.scrollTop;tree.replaceChildren();
   const activeEntries=data.entries.filter(e=>!e.deleted),trashedEntries=data.entries.filter(e=>e.deleted);
-  $('.vault-count',shell).textContent=state.trash?(trashedEntries.length+' trashed'):(activeEntries.length+' '+(activeEntries.length===1?'entry':'entries'));
+  $('.vault-count',shell).textContent=state.trash?(trashedEntries.length+' trashed'):(activeEntries.length+' '+(activeEntries.length===1?'password':'passwords'));
   trashToggle.classList.toggle('current',state.trash);trashToggle.setAttribute('aria-pressed',String(state.trash));
   trashCount.textContent=trashedEntries.length?String(trashedEntries.length):'';
   const root=document.createElement('div');root.className='vault-root'+(!state.trash&&!state.folder?' current':'');root.dataset.passwordRoot='';root.tabIndex=0;root.role='treeitem';root.innerHTML=icon('folderOpen')+'<span>All passwords</span>';root.onclick=()=>{state.trash=false;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;if(!activeEntries.some(e=>e.id===state.entry))state.entry=null;renderPasswordTree();renderPasswordDetail();};root.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();root.click();}};tree.append(root);
@@ -6661,7 +6663,7 @@ function mountPasswordManager(paneEl){
     for(const entry of sorted(entriesByFolder.get(parent)||[])){tree.append(entryRow(entry,depth));shown++;}
    }branch(null,0);
   }
-  if(!shown&&(q||!activeEntries.length)){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=q?'No matches':'No passwords';tree.append(empty);}tree.scrollTop=scroll;
+  if(!shown&&(q||!activeEntries.length)){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=q?'No passwords match “'+state.query.trim()+'”':'No passwords yet';tree.append(empty);}tree.scrollTop=scroll;
  }
  function renderPasswordDetail(){
   const activeEntries=data.entries.filter(e=>!e.deleted),trashedEntries=data.entries.filter(e=>e.deleted);
@@ -7173,6 +7175,35 @@ function deletePasswordFolders(ids){
 }
 
 function newWorkspace(name='My Workspace'){const n={id:uid(),title:'New Note',html:'',folder:null,tags:[],created:Date.now(),updated:Date.now()};return {id:uid(),name,notes:[n],folders:[],assets:{},panes:[{tabs:[n.id],active:n.id,history:[n.id],pos:0}],splitRatio:.5};}
+// A brand-new workspace starts with one note that says what the app is and where
+// things live. It is seeded once, on first run, and can be edited or deleted.
+const startHereNoteSource=[
+'Workspace is a notebook, a canvas, a calendar and a vault in one file on this Mac. Everything stays local.',
+'',
+'## Where things live',
+'',
+'- **Files** — the notes and folders in the sidebar.',
+'- **Home** — the blank page. Press `+` in the tab bar, or `⌘ N` for a new note.',
+'- **Canvas** — images, PDFs and notes together. New canvas, top left.',
+'- **Calendar** — click the clock at the bottom of the sidebar.',
+'- **Passwords** — the key in the sidebar.',
+'- **Trash** and **Archive** — above the file tree.',
+'- **Workspaces** — the name at the bottom left.',
+'',
+'## Four things to press',
+'',
+'- `⌘ K` — search every note. Add `type:`, `folder:` or `tag:` to narrow it.',
+'- `/` — insert a heading, list, table, equation or file.',
+'- `S` — a temporary scratchpad on Home.',
+'- `⌘ \\` — hide the sidebar.',
+'',
+'Everything saves as you type. Settings → Export workspace backs it up.'
+].join('\n');
+function seedStartHereNote(w){
+ const note={id:uid(),title:'Start here',html:'',folder:null,tags:[],created:Date.now(),updated:Date.now(),startHere:true};
+ w.notes.push(note);setSourceNote(note,startHereNoteSource);invalidateWorkspaceIndex(w);
+ return note;
+}
 function flash(message,sticky=false,withDownload=false){clearTimeout(toastTimer);$('#toast').innerHTML=keyHintHTML(message);if(pendingDownload&&withDownload){const a=document.createElement('a');a.href=pendingDownload.url;a.download=pendingDownload.name;a.textContent=' Download';a.style.marginLeft='10px';$('#toast').append(a);}$('#toast').hidden=false;if(!sticky)toastTimer=setTimeout(()=>$('#toast').hidden=true,pendingDownload&&withDownload?15000:4000);}
 function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function init(){
@@ -7186,7 +7217,11 @@ async function init(){
    db.close();db=null;throw error;
   }
  }
- if(!storeState){const w=newWorkspace();storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{theme:'dark',fontSize:16,narrow:false,sidebarWidth:240,sidebarHidden:innerWidth<560}};}
+ if(!storeState){
+  const w=newWorkspace(),start=seedStartHereNote(w);
+  w.panes[0]={tabs:[start.id],active:start.id,history:[start.id],pos:0};
+  storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{theme:'dark',fontSize:16,narrow:false,sidebarWidth:240,sidebarHidden:innerWidth<560}};
+ }
  try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');if(journal){const w=storeState.workspaces.find(w=>w.id===journal.workspace),n=w?.notes.find(n=>n.id===journal.id);if(n&&journal.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(journal)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof journal.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,journal.source);Object.assign(n,journal);dirty=true;}}}catch{}
  storeState.settings={fontSize:16,narrow:false,sidebarWidth:240,sidebarHidden:innerWidth<560,...storeState.settings};
  if(Object.hasOwn(storeState.settings,'marginalia')){delete storeState.settings.marginalia;dirty=true;}
@@ -7494,7 +7529,7 @@ function displayTreeNotes(notes,searching=false,searchScores){
  if(selected.size){const bar=document.createElement('div');bar.className='batch-bar';bar.innerHTML='<span>'+selected.size+' notes selected</span><span class="flex"></span>'+(trashMode?'<button data-action="restore-selection" title="Restore selection" aria-label="Restore selection">'+icon('left')+'</button>':'<button data-action="export-selected" title="Export selected notes">↓</button><button data-action="move-selected" title="Move selected notes">'+icon('folder')+'</button>')+'<button data-action="delete-selection" title="Delete selection · Backspace" aria-label="Delete selection">'+icon('trash')+'</button><button data-action="clear-selection" title="Clear selection">×</button>';tree.append(bar);}
  tree.append(list);treeViewport={workspace:w,scope,searching,list,rowHeight,excerpts,nodes:new Map()};
  if(trashMode&&(workspace().notes.some(n=>n.deleted)||workspace().folders.some(f=>f.deleted))){const button=document.createElement('button');button.className='empty-trash';button.textContent='Empty trash…';button.onclick=()=>emptyTrash();tree.append(button);}
- if(!treeEntries.length){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=searching?'Searching…':query.trim()?'No matches':trashMode?'Trash is empty':'No files';tree.append(empty);}
+ if(!treeEntries.length){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=searching?'Searching…':query.trim()?'No notes match “'+query.trim()+'”':trashMode?'Nothing in Trash':archiveMode?'Nothing archived':'No files';tree.append(empty);}
  const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes),notesCount=focusCounts?focusCounts.files:notes.length,itemsCount=focusCounts?focusCounts.items:treeEntries.length;$('#search-count').textContent=searchMode?(trashMode?countLabel(treeEntries.length,'item','items'):countLabel(notesCount,'note','notes'))+(searching?' · searching…':''):countLabel(itemsCount,'item','items');tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
  if(focused&&!searching){const at=treeEntries.findIndex(e=>e.item.id===focused);if(at>=0)focusTreeIndex(at,false);else tree.focus({preventScroll:true});}
  refreshSearchPreview(excerpts?treeEntries.filter(entry=>entry.kind==='note').map(entry=>entry.item):notes);tree.onscroll=scheduleTreeWindow;if(!treeResizeObserver){treeResizeObserver=new ResizeObserver(scheduleTreeWindow);treeResizeObserver.observe(tree);}
@@ -7788,6 +7823,8 @@ function mountHome(paneEl,w){
  const input=$('input',home),image=$('.home-wallpaper',home),tools=$('.home-wallpaper-tools',home);
  const newButton=calButton('New note',()=>{focusPane(Number(paneEl.dataset.pane));newNote();},'home-new-note');home.append(newButton);
  const welcome=document.createElement('div');welcome.className='home-welcome';welcome.innerHTML=icon('note')+'<strong>Room for a thought.</strong><small>Press <kbd>S</kbd> for a temporary scratchpad.</small>';
+ const startNote=w.notes.find(n=>n.startHere&&!n.deleted);
+ if(startNote)welcome.insertAdjacentHTML('beforeend','<small>New here? <a href="#note-'+startNote.id+'" data-note="'+startNote.id+'">Start here</a>.</small>');
  const scratch=calButton('',()=>{focusPane(+paneEl.dataset.pane);openScratchpad(home,w,paneEl);},'home-scratch-trigger');scratch.innerHTML='Scratchpad <kbd>S</kbd>';home.append(welcome,scratch);
 
  let draft=null,drag=null;
@@ -10446,7 +10483,7 @@ function noteInsertMenu(e){
 }
 function documentMenu(e){
  const n=activeNote();if(!n)return;flushPendingNoteHTML();const engine=activeSourceEditor(),reading=engine?.isReadOnly();
- const tools=isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind},{text:'Collapse all headings',run:()=>engine.foldAllHeadings(true)},{text:'Expand all headings',run:()=>engine.foldAllHeadings(false)},...(!reading?[{text:'View / edit Markdown',icon:'code',run:sourceDialog}]:[])]:[];
+ const tools=isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind},{text:'Collapse all headings',disabled:engine.headingFoldState().folded>=engine.headingFoldState().total,run:()=>engine.foldAllHeadings(true)},{text:'Expand all headings',disabled:engine.headingFoldState().folded===0,run:()=>engine.foldAllHeadings(false)},...(!reading?[{text:'View / edit Markdown',icon:'code',run:sourceDialog}]:[])]:[];
  menuAt([{label:n.title},...tools,...(tools.length?['-']:[]),...fileActionItems(n)],e);
 }
 function collapseSidebarFolders(){
@@ -10468,7 +10505,7 @@ function unusedAttachmentsDialog(){
  for(const asset of assets)if(asset.mime?.startsWith('image/'))void attachmentBlob(asset).then(blob=>{if(!d.open)return;const url=URL.createObjectURL(blob),holder=$('[data-preview="'+assets.indexOf(asset)+'"]',d);if(!holder||!holder.isConnected){URL.revokeObjectURL(url);return;}urls.push(url);const image=document.createElement('img');image.src=url;image.alt='';holder.append(image);}).catch(()=>{});
  d.addEventListener('close',()=>urls.forEach(url=>URL.revokeObjectURL(url)),{once:true});
 }
-function filesMenu(e){menuAt([{text:'Collapse all folders',icon:'folder',run:collapseSidebarFolders},'-',{text:'Broken links…',icon:'link',run:brokenLinksDialog},{text:'Unused attachments…',icon:'image',run:unusedAttachmentsDialog},{text:'Clean up empty folders…',icon:'folder',run:emptyFoldersDialog},{text:'Saved layouts…',icon:'split',run:layoutDialog},'-',{text:'Open image or PDF…',icon:'image',run:()=>chooseMedia('viewer')},{text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},{text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},{text:'Export selected notes…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},{text:'Export all notes…',icon:'download',run:()=>exportDialog(visibleNotes().map(n=>n.id))},{text:'Export workspace',icon:'download',run:()=>exportWorkspace()}],e);}
+function filesMenu(e){menuAt([{text:'Collapse all folders',icon:'folder',run:collapseSidebarFolders},'-',{text:'Broken links…',icon:'link',run:brokenLinksDialog},{text:'Unused attachments…',icon:'image',run:unusedAttachmentsDialog},{text:'Clean up empty folders…',icon:'folder',run:emptyFoldersDialog},{text:'Saved layouts…',icon:'split',run:layoutDialog},'-',{text:'Open image or PDF…',icon:'image',run:()=>chooseMedia('viewer')},{text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},{text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},{text:'Export selected notes…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},{text:'Export all notes…',icon:'download',run:()=>exportDialog(visibleNotes().map(n=>n.id))},{text:'Export workspace',icon:'download',run:()=>exportWorkspace()},'-',{text:'Keyboard shortcuts',icon:'help',run:helpDialog}],e);}
 function emptyFolderCandidates(w){
  const blocked=new Set(w.notes.map(n=>n.folder)),byId=new Map(w.folders.map(f=>[f.id,f]));
  for(const f of w.folders)if(f.deleted||f.id===w.archiveFolder)blocked.add(f.id);
@@ -11736,7 +11773,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(todayAgenda.cont
  if($('#dialog').open)return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase(),editable=isEditableTarget(e.target)||!!e.target.closest('.note-reading .document,.embedded-file-reader,.embedded-file-back');if(!editable&&['Backspace','Delete'].includes(e.key)){if(selected.size||selectedFolders.size){e.preventDefault();deleteWorkspaceSelection();return;}if(pane()?.active===PASSWORD_TAB&&passwordView().selectedFolders.size){e.preventDefault();deletePasswordFolders([...passwordView().selectedFolders]);return;}}if(!e.defaultPrevented&&!editable&&mod&&(key==='z'||key==='y')&&!e.altKey){
  const redo=e.shiftKey||key==='y',canvas=paneViews.get(pane())?.undoCanvas;
  if((!e.target.closest('#sidebar')&&canvas?.(redo))||undoNoteDeletion(redo)){e.preventDefault();return;}
-}if(!editable&&!mod&&!e.altKey&&key==='n'&&!pane().active&&$('#menu').hidden){e.preventDefault();newNote();return;}if(mod&&key==='n'){e.preventDefault();newNote();}else if(mod&&key==='o'){e.preventDefault();$('#import-input').click();}else if(mod&&e.shiftKey&&key==='f'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='\\'){e.preventDefault();toggleSidebar();}else if(mod&&e.shiftKey&&key==='e'){e.preventDefault();if(activeNote())exportDialog([activeNote().id]);}else if(mod&&e.shiftKey&&key==='w'){e.preventDefault();closeTab(currentPane,pane().active);}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);}else if(mod&&key==='s'){e.preventDefault();saveNow();}
+}if(!editable&&!mod&&!e.altKey&&key==='n'&&!pane().active&&$('#menu').hidden){e.preventDefault();newNote();return;}if(!editable&&!mod&&!e.altKey&&(e.key==='?'||(e.shiftKey&&e.code==='Slash'))){e.preventDefault();helpDialog();return;}if(mod&&key==='/'){e.preventDefault();helpDialog();return;}if(mod&&key==='n'){e.preventDefault();newNote();}else if(mod&&key==='o'){e.preventDefault();$('#import-input').click();}else if(mod&&e.shiftKey&&key==='f'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='\\'){e.preventDefault();toggleSidebar();}else if(mod&&e.shiftKey&&key==='e'){e.preventDefault();if(activeNote())exportDialog([activeNote().id]);}else if(mod&&e.shiftKey&&key==='w'){e.preventDefault();closeTab(currentPane,pane().active);}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);}else if(mod&&key==='s'){e.preventDefault();saveNow();}
 });
 async function pastePlainFromClipboard(engine,selection,source){
  try{
@@ -12384,7 +12421,7 @@ async function showStorageHealth(w){
  try{
   const result=await navigator.storage?.estimate?.();if(!estimate.isConnected)return;
   if(!Number.isFinite(result?.usage)||!Number.isFinite(result?.quota)||result.quota<=0)throw Error();
-  estimate.textContent='Estimated origin usage: '+size(result.usage)+' of '+size(result.quota)+' ('+Math.min(100,Math.round(result.usage/result.quota*100))+'%).';
+  estimate.textContent=size(result.usage)+' used of '+size(result.quota)+' available ('+Math.min(100,Math.round(result.usage/result.quota*100))+'%).';
   if(result.usage/result.quota>=.85)risk.textContent='Storage is nearing its estimated limit. Export a copy before importing more files.';
  }catch{if(estimate.isConnected)estimate.textContent='Browser storage estimate unavailable.';}
 }
@@ -12877,6 +12914,7 @@ function calendarTaskEditor(w,key,task=null,{focusTime=false}={}){
   (current?'<details class="quiet-details"><summary>More actions</summary><div class="cal-task-advanced"></div><p class="quiet-context">Actions save any edits before continuing.</p></details>':'')+
   '<p class="cal-setting-error" role="status"></p>',()=>commit(),current?'Save':'Add task','cal-edit-dialog cal-task-editor');
  const form=$('form',d),mode=$('[name=timeMode]',form),timeFields=$('.cal-editor-time',form),remind=$('[name=remind]',form),reminderFields=$('.cal-editor-reminder',form),reminderInput=$('[name=reminderAt]',form),error=$('.cal-setting-error',form);
+ form.addEventListener('invalid',()=>{error.textContent=!$('[name=text]',form).value.trim()?'Enter a task name and a date.':'Choose a valid date and time.';},true);
  const focusedInherited=focusTime&&initialMode==='inherit'&&!!block;
  mode.value=focusTime?'scheduled':initialMode;
  let explicitlyChangedMode=false;mode.addEventListener('change',()=>{explicitlyChangedMode=true;});
@@ -13389,7 +13427,7 @@ function calendarOverdueDisclosure(w,key,openDate){
 }
 function mountCalendarDay(w,key,body,paneEl,openDate){
  const day=calElement('section','cal-day'),bar=calElement('div','cal-day-caption'),counter=calElement('span','cal-task-count'),tools=calElement('div','cal-day-actions'),list=calElement('div','cal-task-list'),repeating=calElement('div','cal-repeat-list'),empty=calElement('p','cal-day-empty','No tasks');
- const add=calButton('+ Add task',()=>{const draft={id:uid(),depth:0,done:false,text:''};tasks.push(draft);sync();entries.get(draft.id)?.input.focus();},'cal-add-task'),repeat=calButton('Add repeating task…',()=>addCalendarRepeat(w,key),'cal-add-task'),move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');add.title='Quick add a task to this day';tools.append(add,repeat,move);bar.append(counter,tools);
+ const add=calButton('+ Add task',()=>{const draft={id:uid(),depth:0,done:false,text:''};tasks.push(draft);sync();entries.get(draft.id)?.input.focus();},'cal-add-task'),move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');add.title='Quick add a task to this day';tools.append(add,move);bar.append(counter,tools);
  list.setAttribute('role','group');list.setAttribute('aria-label','Daily checklist');day.append(bar,empty,list,repeating);const overdue=key===calendarKey()?calendarOverdueDisclosure(w,key,openDate):null;if(overdue)day.append(overdue.section);body.append(day);
  let tasks=calendarTasks(key,w),repeats=[];const entries=new Map(),repeatEntries=new Map();
  const fit=input=>{input.style.height='auto';input.style.height=Math.max(32,input.scrollHeight)+'px';};
