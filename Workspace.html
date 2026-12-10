@@ -227,9 +227,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-text-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
 .canvas-card[data-collapsed=true] .canvas-card-tools{margin-bottom:0}
 .canvas-card[data-collapsed=true] .canvas-text-collapse{transform:rotate(180deg)}
-.canvas-resize{position:absolute;right:-8px;bottom:-8px;width:20px;height:20px;padding:0;border:0;background:transparent;z-index:2;cursor:nwse-resize;touch-action:none;color:var(--muted)}
+.canvas-resize{position:absolute;right:-8px;bottom:-8px;width:20px;height:20px;padding:0;border:0;background:transparent;outline:0;box-shadow:none;z-index:2;cursor:nwse-resize;touch-action:none;color:var(--muted)}
 .canvas-resize::after{content:'';position:absolute;right:4px;bottom:4px;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor}
-.canvas-resize:is(:hover,:focus-visible,.is-resizing){background:transparent;color:var(--text)}
+.canvas-resize:is(:hover,:active,:focus-visible,.is-resizing){background:transparent;outline:0;box-shadow:none;color:var(--text)}
 .canvas-card-attachment .canvas-resize{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
 .canvas-card-attachment .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
 .canvas-surface.canvas-resizing,.canvas-surface.canvas-resizing .canvas-card{cursor:nwse-resize;user-select:none}
