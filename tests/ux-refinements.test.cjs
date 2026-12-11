@@ -780,6 +780,14 @@ test('second drag to a split pane shows one whole-pane drop window, never two ha
   assert.match(html,/for\(const other of \$\$\('\.tab-split-target',target\.el\)\)if\(other!==hint\)\{clearTimeout\(other\._splitHideTimer\);other\.remove\(\);\}/);
 });
 
+test('settings removes the Shortcuts button and aligns the three remaining actions', () => {
+  assert.doesNotMatch(html,/id="settings-shortcuts"/);
+  assert.match(html,/settings-buttons/);
+  assert.match(html,/id="settings-calendar"/);
+  assert.match(html,/id="settings-import"/);
+  assert.match(html,/id="settings-export"/);
+});
+
 test('split PDF views are independent and only single-pane PDF state is persisted', () => {
   const ctx=vm.createContext({isSpecialTab:()=>false,isNewTab:()=>false,readTabGroups:()=>[]});vm.runInContext(section('function persistentPane(','function openPasswordManager('),ctx);
   const pdf={id:'pdf',type:'pdf'},p={tabs:['pdf'],active:'pdf',history:['pdf'],pos:0,fileViews:{pdf:{page:7},other:{page:2},'canvas-pdf:c:i':{page:3}}},single={notes:[pdf],panes:[p]},split={notes:[pdf],panes:[p,{...p,fileViews:structuredClone(p.fileViews)}]};

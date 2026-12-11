@@ -498,7 +498,10 @@ async function main() {
     await page.keyboard.press('Escape');
     await page.locator('#settings-btn').click();
     await page.locator('#workspace-appearance').selectOption('light');
-    await page.locator('#settings-shortcuts').click();
+    assert.equal(await page.locator('#settings-shortcuts').count(), 0);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-action="files-menu"]').click();
+    await page.locator('#menu').getByText('Keyboard shortcuts', { exact: true }).click();
     await page.locator('.help-grid').waitFor();
     await page.setViewportSize({ width: 390, height: 760 });
     await settle();
