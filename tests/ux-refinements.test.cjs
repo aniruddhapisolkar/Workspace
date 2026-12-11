@@ -617,6 +617,19 @@ test('all three tree buttons show the drag-over border', () => {
   assert.match(html, /#archive-nav\.drag-over,#files-nav\.drag-over,#trash-toggle\.drag-over\{outline:1px solid var\(--muted\);background:var\(--select\)\}/);
 });
 
+test('polish pass: 12px text floor, readable faint text, grouped settings, single calendar add', () => {
+  const smallFonts = [...html.matchAll(/font-size:([0-9.]+)px|font:[^;}]*?(?<![\d.])([0-9.]+)px/g)]
+    .filter(m => !html.slice(html.lastIndexOf('}', m.index), m.index).includes('.katex'))
+    .map(m => parseFloat(m[1] ?? m[2])).filter(size => size < 12);
+  assert.deepEqual(smallFonts, []);
+  assert.match(html, /--muted:#99978f;--faint:#8f8e85/);
+  assert.match(html, /--muted:#625e56;--faint:#686358/);
+  assert.match(html, /<h3 class="settings-group">Appearance<\/h3>/);
+  assert.match(html, /\.section-toggle\{opacity:0\}/);
+  assert.match(html, /\.section-anchor:hover \.section-toggle/);
+  assert.doesNotMatch(html, /calButton\('\+ Task…'/);
+});
+
 test('unqualified wikilinks create notes beside their source notes', () => {
   const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'nested-archive',name:'Nested',parent:'archive'}],notes:[{id:'owner',folder:'nested-archive',title:'Source'}]},controls=new Map();
   const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',sidebarSearchFolderId:()=>null,activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
