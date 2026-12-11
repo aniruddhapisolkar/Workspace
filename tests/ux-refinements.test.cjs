@@ -257,7 +257,7 @@ test('tab split animation opens from the dragged edge and releases layout on com
 
 test('menu split actions can create a pane on either side and retain the original focus', () => {
   const original={tabs:['a'],active:'a'},w={panes:[original],splitRatio:.5};
-  const ctx=vm.createContext({w,original,workspace:()=>w,currentPane:0,activeNote:()=>({id:'a'}),pane:()=>w.panes[ctx.currentPane],paneViews:new Map(),renderPanes(){},changed(){},uid:()=> 'new',focusPane:index=>{ctx.currentPane=index;}});
+  const ctx=vm.createContext({w,original,workspace:()=>w,currentPane:0,activeNote:()=>({id:'a'}),pane:()=>w.panes[ctx.currentPane],paneViews:new Map(),renderPanes(){},changed(){},structuredClone,uid:()=> 'new',focusPane:index=>{ctx.currentPane=index;}});
   vm.runInContext("let pendingTabSplitAnimation=null;"+section('function splitPane(', 'function closeSplit('),ctx);
   const items=ctx.openSplitMenuItems('a');
   assert.deepEqual(plain(items.map(item=>item.text)),['Open in split left','Open in split right']);
@@ -778,6 +778,16 @@ test('second drag to a split pane shows one whole-pane drop window, never two ha
   assert.match(html,/return \{el,index:\+el\.dataset\.pane,side:'pane'\};/);
   assert.match(html,/const hintSide=workspace\(\)\.panes\.length===1\?target\.side:'pane';/);
   assert.match(html,/for\(const other of \$\$\('\.tab-split-target',target\.el\)\)if\(other!==hint\)\{clearTimeout\(other\._splitHideTimer\);other\.remove\(\);\}/);
+});
+
+test('split PDF views are independent and only single-pane PDF state is persisted', () => {
+  const ctx=vm.createContext({isSpecialTab:()=>false,isNewTab:()=>false,readTabGroups:()=>[]});vm.runInContext(section('function persistentPane(','function openPasswordManager('),ctx);
+  const pdf={id:'pdf',type:'pdf'},p={tabs:['pdf'],active:'pdf',history:['pdf'],pos:0,fileViews:{pdf:{page:7},other:{page:2},'canvas-pdf:c:i':{page:3}}},single={notes:[pdf],panes:[p]},split={notes:[pdf],panes:[p,{...p,fileViews:structuredClone(p.fileViews)}]};
+  assert.equal(ctx.persistentPane(p,single).fileViews.pdf.page,7);
+  assert.deepEqual(Object.keys(ctx.persistentPane(p,split).fileViews),['other']);
+  split.panes[1].fileViews.pdf.page=9;assert.equal(p.fileViews.pdf.page,7);
+  assert.match(html,/if\(workspace\(\)\.panes\.length>1\)for\(const id of closing\)if\(noteBy\(id\)\?\.type==='pdf'\)delete p\.fileViews/);
+  assert.match(html,/pdfControl\('compare','Compare PDF in split'/);
 });
 
 test('table display widths stay proportional, support equal sizing and preserve Markdown alignment', () => {

@@ -5943,14 +5943,14 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  const defaults={page:n.viewer?.page||1,zoom:1,mode:'fit',continuous:false};
  p.fileViews??={};
  const state=viewState||(p.fileViews[n.id]??=defaults);
- const saveView=()=>changed(null,false);
+ const saveView=()=>{if(!isPdf||workspace().panes.length===1)changed(null,false);};
  const label=asset?imageLabel(asset):imageSource?.alt||'Image';
  const imageName=asset
   ?'<button type="button" class="file-viewer-name" data-viewer="rename" title="'+esc(label+' · Rename image')+'" aria-label="'+esc('Rename image: '+label)+'">'+esc(label)+'</button>'
   :'<span class="file-viewer-name">'+esc(label)+'</span>';
  const pdfControl=(action,label,graphic,toggle=false,more='')=>'<button type="button" class="pdf-control" data-viewer="'+action+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"'+(toggle?' aria-pressed="false"':'')+more+'>'+graphic+'</button>';
  const scrollIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="9" rx="1"/><rect x="5" y="13" width="14" height="9" rx="1"/></svg>';
- const pdfControls='<div class="pdf-toolbar-group" role="group" aria-label="Page navigation"><button type="button" data-viewer="prev" title="Previous page" aria-label="Previous page">‹</button><label class="file-page-label"><input class="file-page-input" aria-label="PDF page number or printed label" title="Printed page label or # followed by the physical page" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="'+state.page+'"><span class="file-page-count">/ …</span></label><button type="button" data-viewer="next" title="Next page" aria-label="Next page">›</button></div><div class="pdf-toolbar-group" role="group" aria-label="PDF layout">'+pdfControl('facing','Facing pages · click again for single page',icon('book'),true)+pdfControl('scroll','Continuous scroll · click again for single page',scrollIcon,true)+pdfControl('thumbnails','Page thumbnails','▦',true)+pdfControl('rotate','Rotate clockwise','↻')+'</div><div class="pdf-toolbar-group" role="group" aria-label="PDF bookmarks and settings">'+pdfControl('bookmark','Bookmark current page',icon('star'),true,' disabled')+pdfControl('bookmarks','Open saved bookmarks',icon('down'),false,' aria-haspopup="menu" disabled')+pdfControl('numbering','PDF page numbering',icon('settings'),false,' disabled')+'</div>';
+ const pdfControls='<div class="pdf-toolbar-group" role="group" aria-label="Page navigation"><button type="button" data-viewer="prev" title="Previous page" aria-label="Previous page">‹</button><label class="file-page-label"><input class="file-page-input" aria-label="PDF page number or printed label" title="Printed page label or # followed by the physical page" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="'+state.page+'"><span class="file-page-count">/ …</span></label><button type="button" data-viewer="next" title="Next page" aria-label="Next page">›</button></div><div class="pdf-toolbar-group" role="group" aria-label="PDF layout">'+pdfControl('facing','Facing pages · click again for single page',icon('book'),true)+pdfControl('scroll','Continuous scroll · click again for single page',scrollIcon,true)+pdfControl('thumbnails','Page thumbnails','▦',true)+pdfControl('rotate','Rotate clockwise','↻')+'</div><div class="pdf-toolbar-group" role="group" aria-label="PDF bookmarks and settings">'+pdfControl('bookmark','Bookmark current page',icon('star'),true,' disabled')+pdfControl('bookmarks','Open saved bookmarks',icon('down'),false,' aria-haspopup="menu" disabled')+pdfControl('numbering','PDF page numbering',icon('settings'),false,' disabled')+pdfControl('compare','Compare PDF in split',icon('split'))+'</div>';
  const download=asset?'<button type="button" data-viewer="download" title="Download original" aria-label="Download original">'+icon('download')+'</button>':'';
  const crop=asset&&!isPdf&&asset.mime?.startsWith('image/')?'<button type="button" data-viewer="crop" title="Crop image">Crop</button>':'';
  const zoomControls='<button type="button" data-viewer="out" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-viewer="fit" title="Fit to pane" aria-label="Fit to pane">Fit</button><button type="button" data-viewer="in" title="Zoom in" aria-label="Zoom in">+</button><span class="file-zoom-label"></span><button type="button" data-viewer="actual" title="Actual size" aria-label="Actual size">1:1</button>'+crop+download;
@@ -6073,7 +6073,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   saveView();
  }
  function goTo(page){state.page=Math.max(1,Math.min(pageCount,+page||1));updatePage(state.page);pageField.value=pdfDisplayedPage(state.page,printedLabels,state.labelStart);pageField.setCustomValidity('');if(continuous)continuous.goTo(state.page);else void draw();saveView();}
- reader.addEventListener('click',e=>{const b=e.target.closest('[data-viewer]');if(!b)return;const action=b.dataset.viewer;if(action==='crop'){void cropImageDialog(workspace(),asset);return;}if(action==='download'){void downloadAttachment(asset);return;}if(action==='rename'){if(rename)rename(asset.id);else renameImage(workspace(),asset.id);return;}if(action==='in')return zoom(1.25);if(action==='out')return zoom(.8);if(action==='prev')return goTo(adjacent(-1));if(action==='next')return goTo(adjacent(1));if(action==='thumbnails'){
+ reader.addEventListener('click',e=>{const b=e.target.closest('[data-viewer]');if(!b)return;const action=b.dataset.viewer;if(action==='crop'){void cropImageDialog(workspace(),asset);return;}if(action==='compare'){splitPane(n.id);return;}if(action==='download'){void downloadAttachment(asset);return;}if(action==='rename'){if(rename)rename(asset.id);else renameImage(workspace(),asset.id);return;}if(action==='in')return zoom(1.25);if(action==='out')return zoom(.8);if(action==='prev')return goTo(adjacent(-1));if(action==='next')return goTo(adjacent(1));if(action==='thumbnails'){
    if(!documentPdf)return;
    if(thumbnails){thumbnails.destroy();thumbnails=null;}else thumbnails=mountPdfThumbnails(reader,documentPdf,state.rotation,state.page,goTo);
    b.setAttribute('aria-pressed',String(!!thumbnails));return;
@@ -6495,11 +6495,12 @@ function passwordData(w=workspace()){return w.passwordManager??={version:1,entri
 function passwordView(w=workspace()){
  let state=passwordUI.get(w);if(!state){state={entry:null,folder:null,query:'',trash:false,selectedFolders:new Set(),folderAnchor:null};passwordUI.set(w,state);}return state;
 }
-function persistentPane(p){
+function persistentPane(p,w=null){
  const keep=id=>!isSpecialTab(id)||isNewTab(id);
  const tabs=p.tabs.filter(keep),history=(p.history||[]).filter(keep);
  const previous=(p.history||[]).slice(0,(p.pos||0)+1).filter(keep).length-1;
- return {...p,tabs,tabGroups:readTabGroups(p.tabGroups,tabs.filter(id=>!p.pinned?.includes(id))),active:!keep(p.active)?(tabs.includes(history[previous])?history[previous]:tabs.at(-1)||null):p.active,history,pos:Math.max(0,previous)};
+ const pdfIds=w&&w.panes.length>1?new Set(w.notes.filter(n=>n.type==='pdf').map(n=>n.id)):null,fileViews=pdfIds?Object.fromEntries(Object.entries(p.fileViews||{}).filter(([id])=>!pdfIds.has(id)&&!id.startsWith('canvas-pdf:'))):p.fileViews;
+ return {...p,tabs,tabGroups:readTabGroups(p.tabGroups,tabs.filter(id=>!p.pinned?.includes(id))),active:!keep(p.active)?(tabs.includes(history[previous])?history[previous]:tabs.at(-1)||null):p.active,history,pos:Math.max(0,previous),fileViews};
 }
 function openPasswordManager(target){
  flushPendingNoteHTML();clearSelections();hideFloating();closeMenu();
@@ -7332,7 +7333,7 @@ async function readStoredNotes(state){
 async function saveBinaryState(){
  flushPendingNoteHTML();if(!dirty&&savedGeneration===changeGeneration)return;
  const generation=changeGeneration,notes=[],noteKeys=new Set(),assetSnapshots=[],assetKeys=new Set(),payloads=new Map(),usedHashes=new Set();
- const snapshot={...storeState,storageVersion:4,workspaces:storeState.workspaces.map(w=>({...w,panes:w.panes.map(persistentPane),notes:w.notes.map(n=>({id:n.id})),assets:Object.fromEntries(Object.entries(w.assets).map(([id,a])=>[id,attachmentMetadata(a)]))}))};
+ const snapshot={...storeState,storageVersion:4,workspaces:storeState.workspaces.map(w=>({...w,panes:w.panes.map(p=>persistentPane(p,w)),notes:w.notes.map(n=>({id:n.id})),assets:Object.fromEntries(Object.entries(w.assets).map(([id,a])=>[id,attachmentMetadata(a)]))}))};
  for(const w of storeState.workspaces){
   for(const n of w.notes){const key=w.id+':'+n.id,stamp=noteStorageStamp(n);noteKeys.add(key);if(!sameNoteStamp(persistedNotes.get(key),stamp))notes.push({key,workspace:w.id,note:structuredClone(n),stamp});}
   for(const a of Object.values(w.assets)){const key=w.id+':'+a.id;assetKeys.add(key);assetSnapshots.push({key,workspace:w.id,asset:{...a},source:a,stamp:assetStorageStamp(a)});}
@@ -10245,6 +10246,7 @@ function closeTabs(i,ids){
  const p=workspace().panes[i];if(!p||!ids.length)return;
  if(ids.includes(p.active)){const view=paneViews.get(p);if(view){capturePanePosition(view,true);flushResumePositions();}}
  const closing=new Set(ids),previous=p.tabs.slice(),index=previous.indexOf(p.active);
+ if(workspace().panes.length>1)for(const id of closing)if(noteBy(id)?.type==='pdf')delete p.fileViews?.[id];
  if(closing.has(p.preview))delete p.preview;
  p.pinned=(p.pinned||[]).filter(tab=>!closing.has(tab));p.tabs=previous.filter(tab=>!closing.has(tab));
  if(closing.has(p.active)){const visible=tab=>!closing.has(tab)&&!tabGroupFor(p,tab)?.collapsed;p.active=previous.slice(0,index).reverse().find(visible)||p.tabs.find(visible)||p.tabs[0]||null;}
@@ -10255,7 +10257,7 @@ function splitPane(id=activeNote()?.id,side=null){
  const w=workspace(),original=pane(),source=paneViews.get(original),preview=source?.embeddedViewer;
  let target;
  // A split from Home should be empty, not silently reopen the first note.
- if(w.panes.length===1){const n=id||'workspace:new-tab:'+uid();target={tabs:[n],active:n,history:id?[id]:[],pos:0};w.panes=side==='left'?[target,original]:[original,target];currentPane=w.panes.indexOf(original);pendingTabSplitAnimation={w,from:original,next:target,side:side==='left'?'left':'right'};}
+ if(w.panes.length===1){const n=id||'workspace:new-tab:'+uid();target={tabs:[n],active:n,history:id?[id]:[],pos:0,fileViews:structuredClone(original.fileViews||{})};w.panes=side==='left'?[target,original]:[original,target];currentPane=w.panes.indexOf(original);pendingTabSplitAnimation={w,from:original,next:target,side:side==='left'?'left':'right'};}
  else if(id){target=w.panes[side==='left'?0:side==='right'?1:1-currentPane];if(!target.tabs.includes(id))target.tabs.push(id);target.active=id;}
  renderPanes();
  if(preview&&id===source.note.id){
@@ -11205,7 +11207,7 @@ async function exportCanvasSelectionZip(snapshot){
  }
  return zipFiles(files);
 }
-async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}});w.panes=w.panes.map(persistentPane);const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace');}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
+async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}});w.panes=w.panes.map(p=>persistentPane(p,w));const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace');}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
 function exportDialog(ids){const notes=ids.map(noteBy).filter(Boolean);if(!notes.length){flash('No files to export.');return;}if(notes.length===1&&isMediaFile(notes[0])){const a=workspace().assets[notes[0].asset];if(a)void downloadAttachment(a);return;}if(notes.every(isCanvasFile)){void exportNotes(notes,'cnvs').catch(error=>flash(error.message||'Could not export the canvas.'));return;}showDialog('Export '+(notes.length===1?'note':notes.length+' files'),'<label for="export-format">Format</label><select id="export-format" name="format"><option value="note">Note file (.note) — editable, includes attachments</option><option value="md">Markdown (.md)</option><option value="html">HTML (.html) — formatted, includes attachments</option><option value="txt">Plain text (.txt)</option></select><div class="dialog-row"><label for="export-clean">Remove metadata</label><input id="export-clean" type="checkbox" name="clean"></div><p>'+(notes.length>1?'Notes download together in one ZIP, preserving their folder paths. Markdown attachments are included in an assets folder.':'Each file downloads with its title. The .note format preserves all editing details.')+' Remove metadata leaves Workspace identifiers and internal attributes out of Markdown and HTML files.</p>',async data=>{$('#dialog').close();await exportNotes(notes,data.get('format'),{removeMetadata:data.has('clean')});},'Export');}
 // Exports can leave out the attributes Workspace uses to track notes,
 // attachments and editor blocks; the class equivalents keep margin notes and
@@ -12936,7 +12938,7 @@ saveBinaryState=async function(){
  const noteRemovals=full?[...persistedNotes.keys()].filter(key=>!currentKeys.has(key)):[],assetRemovals=full?[...persistedAssets.keys()].filter(key=>!currentAssetKeys.has(key)):pendingAssets.filter(([,e])=>!e.w.assets[e.id]).map(([key])=>key);
  const assetsChanged=full||assetRemovals.length||assetRows.length;let usedHashes=persistedBlobKeys;
  if(assetsChanged){const refs=new Map(persistedAssetRefs);for(const k of assetRemovals)refs.delete(k);for(const a of assetRows)refs.set(a.key,a.hash);usedHashes=new Set(refs.values());}
- const snapshot={...storeState,storageVersion:4,wsRevision:wsDiskRevision+1,workspaces:storeState.workspaces.map(w=>{const t=wsSetup(w);return {...w,panes:w.panes.map(persistentPane),notes:t.refs,assets:t.assets};})};
+ const snapshot={...storeState,storageVersion:4,wsRevision:wsDiskRevision+1,workspaces:storeState.workspaces.map(w=>{const t=wsSetup(w);return {...w,panes:w.panes.map(p=>persistentPane(p,w)),notes:t.refs,assets:t.assets};})};
  const metadata=structuredClone(snapshot);updateSaveLabels('Saving…');
  try{await new Promise((resolve,reject)=>{
   const tx=db.transaction(['state','notes','assets','attachment-blobs'],'readwrite'),notes=tx.objectStore('notes'),assets=tx.objectStore('assets'),blobs=tx.objectStore('attachment-blobs');
