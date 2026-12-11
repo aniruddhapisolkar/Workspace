@@ -284,7 +284,8 @@ test('sidebar files can open a left or right split, and split panes swap in plac
   assert.match(html,/openTreeFilesInSplit\(ids,target\)/);
   assert.match(html,/function paneAtPoint\(x,y\)/);
   assert.match(html,/document\.addEventListener\('dragenter',trackTreeFileSplitTarget,true\)/);
-  assert.match(html,/const target=tabSplitAt\(event\.clientX,event\.clientY\)\|\|treeFileSplitTarget/);
+  assert.match(html,/const target=treeFileSplitAt\(event\.clientX,event\.clientY\)\|\|treeFileSplitTarget/);
+  assert.match(html,/function treeFileSplitAt\(x,y\)\{[^}]*panes\.length===1\)return tabSplitAt/);
   assert.match(html,/dropEffect='move';showTabSplitTarget\(target\)/);
   assert.match(html,/\{text:'Close to the left',disabled:!left\.length/);
   assert.match(html,/Swap panes/);
@@ -627,6 +628,8 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
   assert.match(html, /<h3 class="settings-group">Appearance<\/h3>/);
   assert.match(html, /\.section-toggle\{opacity:0\}/);
   assert.match(html, /\.section-anchor:hover \.section-toggle/);
+  assert.match(html, /\.tree-row \.chevron\{opacity:0\}/);
+  assert.match(html, /\.tree-row:hover \.chevron/);
   assert.doesNotMatch(html, /calButton\('\+ Task…'/);
 });
 
@@ -752,7 +755,7 @@ test('button menus drop below the button and right-align when needed', () => {
 test('tree file drags show move-to-pane drop targets when panes are already split', () => {
   const shown=[];
   const ctx=vm.createContext({workspace:()=>({panes:[{},{}]}),dragFolder:null,dragIds:['n'],
-    tabSplitAt:()=>({el:{},index:1,side:'right'}),showTabSplitTarget:t=>shown.push(t)});
+    treeFileSplitAt:()=>({el:{},index:1,side:'right'}),showTabSplitTarget:t=>shown.push(t)});
   vm.runInContext(section('let treeFileSplitTarget=null;', "document.addEventListener('dragenter'"),ctx);
   const event={clientX:10,clientY:10,preventDefault(){},dataTransfer:{}};
   assert.deepEqual(plain(ctx.trackTreeFileSplitTarget(event)),{el:{},index:1,side:'right'});

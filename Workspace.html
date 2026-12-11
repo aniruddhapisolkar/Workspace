@@ -1420,8 +1420,11 @@ body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 .dialog-row>button:hover:not(:disabled){background:var(--hover)}
 dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-shadow:none}
 .section-toggle{opacity:0}
+.source-editor>.editor-block[data-callout=head]>.section-toggle{opacity:0}
 .section-anchor:hover .section-toggle,.section-anchor:focus-within .section-toggle,.section-toggle:hover,.section-toggle:focus-visible{opacity:1}
-@media(hover:none){.section-toggle{opacity:.5}}
+.tree-row .chevron{opacity:0}
+.tree-row:hover .chevron,.tree-row:focus-visible .chevron,.tree-row:focus-within .chevron{opacity:1}
+@media(hover:none){.section-toggle{opacity:.5}.tree-row .chevron{opacity:.5}}
 .tab-label,.tree-label{min-width:0}
 .cal-period{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cal-date-jump{padding:8px;border-radius:var(--radius-sm)}
@@ -12384,6 +12387,13 @@ function tabSplitAt(x,y){
  const side=tabSplitSide(rect,x,y,workspace().panes.length===1,preview);
  return side?{el,index:+el.dataset.pane,side}:null;
 }
+function treeFileSplitAt(x,y){
+ if(workspace().panes.length===1)return tabSplitAt(x,y);
+ const el=paneAtPoint(x,y)||document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
+ const rect=el.getBoundingClientRect();
+ if(y<rect.top+65||y>rect.bottom||x<rect.left||x>rect.right)return null;
+ return {el,index:+el.dataset.pane,side:x<rect.left+rect.width/2?'left':'right'};
+}
 function hideTabSplitHint(hint){
  if(!hint)return;
  hint.classList.remove('is-visible');clearTimeout(hint._splitHideTimer);
@@ -12453,7 +12463,7 @@ function openTreeFilesInSplit(ids,target){
 let treeFileSplitTarget=null;
 function trackTreeFileSplitTarget(event){
  if(dragFolder||!dragIds.length){if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}return null;}
- const target=tabSplitAt(event.clientX,event.clientY);
+ const target=treeFileSplitAt(event.clientX,event.clientY);
  if(target){event.preventDefault();event.dataTransfer.dropEffect='move';showTabSplitTarget(target);treeFileSplitTarget=target;}
  else if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}
  return target;
@@ -12462,7 +12472,7 @@ document.addEventListener('dragenter',trackTreeFileSplitTarget,true);
 document.addEventListener('dragover',trackTreeFileSplitTarget,true);
 document.addEventListener('drop',event=>{
  if(dragFolder||!dragIds.length)return;
- const target=tabSplitAt(event.clientX,event.clientY)||treeFileSplitTarget;if(!target)return;
+ const target=treeFileSplitAt(event.clientX,event.clientY)||treeFileSplitTarget;if(!target)return;
  const ids=[...dragIds];event.preventDefault();event.stopImmediatePropagation();showTabSplitTarget(null);treeFileSplitTarget=null;stopTreeDragScroll();
  openTreeFilesInSplit(ids,target);
 },true);
