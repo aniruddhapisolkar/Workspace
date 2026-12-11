@@ -105,7 +105,7 @@ test('unused attachment review ignores referenced notes, canvases and wallpaper'
   const noteAssetIds=note=>note.asset?new Set([note.asset]):note.canvas?new Set(note.canvas.items.map(item=>item.asset).filter(Boolean)):new Set([...String(note.html||'').matchAll(/data-asset="([^"]+)"/g)].map(match=>match[1]));
   const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function unusedAttachmentAssets(', 'function attachmentSizeLabel('),ctx);
   assert.deepEqual(plain(ctx.unusedAttachmentAssets(w).map(asset=>asset.id)),['orphan']);
-  assert.match(html,/\{text:'Unused attachments…',icon:'image',run:unusedAttachmentsDialog\}/);
+  assert.match(html,/\{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog\}/);
 });
 
 test('offline code highlighting escapes source and does not read comments inside strings', () => {
@@ -1198,4 +1198,143 @@ test('adaptive compact controls preserve primary actions and build labeled overf
   items[2].run();
   assert.equal(clicked,true);
   assert.equal(seenAnchor,overflowBtn);
+});
+
+test('Clean up Workspace deletes broken links, unused attachments, and empty folders, and audits/relinks assets', async () => {
+  const trashMoves=[],forgotten=[];
+  const pngValid=new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00,0x00,0x00,0x0d]);
+  const pdfValid=new TextEncoder().encode('%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF');
+  const w={
+    id:'w1',archiveFolder:'arch',wallpaper:'corrupt-wall',
+    folders:[
+      {id:'arch',name:'Archive',parent:null,closed:false},
+      {id:'empty-top',name:'Empty',parent:null,closed:false},
+      {id:'empty-sub',name:'Sub',parent:'empty-top',closed:false},
+      {id:'keep',name:'HasNotes',parent:null,closed:false}
+    ],
+    assets:{
+      'ok-img':{id:'ok-img',name:'ok.png',mime:'image/png',data:new Blob([pngValid],{type:'image/png'}),size:pngValid.length},
+      'unused-img':{id:'unused-img',name:'unused.png',mime:'image/png',data:new Blob([pngValid],{type:'image/png'}),size:pngValid.length},
+      'corrupt-wall':{id:'corrupt-wall',name:'bad.png',mime:'image/png',data:new Blob([new Uint8Array([1,2,3,4,5])],{type:'image/png'}),size:5},
+      'bad-pdf':{id:'bad-pdf',name:'broken.pdf',mime:'application/pdf',data:new Blob([new TextEncoder().encode('not a pdf')],{type:'application/pdf'}),size:9}
+    },
+    trashLinks:[{owner:'n1',target:'gone',at:28,text:'[[Removed]]'}],
+    notes:[
+      {id:'n1',title:'Main',folder:'keep',source:'Keep [[Target]] and [[Missing]] and [Old](note:dead) and ![](cnvx:missing-pic)',html:'<div data-asset="missing-pic"></div>',imageWidths:{'cnvx:missing-pic':320},updated:1},
+      {id:'Target',title:'Target',folder:'keep',source:'# Hello\n![](cnvx:ok-img)',html:'<div data-asset="ok-img"></div>',updated:1},
+      {id:'c1',title:'Board',type:'canvas',folder:'keep',canvas:{items:[
+        {id:'card-img',type:'image',asset:'missing-pic',x:0,y:0,caption:'Hero'},
+        {id:'card-pdf',type:'pdf',asset:'bad-pdf',x:100,y:0,title:'Spec'},
+        {id:'card-text',type:'text',text:'See ![pic](cnvx:missing-pic)',x:200,y:0}
+      ]},updated:1},
+      {id:'m1',title:'Doc',type:'pdf',asset:'bad-pdf',folder:'keep',updated:1}
+    ]
+  };
+  const setSourceNote=(n,s)=>{
+    n.source=s;
+    const refs=[...String(s||'').matchAll(/(?:cnvx|asset):([\w-]+)/gi)].map(m=>'<div data-asset="'+m[1]+'"></div>').join('');
+    n.html=refs;
+  };
+  const sandbox={
+    Blob,TextDecoder,TextEncoder,Uint8Array,RegExp,Math,Map,Set,Array,Object,JSON,Error,Date,Promise,
+    sourceParser:null,
+    workspace:()=>w,
+    changed:()=>{},
+    invalidateWorkspaceIndex:()=>{},
+    folderInTrash:()=>false,
+    inArchive:(id)=>id==='arch',
+    wikiNotePath:n=>n.title,
+    noteAssetIds:note=>{
+      if(note.type==='canvas')return new Set(note.canvas.items.flatMap(it=>[...sandbox.canvasItemAssetIds(it)]));
+      const ids=new Set(note.asset?[note.asset]:[]);
+      for(const m of String(note.html||'').matchAll(/data-asset="([^"]+)"/g))ids.add(m[1]);
+      return ids;
+    },
+    canvasItemAssetIds:item=>{
+      const ids=new Set(item.asset?[item.asset]:[]);
+      if(item.type==='text'&&typeof item.text==='string')for(const m of item.text.matchAll(/(?:cnvx|asset):([\w-]+)/gi))ids.add(m[1]);
+      return ids;
+    },
+    sourceForNote:n=>n.source||'',
+    setSourceNote,
+    writeTrashLinkSource:(ws,owner,src)=>{setSourceNote(owner,src);},
+    isMediaFile:n=>n.type==='image'||n.type==='pdf',
+    isCanvasFile:n=>n.type==='canvas',
+    quietNoteAvailable:(n)=>!!n&&!n.deleted,
+    workspaceIndex:ws=>({byId:new Map(ws.notes.map(n=>[n.id,n])),foldersById:new Map(ws.folders.map(f=>[f.id,f]))}),
+    brokenWikiRows:(owner,ws,spans)=>spans.flatMap(s=>s.raw==='Missing'?[{owner,from:s.start,to:s.end,raw:'[['+s.raw+']]',reason:'Note not found'}]:[]),
+    wikiContent:n=>({spans:[...String(n.source||'').matchAll(/\[\[([^\]]+)\]\]/g)].map(m=>({start:m.index,end:m.index+m[0].length,raw:m[1]})),headings:[],blocks:[]}),
+    quietDirectLinks:src=>[...String(src||'').matchAll(/note:([\w-]+)/gi)].map(m=>m[1]),
+    trashDirectSpans:(src,missing)=>[...String(src||'').matchAll(/\[[^\]]+\]\(note:([\w-]+)\)/gi)].filter(m=>missing.has(m[1])).map(m=>({start:m.index,end:m.index+m[0].length,target:m[1]})),
+    rebaseTrashLinkPositions:(rows,before,after)=>{const delta=after.length-before.length;for(const r of rows)if(r.at>20)r.at+=delta;},
+    trashLinkRows:ws=>ws.trashLinks||[],
+    scanBrokenNoteLinks:async ws=>{
+      const rows=[];
+      for(const n of ws.notes)if(!n.type){
+        rows.push(...sandbox.brokenWikiRows(n,ws,sandbox.wikiContent(n).spans));
+        for(const s of sandbox.trashDirectSpans(n.source,new Set(['dead'])))rows.push({owner:n,from:s.start,to:s.end,raw:n.source.slice(s.start,s.end),reason:'Note not found'});
+      }
+      return {rows,failures:0};
+    },
+    pdfEngine:{forget:id=>forgotten.push(id)},
+    trashWorkspaceFolders:(roots,silent)=>{trashMoves.push({roots,silent});for(const id of roots)for(const f of w.folders)if(f.id===id||f.parent===id)f.deleted=Date.now();},
+    attachmentBlob:async a=>a.data,
+    validateAsset:a=>!!a&&typeof a.name==='string'&&a.data instanceof Blob,
+    assetKind:a=>a.mime==='application/pdf'||/\.pdf$/i.test(a.name||'')?'pdf':a.mime?.startsWith('image/')||/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(a.name||'')?'image':null,
+    readAssetForFile:async f=>({id:'relinked-'+f.name.replace(/\W+/g,''),name:f.name,mime:f.mime,data:f.blob,size:f.blob.size}),
+    reusableImageAsset:async()=>null,
+    rewriteMarkdownDestinations:(src,edits)=>{let out=src;for(const e of [...edits].sort((a,b)=>b.start-a.start))out=out.slice(0,e.start)+e.text+out.slice(e.start+e.length);return out;},
+    validImageTextWrap:()=>true,
+    validImageRowLayout:()=>true,
+    imageRowKey:refs=>JSON.stringify(refs),
+    refreshWorkspaceWallpaper:()=>{},
+    structuredClone
+  };
+  const ctx=vm.createContext(sandbox);
+  const normalizeCode=section('function rewriteMarkdownReferences(', 'function normalizeSourceEmbeds(');
+  const folderCode=section('function unusedAttachmentAssets(', 'function attachmentSizeLabel(')+section('function emptyFolderCandidates(', 'function emptyFoldersDialog(');
+  const cleanupCode=section('function checkPdfHeaderBytes(', 'function cleanUpWorkspaceDialog(');
+  vm.runInContext(
+    'function normalizeIndentedMarkdown(s){return s;}' +
+    'const sourceParser={lexer:s=>s,walkTokens(src,fn){for(const m of String(src).matchAll(/(?:cnvx|asset):[\\w-]+/gi))fn({type:\"image\",href:m[0]});}};' +
+    normalizeCode + folderCode + cleanupCode,
+    ctx
+  );
+
+  const integrityBefore=await ctx.scanAttachmentIntegrity(w,()=>true,{verifyPdf:async(_a,b)=>{if(!ctx.checkPdfHeaderBytes(b))throw Error('Invalid PDF');}});
+  const issuesById=new Map(integrityBefore.rows.map(r=>[r.assetId,r]));
+  assert.equal(issuesById.get('missing-pic')?.status,'missing');
+  assert.equal(issuesById.get('corrupt-wall')?.status,'unreadable');
+  assert.equal(issuesById.get('bad-pdf')?.status,'unreadable');
+  assert.equal(issuesById.has('ok-img'),false);
+  assert.ok(issuesById.get('missing-pic').refs.some(r=>r.kind==='note'&&r.note.id==='n1'));
+  assert.ok(issuesById.get('missing-pic').refs.some(r=>r.kind==='canvas'&&r.itemId==='card-img'&&r.label.includes('Image card: Hero')));
+  assert.ok(issuesById.get('missing-pic').refs.some(r=>r.kind==='canvas'&&r.itemId==='card-text'&&r.label.includes('Card: See ![pic](cnvx:missing-pic)')));
+  assert.ok(issuesById.get('corrupt-wall').refs.some(r=>r.kind==='wallpaper'));
+
+  const cleanResult=await ctx.autoCleanWorkspace(w);
+  assert.equal(cleanResult.brokenLinksRemoved,2);
+  assert.equal(cleanResult.unusedAttachmentsRemoved,1);
+  assert.equal(cleanResult.foldersMoved,2);
+  assert.equal(w.notes[0].source,'Keep [[Target]] and  and  and ![](cnvx:missing-pic)');
+  assert.equal(w.assets['unused-img'],undefined);
+  assert.ok(forgotten.includes('unused-img'));
+  assert.deepEqual(plain(trashMoves),[{roots:['empty-top'],silent:true}]);
+
+  await assert.rejects(()=>ctx.relinkWorkspaceAsset(w,'corrupt-wall',{name:'spec.pdf',mime:'application/pdf',blob:new Blob([pdfValid],{type:'application/pdf'})}),/image/i);
+  const relinkPng=await ctx.relinkWorkspaceAsset(w,'missing-pic',{name:'fixed.png',mime:'image/png',blob:new Blob([pngValid],{type:'image/png'})});
+  assert.equal(relinkPng.newId,'relinked-fixedpng');
+  assert.match(w.notes[0].source,/cnvx:relinked-fixedpng/);
+  assert.equal(w.notes[0].imageWidths['cnvx:relinked-fixedpng'],320);
+  assert.equal(w.notes[2].canvas.items[0].asset,'relinked-fixedpng');
+  assert.equal(w.notes[2].canvas.items[2].text,'See ![pic](cnvx:relinked-fixedpng)');
+
+  const relinkPdf=await ctx.relinkWorkspaceAsset(w,'bad-pdf',{name:'repaired.pdf',mime:'application/pdf',blob:new Blob([pdfValid],{type:'application/pdf'})});
+  assert.equal(w.notes[3].asset,relinkPdf.newId);
+  assert.equal(w.assets['bad-pdf'],undefined);
+  const relinkWall=await ctx.relinkWorkspaceAsset(w,'corrupt-wall',{name:'wall.png',mime:'image/png',blob:new Blob([pngValid],{type:'image/png'})});
+  assert.equal(w.wallpaper,relinkWall.newId);
+
+  const integrityAfter=await ctx.scanAttachmentIntegrity(w,()=>true,{verifyPdf:async(_a,b)=>{if(!ctx.checkPdfHeaderBytes(b))throw Error('Invalid PDF');}});
+  assert.equal(integrityAfter.rows.length,0);
 });

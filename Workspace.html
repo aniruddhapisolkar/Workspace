@@ -883,7 +883,41 @@ body.subtle-hierarchy button:disabled{opacity:.45}
 .source-editor .code-fold:hover,.source-editor .code-fold:focus-visible{background:var(--hover);color:var(--text)}
 .code-token-comment{color:var(--faint);font-style:italic}.code-token-keyword{color:color-mix(in srgb,var(--accent) 78%,var(--text))}.code-token-string{color:color-mix(in srgb,var(--warning) 76%,var(--text))}.code-token-number{color:color-mix(in srgb,var(--warning) 48%,var(--text))}.code-token-tag{color:color-mix(in srgb,var(--accent) 64%,var(--text))}
 .image-radius-fields{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:16px;margin:20px 0 4px}.image-radius-fields label{display:flex;align-items:center;gap:6px;margin:0;color:var(--muted);font-size:12px}.image-radius-fields input[type=range]{--radius-progress:0%;width:100%;min-width:0;height:24px;padding:0;border:0;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer}.image-radius-fields input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:linear-gradient(to right,var(--text) 0 var(--radius-progress),var(--line) var(--radius-progress) 100%)}.image-radius-fields input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border:2px solid var(--side);border-radius:50%;background:var(--text);box-shadow:0 0 0 1px var(--muted);transition:box-shadow 120ms ease}.image-radius-fields input[type=range]:is(:hover,:focus-visible)::-webkit-slider-thumb{box-shadow:0 0 0 1px var(--muted),0 0 0 5px var(--focus-glow)}.image-radius-fields input[type=range]::-moz-range-track{height:4px;border:0;border-radius:999px;background:var(--line)}.image-radius-fields input[type=range]::-moz-range-progress{height:4px;border-radius:999px;background:var(--text)}.image-radius-fields input[type=range]::-moz-range-thumb{width:10px;height:10px;border:2px solid var(--side);border-radius:50%;background:var(--text);box-shadow:0 0 0 1px var(--muted)}.image-radius-fields input[type=number]{width:76px!important;min-width:0;text-align:right;font-variant-numeric:tabular-nums}.image-radius-preview{height:244px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden}.image-radius-preview img{display:block;max-width:230px;max-height:220px;object-fit:contain;border-radius:0}
-.unused-attachment-list{display:flex;flex-direction:column;gap:2px;max-height:min(52vh,420px);overflow:auto;margin:12px 0}.unused-attachment-row{display:grid;grid-template-columns:18px 44px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0;padding:8px;border-radius:var(--radius-sm);cursor:pointer}.unused-attachment-row:hover{background:var(--hover)}.unused-attachment-row input{margin:0}.unused-attachment-preview{width:44px;height:36px;display:grid;place-items:center;overflow:hidden;border-radius:var(--radius-sm);background:var(--panel)}.unused-attachment-preview img{display:block;width:100%;height:100%;object-fit:contain}.unused-attachment-file{font:12px var(--font);color:var(--muted)}.unused-attachment-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unused-attachment-row small{color:var(--faint);white-space:nowrap}.tree-row.pinned-folder .tree-pin{display:inline-flex;align-items:center;color:var(--muted);opacity:.8}.tree-row.pinned-folder .tree-pin svg{width:13px;height:13px}.cal-time-block.conflict-peer{outline:2px solid var(--warning);outline-offset:2px;z-index:6}
+.unused-attachment-list{display:flex;flex-direction:column;gap:2px;max-height:min(52vh,420px);overflow:auto;margin:12px 0}.unused-attachment-row{display:grid;grid-template-columns:18px 44px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0;padding:8px;border-radius:var(--radius-sm);cursor:pointer}.unused-attachment-row:hover{background:var(--hover)}.unused-attachment-row input{margin:0}.unused-attachment-preview{width:44px;height:36px;display:grid;place-items:center;overflow:hidden;border-radius:var(--radius-sm);background:var(--panel)}.unused-attachment-preview img{display:block;width:100%;height:100%;object-fit:contain}.unused-attachment-file{font:12px var(--font);color:var(--muted)}.unused-attachment-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unused-attachment-row small{color:var(--faint);white-space:nowrap}
+dialog.clean-workspace-dialog{width:min(680px,calc(100vw - 32px));max-width:none}
+.clean-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);margin-bottom:10px}
+.clean-hero p{margin:0}
+.clean-auto-btn{white-space:nowrap;flex:none;padding:8px 14px;border-radius:var(--radius-sm)}
+.clean-workspace-status{min-height:18px;margin:0 0 12px;color:var(--muted);font-size:12px}
+.clean-sections{display:grid;gap:12px}
+.clean-section{border:1px solid var(--line);border-radius:var(--radius-md);padding:12px 14px;background:var(--bg)}
+.clean-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.clean-section-title{display:flex;align-items:center;gap:8px;min-width:0}
+.clean-section-title h3{margin:0;font-size:13px;font-weight:600;color:var(--text)}
+.clean-badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.clean-section-action{padding:5px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:12px;white-space:nowrap;color:var(--text)}
+.clean-section-action:hover:not(:disabled){background:var(--hover)}.clean-section-action:disabled{opacity:.45}
+.clean-section-empty{font-size:12px;color:var(--faint);padding:8px 0 2px}
+.clean-workspace-dialog .broken-links-list,.clean-workspace-dialog .unused-attachment-list,.clean-workspace-dialog .empty-folders-list{max-height:min(26vh,220px);margin:8px 0 0;overflow:auto}
+.clean-link-check-row{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:8px;padding:2px 0}
+.clean-link-check-row input[type=checkbox]{margin:10px 0 0;width:auto}
+.clean-link-check-row .broken-link-row{width:100%;text-align:left;padding:6px 8px;border-radius:var(--radius-sm)}
+.clean-link-check-row .broken-link-row:hover{background:var(--hover)}
+.clean-folder-row{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:10px;margin:0;padding:7px 8px;border-radius:var(--radius-sm);cursor:pointer;font-size:12px}
+.clean-folder-row:hover{background:var(--hover)}.clean-folder-row input{margin:0;width:auto}
+.clean-integrity-list{display:flex;flex-direction:column;gap:8px;max-height:min(34vh,300px);overflow:auto;margin-top:8px}
+.clean-integrity-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel)}
+.clean-integrity-meta{min-width:0;display:grid;gap:4px}
+.clean-integrity-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--text)}
+.clean-integrity-status{font-size:12px;font-weight:500;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--warning)}
+.clean-integrity-reason{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.clean-integrity-refs{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.clean-ref-chip{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--muted);background:var(--bg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.clean-ref-chip:hover:not(:disabled){color:var(--text);background:var(--hover)}
+.clean-relink-btn{padding:6px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:12px;color:var(--text);white-space:nowrap}
+.clean-relink-btn:hover:not(:disabled){background:var(--hover)}
+@media(max-width:560px){.clean-hero,.clean-section-head{flex-direction:column;align-items:stretch}.clean-integrity-row{grid-template-columns:1fr}}
+.tree-row.pinned-folder .tree-pin{display:inline-flex;align-items:center;color:var(--muted);opacity:.8}.tree-row.pinned-folder .tree-pin svg{width:13px;height:13px}.cal-time-block.conflict-peer{outline:2px solid var(--warning);outline-offset:2px;z-index:6}
 @media screen{
  .source-editor>.editor-block.md-code.code-folded{display:flex;align-items:center;gap:8px;padding:8px 8px;min-height:37px;white-space:normal}
  .source-editor .md-code.code-folded>.code-fold{position:static;min-width:0;max-width:none;text-align:left}
@@ -1795,16 +1829,48 @@ This software is provided by the copyright holders and contributors “as is” 
 // Application integration only. The embedded Mozilla PDF.js payloads and notices
 // are copied byte-for-byte by build.py; this is not a PDF parser.
 function installPdfMapCompatibility(){
-  if(typeof Map.prototype.getOrInsertComputed==='function')return;
-  Object.defineProperty(Map.prototype,'getOrInsertComputed',{
-    configurable:true,writable:true,
-    value(key,compute){
-      if(typeof compute!=='function')throw new TypeError('Expected a function');
-      if(Map.prototype.has.call(this,key))return Map.prototype.get.call(this,key);
-      const value=compute(key===0?0:key);
-      Map.prototype.set.call(this,key,value);return value;
-    }
-  });
+  if(typeof Map.prototype.getOrInsertComputed!=='function'){
+    Object.defineProperty(Map.prototype,'getOrInsertComputed',{
+      configurable:true,writable:true,
+      value(key,compute){
+        if(typeof compute!=='function')throw new TypeError('Expected a function');
+        if(Map.prototype.has.call(this,key))return Map.prototype.get.call(this,key);
+        const value=compute(key===0?0:key);
+        Map.prototype.set.call(this,key,value);return value;
+      }
+    });
+  }
+  if(typeof Uint8Array.prototype.toHex!=='function'){
+    Object.defineProperty(Uint8Array.prototype,'toHex',{
+      configurable:true,writable:true,
+      value(){let s='';for(let i=0;i<this.length;i++)s+=this[i].toString(16).padStart(2,'0');return s;}
+    });
+  }
+  if(typeof Uint8Array.prototype.toBase64!=='function'){
+    Object.defineProperty(Uint8Array.prototype,'toBase64',{
+      configurable:true,writable:true,
+      value(opts){
+        let bin='';for(let i=0;i<this.length;i+=32768)bin+=String.fromCharCode(...this.subarray(i,i+32768));
+        let out=btoa(bin);
+        if(opts?.alphabet==='base64url')out=out.replace(/\+/g,'-').replace(/\//g,'_');
+        if(opts?.omitPadding)out=out.replace(/=+$/,'');
+        return out;
+      }
+    });
+  }
+  if(typeof Uint8Array.fromBase64!=='function'){
+    Object.defineProperty(Uint8Array,'fromBase64',{
+      configurable:true,writable:true,
+      value(str,opts){
+        let s=String(str).replace(/[\t\n\f\r ]+/g,'');
+        if(opts?.alphabet==='base64url')s=s.replace(/-/g,'+').replace(/_/g,'/');
+        while(s.length%4)s+='=';
+        const bin=atob(s),out=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+        return out;
+      }
+    });
+  }
 }
 
 function createWorkspacePdfAdapter({readBytes, readBlob, decode, unpack, escapeHTML, limits = {}}) {
@@ -10607,7 +10673,7 @@ function unusedAttachmentsDialog(){
  for(const asset of assets)if(asset.mime?.startsWith('image/'))void attachmentBlob(asset).then(blob=>{if(!d.open)return;const url=URL.createObjectURL(blob),holder=$('[data-preview="'+assets.indexOf(asset)+'"]',d);if(!holder||!holder.isConnected){URL.revokeObjectURL(url);return;}urls.push(url);const image=document.createElement('img');image.src=url;image.alt='';holder.append(image);}).catch(()=>{});
  d.addEventListener('close',()=>urls.forEach(url=>URL.revokeObjectURL(url)),{once:true});
 }
-function filesMenu(e){menuAt([{text:'Collapse all folders',icon:'folder',run:collapseSidebarFolders},'-',{text:'Broken links…',icon:'link',run:brokenLinksDialog},{text:'Unused attachments…',icon:'image',run:unusedAttachmentsDialog},{text:'Clean up empty folders…',icon:'folder',run:emptyFoldersDialog},{text:'Saved layouts…',icon:'split',run:layoutDialog},'-',{text:'Open image or PDF…',icon:'image',run:()=>chooseMedia('viewer')},{text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},{text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},{text:'Export selected notes…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},{text:'Export all notes…',icon:'download',run:()=>exportDialog(visibleNotes().map(n=>n.id))},{text:'Export workspace',icon:'download',run:()=>exportWorkspace()},'-',{text:'Keyboard shortcuts',icon:'help',run:helpDialog}],e);}
+function filesMenu(e){menuAt([{text:'Collapse all folders',icon:'folder',run:collapseSidebarFolders},'-',{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog},{text:'Saved layouts…',icon:'split',run:layoutDialog},'-',{text:'Open image or PDF…',icon:'image',run:()=>chooseMedia('viewer')},{text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},{text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},{text:'Export selected notes…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},{text:'Export all notes…',icon:'download',run:()=>exportDialog(visibleNotes().map(n=>n.id))},{text:'Export workspace',icon:'download',run:()=>exportWorkspace()},'-',{text:'Keyboard shortcuts',icon:'help',run:helpDialog}],e);}
 function emptyFolderCandidates(w){
  const blocked=new Set(w.notes.map(n=>n.folder)),byId=new Map(w.folders.map(f=>[f.id,f]));
  for(const f of w.folders)if(f.deleted||f.id===w.archiveFolder)blocked.add(f.id);
@@ -13907,6 +13973,451 @@ function brokenLinksDialog(){
  };
  refresh.onclick=scan;d.addEventListener('close',()=>{generation++;wsScheduleEvict();},{once:true});void scan();
 }
+function checkPdfHeaderBytes(bytes){
+ const n=Math.min(bytes.length,1024);
+ let text='';
+ for(let i=0;i<n;i++)text+=String.fromCharCode(bytes[i]);
+ return text.includes('%PDF-');
+}
+function checkImageMagicBytes(bytes,mime=''){
+ if(bytes.length<4)return false;
+ if(mime==='image/svg+xml'||mime.includes('svg')){
+  const head=new TextDecoder().decode(bytes.subarray(0,Math.min(bytes.length,4096)));
+  return /<svg[\s>]/i.test(head);
+ }
+ if(bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47)return true;
+ if(bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff)return true;
+ if(bytes[0]===0x47&&bytes[1]===0x49&&bytes[2]===0x46&&bytes[3]===0x38)return true;
+ if(bytes.length>=12&&bytes[0]===0x52&&bytes[1]===0x49&&bytes[2]===0x46&&bytes[3]===0x46&&bytes[8]===0x57&&bytes[9]===0x45&&bytes[10]===0x42&&bytes[11]===0x50)return true;
+ if(bytes[0]===0x42&&bytes[1]===0x4d)return true;
+ if(bytes[0]===0x00&&bytes[1]===0x00&&(bytes[2]===0x01||bytes[2]===0x02)&&bytes[3]===0x00)return true;
+ if(bytes.length>=12&&bytes[4]===0x66&&bytes[5]===0x74&&bytes[6]===0x79&&bytes[7]===0x70)return true;
+ return false;
+}
+function markdownReferencedAssetIds(source){
+ const ids=new Set();
+ if(typeof source!=='string'||!/(?:cnvx|asset):/i.test(source))return ids;
+ sourceParser.walkTokens(sourceParser.lexer(normalizeIndentedMarkdown(source)),token=>{
+  if(token.type!=='image'&&token.type!=='link')return;
+  const id=/^(?:cnvx|asset):([\w-]+)$/i.exec(token.href||'')?.[1];
+  if(id)ids.add(id);
+ });
+ return ids;
+}
+function noteAllAssetIds(note){
+ const ids=new Set(noteAssetIds(note));
+ if(!isMediaFile(note)&&!isCanvasFile(note)&&typeof note.source==='string')for(const id of markdownReferencedAssetIds(note.source))ids.add(id);
+ return ids;
+}
+function canvasCardSummary(item){
+ if(!item)return 'Card';
+ if(item.type==='image'){const label=(item.caption||item.title||'').trim();return label?'Image card: '+label.slice(0,36):'Image card';}
+ if(item.type==='pdf'){const label=(item.title||'').trim();return label?'PDF card: '+label.slice(0,36):'PDF card';}
+ const line=String(item.text||'').split(/\r?\n/).find(s=>s.trim())?.trim()||'';
+ return line?'Card: '+line.slice(0,36):'Text card';
+}
+function collectWorkspaceAssetRefs(w){
+ const refs=new Map();
+ const add=(id,ref)=>{if(!id)return;let list=refs.get(id);if(!list){list=[];refs.set(id,list);}list.push(ref);};
+ if(w.wallpaper)add(w.wallpaper,{kind:'wallpaper',label:'Workspace wallpaper'});
+ for(const note of w.notes){
+  const suffix=note.deleted||folderInTrash(note.folder,w)?' (in Trash)':inArchive(note.folder,w)?' (Archive)':'';
+  const notePath=(typeof wikiNotePath==='function'?wikiNotePath(note):note.title||'Untitled')+suffix;
+  if(isCanvasFile(note)){
+   const seen=new Set();
+   for(const item of note.canvas?.items||[]){
+    for(const id of canvasItemAssetIds(item)){
+     const key=item.id+':'+id;if(seen.has(key))continue;seen.add(key);
+     add(id,{kind:'canvas',note,itemId:item.id,itemType:item.type,label:notePath+' — '+canvasCardSummary(item)});
+    }
+   }
+   continue;
+  }
+  for(const id of noteAllAssetIds(note))add(id,{kind:'note',note,label:notePath});
+ }
+ return refs;
+}
+async function checkWorkspaceAssetIntegrity(asset,options={}){
+ if(!asset)return {status:'missing',reason:'Asset entry is missing from workspace storage.'};
+ if(!validateAsset(asset))return {status:'unreadable',reason:'Invalid attachment metadata or unsupported file format.'};
+ let blob;
+ try{blob=await attachmentBlob(asset);}catch(error){return {status:'unreadable',reason:error?.message||'Could not read stored attachment data.'};}
+ if(!blob||!blob.size)return {status:'unreadable',reason:'Attachment file is empty (0 bytes).'};
+ const bytes=new Uint8Array(await blob.arrayBuffer()),kind=assetKind(asset);
+ if(kind==='pdf'){
+  if(!checkPdfHeaderBytes(bytes))return {status:'unreadable',reason:'PDF header is missing or corrupted.'};
+  const verifyPdf=options.verifyPdf||(typeof pdfEngine!=='undefined'&&pdfEngine?.withDocument?async a=>{await pdfEngine.withDocument(a,doc=>doc?.pages?.length>0);}:null);
+  if(verifyPdf){
+   try{await verifyPdf(asset,bytes);}catch(error){pdfEngine?.forget?.(asset.id);return {status:'unreadable',reason:(typeof pdfEngine!=='undefined'&&pdfEngine?.errorMessage?pdfEngine.errorMessage(error):error?.message)||'PDF document could not be decoded.'};}
+  }
+  return null;
+ }
+ if(kind==='image'){
+  const mime=(asset.mime||'').toLowerCase(),name=(asset.name||'').toLowerCase();
+  if(!checkImageMagicBytes(bytes,mime||(name.endsWith('.svg')?'image/svg+xml':'')))return {status:'unreadable',reason:'Image file header is invalid or corrupted.'};
+  const verifyImage=options.verifyImage||(typeof createImageBitmap==='function'&&mime!=='image/svg+xml'&&!name.endsWith('.svg')?async b=>{const bmp=await createImageBitmap(b);bmp.close?.();}:null);
+  if(verifyImage){
+   try{await verifyImage(blob,asset,bytes);}catch{return {status:'unreadable',reason:'Image data is corrupted and cannot be decoded.'};}
+  }
+  return null;
+ }
+ return null;
+}
+async function scanAttachmentIntegrity(w,stillOpen=()=>true,options={}){
+ if(typeof flushPendingNoteHTML==='function')flushPendingNoteHTML();
+ if(typeof wsLazy!=='undefined'){
+  let preliminary=collectWorkspaceAssetRefs(w);
+  for(const [id,list]of preliminary){
+   const asset=w.assets?.[id];
+   if(asset&&validateAsset(asset))continue;
+   for(const ref of list)if(ref.note&&wsLazy.has(ref.note)){
+    if(!stillOpen()||workspace()!==w)return null;
+    try{await wsLoadNote(ref.note,w);}catch{}
+   }
+  }
+  for(const note of w.notes){
+   if(!stillOpen()||workspace()!==w)return null;
+   if(wsLazy.has(note)&&!note.deleted&&(isCanvasFile(note)||!isMediaFile(note))&&wsRef?.get(note)?.assets?.some(id=>!w.assets?.[id]))try{await wsLoadNote(note,w);}catch{}
+  }
+ }
+ const refs=collectWorkspaceAssetRefs(w),rows=[];
+ let failures=0;
+ const entries=[...refs.entries()];
+ for(let i=0;i<entries.length;i++){
+  if(!stillOpen()||workspace()!==w)return null;
+  const [assetId,refList]=entries[i],asset=w.assets?.[assetId]||null;
+  if(asset&&typeof wsLazy!=='undefined')for(const ref of refList)if(ref.note&&wsLazy.has(ref.note))try{await wsLoadNote(ref.note,w);}catch{}
+  try{
+   const issue=await checkWorkspaceAssetIntegrity(asset,options);
+   if(issue)rows.push({assetId,asset,status:issue.status,reason:issue.reason,refs:refList});
+  }catch{failures++;}
+  if(i%10===9&&typeof yieldToUI==='function')await yieldToUI();
+ }
+ const refreshed=collectWorkspaceAssetRefs(w);
+ for(const row of rows)row.refs=refreshed.get(row.assetId)||row.refs;
+ rows.sort((a,b)=>(a.status===b.status?0:a.status==='missing'?-1:1)||(a.asset?.name||a.assetId).localeCompare(b.asset?.name||b.assetId,undefined,{numeric:true}));
+ return {rows,failures};
+}
+async function deleteBrokenNoteLinks(w,targets){
+ if(typeof flushPendingNoteHTML==='function')flushPendingNoteHTML();
+ if(!Array.isArray(targets)||!targets.length)return {removedLinks:0,updatedNotes:0,failures:0};
+ const grouped=new Map();
+ for(const row of targets){
+  if(!row?.owner||!w.notes.includes(row.owner)||!quietNoteAvailable(row.owner,w)||isMediaFile(row.owner)||isCanvasFile(row.owner))continue;
+  let list=grouped.get(row.owner);if(!list){list=[];grouped.set(row.owner,list);}list.push(row);
+ }
+ let removedLinks=0,updatedNotes=0,failures=0;
+ const idx=workspaceIndex(w);
+ for(const [owner,ownerRows]of grouped){
+  try{
+   if(typeof wsLazy!=='undefined'&&wsLazy.has(owner))await wsLoadNote(owner,w);
+   const before=sourceForNote(owner);
+   let candidates=[];
+   for(const row of ownerRows){
+    if(Number.isInteger(row.from)&&Number.isInteger(row.to)&&row.to>row.from&&before.slice(row.from,row.to)===row.raw){
+     candidates.push({start:row.from,end:row.to});
+    }
+   }
+   if(candidates.length<ownerRows.length){
+    const directMissing=new Set(quietDirectLinks(before).filter(id=>!quietNoteAvailable(idx.byId.get(id),w)));
+    const fresh=[...brokenWikiRows(owner,w,wikiContent(owner).spans).map(r=>({start:r.from,end:r.to,raw:r.raw})),...trashDirectSpans(before,directMissing).map(s=>({start:s.start,end:s.end,raw:before.slice(s.start,s.end)}))];
+    for(const row of ownerRows){
+     if(Number.isInteger(row.from)&&Number.isInteger(row.to)&&before.slice(row.from,row.to)===row.raw)continue;
+     const match=fresh.find(s=>s.raw===row.raw&&!candidates.some(c=>c.start===s.start&&c.end===s.end));
+     if(match)candidates.push({start:match.start,end:match.end});
+    }
+   }
+   const spans=[];
+   for(const s of candidates.sort((a,b)=>a.start-b.start||b.end-a.end))if(!spans.length||s.start>=spans.at(-1).end)spans.push(s);
+   if(!spans.length)continue;
+   let next=before;
+   for(const span of [...spans].reverse())next=next.slice(0,span.start)+next.slice(span.end);
+   if(next===before)continue;
+   if(w.trashLinks?.length)rebaseTrashLinkPositions(w.trashLinks.filter(r=>r.owner===owner.id),before,next);
+   writeTrashLinkSource(w,owner,next);
+   removedLinks+=spans.length;updatedNotes++;
+  }catch{failures++;}
+ }
+ return {removedLinks,updatedNotes,failures};
+}
+async function relinkWorkspaceAsset(w,oldId,file,options={}){
+ if(typeof flushPendingNoteHTML==='function')flushPendingNoteHTML();
+ const kind=assetKind({name:file.name,mime:file.type});
+ if(!kind)throw Error('Choose an image or PDF file.');
+ if(w.wallpaper===oldId&&kind!=='image')throw Error('Choose an image file to relink a Workspace wallpaper.');
+ const candidate=await (options.readAsset||readAssetForFile)(file);
+ const check=await checkWorkspaceAssetIntegrity(candidate,options);
+ if(check)throw Error(check.reason);
+ let reused=null;
+ try{
+  const candidateReuse=await (options.reusableImageAsset||reusableImageAsset)(w,candidate);
+  if(candidateReuse&&candidateReuse.id!==oldId&&!(await checkWorkspaceAssetIntegrity(candidateReuse,options)))reused=candidateReuse;
+ }catch{}
+ const nextAsset=reused||candidate;
+ if(!reused)w.assets[nextAsset.id]=nextAsset;
+ const newId=nextAsset.id,assetsMap={[oldId]:newId};
+ let updatedCount=0;
+ if(w.wallpaper===oldId){w.wallpaper=newId;updatedCount++;if(typeof refreshWorkspaceWallpaper==='function')refreshWorkspaceWallpaper(w);}
+ for(const note of w.notes){
+  if(typeof wsLazy!=='undefined'&&wsLazy.has(note)&&noteAssetIds(note).has(oldId))await wsLoadNote(note,w);
+  if(isCanvasFile(note)){
+   let touched=false;
+   for(const item of note.canvas?.items||[]){
+    if(item.asset===oldId){item.asset=newId;if(item.type==='image'||item.type==='pdf')item.type=kind==='pdf'?'pdf':'image';touched=true;}
+    if(item.type==='text'&&typeof item.text==='string'&&canvasItemAssetIds(item).has(oldId)){
+     const {source:nextText,...nextFormatting}=remapSourceMetadata({...item.formatting,source:item.text},assetsMap,{});
+     if(nextText!==item.text||JSON.stringify(nextFormatting)!==JSON.stringify(item.formatting||{})){
+      item.text=nextText;if(Object.keys(nextFormatting).length)item.formatting=nextFormatting;else delete item.formatting;touched=true;
+     }
+    }
+   }
+   if(touched){
+    note.updated=Date.now();changed(note);updatedCount++;
+    if(typeof paneViews!=='undefined')for(const view of paneViews.values())if(view.note===note)view.refreshCanvas?.();
+   }
+   continue;
+  }
+  if(isMediaFile(note)){
+   if(note.asset===oldId){note.asset=newId;note.type=kind==='pdf'?'pdf':'image';note.updated=Date.now();changed(note);updatedCount++;}
+   continue;
+  }
+  const hadHtmlAsset=typeof note.html==='string'&&note.html.includes(oldId);
+  const hadSourceAsset=typeof note.source==='string'&&new RegExp('(?:cnvx|asset):'+oldId.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(note.source);
+  if(!hadHtmlAsset&&!hadSourceAsset&&!noteAllAssetIds(note).has(oldId))continue;
+  if(typeof note.source==='string'){
+   const mapped=remapSourceMetadata(note,assetsMap,{});
+   for(const field of ['imageWidths','imageCaptions','imageNames','imageAlignments','imageBorderRadii','pdfEmbeds','tableDisplays','imageWraps','imageRows','marginalia'])if(mapped[field])note[field]=mapped[field];
+   setSourceNote(note,mapped.source);
+   if(typeof $$==='function'&&typeof sourceEditors!=='undefined')for(const root of $$('.editor')){const engine=sourceEditors.get(root);if(engine?.model===note)engine.receive(note.source);}
+  }else if(typeof remapHTML==='function'&&typeof note.html==='string'){
+   note.html=remapHTML(note.html,assetsMap,{});
+  }
+  note.updated=Date.now();changed(note);updatedCount++;
+ }
+ if(oldId!==newId&&w.assets?.[oldId]&&w.wallpaper!==oldId&&!w.notes.some(n=>noteAllAssetIds(n).has(oldId))){
+  delete w.assets[oldId];
+  pdfEngine?.forget?.(oldId);
+ }
+ changed(null,false);
+ if(typeof render==='function')render();
+ return {oldId,newId,asset:nextAsset,updatedCount};
+}
+async function autoCleanWorkspace(w,stillOpen=()=>true){
+ const brokenResult=await scanBrokenNoteLinks(w,stillOpen);
+ if(!brokenResult)return null;
+ const linksRemoved=await deleteBrokenNoteLinks(w,brokenResult.rows);
+ if(!stillOpen()||workspace()!==w)return null;
+ const unused=unusedAttachmentAssets(w);
+ for(const asset of unused){delete w.assets[asset.id];pdfEngine?.forget?.(asset.id);}
+ if(unused.length)changed(null,false);
+ const folderCandidates=emptyFolderCandidates(w),folderRoots=emptyFolderRoots(w,new Set(folderCandidates.map(f=>f.id)));
+ if(folderRoots.length)trashWorkspaceFolders(folderRoots,true);
+ return {
+  brokenLinksRemoved:linksRemoved.removedLinks,
+  brokenNotesUpdated:linksRemoved.updatedNotes,
+  unusedAttachmentsRemoved:unused.length,
+  foldersMoved:folderCandidates.length,
+  failures:brokenResult.failures+linksRemoved.failures
+ };
+}
+function cleanUpWorkspaceDialog(){
+ flushPendingNoteHTML?.();
+ const w=workspace(),urls=[];
+ const d=showDialog('Clean up Workspace',
+  '<div class="clean-hero"><p class="quiet-context">Review broken links, unused attachments, empty folders, and attachment integrity manually below, or clean unused workspace items automatically.</p><button type="button" class="primary clean-auto-btn" title="Deletes broken links, unused attachments, and empty folders">auto-clean Workspace</button></div>'+
+  '<div class="clean-workspace-status" role="status">Scanning workspace…</div>'+
+  '<div class="clean-sections">'+
+   '<section class="clean-section" data-clean-section="links"><div class="clean-section-head"><div class="clean-section-title"><h3>Broken links</h3><span class="clean-badge" data-clean-count="links"></span></div><button type="button" class="clean-section-action" data-clean-action="links" disabled>Delete selected</button></div><p class="quiet-context">Internal note links and missing heading or block references, including Archive.</p><div class="broken-links-list" data-clean-list="links"></div></section>'+
+   '<section class="clean-section" data-clean-section="unused"><div class="clean-section-head"><div class="clean-section-title"><h3>Unused attachments</h3><span class="clean-badge" data-clean-count="unused"></span></div><button type="button" class="clean-section-action" data-clean-action="unused" disabled>Delete selected</button></div><p class="quiet-context">Attachments not referenced by any note, canvas, or wallpaper.</p><div class="unused-attachment-list" data-clean-list="unused"></div></section>'+
+   '<section class="clean-section" data-clean-section="folders"><div class="clean-section-head"><div class="clean-section-title"><h3>Clean up empty folders</h3><span class="clean-badge" data-clean-count="folders"></span></div><button type="button" class="clean-section-action" data-clean-action="folders" disabled>Move to Trash</button></div><p class="quiet-context">Empty folders not containing any files, including trashed files.</p><div class="empty-folders-list" data-clean-list="folders"></div></section>'+
+   '<section class="clean-section" data-clean-section="integrity"><div class="clean-section-head"><div class="clean-section-title"><h3>Attachment integrity</h3><span class="clean-badge" data-clean-count="integrity"></span></div></div><p class="quiet-context">Checks referenced local images and PDFs for missing or unreadable data and lets you relink a replacement.</p><div class="clean-integrity-list" data-clean-list="integrity"></div></section>'+
+  '</div>'+
+  '<input type="file" accept="image/*,application/pdf,.pdf" hidden data-clean-relink-input>'+
+  '<div class="buttons"><button type="button" class="secondary" data-rescan>Refresh</button><button type="button" class="secondary" data-close>Done</button></div>',
+  null,'','clean-workspace-dialog quiet-action-dialog'
+ );
+ const autoBtn=$('.clean-auto-btn',d),status=$('.clean-workspace-status',d),refreshBtn=$('[data-rescan]',d),doneBtn=$('[data-close]',d),relinkInput=$('[data-clean-relink-input]',d);
+ const listEls={links:$('[data-clean-list="links"]',d),unused:$('[data-clean-list="unused"]',d),folders:$('[data-clean-list="folders"]',d),integrity:$('[data-clean-list="integrity"]',d)};
+ const countEls={links:$('[data-clean-count="links"]',d),unused:$('[data-clean-count="unused"]',d),folders:$('[data-clean-count="folders"]',d),integrity:$('[data-clean-count="integrity"]',d)};
+ const actionBtns={links:$('[data-clean-action="links"]',d),unused:$('[data-clean-action="unused"]',d),folders:$('[data-clean-action="folders"]',d)};
+ let generation=0,busy=false,current={links:[],unused:[],folders:[],integrity:[]},pendingRelinkId=null;
+ const revokeUrls=()=>{while(urls.length)URL.revokeObjectURL(urls.pop());};
+ const countText=(n,singular,plural)=>n?n+' '+(n===1?singular:plural):'None';
+ const setControlsDisabled=disabled=>{
+  refreshBtn.disabled=disabled;
+  autoBtn.disabled=disabled||(!current.links.length&&!current.unused.length&&!current.folders.length);
+  actionBtns.links.disabled=disabled||!current.links.length;
+  actionBtns.unused.disabled=disabled||!current.unused.length;
+  actionBtns.folders.disabled=disabled||!current.folders.length;
+  for(const btn of $$('.clean-relink-btn',d))btn.disabled=disabled;
+ };
+ function renderLists(){
+  revokeUrls();
+  countEls.links.textContent=countText(current.links.length,'broken link','broken links');
+  listEls.links.replaceChildren();
+  if(!current.links.length){
+   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent='No broken links found.';listEls.links.append(empty);
+  }else{
+   current.links.forEach((row,index)=>{
+    const wrap=document.createElement('div');wrap.className='clean-link-check-row';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.value=String(index);cb.setAttribute('aria-label','Select broken link '+row.raw);
+    const btn=document.createElement('button');btn.type='button';btn.className='broken-link-row';
+    const owner=document.createElement('strong');owner.textContent=wikiNotePath(row.owner);
+    const link=document.createElement('span');link.textContent=row.raw;
+    const reason=document.createElement('small');reason.textContent=row.reason;
+    btn.append(owner,link,reason);
+    btn.onclick=async()=>{
+     if(workspace()!==w||!quietNoteAvailable(row.owner,w)){flash('This note is no longer available.');return;}
+     d.close();await openNote(row.owner.id);
+     requestAnimationFrame(()=>{
+      if(workspace()!==w||activeNote()!==row.owner)return;
+      const engine=activeSourceEditor();if(!engine||engine.model!==row.owner)return;
+      if(engine.isReadOnly())toggleNoteReading(false);
+      const source=engine.source();let from=row.from;
+      if(source.slice(from,row.to)!==row.raw){from=source.indexOf(row.raw);if(from<0){flash('The link has changed. Refresh Clean up Workspace.');return;}}
+      const range={from,to:from+row.raw.length};engine.setSelection(range);engine.revealMatch(range);
+     });
+    };
+    wrap.append(cb,btn);listEls.links.append(wrap);
+   });
+  }
+  countEls.unused.textContent=countText(current.unused.length,'unused file','unused files');
+  listEls.unused.replaceChildren();
+  if(!current.unused.length){
+   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent='No unused attachments found.';listEls.unused.append(empty);
+  }else{
+   current.unused.forEach(asset=>{
+    const row=document.createElement('label');row.className='unused-attachment-row';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.value=asset.id;cb.name='unused-asset';
+    const preview=document.createElement('span');preview.className='unused-attachment-preview';
+    if(!asset.mime?.startsWith('image/')){const badge=document.createElement('span');badge.className='unused-attachment-file';badge.textContent=(asset.name||'File').split('.').pop()?.toUpperCase().slice(0,5)||'FILE';preview.append(badge);}
+    else void attachmentBlob(asset).then(blob=>{if(!d.open||!preview.isConnected)return;const url=URL.createObjectURL(blob);urls.push(url);const img=document.createElement('img');img.src=url;img.alt='';preview.append(img);}).catch(()=>{});
+    const name=document.createElement('span');name.className='unused-attachment-name';name.textContent=asset.name||'Untitled attachment';
+    const size=document.createElement('small');size.textContent=attachmentSizeLabel(asset.size);
+    row.append(cb,preview,name,size);listEls.unused.append(row);
+   });
+  }
+  countEls.folders.textContent=countText(current.folders.length,'empty folder','empty folders');
+  listEls.folders.replaceChildren();
+  if(!current.folders.length){
+   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent='No empty folders found.';listEls.folders.append(empty);
+  }else{
+   const sorted=[...current.folders].sort((a,b)=>indexedFolderPath(a.id,w).localeCompare(indexedFolderPath(b.id,w)));
+   for(const f of sorted){
+    const row=document.createElement('label');row.className='clean-folder-row';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.value=f.id;cb.name='empty-folder';
+    row.append(cb,document.createTextNode(indexedFolderPath(f.id,w)));
+    listEls.folders.append(row);
+   }
+  }
+  countEls.integrity.textContent=current.integrity.length?countText(current.integrity.length,'issue','issues'):'All readable';
+  listEls.integrity.replaceChildren();
+  if(!current.integrity.length){
+   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent='All referenced attachments are present and readable.';listEls.integrity.append(empty);
+  }else{
+   for(const issue of current.integrity){
+    const row=document.createElement('div');row.className='clean-integrity-row';row.dataset.assetId=issue.assetId;
+    const meta=document.createElement('div');meta.className='clean-integrity-meta';
+    const title=document.createElement('div');title.className='clean-integrity-title';
+    const name=document.createElement('span');name.textContent=issue.asset?.name||('Missing attachment ('+issue.assetId+')');
+    const badge=document.createElement('span');badge.className='clean-integrity-status';badge.textContent=issue.status==='missing'?'Missing':'Unreadable';
+    title.append(name,badge);
+    const reason=document.createElement('div');reason.className='clean-integrity-reason';reason.textContent=issue.reason;
+    const refs=document.createElement('div');refs.className='clean-integrity-refs';
+    for(const ref of issue.refs){
+     if(ref.kind==='wallpaper'){const chip=document.createElement('span');chip.className='clean-ref-chip';chip.textContent=ref.label;refs.append(chip);continue;}
+     const chip=document.createElement('button');chip.type='button';chip.className='clean-ref-chip';chip.textContent=ref.label;
+     chip.onclick=async()=>{
+      if(workspace()!==w)return;
+      if(ref.note.deleted||folderInTrash(ref.note.folder,w)){flash('Restore this file from Trash to open it, or relink its attachment here.');return;}
+      d.close();await openNote(ref.note.id);
+     };
+     refs.append(chip);
+    }
+    meta.append(title,reason,refs);
+    const relink=document.createElement('button');relink.type='button';relink.className='clean-relink-btn';relink.textContent='Relink…';
+    relink.onclick=()=>{if(busy)return;pendingRelinkId=issue.assetId;relinkInput.value='';relinkInput.click();};
+    row.append(meta,relink);listEls.integrity.append(row);
+   }
+  }
+ }
+ async function scan(banner=''){
+  const token=++generation;busy=true;setControlsDisabled(true);
+  if(!banner)status.textContent='Scanning workspace…';
+  const active=()=>d.open&&status.isConnected&&generation===token&&workspace()===w;
+  try{
+   const [brokenResult,integrityResult]=await Promise.all([scanBrokenNoteLinks(w,active),scanAttachmentIntegrity(w,active)]);
+   if(!active()||!brokenResult||!integrityResult)return;
+   current={links:brokenResult.rows,unused:unusedAttachmentAssets(w),folders:emptyFolderCandidates(w),integrity:integrityResult.rows};
+   renderLists();
+   const totalClean=current.links.length+current.unused.length+current.folders.length;
+   const failures=brokenResult.failures+integrityResult.failures;
+   status.textContent=banner||(totalClean||current.integrity.length?(totalClean+' cleanup item'+(totalClean===1?'':'s')+' · '+current.integrity.length+' integrity issue'+(current.integrity.length===1?'':'s')):'Workspace looks clean.')+(failures?' ('+failures+' item(s) could not be scanned.)':'');
+  }catch(error){if(active())status.textContent='Could not scan workspace: '+error.message;}
+  finally{if(active()){busy=false;setControlsDisabled(false);}}
+ }
+ autoBtn.onclick=async()=>{
+  if(busy||workspace()!==w)return;
+  busy=true;setControlsDisabled(true);status.textContent='Cleaning workspace…';
+  const active=()=>d.open&&status.isConnected&&workspace()===w;
+  try{
+   const result=await autoCleanWorkspace(w,active);
+   if(!active()||!result)return;
+   const parts=[];
+   if(result.brokenLinksRemoved)parts.push(result.brokenLinksRemoved+' broken link'+(result.brokenLinksRemoved===1?'':'s')+' deleted');
+   if(result.unusedAttachmentsRemoved)parts.push(result.unusedAttachmentsRemoved+' unused attachment'+(result.unusedAttachmentsRemoved===1?'':'s')+' deleted');
+   if(result.foldersMoved)parts.push(result.foldersMoved+' empty folder'+(result.foldersMoved===1?'':'s')+' moved to Trash');
+   await scan(parts.length?'Auto-cleaned: '+parts.join(', ')+'.':'Nothing to clean up.');
+   autoBtn.focus({preventScroll:true});
+  }catch(error){if(active()){busy=false;setControlsDisabled(false);status.textContent='Auto-clean failed: '+error.message;}}
+ };
+ actionBtns.links.onclick=async()=>{
+  if(busy||workspace()!==w)return;
+  const chosen=$$('input[type=checkbox]:checked',listEls.links).map(cb=>current.links[+cb.value]).filter(Boolean);
+  if(!chosen.length){flash('Select at least one broken link.');return;}
+  busy=true;setControlsDisabled(true);
+  try{
+   const result=await deleteBrokenNoteLinks(w,chosen);
+   await scan('Deleted '+result.removedLinks+' broken link'+(result.removedLinks===1?'':'s')+'.');
+   actionBtns.links.focus({preventScroll:true});
+  }catch(error){busy=false;setControlsDisabled(false);status.textContent='Could not delete broken links: '+error.message;}
+ };
+ actionBtns.unused.onclick=()=>{
+  if(busy||workspace()!==w)return;
+  const ids=new Set($$('input[name="unused-asset"]:checked',listEls.unused).map(cb=>cb.value));
+  const live=new Set(unusedAttachmentAssets(w).map(a=>a.id)),removed=[...ids].filter(id=>live.has(id));
+  if(!removed.length){flash('Select at least one unused attachment.');return;}
+  for(const id of removed){delete w.assets[id];void pdfEngine.forget(id);}
+  changed(null,false);
+  void scan('Deleted '+removed.length+' unused attachment'+(removed.length===1?'':'s')+'.').then(()=>actionBtns.unused.focus({preventScroll:true}));
+ };
+ actionBtns.folders.onclick=()=>{
+  if(busy||workspace()!==w)return;
+  const chosen=new Set($$('input[name="empty-folder"]:checked',listEls.folders).map(cb=>cb.value));
+  const roots=emptyFolderRoots(w,chosen);
+  if(!roots.length){flash('Select an empty folder with no unselected subfolders.');return;}
+  trashWorkspaceFolders(roots,true);
+  void scan('Moved '+chosen.size+' empty folder'+(chosen.size===1?'':'s')+' to Trash.').then(()=>actionBtns.folders.focus({preventScroll:true}));
+ };
+ relinkInput.onchange=async()=>{
+  const file=relinkInput.files?.[0],oldId=pendingRelinkId;
+  relinkInput.value='';pendingRelinkId=null;
+  if(!file||!oldId||workspace()!==w)return;
+  busy=true;setControlsDisabled(true);status.textContent='Relinking attachment…';
+  try{
+   const result=await relinkWorkspaceAsset(w,oldId,file);
+   await scan('Relinked '+file.name+' across '+result.updatedCount+' reference'+(result.updatedCount===1?'':'s')+'.');
+  }catch(error){
+   busy=false;setControlsDisabled(false);status.textContent=error?.message||'Could not relink attachment.';
+   flash(status.textContent,true);
+  }
+ };
+ refreshBtn.onclick=()=>void scan();
+ doneBtn.onclick=()=>d.close();
+ d.addEventListener('close',()=>{generation++;revokeUrls();wsScheduleEvict?.();},{once:true});
+ void scan();
+}
+
 
 const quietSidebarFolders=new WeakMap();
 function sidebarFocusStorageKey(w){return 'workspace-sidebar-focus:'+w.id;}
