@@ -1163,3 +1163,39 @@ test('search ranks unloaded matches using their measured body scores', () => {
   const ranked=ctx.flattenedTreeEntries([weak,strong],{},true,new Map([[weak,2],[strong,45]]));
   assert.deepEqual(plain(ranked.map(row=>row.item.id)),['strong','weak']);
 });
+
+test('adaptive compact controls preserve primary actions and build labeled overflow menus', () => {
+  const ctx=vm.createContext({wsOverflowMenuAnchor:null,setTimeout});
+  vm.runInContext(
+    section('const wsAdaptiveConfigs=[', 'const wsScopeSelector=')+
+    section('function adaptiveOverflowMenuItems(', 'function installWorkspaceControls('),
+    ctx
+  );
+  const matches=new Set([...vm.runInContext('wsAdaptiveConfigs',ctx)].map(c=>c.match));
+  for(const required of ['.pane-top','.pdf-reader .file-toolbar','.file-reader:not(.pdf-reader) .file-toolbar','.media .pdf-toolbar','.cal-toolbar','.vault-heading','.canvas-heading','.canvas-nav','.content-tools']){
+    assert.ok(matches.has(required),`Missing adaptive config for ${required}`);
+  }
+  let clicked=false,seenAnchor=null;
+  const overflowBtn={id:'overflow'},toggleEl={
+    disabled:false,textContent:'',getAttribute:name=>name==='aria-pressed'?'true':name==='title'?'Facing pages · V':null,
+    hasAttribute:name=>name==='aria-pressed',click(){clicked=true;seenAnchor=ctx.wsOverflowMenuAnchor;}
+  };
+  const infoEl={textContent:'125%',disabled:false,getAttribute:()=>null,hasAttribute:()=>false};
+  const disabledEl={disabled:true,textContent:'Remove PDF',getAttribute:()=>null,hasAttribute:()=>false,click(){}};
+  const items=ctx.adaptiveOverflowMenuItems([
+    {spec:{selector:'.file-zoom-label',priority:6,info:true,prefix:'Zoom: '},el:infoEl},
+    {spec:{selector:'[data-viewer="facing"]',priority:9,label:'Facing pages',icon:'book'},el:toggleEl},
+    {spec:{selector:'[data-media-action="remove"]',priority:1,label:'Remove PDF',danger:true},el:disabledEl}
+  ],overflowBtn);
+  assert.equal(items.length,4);
+  assert.deepEqual(plain(items[0]),{label:'Zoom: 125%'});
+  assert.equal(items[1],'-');
+  assert.equal(items[2].text,'Facing pages');
+  assert.equal(items[2].icon,'book');
+  assert.equal(items[2].checked(),true);
+  assert.equal(items[3].disabled,true);
+  assert.equal(items[3].danger,true);
+  items[2].run();
+  assert.equal(clicked,true);
+  assert.equal(seenAnchor,overflowBtn);
+});
