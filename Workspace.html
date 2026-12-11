@@ -12452,7 +12452,6 @@ function openTreeFilesInSplit(ids,target){
 }
 let treeFileSplitTarget=null;
 function trackTreeFileSplitTarget(event){
- if(workspace().panes.length>1){if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}return null;}
  if(dragFolder||!dragIds.length){if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}return null;}
  const target=tabSplitAt(event.clientX,event.clientY);
  if(target){event.preventDefault();event.dataTransfer.dropEffect='move';showTabSplitTarget(target);treeFileSplitTarget=target;}
@@ -12462,7 +12461,7 @@ function trackTreeFileSplitTarget(event){
 document.addEventListener('dragenter',trackTreeFileSplitTarget,true);
 document.addEventListener('dragover',trackTreeFileSplitTarget,true);
 document.addEventListener('drop',event=>{
- if(workspace().panes.length>1||dragFolder||!dragIds.length)return;
+ if(dragFolder||!dragIds.length)return;
  const target=tabSplitAt(event.clientX,event.clientY)||treeFileSplitTarget;if(!target)return;
  const ids=[...dragIds];event.preventDefault();event.stopImmediatePropagation();showTabSplitTarget(null);treeFileSplitTarget=null;stopTreeDragScroll();
  openTreeFilesInSplit(ids,target);

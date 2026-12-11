@@ -749,10 +749,16 @@ test('button menus drop below the button and right-align when needed', () => {
   assert.deepEqual(plain(position),{left:740,top:54});
 });
 
-test('tree file drags do not show split drop targets when panes are split', () => {
-  const ctx=vm.createContext({workspace:()=>({panes:[{},{}]}),dragFolder:null,dragIds:['n']});
+test('tree file drags show move-to-pane drop targets when panes are already split', () => {
+  const shown=[];
+  const ctx=vm.createContext({workspace:()=>({panes:[{},{}]}),dragFolder:null,dragIds:['n'],
+    tabSplitAt:()=>({el:{},index:1,side:'right'}),showTabSplitTarget:t=>shown.push(t)});
   vm.runInContext(section('let treeFileSplitTarget=null;', "document.addEventListener('dragenter'"),ctx);
-  assert.equal(ctx.trackTreeFileSplitTarget({clientX:10,clientY:10}),null);
+  const event={clientX:10,clientY:10,preventDefault(){},dataTransfer:{}};
+  assert.deepEqual(plain(ctx.trackTreeFileSplitTarget(event)),{el:{},index:1,side:'right'});
+  assert.equal(shown.length,1);
+  assert.equal(event.dataTransfer.dropEffect,'move');
+  assert.equal(vm.runInContext('treeFileSplitTarget.index',ctx),1);
 });
 
 test('callout checklists render interactive controls with correct source positions', () => {
