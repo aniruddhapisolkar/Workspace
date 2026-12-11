@@ -289,6 +289,119 @@ async function checkCalendarTaskEditor(browser) {
   }
 }
 
+async function checkCrossTreeDrags(browser) {
+  const page = await browser.newPage({viewport:{width:1280,height:800}});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
+    await page.locator('#new-note-btn').waitFor();
+    await page.evaluate(async () => {
+      const w = workspace();
+      showArchiveTree(false);
+      const arch = ensureArchive(w);
+      w.folders.push(
+        {id:'ct-files', name:'CT Files Folder', parent:null, closed:false},
+        {id:'ct-archsub', name:'CT Archive Folder', parent:arch, closed:false},
+      );
+      const stamp = Date.now();
+      w.notes.push(
+        {id:'ct-a', title:'CT Archive Note', folder:'ct-archsub', html:'', source:'', tags:[], created:stamp, updated:stamp},
+        {id:'ct-b', title:'CT Files Note', folder:'ct-files', html:'', source:'', tags:[], created:stamp, updated:stamp},
+      );
+      invalidateWorkspaceIndex(w);
+      changed();
+      await saveNow();
+      renderTree();
+    });
+    const state = () => page.evaluate(() => ({
+      archiveMode, trashMode, archRoot: archiveRoot(),
+      aFolder: noteBy('ct-a').folder, aDeleted: noteBy('ct-a').deleted || 0,
+      bFolder: noteBy('ct-b').folder, bDeleted: noteBy('ct-b').deleted || 0,
+      filesParent: workspace().folders.find(f => f.id === 'ct-files').parent,
+    }));
+    const newTransfer = () => page.evaluateHandle(() => new DataTransfer());
+    const startDrag = async (locator, transfer) => { await locator.dispatchEvent('dragstart', {dataTransfer: transfer}); };
+    const dropOnRow = async (locator, transfer) => {
+      const r = await locator.boundingBox();
+      await locator.dispatchEvent('drop', {dataTransfer: transfer, clientX: r.x + 20, clientY: r.y + r.height / 2});
+    };
+    const endDrag = async transfer => { await page.locator('#tree').dispatchEvent('dragend', {dataTransfer: transfer}); await transfer.dispose(); };
+
+    // Files -> Archive: hovering Archive switches trees mid-drag, then drop on a folder inside Archive.
+    let transfer = await newTransfer();
+    await startDrag(page.locator('#tree [data-note="ct-b"]'), transfer);
+    await page.locator('#archive-nav').dispatchEvent('dragover', {dataTransfer: transfer});
+    await page.waitForFunction(() => archiveMode === true);
+    await dropOnRow(page.locator('#tree [data-folder="ct-archsub"]'), transfer);
+    await page.waitForFunction(() => noteBy('ct-b').folder === 'ct-archsub');
+    await endDrag(transfer);
+    assert.equal((await state()).bFolder, 'ct-archsub', 'Files note dropped into chosen Archive folder');
+
+    // Archive -> Files: hovering Files switches back, then drop on a folder inside Files.
+    transfer = await newTransfer();
+    await startDrag(page.locator('#tree [data-note="ct-b"]'), transfer);
+    await page.locator('#files-nav').dispatchEvent('dragover', {dataTransfer: transfer});
+    await page.waitForFunction(() => archiveMode === false && trashMode === false);
+    await dropOnRow(page.locator('#tree [data-folder="ct-files"]'), transfer);
+    await page.waitForFunction(() => noteBy('ct-b').folder === 'ct-files');
+    await endDrag(transfer);
+
+    // Folder button drops land at the other tree top level, in both directions.
+    transfer = await newTransfer();
+    await startDrag(page.locator('#tree [data-folder="ct-files"]'), transfer);
+    await page.locator('#archive-nav').dispatchEvent('drop', {dataTransfer: transfer});
+    await page.waitForFunction(() => workspace().folders.find(f => f.id === 'ct-files').parent === archiveRoot());
+    await endDrag(transfer);
+    await page.locator('#archive-nav').click();
+    transfer = await newTransfer();
+    await startDrag(page.locator('#tree [data-folder="ct-files"]'), transfer);
+    await page.locator('#files-nav').dispatchEvent('drop', {dataTransfer: transfer});
+    await page.waitForFunction(() => workspace().folders.find(f => f.id === 'ct-files').parent === null);
+    await endDrag(transfer);
+    assert.equal((await state()).filesParent, null, 'Archive folder dropped back to Files top level');
+
+    // Archive -> Trash and Files -> Trash: straight dump on the Trash button, no tree switch.
+    await page.locator('#archive-nav').click();
+    transfer = await newTransfer();
+    await startDrag(page.locator('#tree [data-note="ct-a"]'), transfer);
+    await page.locator('#trash-toggle').dispatchEvent('drop', {dataTransfer: transfer});
+    await page.waitForFunction(() => !!noteBy('ct-a').deleted);
+    await endDrag(transfer);
+    assert.equal((await state()).archiveMode, true, 'Archive -> Trash does not switch trees');
+    await page.locator('#files-nav').click();
+    transfer = await newTransfer();
+    await startDrag(page.locator('#tree [data-note="ct-b"]'), transfer);
+    await page.locator('#trash-toggle').dispatchEvent('drop', {dataTransfer: transfer});
+    await page.waitForFunction(() => !!noteBy('ct-b').deleted);
+    await endDrag(transfer);
+    assert.equal((await state()).trashMode, false, 'Files -> Trash does not switch trees');
+
+    // Trash -> Files: trashed rows drag, hovering Files switches, drop restores into the chosen folder.
+    await page.locator('#trash-toggle').click();
+    assert.equal(await page.locator('#tree [data-note="ct-a"]').getAttribute('draggable'), 'true', 'trashed notes are draggable');
+    transfer = await newTransfer();
+    await startDrag(page.locator('#tree [data-note="ct-a"]'), transfer);
+    await page.locator('#files-nav').dispatchEvent('dragover', {dataTransfer: transfer});
+    await page.waitForFunction(() => trashMode === false && archiveMode === false);
+    await dropOnRow(page.locator('#tree [data-folder="ct-files"]'), transfer);
+    await page.waitForFunction(() => !noteBy('ct-a').deleted && noteBy('ct-a').folder === 'ct-files');
+    await endDrag(transfer);
+
+    // Trash -> Archive: dropping on the Archive button restores to the Archive top level without switching.
+    await page.locator('#trash-toggle').click();
+    transfer = await newTransfer();
+    await startDrag(page.locator('#tree [data-note="ct-b"]'), transfer);
+    await page.locator('#archive-nav').dispatchEvent('drop', {dataTransfer: transfer});
+    await page.waitForFunction(() => !noteBy('ct-b').deleted && noteBy('ct-b').folder === archiveRoot());
+    await endDrag(transfer);
+    const end = await state();
+    assert.equal(end.bDeleted, 0, 'Trash -> Archive button drop restores the note');
+    assert.equal(end.bFolder, end.archRoot, 'Trash -> Archive button drop lands at Archive top level');
+    assert.deepEqual(errors, [], 'uncaught cross-tree drag errors');
+  } finally { await page.close(); }
+}
+
 async function main() {
   const output = path.resolve('test-results/workspace-layout');
   await mkdir(output, { recursive: true });
@@ -540,7 +653,8 @@ async function main() {
     await checkCanvasCodeFolds(browser);
     await checkCollapsedListDeletion(browser);
     await checkCalendarTaskEditor(browser);
-    console.log('Workspace browser layout, saved search, Canvas code folds, and collapsed list deletion checks passed.');
+    await checkCrossTreeDrags(browser);
+    console.log('Workspace browser layout, saved search, Canvas code folds, collapsed list deletion, and cross-tree drag checks passed.');
   } finally {
     await shot('last-state').catch(() => {});
     await browser.close();

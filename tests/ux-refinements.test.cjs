@@ -565,6 +565,37 @@ test('archive moves folder subtrees and selected files in and out without deleti
   assert.equal(ctx.inArchive('child'),false);assert.equal(w.notes[1].folder,null);assert.equal(w.notes[0].folder,'child');
 });
 
+test('cross-tree drags route Files, Archive and Trash payloads to the drop destination', async () => {
+  const batch='batch1';
+  const w={id:'w',archiveFolder:'archive',folders:[
+    {id:'archive',name:'Archive',parent:null},
+    {id:'archSub',name:'ArchSub',parent:'archive'},
+    {id:'filesFolder',name:'FilesFolder',parent:null},
+    {id:'ffChild',name:'Child',parent:'filesFolder'},
+    {id:'trashFolder',name:'Old',parent:null,deleted:111,trashBatch:batch},
+    {id:'trashChild',name:'Kid',parent:'trashFolder',deleted:111,trashBatch:batch},
+  ],notes:[
+    {id:'a',title:'A',folder:'archSub'},
+    {id:'b',title:'B',folder:null},
+    {id:'t',title:'T',folder:'filesFolder',deleted:222},
+    {id:'inside',title:'Inside',folder:'trashChild',deleted:111,trashBatch:batch},
+  ]};
+  const trashedNotes=[],trashedFolders=[];
+  const folderInTrash=id=>{const byId=new Map(w.folders.map(f=>[f.id,f]));let cur=id;const seen=new Set();while(cur&&!seen.has(cur)){seen.add(cur);const f=byId.get(cur);if(!f)return false;if(f.deleted)return true;cur=f.parent;}return false;};
+  const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(w.folders.map(f=>[f.id,f]))}),uid:()=> 'archive',invalidateWorkspaceIndex:()=>{},changed:()=>{},captureWikiReferences:()=>[],maintainWikiReferences:()=>{},folderInTrash,noteBy:id=>w.notes.find(n=>n.id===id),quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},render:()=>{},flash:()=>{},restoreTrashLinks:()=>{},deletionHistories:new Map(),confirmTrashRestore:(_w,_ids,commit)=>commit(),moveFilesWithConflicts:async (_w,files,dest)=>{for(const n of files)if(!n.deleted)n.folder=dest;return true;},trashNotes:ids=>trashedNotes.push([...ids]),trashWorkspaceFolders:ids=>trashedFolders.push([...ids]),setTimeout,clearTimeout,dragFolder:null,dragIds:[],archiveMode:false,trashMode:false});
+  vm.runInContext(section('function descendants(', "$('#archive-nav').onclick")+section('function restoreWorkspaceFolders(', 'function restoreTrashedNotes(')+section('function restoreTrashedNotes(', 'function confirmTrashRestore(')+section('let dragFromTrash=false', 'for(const [button,kind]'),ctx);
+  ctx.trashTreeDragPayload({ids:['a','t']});assert.deepEqual(trashedNotes,[['a']]);
+  ctx.trashTreeDragPayload({ids:[],folder:'filesFolder'});assert.deepEqual(trashedFolders,[['filesFolder']]);
+  await ctx.moveTreeDragPayload({ids:[],folder:'archSub'},null);assert.equal(w.folders.find(f=>f.id==='archSub').parent,null);
+  await ctx.moveTreeDragPayload({ids:['b'],folder:null},'archSub');assert.equal(w.notes.find(n=>n.id==='b').folder,'archSub');
+  await ctx.moveTreeDragPayload({ids:['b'],folder:null},'archive');assert.equal(w.notes.find(n=>n.id==='b').folder,'archive');
+  await ctx.moveTreeDragPayload({ids:['a'],folder:null},null);assert.equal(w.notes.find(n=>n.id==='a').folder,null);
+  await ctx.moveTreeDragPayload({ids:['t'],folder:null},'filesFolder');const restored=w.notes.find(n=>n.id==='t');assert.equal(restored.deleted,0);assert.equal(restored.folder,'filesFolder');
+  await ctx.moveTreeDragPayload({ids:[],folder:'trashFolder'},'archive');const old=w.folders.find(f=>f.id==='trashFolder');assert.equal(old.deleted,0);assert.equal(old.parent,'archive');assert.equal(w.folders.find(f=>f.id==='trashChild').deleted,0);assert.equal(w.notes.find(n=>n.id==='inside').deleted,0);
+  assert.equal(await ctx.moveTreeDragPayload({ids:[],folder:'filesFolder'},'ffChild'),false);assert.equal(w.folders.find(f=>f.id==='filesFolder').parent,null);
+  assert.equal(await ctx.moveTreeDragPayload({ids:[],folder:'archive'},null),false);
+});
+
 test('Files, Trash and Archive select distinct trees without toggling off', () => {
   assert.match(html, /<div id="search-box">/);
   assert.match(html, /<div class="search-tree-actions"[^>]*><button id="files-nav"[^>]*>Files<\/button><button id="trash-toggle"[^>]*>Trash<\/button><button id="archive-nav"[^>]*>Archive<\/button>/);

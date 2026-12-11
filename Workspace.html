@@ -7131,19 +7131,20 @@ function trashTreeEntries(notes,w=workspace()){
  if(needle)for(const folder of w.folders)if(folder.deleted&&folder.name.toLowerCase().includes(needle))matched.add(rootFor(folder.id));
  return [...folders.filter(folder=>!needle||matched.has(folder.id)).map(folder=>({kind:'folder',item:folder,depth:0})),...notes.filter(note=>!folderInTrash(note.folder,w)).map(note=>({kind:'note',item:note,depth:0}))];
 }
-function restoreWorkspaceFolders(ids,reviewed=false){
+function restoreWorkspaceFolders(ids,reviewed=false,after=null){
  const w=workspace(),byId=workspaceIndex(w).foldersById,requested=new Set();for(const id of ids){let next=id;const seen=new Set();while(next&&!seen.has(next)){seen.add(next);const folder=byId.get(next);if(!folder)break;if(folder.deleted)requested.add(next);next=folder.parent;}}
  const folders=new Set(),notes=new Set();
  for(const id of requested){const root=byId.get(id),subtree=descendants(id);for(const folder of w.folders)if(subtree.has(folder.id)&&folder.deleted&&(!root.trashBatch||folder.trashBatch===root.trashBatch))folders.add(folder.id);for(const note of w.notes)if(subtree.has(note.folder)&&note.deleted&&(!root.trashBatch||note.trashBatch===root.trashBatch))notes.add(note.id);}
- if(!folders.size)return;if(!reviewed)return confirmTrashRestore(w,notes,()=>restoreWorkspaceFolders(ids,true));
+ if(!folders.size)return;if(!reviewed)return confirmTrashRestore(w,notes,()=>restoreWorkspaceFolders(ids,true,after));
  for(const id of folders){const folder=byId.get(id);folder.deleted=0;delete folder.trashBatch;}for(const id of notes){const note=noteBy(id);note.deleted=0;delete note.trashBatch;}
+  if(after)after();
  invalidateWorkspaceIndex(w);restoreTrashLinks(w,notes);deletionHistories.delete(w.id);clearSelections();changed();render();flash(folders.size===1?'1 folder restored with its contents.':folders.size+' folders restored with their contents.');
 }
-function restoreTrashedNotes(ids,reviewed=false){
+function restoreTrashedNotes(ids,reviewed=false,after=null){
  const w=workspace(),notes=new Set();let blocked=false;for(const id of ids){const note=noteBy(id);if(!note?.deleted)continue;if(folderInTrash(note.folder)){blocked=true;continue;}notes.add(id);}
- if(notes.size&&!reviewed)return confirmTrashRestore(w,notes,()=>restoreTrashedNotes(ids,true));
+ if(notes.size&&!reviewed)return confirmTrashRestore(w,notes,()=>restoreTrashedNotes(ids,true,after));
  for(const id of notes){const note=noteBy(id);note.deleted=0;delete note.trashBatch;}
- if(notes.size){invalidateWorkspaceIndex(w);restoreTrashLinks(w,notes);deletionHistories.delete(w.id);clearSelections();changed();render();}if(blocked)flash('Restore the containing folder first.');else if(notes.size)flash(notes.size+' file'+(notes.size===1?'':'s')+' restored.');
+ if(notes.size&&after)after(notes);if(notes.size){invalidateWorkspaceIndex(w);restoreTrashLinks(w,notes);deletionHistories.delete(w.id);clearSelections();changed();render();}if(blocked)flash('Restore the containing folder first.');else if(notes.size)flash(notes.size+' file'+(notes.size===1?'':'s')+' restored.');
 }
 function confirmTrashRestore(w,ids,commit){
  const count=trashLinkRows(w).filter(row=>ids.has(row.target)).length;if(!count){commit();return;}
@@ -7439,7 +7440,7 @@ function matchesSidebarScope(n,w){
 function filteredNotes(){const search=parseWorkspaceSearch(query),w=workspace();return w.notes.filter(n=>!!n.deleted===trashMode&&matchesWorkspaceFilters(n,w,search)&&matchesWorkspaceText(n,n.html,search.text));}
 let treeEntries=[],treeViewport=null,treeFrame=0,treeSearchGeneration=0,treeResizeObserver=null;
 function folderRow(f){
- const row=document.createElement('div');row.className='tree-row folder-row'+(activeFolder===f.id?' current':'')+(selectedFolders.has(f.id)?' selected':'');row.tabIndex=0;row.setAttribute('aria-selected',String(selectedFolders.has(f.id)));row.role='treeitem';row.dataset.folder=f.id;if(!f.deleted)row.setAttribute('aria-expanded',String(!sidebarFolderClosed(f)));row.draggable=!f.deleted;
+ const row=document.createElement('div');row.className='tree-row folder-row'+(activeFolder===f.id?' current':'')+(selectedFolders.has(f.id)?' selected':'');row.tabIndex=0;row.setAttribute('aria-selected',String(selectedFolders.has(f.id)));row.role='treeitem';row.dataset.folder=f.id;if(!f.deleted)row.setAttribute('aria-expanded',String(!sidebarFolderClosed(f)));row.draggable=!f.deleted||trashMode;
  row.innerHTML='<span class="chevron">'+(f.deleted?'':icon('chevron'))+'</span>'+(f.deleted?'<span class="row-icon">'+fileTreeIcon({...f,closed:true},true)+'</span>':fileIconButton(sidebarFolderClosed(f)===f.closed?f:{...f,closed:sidebarFolderClosed(f)},true))+'<span class="tree-label">'+esc(f.name)+'</span><button class="row-menu" aria-label="Folder options">'+icon('more')+'</button>';
  if(!f.deleted&&pinnedFolderIds().includes(f.id)){row.classList.add('pinned-folder');const pin=document.createElement('span');pin.className='tree-pin';pin.innerHTML=icon('pin');pin.title='Pinned to top';pin.setAttribute('aria-hidden','true');$('.tree-label',row).after(pin);}
  row.onclick=e=>{if(f.deleted){if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey)flash('Restore this folder to open it.');return;}if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([f]);}if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);};row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();selectWorkspaceFolder(f,e);if(f.deleted)flash('Restore this folder to open it.');}};row.ondblclick=e=>{if(f.deleted){flash('Restore this folder to open it.');return;}if(!e.target.closest('[data-file-icon]'))renameFolder(f);};row.oncontextmenu=e=>{e.preventDefault();folderMenu(f,e);};return row;
@@ -7637,7 +7638,7 @@ function renderTree(){
  };setTimeout(search,0);
 }
 
-function noteRow(n){const r=document.createElement('div');r.className='tree-row note-row'+(n.id===activeNote()?.id?' current':'')+(selected.has(n.id)?' selected':'');r.role='treeitem';r.tabIndex=-1;r.dataset.note=n.id;r.draggable=!n.deleted;r.setAttribute('aria-selected',selected.has(n.id));r.innerHTML='<span class="chevron"></span>'+fileIconButton(n)+'<span class="tree-label">'+esc(n.title||'New Note')+'</span><button class="row-menu" aria-label="Note options">'+icon('more')+'</button>';r.onclick=e=>{selectedFolders.clear();folderAnchor=null;if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([n]);}if(e.target.closest('.row-menu'))return noteMenu(n,e);if(e.ctrlKey||e.metaKey||e.shiftKey){if(e.shiftKey&&anchorId){const rows=treeEntries.filter(entry=>entry.kind==='note'),a=rows.findIndex(entry=>entry.item.id===anchorId),b=rows.findIndex(entry=>entry.item.id===n.id);if(a>=0&&b>=0)for(const row of rows.slice(Math.min(a,b),Math.max(a,b)+1))selected.add(row.item.id);else selected.add(n.id);}else{selected.has(n.id)?selected.delete(n.id):selected.add(n.id);anchorId=n.id;}renderTree();return;}clearSelections();anchorId=n.id;if(n.deleted)return noteMenu(n,e);browseNoteFromTree(n,e);};r.onauxclick=e=>{if(e.button===1&&!n.deleted&&!e.target.closest('button,[data-file-icon]')){e.preventDefault();openNote(n.id,currentPane,{newTab:true});}};r.oncontextmenu=e=>{e.preventDefault();noteMenu(n,e);};return r;}
+function noteRow(n){const r=document.createElement('div');r.className='tree-row note-row'+(n.id===activeNote()?.id?' current':'')+(selected.has(n.id)?' selected':'');r.role='treeitem';r.tabIndex=-1;r.dataset.note=n.id;r.draggable=!n.deleted||trashMode;r.setAttribute('aria-selected',selected.has(n.id));r.innerHTML='<span class="chevron"></span>'+fileIconButton(n)+'<span class="tree-label">'+esc(n.title||'New Note')+'</span><button class="row-menu" aria-label="Note options">'+icon('more')+'</button>';r.onclick=e=>{selectedFolders.clear();folderAnchor=null;if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([n]);}if(e.target.closest('.row-menu'))return noteMenu(n,e);if(e.ctrlKey||e.metaKey||e.shiftKey){if(e.shiftKey&&anchorId){const rows=treeEntries.filter(entry=>entry.kind==='note'),a=rows.findIndex(entry=>entry.item.id===anchorId),b=rows.findIndex(entry=>entry.item.id===n.id);if(a>=0&&b>=0)for(const row of rows.slice(Math.min(a,b),Math.max(a,b)+1))selected.add(row.item.id);else selected.add(n.id);}else{selected.has(n.id)?selected.delete(n.id):selected.add(n.id);anchorId=n.id;}renderTree();return;}clearSelections();anchorId=n.id;if(n.deleted)return noteMenu(n,e);browseNoteFromTree(n,e);};r.onauxclick=e=>{if(e.button===1&&!n.deleted&&!e.target.closest('button,[data-file-icon]')){e.preventDefault();openNote(n.id,currentPane,{newTab:true});}};r.oncontextmenu=e=>{e.preventDefault();noteMenu(n,e);};return r;}
 function revealActiveTab(list){
  if(!list?.isConnected||document.body.classList.contains('tab-dragging'))return;
  const active=$('.tab.active',list);if(!active)return;
@@ -10555,7 +10556,66 @@ function moveArchiveItems(noteIds,folderIds,into){const w=workspace(),target=int
  maintainWikiReferences(refs);clearSidebarFocus(w);clearSelections();changed();renderTree();}
 $('#archive-nav').onclick=()=>{if(!archiveMode)showArchiveTree(true);};
 $('#files-nav').onclick=()=>{if(archiveMode||trashMode)showArchiveTree(false);};
-for(const [button,into] of [[$('#archive-nav'),true]]){button.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/workspace-notes')){e.preventDefault();e.dataTransfer.dropEffect='move';button.classList.add('drag-over');}});button.addEventListener('dragleave',()=>button.classList.remove('drag-over'));button.addEventListener('drop',e=>{if(!e.dataTransfer.types.includes('text/workspace-notes'))return;e.preventDefault();button.classList.remove('drag-over');let payload;try{payload=JSON.parse(e.dataTransfer.getData('text/workspace-notes'));}catch{return;}moveArchiveItems(payload.ids||[],payload.folder?[payload.folder]:[],into);});}
+let dragFromTrash=false,treeButtonSwitchTimer=0,treeButtonSwitchKind=null;
+function clearTreeButtonSwitch(kind=null){if(kind&&treeButtonSwitchKind!==kind)return;clearTimeout(treeButtonSwitchTimer);treeButtonSwitchTimer=0;treeButtonSwitchKind=null;}
+function scheduleTreeButtonSwitch(kind){
+ const wanted=kind==='archive'?archiveMode&&!trashMode:!archiveMode&&!trashMode;
+ if(wanted||treeButtonSwitchKind===kind)return;
+ clearTreeButtonSwitch();treeButtonSwitchKind=kind;
+ treeButtonSwitchTimer=setTimeout(()=>{treeButtonSwitchTimer=0;treeButtonSwitchKind=null;if(!dragFolder&&!dragIds.length)return;showArchiveTree(kind==='archive');},500);
+}
+async function moveTreeDragPayload(payload,destination){
+ const w=workspace();
+ if(!payload)return false;
+ if(payload.folder){
+  const folder=w.folders.find(item=>item.id===payload.folder);
+  if(!folder||folder.id===archiveRoot(w))return false;
+  if(destination&&descendants(folder.id).has(destination))return false;
+  if(destination&&folderInTrash(destination,w))return false;
+  if(folder.deleted){
+   restoreWorkspaceFolders([folder.id],false,()=>{const refs=captureWikiReferences();folder.parent=destination||null;maintainWikiReferences(refs);const target=w.folders.find(item=>item.id===destination);if(target)target.closed=false;changed();renderTree();});
+   return true;
+  }
+  if(folderInTrash(folder.id,w))return false;
+  const refs=captureWikiReferences();folder.parent=destination||null;maintainWikiReferences(refs);const target=w.folders.find(item=>item.id===destination);if(target)target.closed=false;changed();renderTree();return true;
+ }
+ const notes=[...new Set(payload.ids||[])].map(noteBy).filter(Boolean);
+ if(!notes.length)return false;
+ const trashed=notes.filter(note=>note.deleted);
+ if(trashed.length){
+  if(destination&&folderInTrash(destination,w))return false;
+  restoreTrashedNotes(trashed.map(note=>note.id),false,restored=>{void moveFilesWithConflicts(w,[...restored].map(noteBy).filter(Boolean),destination);});
+  return true;
+ }
+ return moveFilesWithConflicts(w,notes,destination);
+}
+function trashTreeDragPayload(payload){
+ const w=workspace();
+ if(payload?.folder){
+  if(payload.folder!==archiveRoot(w))trashWorkspaceFolders([payload.folder]);
+  return;
+ }
+ const ids=(payload?.ids||[]).filter(id=>{const note=noteBy(id);return note&&!note.deleted;});
+ if(ids.length)trashNotes(ids);
+}
+for(const [button,kind] of [[$('#files-nav'),'files'],[$('#trash-toggle'),'trash'],[$('#archive-nav'),'archive']]){
+ button.addEventListener('dragover',e=>{
+  if(!e.dataTransfer.types.includes('text/workspace-notes'))return;
+  e.preventDefault();
+  const invalid=dragFolder&&dragFolder===archiveRoot();
+  e.dataTransfer.dropEffect=invalid||(kind==='trash'&&dragFromTrash)?'none':'move';
+  button.classList.add('drag-over');
+  if(kind!=='trash'&&!invalid)scheduleTreeButtonSwitch(kind);
+ });
+ button.addEventListener('dragleave',()=>{button.classList.remove('drag-over');clearTreeButtonSwitch(kind);});
+ button.addEventListener('drop',e=>{
+  if(!e.dataTransfer.types.includes('text/workspace-notes'))return;
+  e.preventDefault();button.classList.remove('drag-over');clearTreeButtonSwitch();
+  let payload;try{payload=JSON.parse(e.dataTransfer.getData('text/workspace-notes'));}catch{return;}
+  if(kind==='trash'){if(!dragFromTrash)trashTreeDragPayload(payload);dragFromTrash=false;return;}
+  void moveTreeDragPayload(payload,kind==='archive'?ensureArchive():null);dragFromTrash=false;
+ });
+}
 function notesInFolder(id){const set=descendants(id);return visibleNotes().filter(n=>set.has(n.folder));}
 function duplicateFolderName(name,siblings){const used=new Set(siblings.map(wikiKey)),base=(name||'Folder').slice(0,480)+' copy';let next=base,index=2;while(used.has(wikiKey(next)))next=base+' '+index++;return next;}
 function duplicateFolderWikiSource(source,owner,noteIds,paths){
@@ -11887,8 +11947,8 @@ function treeDragScroll(now){
 }
 function treeAcceptsDrag(e){return e.dataTransfer?.types.includes(treeDragType)||e.dataTransfer?.types.includes('Files');}
 fileTree.addEventListener('dragstart',e=>{
- const row=e.target.closest('.tree-row');if(!row||trashMode)return;
- stopTreeDragScroll();dragFolder=row.dataset.folder||null;dragIds=dragFolder?[]:selected.has(row.dataset.note)?[...selected]:[row.dataset.note];
+ const row=e.target.closest('.tree-row');if(!row)return;
+ stopTreeDragScroll();clearTreeButtonSwitch();dragFolder=row.dataset.folder||null;dragIds=dragFolder?[]:selected.has(row.dataset.note)?[...selected]:[row.dataset.note];dragFromTrash=trashMode;
  treeDragInvalid=dragFolder?descendants(dragFolder):new Set();e.dataTransfer.setData(treeDragType,JSON.stringify({ids:dragIds,folder:dragFolder}));e.dataTransfer.effectAllowed='move';
 });
 fileTreeSurface.addEventListener('dragover',e=>{
@@ -11906,17 +11966,16 @@ document.addEventListener('dragover',e=>{
 },true);
 fileTreeSurface.addEventListener('drop',async e=>{
  if(!treeAcceptsDrag(e))return;e.preventDefault();const folder=treeDropFolder(e.clientY);stopTreeDragScroll(folder,!trashMode&&!treeDragInvalid.has(folder));
- if(trashMode){flash('Restore folders before moving files into them.');return;}
+ if(trashMode){flash(e.dataTransfer.files.length?'Restore folders before moving files into them.':'Drop on Files or Archive to restore there.');return;}
  if(e.dataTransfer.files.length){activeFolder=folder;if(folder)workspace().folders.find(f=>f.id===folder).closed=false;await importFiles([...e.dataTransfer.files],folder);return;}
  let payload;try{payload=JSON.parse(e.dataTransfer.getData(treeDragType));}catch{return;}
  if(payload.folder&&folder&&descendants(payload.folder).has(folder))return;
  dragFolder=null;dragIds=[];treeDragInvalid=new Set();
- if(payload.folder){const refs=captureWikiReferences(),f=workspace().folders.find(f=>f.id===payload.folder);if(f)f.parent=folder;maintainWikiReferences(refs);if(folder)workspace().folders.find(f=>f.id===folder).closed=false;changed();renderTree();}
- else await moveFilesWithConflicts(workspace(),(payload.ids||[]).map(noteBy).filter(Boolean),folder);
+ clearTreeButtonSwitch();await moveTreeDragPayload(payload,folder);dragFromTrash=false;
 });
 document.addEventListener('drop',stopTreeDragScroll);
 $('#sidebar').addEventListener('click',event=>{if(event.target.closest('button,input,select,textarea,a,.tree-row,.favorite-row,.tree-sticky-path,.scroll-ruler,.sidebar-resizer,[role=button]'))return;if(!selected.size&&!selectedFolders.size&&!activeFolder)return;clearSelections();activeFolder=null;anchorId=null;renderTree();});
-document.addEventListener('dragend',()=>{stopTreeDragScroll();if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}clearTabDropHints();$$('.drag-over').forEach(el=>el.classList.remove('drag-over'));dragFolder=null;dragIds=[];treeDragInvalid=new Set();scheduleTreeWindow();});
+document.addEventListener('dragend',()=>{stopTreeDragScroll();clearTreeButtonSwitch();dragFromTrash=false;if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}clearTabDropHints();$$('.drag-over').forEach(el=>el.classList.remove('drag-over'));dragFolder=null;dragIds=[];treeDragInvalid=new Set();scheduleTreeWindow();});
 window.addEventListener('blur',stopTreeDragScroll);
 document.addEventListener('copy',event=>{if(!event.defaultPrevented&&!$('#dialog').open)paneViews.get(pane())?.copyCanvas?.(event);});
 document.addEventListener('paste',event=>{if(event.defaultPrevented||$('#dialog').open||event.target.closest('#sidebar,.embedded-file-reader,.embedded-file-back'))return;if(paneViews.get(pane())?.pasteCanvas?.(event)||isEditableTarget(event.target))return;const engine=activeSourceEditor();if(engine&&!engine.isReadOnly()){engine.focus(true);engine.onPaste(event);}});
