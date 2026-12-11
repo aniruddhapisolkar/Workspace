@@ -638,7 +638,7 @@ body.file-focus .focus-exit{position:static;flex:none;margin-left:4px;white-spac
 .document-outline [data-outline-drop=after]{box-shadow:inset 0 -2px var(--muted)}
 .note-reading .editor,.note-reading .note-title{cursor:text;user-select:text}
 .note-reading .editor>.section-hidden{display:block!important}
-.note-reading .section-toggle,.note-reading .table-grow,.note-reading .table-edit,.note-reading .table-equal,
+.note-reading .section-toggle,.note-reading .table-grow,.note-reading .table-actions,.note-reading .table-edit,.note-reading .table-equal,
 .note-reading .resize-handle,.note-reading [data-equal-images],.note-reading [data-image-drag],
 .note-reading [data-media-action=align],.note-reading [data-media-action=remove],
 .note-reading .image-caption:placeholder-shown,.note-reading>.pane-top .save-label,
@@ -648,9 +648,10 @@ body.file-focus .focus-exit{position:static;flex:none;margin-left:4px;white-spac
 .note-reading .image-caption[readonly]{cursor:text}
 .note-reading [data-find=toggle-replace][hidden]{display:none}
 .editor-block.md-table{position:relative}
-.table-edit{position:absolute;z-index:3;right:8px;top:5px;padding:4px 8px;font-size:12px;color:var(--muted);background:var(--side);border:1px solid var(--line);opacity:0}
-.md-table:hover>.table-edit,.md-table:focus-within>.table-edit,.table-edit:focus-visible{opacity:1}
-.table-equal{position:absolute;z-index:3;right:8px;top:5px;padding:4px 8px;font-size:12px;color:var(--muted);background:var(--side);border:1px solid var(--line);opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}.md-table:hover>.table-equal,.md-table:focus-within>.table-equal,.table-equal:focus-visible{opacity:1}.table-column-resize{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:2}.table-column-resize:hover{background:color-mix(in srgb,var(--muted) 24%,transparent)}.md-table-preview th{position:relative}.md-table-preview col{transition:width 120ms var(--motion-ease)}
+.table-actions{position:absolute;z-index:3;right:8px;top:5px;display:flex;align-items:center;gap:4px;pointer-events:none}
+.table-edit{position:static;padding:4px 8px;font-size:12px;color:var(--muted);background:var(--side);border:1px solid var(--line);opacity:0;pointer-events:none;white-space:nowrap;transition:opacity var(--motion-fast) var(--motion-ease)}
+.md-table:hover .table-edit,.md-table:focus-within .table-edit,.table-edit:focus-visible{opacity:1;pointer-events:auto}
+.table-equal{position:static;padding:4px 8px;font-size:12px;color:var(--muted);background:var(--side);border:1px solid var(--line);opacity:0;transition:opacity var(--motion-fast) var(--motion-ease);pointer-events:none;white-space:nowrap}.md-table:hover .table-equal,.md-table:focus-within .table-equal,.table-equal:focus-visible{opacity:1;pointer-events:auto}.table-column-resize{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:2}.table-column-resize:hover{background:color-mix(in srgb,var(--muted) 24%,transparent)}.md-table-preview th{position:relative}.md-table-preview col{transition:width 120ms var(--motion-ease)}
 .table-cell-dialog{width:min(840px,calc(100vw - 28px));max-width:none}
 .table-cell-scroll{position:relative;overflow:auto;min-height:34px;max-height:min(54vh,490px);border:1px solid var(--line);border-radius:var(--radius-md);overscroll-behavior:contain}
 .table-cell-sheet,.table-cell-window{position:relative}
@@ -665,8 +666,8 @@ body.file-focus .focus-exit{position:static;flex:none;margin-left:4px;white-spac
 #sidebar{min-width:200px}@media(max-width:250px){#sidebar{min-width:0}}
 .table-cell-hint,.table-cell-status{margin:8px 0 0;color:var(--muted);font-size:12px}
 .table-cell-status:empty{display:none}
-@media(pointer:coarse){.table-edit,.table-equal{opacity:.85}}
-@media print{.table-edit,.reading-edit{display:none!important}}
+@media(pointer:coarse){.table-edit,.table-equal{opacity:.85;pointer-events:auto}}
+@media print{.editor-block .table-actions,.table-edit,.table-equal,.reading-edit{display:none!important}}
 .cal-time-toggle{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:4px 8px;white-space:nowrap}
 .cal-time-toggle[aria-pressed=true]{background:var(--select);color:var(--text)}
 .cal-time-toggle[hidden]{display:none!important}
@@ -1154,7 +1155,7 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .scratchpad{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 64px));height:min(480px,calc(100% - 112px));min-height:160px;display:flex;flex-direction:column;overflow:hidden;background:var(--surface-solid);border:1px solid var(--border-elevated);border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-soft);z-index:2;transition:border-color 120ms ease-out}
 .scratchpad-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .scratchpad-header{cursor:grab;touch-action:none;user-select:none}.scratchpad-header:active{cursor:grabbing}.scratchpad-header button{cursor:pointer}.scratchpad{min-height:min(160px,100%)}
-.source-editor>.editor-block.md-table{padding:0 28px 24px 0;width:fit-content;max-width:100%;min-width:min(120px,100%)}.source-editor .md-table-preview table{width:auto;min-width:0;max-width:100%}.source-editor .table-grow-row{bottom:0;left:0;transform:none}.source-editor .table-grow-column{right:0}.source-editor .table-edit{top:auto;bottom:0;left:28px;right:auto}
+.source-editor>.editor-block.md-table{padding:0 28px 24px 0;width:fit-content;max-width:100%;min-width:min(120px,100%)}.source-editor .md-table-preview table{width:auto;min-width:0;max-width:100%}.source-editor .table-grow-row{bottom:0;left:0;transform:none}.source-editor .table-grow-column{right:0}.source-editor .table-actions{top:auto;bottom:0;left:28px;right:auto}
 .scratchpad-heading{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}.scratchpad-heading small{font-size:12px;color:var(--muted);font-weight:400}
 .scratchpad-scroll{flex:1;min-height:0;overflow:auto;padding:20px 24px 24px}.scratchpad .editor{min-height:100%;font-size:16px;line-height:1.65;box-shadow:none}
 .scratchpad .editor:focus-visible{outline:none;box-shadow:none}
@@ -4791,7 +4792,7 @@ function growMarkdownTable(block, axis) {
   let column=0;rendered=rendered.replace(/<\/th>/g,()=>'<span class="table-column-resize" data-table-column="'+(column++)+'" role="separator" aria-label="Resize column '+column+'" aria-orientation="vertical" tabindex="0"></span></th>');
   return '<div class="md-table-source" spellcheck="false">'+esc(block.source)+'</div><div class="md-table-preview" data-md-preview contenteditable="false">'+rendered+'</div>'+tableGrowControls();
  }
- function tableGrowControls(){return '<button type="button" class="table-grow table-grow-column" data-table-grow="column" data-md-preview contenteditable="false" aria-label="Add column" title="Add column">+</button><button type="button" class="table-grow table-grow-row" data-table-grow="row" data-md-preview contenteditable="false" aria-label="Add row" title="Add row">+</button><button type="button" class="table-edit" data-table-edit data-md-preview contenteditable="false" aria-label="Edit table cells">Edit cells</button><button type="button" class="table-equal" data-table-equal data-md-preview contenteditable="false" aria-label="Make all columns equal width" title="Make all columns equal width">Equal widths</button>';}
+ function tableGrowControls(){return '<button type="button" class="table-grow table-grow-column" data-table-grow="column" data-md-preview contenteditable="false" aria-label="Add column" title="Add column">+</button><button type="button" class="table-grow table-grow-row" data-table-grow="row" data-md-preview contenteditable="false" aria-label="Add row" title="Add row">+</button><div class="table-actions" data-md-preview contenteditable="false"><button type="button" class="table-edit" data-table-edit aria-label="Edit table cells">Edit cells</button><button type="button" class="table-equal" data-table-equal aria-label="Make all columns equal width" title="Make all columns equal width">Equal widths</button></div>';}
  function commitTableWidths(block,widths){if(readOnly)return;const before=editorFrame(),key=markdownTableDisplayKey(block,editorBlocks);model.tableDisplays??={};model.tableDisplays[key]={widths:widths.map(width=>+width.toFixed(3))};recordEditorFrame(before);editorLastKind='';syncEditor();}
  function equalTable(button){const element=button.closest('[data-md-block]'),block=editorBlocks[+element?.dataset.mdBlock];if(block?.token.type!=='table')return;const widths=equalTableWidths(block.token.header.length);commitTableWidths(block,widths);const table=$('table',element);if(table){table.style.tableLayout='fixed';table.style.width='100%';let group=$('colgroup',table);if(!group){group=document.createElement('colgroup');table.prepend(group);}group.replaceChildren(...widths.map(width=>{const col=document.createElement('col');col.style.width=width+'%';return col;}));}}
  function resizeTableColumn(handle,event){
@@ -5293,7 +5294,7 @@ function growMarkdownTable(block, axis) {
   if(readOnly)return;
   if(e.target.closest('.media[data-kind="image"],.md-image-inline img'))return;
   if(e.target.closest('a,[data-note-link],[data-note],[data-wiki-name]'))return;
-  if(e.target.closest('.section-toggle,[data-table-grow],[data-code-copy],.code-fold')){e.preventDefault();return;}
+  if(e.target.closest('.section-toggle,[data-table-grow],[data-table-edit],[data-table-equal],[data-code-copy],.code-fold')){e.preventDefault();return;}
   const emptyTitle=e.target.closest('[data-callout=head].callout-untitled');if(e.button===0&&emptyTitle&&!emptyTitle.classList.contains('md-active')){e.preventDefault();const block=editorBlocks[+emptyTitle.dataset.mdBlock],position=block.start+block.source.length;setEditorSelection({from:position,to:position});return;}
   justIndented=false;
   if(e.target.closest('button,input,textarea,.resize-handle'))return;
