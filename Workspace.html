@@ -1439,6 +1439,19 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 #sidebar-clock:hover{background:var(--hover)}
 .pane-top .save-label,.search-options{color:var(--muted)}
 .menu button:not(:has(>svg)){padding-left:calc(var(--space-3) + 16px + var(--space-2))}
+.scratchpad-resize{position:absolute;z-index:3;touch-action:none}
+.scratchpad-resize:focus-visible{outline:none}
+.scratchpad-resize::after{content:'';position:absolute;background:transparent;transition:background-color 120ms ease-out}
+.scratchpad-resize-left{left:0;top:10px;bottom:10px;width:10px;cursor:ew-resize}
+.scratchpad-resize-right{right:0;top:10px;bottom:10px;width:10px;cursor:ew-resize}
+.scratchpad-resize-top{top:0;left:10px;right:10px;height:10px;cursor:ns-resize}
+.scratchpad-resize-bottom{bottom:0;left:10px;right:10px;height:10px;cursor:ns-resize}
+.scratchpad-resize-left::after{left:0;top:0;bottom:0;width:2px}
+.scratchpad-resize-right::after{right:0;top:0;bottom:0;width:2px}
+.scratchpad-resize-top::after{top:0;left:0;right:0;height:2px}
+.scratchpad-resize-bottom::after{bottom:0;left:0;right:0;height:2px}
+.scratchpad-resize:hover::after,.scratchpad-resize:focus-visible::after,.scratchpad-resize.is-resizing::after{background:var(--muted)}
+@media(prefers-reduced-motion:reduce){.scratchpad-resize::after{transition:none}}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -7814,7 +7827,30 @@ function wireScratchpadMove(home,card,model){
  header.onpointermove=e=>{if(drag?.id===e.pointerId)moveTo(drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y);};
  const finish=e=>{if(drag?.id===e.pointerId){drag=null;if(header.hasPointerCapture(e.pointerId))header.releasePointerCapture(e.pointerId);}};header.onpointerup=finish;header.onlostpointercapture=finish;header.onpointercancel=finish;
  header.onkeydown=e=>{if(e.target!==header)return;const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];if(delta){e.preventDefault();moveTo(card.offsetLeft+delta[0],card.offsetTop+delta[1]);}};
- const observer=new ResizeObserver(paint);observer.observe(home);observer.observe(card);paint();return ()=>{disposed=true;observer.disconnect();drag=null;};
+ const handles=[];
+ const applySize=(left,top,width,height)=>{const W=home.clientWidth,H=home.clientHeight;card.style.left=left+'px';card.style.top=top+'px';card.style.width=width+'px';card.style.height=height+'px';card.style.transform='none';model.scratchPosition={x:W?(left+width/2)/W:.5,y:H?(top+height/2)/H:.5};};
+ for(const side of ['left','right','top','bottom']){
+  const handle=document.createElement('div');handle.className='scratchpad-resize scratchpad-resize-'+side;handle.dataset.side=side;handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-label','Resize scratchpad '+side+' edge');handle.setAttribute('aria-orientation',side==='left'||side==='right'?'vertical':'horizontal');card.append(handle);handles.push(handle);
+  let resize=null;
+  const bounds=()=>{const W=home.clientWidth,H=home.clientHeight;return {minW:Math.min(260,W),minH:Math.min(160,H),W,H};};
+  handle.onpointerdown=e=>{if(e.button!==0)return;const rect=card.getBoundingClientRect(),parent=home.getBoundingClientRect();resize={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left-parent.left,top:rect.top-parent.top,width:rect.width,height:rect.height};handle.classList.add('is-resizing');e.preventDefault();handle.setPointerCapture(e.pointerId);};
+  handle.onpointermove=e=>{if(resize?.id!==e.pointerId)return;const {minW,minH,W,H}=bounds();let left=resize.left,top=resize.top,width=resize.width,height=resize.height;
+   if(side==='right')width=Math.max(minW,Math.min(W-left,resize.width+e.clientX-resize.x));
+   else if(side==='left'){left=Math.max(0,Math.min(resize.left+resize.width-minW,resize.left+e.clientX-resize.x));width=resize.width-(left-resize.left);}
+   else if(side==='bottom')height=Math.max(minH,Math.min(H-top,resize.height+e.clientY-resize.y));
+   else{top=Math.max(0,Math.min(resize.top+resize.height-minH,resize.top+e.clientY-resize.y));height=resize.height-(top-resize.top);}
+   applySize(left,top,width,height);};
+  const finishResize=e=>{if(resize?.id===e.pointerId){resize=null;handle.classList.remove('is-resizing');if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId);}};
+  handle.onpointerup=finishResize;handle.onlostpointercapture=finishResize;handle.onpointercancel=finishResize;
+  handle.onkeydown=e=>{const step=e.shiftKey?48:12,rect=card.getBoundingClientRect(),parent=home.getBoundingClientRect(),{minW,minH,W,H}=bounds();let left=rect.left-parent.left,top=rect.top-parent.top,width=rect.width,height=rect.height;
+   if(side==='right'&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))width=Math.max(minW,Math.min(W-left,width+(e.key==='ArrowRight'?step:-step)));
+   else if(side==='left'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const next=Math.max(0,Math.min(left+width-minW,left+(e.key==='ArrowLeft'?-step:step)));width-=next-left;left=next;}
+   else if(side==='bottom'&&(e.key==='ArrowDown'||e.key==='ArrowUp'))height=Math.max(minH,Math.min(H-top,height+(e.key==='ArrowDown'?step:-step)));
+   else if(side==='top'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){const next=Math.max(0,Math.min(top+height-minH,top+(e.key==='ArrowUp'?-step:step)));height-=next-top;top=next;}
+   else return;
+   e.preventDefault();applySize(left,top,width,height);};
+ }
+ const observer=new ResizeObserver(paint);observer.observe(home);observer.observe(card);paint();return ()=>{disposed=true;observer.disconnect();drag=null;handles.forEach(h=>h.remove());};
 }
 function discardScratchpad(w){
  const model=scratchpads.get(w);if(!model)return;scratchpads.delete(w);

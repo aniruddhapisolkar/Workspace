@@ -631,6 +631,10 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
   assert.match(html, /\.tree-row \.chevron\{opacity:0\}/);
   assert.match(html, /\.tree-row:hover \.chevron/);
   assert.match(html, /\.tree-row \.chevron,\.section-toggle\{transition:opacity 120ms ease-out\}/);
+  assert.match(html, /scratchpad-resize-'\+side/);
+  assert.match(html, /\.scratchpad-resize:hover::after[^\{]*\{background:var\(--muted\)\}/);
+  assert.match(html, /\.scratchpad-resize-left\{[^}]*cursor:ew-resize/);
+  assert.match(html, /\.scratchpad-resize-top\{[^}]*cursor:ns-resize/);
   assert.doesNotMatch(html, /calButton\('\+ Task…'/);
 });
 
