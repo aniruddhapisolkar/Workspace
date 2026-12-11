@@ -926,12 +926,21 @@ button.clean-ref-chip:hover:not(:disabled){color:var(--text);background:var(--ho
 .source-editor .md-code.code-folded>.code-fold-content,.source-editor .md-code.code-folded>.diagram-preview-button,.source-editor .md-code.code-folded>[data-md-preview]:not(button){display:none}
 .source-editor .code-fold-content{white-space:inherit}
 .source-editor .md-code>.code-fold-content>.md-marker{display:inline;color:var(--text);opacity:1}
-.pdf-thumbnail-strip{flex:none;position:relative;height:124px;overflow-x:auto;overflow-y:hidden;border-top:1px solid var(--line);background:var(--side);scrollbar-width:thin;overscroll-behavior:contain}
+.pdf-thumbnail-strip{flex:none;position:relative;height:124px;overflow-x:auto;overflow-y:hidden;border-top:1px solid var(--line);background:var(--side);scrollbar-width:thin;overscroll-behavior:contain;user-select:none}
 .pdf-thumbnail-track{position:relative;height:100%;min-width:100%}
 .pdf-thumbnail{position:absolute;top:5px;width:96px;height:101px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:var(--radius-md);font-size:12px;color:var(--muted);overflow:hidden}
 .pdf-thumbnail[aria-current=true]{border-color:var(--muted);background:var(--select);color:var(--text)}
+.pdf-thumbnail[aria-selected=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--select));color:var(--text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent)}
 .pdf-thumbnail canvas{max-width:72px;max-height:76px;object-fit:contain;background:white}
 .pdf-thumbnail-strip[hidden]{display:none}
+.pdf-selection-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;border-top:1px solid var(--line);background:var(--panel);font-size:12px;color:var(--muted)}
+.pdf-selection-bar[hidden]{display:none}
+.pdf-selection-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.pdf-selection-actions{display:flex;align-items:center;gap:6px;flex:none}
+.pdf-selection-actions button{padding:4px 9px;border:1px solid var(--line);border-radius:var(--radius-sm);font-size:12px;color:var(--text)}
+.pdf-selection-actions button.primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+.pdf-selection-actions button:not(.primary):hover{background:var(--hover)}
+.pdf-export-summary{margin:6px 0 0;min-height:18px;font-size:12px;color:var(--muted)}
 .duration-presets{display:flex;gap:4px;justify-content:flex-end;margin:-3px 0 8px}
 .cal-editor-time>.duration-presets{grid-column:1/-1;margin:0 0 4px}
 .cal-task-editor .cal-time-dialog-summary:empty{display:none}
@@ -5977,12 +5986,401 @@ async function copyCodeText(text,button){
  clearTimeout(button._copyTimer);button._copyTimer=setTimeout(()=>{button.innerHTML=icon('copy');button.setAttribute('aria-label','Copy code');},1600);
 }
 
-function mountPdfThumbnails(reader,doc,rotation,current,goTo,after=null){
+function formatPdfPageSelection(pages){
+ const nums=[...new Set([...pages].map(Number).filter(n=>Number.isInteger(n)&&n>=1))].sort((a,b)=>a-b);
+ if(!nums.length)return '';
+ const ranges=[];let start=nums[0],end=nums[0];
+ for(let i=1;i<nums.length;i++){
+  if(nums[i]===end+1)end=nums[i];
+  else{ranges.push(start===end?String(start):start+'-'+end);start=end=nums[i];}
+ }
+ ranges.push(start===end?String(start):start+'-'+end);
+ return ranges.join(', ');
+}
+function parsePdfPageSelection(spec,pageCount){
+ const max=Math.max(1,Number(pageCount)||0),raw=String(spec||'').trim();
+ if(!raw)throw Error('Enter at least one page number or range (for example, 1-3, 5).');
+ const pages=[],seen=new Set(),tokens=raw.split(/[,;]+/).map(t=>t.trim()).filter(Boolean);
+ if(!tokens.length)throw Error('Enter at least one page number or range.');
+ for(const token of tokens){
+  const range=/^(\d+)\s*[-–—]\s*(\d+)$/.exec(token);
+  if(range){
+   const a=Number(range[1]),b=Number(range[2]);
+   if(a<1||b<1||a>max||b>max)throw Error('Pages must be between 1 and '+max+'.');
+   if(a>b)throw Error('Invalid range "'+a+'-'+b+'": start page must not exceed end page.');
+   for(let p=a;p<=b;p++)if(!seen.has(p)){seen.add(p);pages.push(p);}
+   continue;
+  }
+  if(!/^\d+$/.test(token))throw Error('Invalid page specification "'+token+'". Use numbers or ranges like 1-3, 5.');
+  const p=Number(token);
+  if(p<1||p>max)throw Error('Page '+p+' is out of range (1–'+max+').');
+  if(!seen.has(p)){seen.add(p);pages.push(p);}
+ }
+ return pages;
+}
+function suggestedPdfExportName(asset,pages,totalPages){
+ const raw=(asset?.name||'document.pdf').replace(/\.pdf$/i,'').trim()||'document';
+ if(pages.length===totalPages)return raw+'.pdf';
+ const label=formatPdfPageSelection(pages);
+ if(label&&label.length<=28)return raw+'-pages-'+label.replace(/\s*,\s*/g,'_')+'.pdf';
+ return raw+'-pages-'+pages[0]+'-'+pages[pages.length-1]+'.pdf';
+}
+function sanitizePdfDownloadName(name){
+ const cleaned=String(name||'').trim().replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/\.pdf$/i,'').trim();
+ return (cleaned||'document')+'.pdf';
+}
+function pdfLatin1Bytes(str){
+ const out=new Uint8Array(str.length);
+ for(let i=0;i<str.length;i++)out[i]=str.charCodeAt(i)&0xff;
+ return out;
+}
+function pdfBytesLatin1(bytes){
+ const parts=[];
+ for(let i=0;i<bytes.length;i+=32768)parts.push(String.fromCharCode(...bytes.subarray(i,i+32768)));
+ return parts.join('');
+}
+function assemblePdfDocument(kidIds,objects){
+ // objects: Array<{id:number, bodyText:string, streamBytes?:Uint8Array}>
+ const chunks=[new Uint8Array([0x25,0x50,0x44,0x46,0x2d,0x31,0x2e,0x34,0x0a,0x25,0xe2,0xe3,0xcf,0xd3,0x0a])];
+ let cursor=chunks[0].length;
+ const offsets=new Map();
+ const pushBytes=b=>{chunks.push(b);cursor+=b.length;};
+ const pushStr=s=>pushBytes(pdfLatin1Bytes(s));
+ const catalog={id:1,bodyText:'<< /Type /Catalog /Pages 2 0 R >>'};
+ const pages={id:2,bodyText:'<< /Type /Pages /Count '+kidIds.length+' /Kids ['+kidIds.map(id=>id+' 0 R').join(' ')+'] >>'};
+ const all=[catalog,pages,...objects].sort((a,b)=>a.id-b.id);
+ for(const obj of all){
+  offsets.set(obj.id,cursor);
+  pushStr(obj.id+' 0 obj\n'+obj.bodyText+'\n');
+  if(obj.streamBytes){
+   pushStr('stream\n');
+   pushBytes(obj.streamBytes);
+   pushStr('\nendstream\n');
+  }
+  pushStr('endobj\n');
+ }
+ const maxId=all[all.length-1]?.id||2,xrefPos=cursor;
+ pushStr('xref\n0 '+(maxId+1)+'\n0000000000 65535 f \n');
+ for(let id=1;id<=maxId;id++){
+  const off=offsets.get(id);
+  pushStr(off===undefined?'0000000000 65535 f \n':String(off).padStart(10,'0')+' 00000 n \n');
+ }
+ pushStr('trailer\n<< /Size '+(maxId+1)+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF');
+ const out=new Uint8Array(cursor);
+ let at=0;
+ for(const chunk of chunks){out.set(chunk,at);at+=chunk.length;}
+ return out;
+}
+function extractClassicPdfPages(sourceBytes,pageNumbers){
+ if(!(sourceBytes instanceof Uint8Array)||!pageNumbers?.length)return null;
+ const str=pdfBytesLatin1(sourceBytes);
+ if(!str.slice(0,1024).includes('%PDF-'))return null;
+ const tailStart=Math.max(0,str.length-4096),sxIdx=str.lastIndexOf('startxref');
+ if(sxIdx<tailStart&&str.lastIndexOf('startxref')<0)return null;
+ const sxMatch=/startxref\s+(\d+)/.exec(str.slice(Math.max(0,str.lastIndexOf('startxref'))));
+ if(!sxMatch)return null;
+ const isWs=c=>c===0||c===9||c===10||c===12||c===13||c===32;
+ const isDelim=c=>c===40||c===41||c===60||c===62||c===91||c===93||c===123||c===125||c===47||c===37;
+ const skipWs=pos=>{
+  while(pos<str.length){
+   const c=str.charCodeAt(pos);
+   if(isWs(c)){pos++;continue;}
+   if(c===37){while(pos<str.length&&str.charCodeAt(pos)!==10&&str.charCodeAt(pos)!==13)pos++;continue;}
+   break;
+  }
+  return pos;
+ };
+ const readToken=pos=>{
+  pos=skipWs(pos);
+  if(pos>=str.length)return null;
+  const c=str.charCodeAt(pos);
+  if(c===60&&str.charCodeAt(pos+1)===60)return {kind:'tok',text:'<<',start:pos,end:pos+2};
+  if(c===62&&str.charCodeAt(pos+1)===62)return {kind:'tok',text:'>>',start:pos,end:pos+2};
+  if(c===91||c===93)return {kind:'tok',text:str[pos],start:pos,end:pos+1};
+  if(c===40){
+   let i=pos+1,depth=1;
+   while(i<str.length&&depth>0){
+    const ch=str.charCodeAt(i);
+    if(ch===92){i+=2;continue;}
+    if(ch===40)depth++;
+    else if(ch===41)depth--;
+    i++;
+   }
+   return {kind:'raw',text:str.slice(pos,i),start:pos,end:i};
+  }
+  if(c===60){
+   let i=pos+1;while(i<str.length&&str.charCodeAt(i)!==62)i++;
+   if(i>=str.length)return null;
+   return {kind:'raw',text:str.slice(pos,i+1),start:pos,end:i+1};
+  }
+  if(c===47){
+   let i=pos+1;while(i<str.length&&!isWs(str.charCodeAt(i))&&!isDelim(str.charCodeAt(i)))i++;
+   return {kind:'name',name:str.slice(pos+1,i),text:str.slice(pos,i),start:pos,end:i};
+  }
+  let i=pos;while(i<str.length&&!isWs(str.charCodeAt(i))&&!isDelim(str.charCodeAt(i)))i++;
+  return {kind:'word',text:str.slice(pos,i),start:pos,end:i};
+ };
+ const parseValue=pos=>{
+  const tok=readToken(pos);if(!tok)return null;
+  if(tok.kind==='tok'&&tok.text==='<<'){
+   const entries=[];let p=tok.end;
+   while(true){
+    const k=readToken(p);if(!k)return null;
+    if(k.kind==='tok'&&k.text==='>>')return {node:{kind:'dict',entries},end:k.end};
+    if(k.kind!=='name')return null;
+    const v=parseValue(k.end);if(!v)return null;
+    entries.push([k.name,v.node]);p=v.end;
+   }
+  }
+  if(tok.kind==='tok'&&tok.text==='['){
+   const items=[];let p=tok.end;
+   while(true){
+    const peek=readToken(p);if(!peek)return null;
+    if(peek.kind==='tok'&&peek.text===']')return {node:{kind:'array',items},end:peek.end};
+    const item=parseValue(p);if(!item)return null;
+    items.push(item.node);p=item.end;
+   }
+  }
+  if(tok.kind==='word'&&/^\d+$/.test(tok.text)){
+   const t2=readToken(tok.end),t3=t2?.kind==='word'&&/^\d+$/.test(t2.text)?readToken(t2.end):null;
+   if(t3?.kind==='word'&&t3.text==='R')return {node:{kind:'ref',id:Number(tok.text)},end:t3.end};
+   return {node:{kind:'raw',text:tok.text},end:tok.end};
+  }
+  return {node:{kind:tok.kind==='name'?'name':'raw',name:tok.name,text:tok.text},end:tok.end};
+ };
+ const xrefMap=new Map(),seenXref=new Set();
+ let rootId=null,nextXref=Number(sxMatch[1]);
+ while(Number.isInteger(nextXref)&&nextXref>=0&&nextXref<str.length&&!seenXref.has(nextXref)){
+  seenXref.add(nextXref);
+  let pos=skipWs(nextXref);
+  if(!str.startsWith('xref',pos))return null;
+  pos=skipWs(pos+4);
+  while(pos<str.length&&!str.startsWith('trailer',pos)){
+   const h1=readToken(pos),h2=h1?readToken(h1.end):null;
+   if(!h1||!h2||!/^\d+$/.test(h1.text)||!/^\d+$/.test(h2.text))return null;
+   const startObj=Number(h1.text),count=Number(h2.text);pos=h2.end;
+   for(let i=0;i<count;i++){
+    const oTok=readToken(pos),gTok=oTok?readToken(oTok.end):null,fTok=gTok?readToken(gTok.end):null;
+    if(!fTok)return null;
+    if(fTok.text==='n'&&!xrefMap.has(startObj+i))xrefMap.set(startObj+i,Number(oTok.text));
+    pos=fTok.end;
+   }
+   pos=skipWs(pos);
+  }
+  if(!str.startsWith('trailer',pos))return null;
+  const parsedTrailer=parseValue(pos+7);if(!parsedTrailer||parsedTrailer.node.kind!=='dict')return null;
+  const dictMap=new Map(parsedTrailer.node.entries);
+  if(dictMap.has('Encrypt'))return null;
+  if(rootId===null&&dictMap.get('Root')?.kind==='ref')rootId=dictMap.get('Root').id;
+  const prevNode=dictMap.get('Prev');
+  nextXref=prevNode?.kind==='raw'&&/^\d+$/.test(prevNode.text)?Number(prevNode.text):null;
+ }
+ if(!rootId||!xrefMap.has(rootId))return null;
+ const objCache=new Map();
+ const readObj=id=>{
+  if(objCache.has(id))return objCache.get(id);
+  const off=xrefMap.get(id);if(!Number.isInteger(off))return null;
+  let pos=skipWs(off);
+  const o=readToken(pos),g=o?readToken(o.end):null,kw=g?readToken(g.end):null;
+  if(!kw||kw.text!=='obj'||Number(o.text)!==id)return null;
+  const parsed=parseValue(kw.end);if(!parsed)return null;
+  const after=readToken(parsed.end);
+  let streamBytes=null;
+  if(after?.kind==='word'&&after.text==='stream'){
+   let sStart=after.end;
+   if(str.charCodeAt(sStart)===13&&str.charCodeAt(sStart+1)===10)sStart+=2;
+   else if(str.charCodeAt(sStart)===10||str.charCodeAt(sStart)===13)sStart+=1;
+   else return null;
+   const lenNode=parsed.node.kind==='dict'?parsed.node.entries.find(([k])=>k==='Length')?.[1]:null;
+   let len=null;
+   if(lenNode?.kind==='raw'&&/^\d+$/.test(lenNode.text))len=Number(lenNode.text);
+   else if(lenNode?.kind==='ref'){const lo=readObj(lenNode.id);if(lo?.value?.kind==='raw'&&/^\d+$/.test(lo.value.text))len=Number(lo.value.text);}
+   if(!Number.isInteger(len)||len<0||sStart+len>sourceBytes.length)return null;
+   streamBytes=sourceBytes.subarray(sStart,sStart+len);
+  }
+  const res={id,value:parsed.node,streamBytes};
+  objCache.set(id,res);
+  return res;
+ };
+ const catalogObj=readObj(rootId);if(catalogObj?.value?.kind!=='dict')return null;
+ const pagesRef=catalogObj.value.entries.find(([k])=>k==='Pages')?.[1];
+ if(pagesRef?.kind!=='ref')return null;
+ const leafPages=[],pagesTreeIds=new Set(),visitedTree=new Set();
+ const inheritable=['Resources','MediaBox','CropBox','Rotate'];
+ function walkPages(nodeId,inherited){
+  if(visitedTree.has(nodeId))return false;visitedTree.add(nodeId);
+  const obj=readObj(nodeId);if(!obj||obj.value?.kind!=='dict')return false;
+  const map=new Map(obj.value.entries),type=map.get('Type')?.name;
+  const nextInherited={...inherited};
+  for(const key of inheritable)if(map.has(key))nextInherited[key]=map.get(key);
+  if(type==='Pages'){
+   pagesTreeIds.add(nodeId);
+   const kids=map.get('Kids');if(kids?.kind!=='array')return false;
+   for(const kid of kids.items)if(kid.kind!=='ref'||!walkPages(kid.id,nextInherited))return false;
+   return true;
+  }
+  if(type==='Page'){leafPages.push({id:nodeId,inherited:nextInherited});return true;}
+  return false;
+ }
+ if(!walkPages(pagesRef.id,{})||!leafPages.length)return null;
+ if(pageNumbers.some(p=>!Number.isInteger(p)||p<1||p>leafPages.length))return null;
+ const allPageIds=new Set(leafPages.map(p=>p.id)),selectedPages=pageNumbers.map(p=>leafPages[p-1]),selectedPageIds=new Set(selectedPages.map(p=>p.id)),selectedById=new Map(selectedPages.map(p=>[p.id,p]));
+ const keptIds=new Set(),copied=new Map(),queue=[...selectedPageIds];
+ const collectRefs=(node,seenLenKey=false)=>{
+  if(!node)return;
+  if(node.kind==='ref'){
+   if(pagesTreeIds.has(node.id)||(allPageIds.has(node.id)&&!selectedPageIds.has(node.id)))return;
+   if(!keptIds.has(node.id))queue.push(node.id);
+   return;
+  }
+  if(node.kind==='array')for(const item of node.items)collectRefs(item);
+  else if(node.kind==='dict')for(const [k,v]of node.entries){
+   if(seenLenKey&&k==='Length')continue;
+   collectRefs(v,false);
+  }
+ };
+ while(queue.length){
+  const id=queue.shift();
+  if(keptIds.has(id)||pagesTreeIds.has(id)||(allPageIds.has(id)&&!selectedPageIds.has(id)))continue;
+  const obj=readObj(id);if(!obj)return null;
+  let value=obj.value;
+  if(selectedById.has(id)&&value.kind==='dict'){
+   const {inherited}=selectedById.get(id),merged=new Map();
+   for(const [k,v]of value.entries)if(k!=='Parent'&&k!=='B'&&k!=='StructParents')merged.set(k,v);
+   for(const key of inheritable)if(!merged.has(key)&&inherited[key]!==undefined)merged.set(key,inherited[key]);
+   value={kind:'dict',entries:[...merged.entries()]};
+  }
+  keptIds.add(id);copied.set(id,{value,streamBytes:obj.streamBytes});
+  collectRefs(value,!!obj.streamBytes);
+ }
+ const orderedOldIds=[...keptIds].sort((a,b)=>a-b),idMap=new Map();
+ let nextId=3;for(const oldId of orderedOldIds)idMap.set(oldId,nextId++);
+ const serialize=node=>{
+  if(node.kind==='raw')return node.text;
+  if(node.kind==='name')return node.text;
+  if(node.kind==='ref')return idMap.has(node.id)?idMap.get(node.id)+' 0 R':'null';
+  if(node.kind==='array')return '['+node.items.map(serialize).join(' ')+']';
+  if(node.kind==='dict')return '<< '+node.entries.map(([k,v])=>'/'+k+' '+serialize(v)).join(' ')+' >>';
+  return 'null';
+ };
+ const outObjects=[];
+ for(const oldId of orderedOldIds){
+  const newId=idMap.get(oldId),entry=copied.get(oldId);
+  let val=entry.value;
+  if(val.kind==='dict'){
+   const list=val.entries.filter(([k])=>!(entry.streamBytes&&k==='Length')&&!(selectedById.has(oldId)&&k==='Parent'));
+   if(selectedById.has(oldId))list.push(['Parent',{kind:'ref_raw',raw:'2 0 R'}]);
+   if(entry.streamBytes)list.push(['Length',{kind:'raw',text:String(entry.streamBytes.length)}]);
+   val={kind:'dict',entries:list};
+  }
+  const serializeEntry=([k,v])=>'/'+k+' '+(v.kind==='ref_raw'?v.raw:serialize(v));
+  const bodyText=val.kind==='dict'?'<< '+val.entries.map(serializeEntry).join(' ')+' >>':serialize(val);
+  outObjects.push({id:newId,bodyText,streamBytes:entry.streamBytes||undefined});
+ }
+ const kidIds=selectedPages.map(e=>idMap.get(e.id));
+ return assemblePdfDocument(kidIds,outObjects);
+}
+async function renderPagesToPdfBytes(doc,pageNumbers,rotation=0,options={}){
+ const objects=[],kidIds=[];
+ let nextId=3;
+ for(const pageNo of pageNumbers){
+  const page=await doc.pdf.getPage(pageNo);
+  const vp1=page.getViewport({scale:1,rotation:((page.rotate||0)+rotation)%360});
+  const wPt=Math.max(1,Number(vp1.width)||612),hPt=Math.max(1,Number(vp1.height)||792);
+  let jpgBytes,pxW,pxH;
+  if(options.renderPageToJpeg){
+   const res=await options.renderPageToJpeg(page,pageNo,vp1);jpgBytes=res.jpgBytes;pxW=res.width;pxH=res.height;
+  }else{
+   const scale=Math.min(2.5,3200/Math.max(wPt,hPt,1)),vp=page.getViewport({scale,rotation:((page.rotate||0)+rotation)%360});
+   pxW=Math.max(1,Math.round(vp.width));pxH=Math.max(1,Math.round(vp.height));
+   const canvas=document.createElement('canvas');canvas.width=pxW;canvas.height=pxH;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,pxW,pxH);
+   await page.render({canvasContext:ctx,viewport:vp}).promise;
+   const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode exported page.')),'image/jpeg',0.92));
+   jpgBytes=new Uint8Array(await blob.arrayBuffer());
+   canvas.width=canvas.height=0;
+  }
+  const imgId=nextId++,contentId=nextId++,pageId=nextId++;
+  const streamText='q '+wPt.toFixed(2)+' 0 0 '+hPt.toFixed(2)+' 0 0 cm /Im1 Do Q\n';
+  objects.push({
+   id:imgId,
+   bodyText:'<< /Type /XObject /Subtype /Image /Width '+pxW+' /Height '+pxH+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpgBytes.length+' >>',
+   streamBytes:jpgBytes
+  });
+  objects.push({
+   id:contentId,
+   bodyText:'<< /Length '+streamText.length+' >>',
+   streamBytes:pdfLatin1Bytes(streamText)
+  });
+  objects.push({
+   id:pageId,
+   bodyText:'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+wPt.toFixed(2)+' '+hPt.toFixed(2)+'] /Resources << /XObject << /Im1 '+imgId+' 0 R >> >> /Contents '+contentId+' 0 R >>'
+  });
+  kidIds.push(pageId);
+ }
+ return assemblePdfDocument(kidIds,objects);
+}
+async function exportSelectedPdfPages(asset,doc,pageNumbers,rotation=0,options={}){
+ const sourceBytes=options.sourceBytes||new Uint8Array(await (await attachmentBlob(asset)).arrayBuffer());
+ if(!rotation){
+  const direct=extractClassicPdfPages(sourceBytes,pageNumbers);
+  if(direct)return direct;
+ }
+ return renderPagesToPdfBytes(doc,pageNumbers,rotation,options);
+}
+function exportPdfPagesDialog(asset,doc,selectedPages,currentPage,rotation=0){
+ if(!asset||!doc?.pages?.length)return;
+ const total=doc.pages.length;
+ const initialPages=selectedPages?.size?[...selectedPages].filter(p=>p>=1&&p<=total).sort((a,b)=>a-b):[Math.max(1,Math.min(total,+currentPage||1))];
+ const initialSpec=formatPdfPageSelection(initialPages);
+ const d=showDialog('Export PDF pages',
+  '<label for="pdf-export-range">Pages to export (1–'+total+')</label>'+
+  '<input id="pdf-export-range" name="pages" type="text" value="'+esc(initialSpec)+'" placeholder="e.g. 1-3, 5" required autocomplete="off" spellcheck="false">'+
+  '<p class="pdf-export-summary" role="status"></p>'+
+  '<label for="pdf-export-filename">File name</label>'+
+  '<input id="pdf-export-filename" name="filename" type="text" value="'+esc(suggestedPdfExportName(asset,initialPages,total))+'" maxlength="500" required>',
+  async data=>{
+   const pages=parsePdfPageSelection(data.get('pages'),total);
+   const targetName=sanitizePdfDownloadName(data.get('filename'));
+   const submitBtn=$('button[type=submit]',d);
+   if(submitBtn)submitBtn.disabled=true;
+   try{
+    const bytes=await exportSelectedPdfPages(asset,doc,pages,rotation);
+    d.close();
+    downloadBlob(targetName,new Blob([bytes],{type:'application/pdf'}));
+    flash('Exported '+pages.length+' PDF page'+(pages.length===1?'':'s')+' as '+targetName+'.');
+   }finally{
+    if(d.isConnected&&submitBtn)submitBtn.disabled=false;
+   }
+  },'Export PDF','quiet-action-dialog'
+ );
+ const rangeInput=$('#pdf-export-range',d),nameInput=$('#pdf-export-filename',d),summary=$('.pdf-export-summary',d);
+ let customName=false;
+ nameInput.addEventListener('input',()=>{customName=true;});
+ const syncPreview=()=>{
+  try{
+   const pages=parsePdfPageSelection(rangeInput.value,total);
+   rangeInput.setCustomValidity('');
+   summary.textContent=pages.length+' page'+(pages.length===1?'':'s')+' selected: '+formatPdfPageSelection(pages);
+   if(!customName)nameInput.value=suggestedPdfExportName(asset,pages,total);
+  }catch(error){
+   rangeInput.setCustomValidity(error.message);
+   summary.textContent=error.message;
+  }
+ };
+ rangeInput.addEventListener('input',syncPreview);
+ syncPreview();
+}
+function mountPdfThumbnails(reader,doc,rotation,current,goTo,after=null,options={}){
  const strip=document.createElement('div'),track=document.createElement('div'),stride=100;
- strip.className='pdf-thumbnail-strip';strip.setAttribute('role','navigation');strip.setAttribute('aria-label','PDF page thumbnails');
+ const selected=options.selectedPages instanceof Set?options.selectedPages:new Set();
+ const notifySelection=()=>options.onSelectionChange?.(selected);
+ let anchorPage=Math.max(1,Math.min(doc.pages.length,+current||1));
+ strip.className='pdf-thumbnail-strip';strip.setAttribute('role','navigation');strip.setAttribute('aria-label','PDF page thumbnails. Hold Shift and click to select a range.');
  track.className='pdf-thumbnail-track';track.style.width=(doc.pages.length*stride)+'px';strip.append(track);if(after)after.after(strip);else reader.append(strip);
  const live=new Map();let frame=0,disposed=false,active=0;
  function release(no){const b=live.get(no);if(!b)return;pdfEngine.release(b.canvas);b.button.remove();live.delete(no);}
+ function syncSelectionAttrs(){for(const [no,entry]of live)entry.button.setAttribute('aria-selected',String(selected.has(no)));}
  function pump(){
   if(disposed)return;
   while(active<2){const row=[...live.values()].filter(r=>!r.started).sort((a,b)=>Math.abs(a.no-current)-Math.abs(b.no-current))[0];if(!row)return;
@@ -6000,8 +6398,27 @@ function mountPdfThumbnails(reader,doc,rotation,current,goTo,after=null){
   for(const no of live.keys())if(no<lo||no>hi)release(no);
   for(let no=lo;no<=hi;no++){
    if(!live.has(no)){const button=document.createElement('button'),canvas=document.createElement('canvas'),label=document.createElement('span');
-    button.className='pdf-thumbnail';button.type='button';button.style.left=((no-1)*stride+2)+'px';button.setAttribute('aria-label','Go to page '+no);label.textContent=no;canvas.hidden=true;button.append(canvas,label);button.onclick=()=>goTo(no);track.append(button);live.set(no,{no,button,canvas,started:false});}
-   live.get(no).button.setAttribute('aria-current',String(no===current));
+    button.className='pdf-thumbnail';button.type='button';button.style.left=((no-1)*stride+2)+'px';button.setAttribute('aria-label','Page '+no+' (Shift+click to select range)');label.textContent=no;canvas.hidden=true;button.append(canvas,label);
+    button.onclick=event=>{
+     if(event.shiftKey){
+      event.preventDefault();
+      const base=Math.max(1,Math.min(doc.pages.length,anchorPage||current||no)),from=Math.min(base,no),to=Math.max(base,no);
+      selected.clear();for(let p=from;p<=to;p++)selected.add(p);
+      syncSelectionAttrs();notifySelection();return;
+     }
+     if(event.ctrlKey||event.metaKey){
+      event.preventDefault();
+      if(selected.has(no))selected.delete(no);else selected.add(no);
+      anchorPage=no;syncSelectionAttrs();notifySelection();return;
+     }
+     anchorPage=no;
+     if(selected.size){selected.clear();syncSelectionAttrs();notifySelection();}
+     goTo(no);
+    };
+    track.append(button);live.set(no,{no,button,canvas,started:false});}
+   const entry=live.get(no);
+   entry.button.setAttribute('aria-current',String(no===current));
+   entry.button.setAttribute('aria-selected',String(selected.has(no)));
   }pump();
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(draw);}
@@ -6011,7 +6428,7 @@ function mountPdfThumbnails(reader,doc,rotation,current,goTo,after=null){
   schedule();
  }
  strip.addEventListener('scroll',schedule,{passive:true});const observer=new ResizeObserver(schedule);observer.observe(strip);update(current);
- return {update,destroy(){disposed=true;observer.disconnect();cancelAnimationFrame(frame);for(const no of live.keys())release(no);strip.remove();}};
+ return {update,updateSelection:syncSelectionAttrs,destroy(){disposed=true;observer.disconnect();cancelAnimationFrame(frame);for(const no of live.keys())release(no);strip.remove();}};
 }
 function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  const asset=workspace().assets[n.asset],isPdf=n.type==='pdf',kind=isPdf?'PDF':'Image',reader=document.createElement('section');
@@ -6029,10 +6446,13 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  const scrollIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="9" rx="1"/><rect x="5" y="13" width="14" height="9" rx="1"/></svg>';
  const pdfControls='<div class="pdf-toolbar-group" role="group" aria-label="Page navigation"><button type="button" data-viewer="prev" title="Previous page" aria-label="Previous page">‹</button><label class="file-page-label"><input class="file-page-input" aria-label="PDF page number or printed label" title="Printed page label or # followed by the physical page" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="'+state.page+'"><span class="file-page-count">/ …</span></label><button type="button" data-viewer="next" title="Next page" aria-label="Next page">›</button></div><div class="pdf-toolbar-group" role="group" aria-label="PDF layout">'+pdfControl('facing','Facing pages · click again for single page',icon('book'),true)+pdfControl('scroll','Continuous scroll · click again for single page',scrollIcon,true)+pdfControl('thumbnails','Page thumbnails','▦',true)+pdfControl('rotate','Rotate clockwise','↻')+'</div><div class="pdf-toolbar-group" role="group" aria-label="PDF bookmarks and settings">'+pdfControl('bookmark','Bookmark current page',icon('star'),true,' disabled')+pdfControl('bookmarks','Open saved bookmarks',icon('down'),false,' aria-haspopup="menu" disabled')+pdfControl('numbering','PDF page numbering',icon('settings'),false,' disabled')+pdfControl('compare','Compare PDF in split',icon('split'))+'</div>';
  const download=asset?'<button type="button" data-viewer="download" title="Download original" aria-label="Download original">'+icon('download')+'</button>':'';
+ const exportPages=isPdf&&asset?'<button type="button" data-viewer="export-pages" title="Export selected pages as PDF" aria-label="Export selected pages as PDF" disabled>Export…</button>':'';
  const crop=asset&&!isPdf&&asset.mime?.startsWith('image/')?'<button type="button" data-viewer="crop" title="Crop image">Crop</button>':'';
- const zoomControls='<button type="button" data-viewer="out" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-viewer="fit" title="Fit to pane" aria-label="Fit to pane">Fit</button><button type="button" data-viewer="in" title="Zoom in" aria-label="Zoom in">+</button><span class="file-zoom-label"></span><button type="button" data-viewer="actual" title="'+(isPdf?'Actual size':'Fit at actual pixels')+'" aria-label="'+(isPdf?'Actual size':'Fit at actual pixels')+'">1:1</button>'+crop+download;
- reader.innerHTML='<div class="file-toolbar" role="toolbar" aria-label="'+kind+' viewer controls">'+(isPdf?pdfControls+'<div class="pdf-toolbar-group pdf-zoom-group" role="group" aria-label="Zoom and download">'+zoomControls+'</div>':imageName+'<span class="file-image-info" role="status">Reading image details…</span><span class="flex"></span>'+zoomControls)+'</div><div class="file-stage'+(isPdf?'':' image-stage')+'" tabindex="0" aria-label="'+(isPdf?'PDF page':'Image')+' surface"><div class="file-sheet">'+(isPdf?'<canvas class="file-page"></canvas>':'<img class="file-page" draggable="false" alt="'+esc(imageSource?.alt||asset?.name||'')+'">')+'</div><div class="file-loading" role="status">Loading…</div></div>';
+ const zoomControls='<button type="button" data-viewer="out" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-viewer="fit" title="Fit to pane" aria-label="Fit to pane">Fit</button><button type="button" data-viewer="in" title="Zoom in" aria-label="Zoom in">+</button><span class="file-zoom-label"></span><button type="button" data-viewer="actual" title="'+(isPdf?'Actual size':'Fit at actual pixels')+'" aria-label="'+(isPdf?'Actual size':'Fit at actual pixels')+'">1:1</button>'+crop+exportPages+download;
+ reader.innerHTML='<div class="file-toolbar" role="toolbar" aria-label="'+kind+' viewer controls">'+(isPdf?pdfControls+'<div class="pdf-toolbar-group pdf-zoom-group" role="group" aria-label="Zoom and download">'+zoomControls+'</div>':imageName+'<span class="file-image-info" role="status">Reading image details…</span><span class="flex"></span>'+zoomControls)+'</div><div class="file-stage'+(isPdf?'':' image-stage')+'" tabindex="0" aria-label="'+(isPdf?'PDF page':'Image')+' surface"><div class="file-sheet">'+(isPdf?'<canvas class="file-page"></canvas>':'<img class="file-page" draggable="false" alt="'+esc(imageSource?.alt||asset?.name||'')+'">')+'</div><div class="file-loading" role="status">Loading…</div></div>'+(isPdf?'<div class="pdf-selection-bar" hidden><span class="pdf-selection-summary"></span><div class="pdf-selection-actions"><button type="button" data-pdf-selection-clear>Clear</button><button type="button" class="primary" data-pdf-selection-export>Export selected…</button></div></div>':'');
  const stage=$('.file-stage',reader),sheet=$('.file-sheet',reader),pageEl=$('.file-page',reader),message=$('.file-loading',reader),zoomLabel=$('.file-zoom-label',reader);
+ const selectionBar=isPdf?$('.pdf-selection-bar',reader):null,selectionSummary=isPdf?$('.pdf-selection-summary',reader):null;
+ const selectedPdfPages=new Set();
  let disposed=false,sequence=0,dimensions=null,pageCount=1,lastScale=1,pan=null,continuous=null,documentPdf=null,printedLabels=null,facing=null,labelsRequested=false;
  const pageField=$('.file-page-input',reader);let thumbnails=null;state.rotation=pdfRotation(state.rotation);
  function spreadActive(){return isPdf&&state.facing===true&&!state.continuous&&stage.clientWidth>=620;}
@@ -6050,7 +6470,17 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   facingButton.setAttribute('aria-pressed',String(selectedFacing));scrollButton.setAttribute('aria-pressed',String(!!state.continuous));
   facingButton.title=selectedFacing&&!spreadActive()?'Facing pages · will display on a wider pane':'Facing pages · click again for single page';
   const bookmarks=validPdfBookmarks(asset,pageCount),current=bookmarks.filter(b=>b.page===state.page),bookmarkButton=$('[data-viewer=bookmark]',reader),listButton=$('[data-viewer=bookmarks]',reader);
-  bookmarkButton.disabled=listButton.disabled=!documentPdf||!asset;const thumbButton=$('[data-viewer=thumbnails]',reader),rotateButton=$('[data-viewer=rotate]',reader);thumbButton.disabled=rotateButton.disabled=!documentPdf;rotateButton.title='Rotate clockwise · '+state.rotation+'°';rotateButton.setAttribute('aria-label',rotateButton.title);$('[data-viewer=numbering]',reader).disabled=!documentPdf;
+  bookmarkButton.disabled=listButton.disabled=!documentPdf||!asset;const thumbButton=$('[data-viewer=thumbnails]',reader),rotateButton=$('[data-viewer=rotate]',reader),exportButton=$('[data-viewer=export-pages]',reader);thumbButton.disabled=rotateButton.disabled=!documentPdf;if(exportButton)exportButton.disabled=!documentPdf||!asset;rotateButton.title='Rotate clockwise · '+state.rotation+'°';rotateButton.setAttribute('aria-label',rotateButton.title);$('[data-viewer=numbering]',reader).disabled=!documentPdf;
+  for(const p of [...selectedPdfPages])if(p<1||p>pageCount)selectedPdfPages.delete(p);
+  const selLabel=formatPdfPageSelection(selectedPdfPages);
+  if(exportButton){
+   exportButton.textContent=selectedPdfPages.size?'Export ('+selectedPdfPages.size+')':'Export…';
+   exportButton.title=selectedPdfPages.size?'Export pages '+selLabel+' as PDF':'Export selected pages as PDF';
+  }
+  if(selectionBar){
+   selectionBar.hidden=!selectedPdfPages.size||!thumbnails;
+   if(!selectionBar.hidden&&selectionSummary)selectionSummary.textContent=selectedPdfPages.size+' page'+(selectedPdfPages.size===1?'':'s')+' selected ('+selLabel+')';
+  }
   bookmarkButton.setAttribute('aria-pressed',String(current.length>0));
   bookmarkButton.title=current.length>1?'Manage bookmarks on this page':current.length?'Remove bookmark · '+current[0].label:'Bookmark current page';
   bookmarkButton.setAttribute('aria-label',bookmarkButton.title);
@@ -6150,13 +6580,16 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   saveView();
  }
  function goTo(page){state.page=Math.max(1,Math.min(pageCount,+page||1));updatePage(state.page);pageField.value=pdfDisplayedPage(state.page,printedLabels,state.labelStart);pageField.setCustomValidity('');if(continuous)continuous.goTo(state.page);else void draw();saveView();}
- reader.addEventListener('click',e=>{const b=e.target.closest('[data-viewer]');if(!b)return;const action=b.dataset.viewer;if(action==='crop'){void cropImageDialog(workspace(),asset);return;}if(action==='compare'){splitPane(n.id);return;}if(action==='download'){void downloadAttachment(asset);return;}if(action==='rename'){if(rename)rename(asset.id);else renameImage(workspace(),asset.id);return;}if(action==='in')return zoom(1.25);if(action==='out')return zoom(.8);if(action==='prev')return goTo(adjacent(-1));if(action==='next')return goTo(adjacent(1));if(action==='thumbnails'){
+ reader.addEventListener('click',e=>{
+  if(e.target.closest('[data-pdf-selection-clear]')){selectedPdfPages.clear();thumbnails?.updateSelection();syncPdfControls();return;}
+  if(e.target.closest('[data-pdf-selection-export]')){if(documentPdf&&asset)exportPdfPagesDialog(asset,documentPdf,selectedPdfPages,state.page,state.rotation);return;}
+  const b=e.target.closest('[data-viewer]');if(!b)return;const action=b.dataset.viewer;if(action==='crop'){void cropImageDialog(workspace(),asset);return;}if(action==='compare'){splitPane(n.id);return;}if(action==='download'){void downloadAttachment(asset);return;}if(action==='export-pages'){if(documentPdf&&asset)exportPdfPagesDialog(asset,documentPdf,selectedPdfPages,state.page,state.rotation);return;}if(action==='rename'){if(rename)rename(asset.id);else renameImage(workspace(),asset.id);return;}if(action==='in')return zoom(1.25);if(action==='out')return zoom(.8);if(action==='prev')return goTo(adjacent(-1));if(action==='next')return goTo(adjacent(1));if(action==='thumbnails'){
    if(!documentPdf)return;
-   if(thumbnails){thumbnails.destroy();thumbnails=null;}else thumbnails=mountPdfThumbnails(reader,documentPdf,state.rotation,state.page,goTo);
-   b.setAttribute('aria-pressed',String(!!thumbnails));return;
+   if(thumbnails){thumbnails.destroy();thumbnails=null;}else thumbnails=mountPdfThumbnails(reader,documentPdf,state.rotation,state.page,goTo,null,{selectedPages:selectedPdfPages,onSelectionChange:syncPdfControls});
+   b.setAttribute('aria-pressed',String(!!thumbnails));syncPdfControls();return;
   }if(action==='rotate'){
    state.rotation=(state.rotation+90)%360;continuous?.destroy();continuous=null;
-   if(thumbnails){thumbnails.destroy();thumbnails=mountPdfThumbnails(reader,documentPdf,state.rotation,state.page,goTo);}
+   if(thumbnails){thumbnails.destroy();thumbnails=mountPdfThumbnails(reader,documentPdf,state.rotation,state.page,goTo,null,{selectedPages:selectedPdfPages,onSelectionChange:syncPdfControls});}
    b.title='Rotate clockwise · '+state.rotation+'°';b.setAttribute('aria-label',b.title);void draw();saveView();return;
   }if(action==='facing'||action==='scroll')return toggleLayout(action);if(action==='bookmark')return toggleBookmark(b);if(action==='bookmarks')return bookmarkMenu(b);if(action==='numbering')return openPageNumbering();if(action==='fit'||action==='actual'){state.mode=action==='fit'?'fit':'actual';state.zoom=1;}draw();saveView();});
  function jumpFromField(){
@@ -15290,6 +15723,7 @@ const wsAdaptiveConfigs=[
   {selector:'[data-viewer="bookmarks"]',priority:2,label:'Saved bookmarks',icon:'down'},
   {selector:'[data-viewer="bookmark"]',priority:3,label:'Bookmark current page',icon:'star'},
   {selector:'[data-viewer="compare"]',priority:4,label:'Compare PDF in split',icon:'split'},
+  {selector:'[data-viewer="export-pages"]',priority:4,label:'Export selected pages…',icon:'download'},
   {selector:'[data-viewer="download"]',priority:5,label:'Download original',icon:'download'},
   {selector:'.file-zoom-label',priority:6,info:true,prefix:'Zoom: '},
   {selector:'[data-viewer="actual"]',priority:7,label:'Actual size (1:1)'},

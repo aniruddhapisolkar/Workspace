@@ -1338,3 +1338,69 @@ test('Clean up Workspace deletes broken links, unused attachments, and empty fol
   const integrityAfter=await ctx.scanAttachmentIntegrity(w,()=>true,{verifyPdf:async(_a,b)=>{if(!ctx.checkPdfHeaderBytes(b))throw Error('Invalid PDF');}});
   assert.equal(integrityAfter.rows.length,0);
 });
+
+test('PDF selected-page export parses ranges, slices lossless PDF pages, and renders fallback PDFs', async () => {
+  const ctx=vm.createContext({Uint8Array,Map,Set,Array,Object,Number,String,Error,Math,RegExp});
+  vm.runInContext(section('function formatPdfPageSelection(', 'function exportPdfPagesDialog('),ctx);
+
+  assert.equal(ctx.formatPdfPageSelection([4,2,1,2,7,8]),'1-2, 4, 7-8');
+  assert.deepEqual(plain(ctx.parsePdfPageSelection('1-3, 5, 7–8',10)),[1,2,3,5,7,8]);
+  assert.deepEqual(plain(ctx.parsePdfPageSelection('5, 1-2',5)),[5,1,2]);
+  assert.throws(()=>ctx.parsePdfPageSelection('',5),/Enter at least one/);
+  assert.throws(()=>ctx.parsePdfPageSelection('4-2',5),/start page/);
+  assert.throws(()=>ctx.parsePdfPageSelection('6',5),/out of range/);
+  assert.throws(()=>ctx.parsePdfPageSelection('abc',5),/Invalid page/);
+  assert.equal(ctx.suggestedPdfExportName({name:'Paper.pdf'},[2,3,4],8),'Paper-pages-2-4.pdf');
+  assert.equal(ctx.sanitizePdfDownloadName('My Excerpt'), 'My Excerpt.pdf');
+  assert.equal(ctx.sanitizePdfDownloadName('a/b:c.PDF'), 'a_b_c.pdf');
+
+  // Build a valid 3-page classic PDF with inherited MediaBox/Resources and indirect stream lengths.
+  function make3PagePdf(){
+    const enc=s=>Uint8Array.from(s,c=>c.charCodeAt(0)&0xff);
+    const parts=[enc('%PDF-1.4\n')],offs=[];let pos=parts[0].length;
+    const add=s=>{offs.push(pos);const b=enc(s+'\n');parts.push(b);pos+=b.length;};
+    add('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj');
+    add('2 0 obj << /Type /Pages /Count 3 /Kids [3 0 R 4 0 R 5 0 R] /MediaBox [0 0 200 200] /Resources << /Font << /F1 9 0 R >> >> >> endobj');
+    add('3 0 obj << /Type /Page /Parent 2 0 R /Contents 6 0 R >> endobj');
+    add('4 0 obj << /Type /Page /Parent 2 0 R /Contents 7 0 R >> endobj');
+    add('5 0 obj << /Type /Page /Parent 2 0 R /Contents 8 0 R >> endobj');
+    const c1='BT /F1 12 Tf 10 100 Td (PAGE ONE) Tj ET';
+    const c2='BT /F1 12 Tf 10 100 Td (PAGE TWO) Tj ET';
+    const c3='BT /F1 12 Tf 10 100 Td (PAGE THREE) Tj ET';
+    add('6 0 obj << /Length 10 0 R >>\nstream\n'+c1+'\nendstream\nendobj');
+    add('7 0 obj << /Length '+c2.length+' >>\nstream\n'+c2+'\nendstream\nendobj');
+    add('8 0 obj << /Length '+c3.length+' >>\nstream\n'+c3+'\nendstream\nendobj');
+    add('9 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj');
+    add('10 0 obj '+c1.length+' endobj');
+    const xrefPos=pos;
+    let x='xref\n0 '+(offs.length+1)+'\n0000000000 65535 f \n';
+    for(const o of offs)x+=String(o).padStart(10,'0')+' 00000 n \n';
+    x+='trailer << /Size '+(offs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF';
+    parts.push(enc(x));
+    const total=parts.reduce((s,b)=>s+b.length,0),out=new Uint8Array(total);
+    let at=0;for(const b of parts){out.set(b,at);at+=b.length;}
+    return out;
+  }
+
+  const src=make3PagePdf();
+  const sliced=ctx.extractClassicPdfPages(src,[1,3]);
+  assert.ok(sliced instanceof Uint8Array);
+  const slicedText=Buffer.from(sliced).toString('latin1');
+  assert.match(slicedText,/^%PDF-1\.4/);
+  assert.match(slicedText,/\/Count 2/);
+  assert.match(slicedText,/\/MediaBox \[0 0 200 200\]/);
+  assert.equal(slicedText.includes('PAGE ONE'),true);
+  assert.equal(slicedText.includes('PAGE THREE'),true);
+  assert.equal(slicedText.includes('PAGE TWO'),false);
+
+  // When classic slicer returns null (e.g. rotated export or object stream), fallback builds multi-page DCTDecode PDF
+  assert.equal(ctx.extractClassicPdfPages(new TextEncoder().encode('%PDF-1.5\n1 0 obj<< /Type /XRef >>endobj'),[1]),null);
+  const fakeDoc={pdf:{getPage:async n=>({rotate:0,getViewport:({scale})=>({width:300*scale,height:400*scale})})}};
+  const fallback=await ctx.exportSelectedPdfPages(null,fakeDoc,[1,2],90,{
+    sourceBytes:src,
+    renderPageToJpeg:async(_p,n)=>({jpgBytes:new Uint8Array([0xff,0xd8,0xff,n]),width:600,height:800})
+  });
+  const fbText=Buffer.from(fallback).toString('latin1');
+  assert.match(fbText,/\/Count 2/);
+  assert.match(fbText,/\/Filter \/DCTDecode/);
+});
