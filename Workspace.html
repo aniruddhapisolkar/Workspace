@@ -1147,7 +1147,7 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .pane-home:has(.home-wallpaper:not([hidden])) .home-welcome,.pane-home.wallpaper-positioning .home-welcome,.pane-home:has(.scratchpad) .home-welcome{display:none}
 .home-scratch-trigger{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:1;padding:8px 12px;background:var(--surface-raised);border:1px solid var(--border-elevated);border-radius:var(--radius-md);backdrop-filter:blur(12px);font-size:12px;display:flex;gap:8px;align-items:center}
 .pane-home:has(.scratchpad) .home-scratch-trigger,.pane-home.wallpaper-positioning .home-scratch-trigger{display:none}
-.scratchpad{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 64px));height:min(480px,calc(100% - 112px));min-height:160px;display:flex;flex-direction:column;overflow:hidden;background:var(--surface-solid);border:1px solid var(--border-elevated);border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-soft);z-index:2}
+.scratchpad{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 64px));height:min(480px,calc(100% - 112px));min-height:160px;display:flex;flex-direction:column;overflow:hidden;background:var(--surface-solid);border:1px solid var(--border-elevated);border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-soft);z-index:2;transition:border-color 120ms ease-out}
 .scratchpad-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .scratchpad-header{cursor:grab;touch-action:none;user-select:none}.scratchpad-header:active{cursor:grabbing}.scratchpad-header button{cursor:pointer}.scratchpad{min-height:min(160px,100%)}
 .source-editor>.editor-block.md-table{padding:0 28px 24px 0;width:fit-content;max-width:100%;min-width:min(120px,100%)}.source-editor .md-table-preview table{width:auto;min-width:0;max-width:100%}.source-editor .table-grow-row{bottom:0;left:0;transform:none}.source-editor .table-grow-column{right:0}.source-editor .table-edit{top:auto;bottom:0;left:28px;right:auto}
@@ -1441,17 +1441,15 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 .menu button:not(:has(>svg)){padding-left:calc(var(--space-3) + 16px + var(--space-2))}
 .scratchpad-resize{position:absolute;z-index:3;touch-action:none}
 .scratchpad-resize:focus-visible{outline:none}
-.scratchpad-resize::after{content:'';position:absolute;background:transparent;transition:background-color 120ms ease-out}
 .scratchpad-resize-left{left:0;top:10px;bottom:10px;width:10px;cursor:ew-resize}
 .scratchpad-resize-right{right:0;top:10px;bottom:10px;width:10px;cursor:ew-resize}
 .scratchpad-resize-top{top:0;left:10px;right:10px;height:10px;cursor:ns-resize}
 .scratchpad-resize-bottom{bottom:0;left:10px;right:10px;height:10px;cursor:ns-resize}
-.scratchpad-resize-left::after{left:0;top:0;bottom:0;width:2px}
-.scratchpad-resize-right::after{right:0;top:0;bottom:0;width:2px}
-.scratchpad-resize-top::after{top:0;left:0;right:0;height:2px}
-.scratchpad-resize-bottom::after{bottom:0;left:0;right:0;height:2px}
-.scratchpad-resize:hover::after,.scratchpad-resize:focus-visible::after,.scratchpad-resize.is-resizing::after{background:var(--muted)}
-@media(prefers-reduced-motion:reduce){.scratchpad-resize::after{transition:none}}
+.scratchpad:has(.scratchpad-resize-left:hover),.scratchpad:has(.scratchpad-resize-left:focus-visible),.scratchpad:has(.scratchpad-resize-left.is-resizing){border-left-color:var(--muted)}
+.scratchpad:has(.scratchpad-resize-right:hover),.scratchpad:has(.scratchpad-resize-right:focus-visible),.scratchpad:has(.scratchpad-resize-right.is-resizing){border-right-color:var(--muted)}
+.scratchpad:has(.scratchpad-resize-top:hover),.scratchpad:has(.scratchpad-resize-top:focus-visible),.scratchpad:has(.scratchpad-resize-top.is-resizing){border-top-color:var(--muted)}
+.scratchpad:has(.scratchpad-resize-bottom:hover),.scratchpad:has(.scratchpad-resize-bottom:focus-visible),.scratchpad:has(.scratchpad-resize-bottom.is-resizing){border-bottom-color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.scratchpad{transition:none}}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">

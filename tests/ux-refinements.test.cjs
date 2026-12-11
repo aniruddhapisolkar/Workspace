@@ -632,7 +632,11 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
   assert.match(html, /\.tree-row:hover \.chevron/);
   assert.match(html, /\.tree-row \.chevron,\.section-toggle\{transition:opacity 120ms ease-out\}/);
   assert.match(html, /scratchpad-resize-'\+side/);
-  assert.match(html, /\.scratchpad-resize:hover::after[^\{]*\{background:var\(--muted\)\}/);
+  assert.match(html, /\.scratchpad:has\(\.scratchpad-resize-left:hover\)[^\{]*\{border-left-color:var\(--muted\)\}/);
+  assert.match(html, /\.scratchpad:has\(\.scratchpad-resize-right:hover\)[^\{]*\{border-right-color:var\(--muted\)\}/);
+  assert.match(html, /\.scratchpad:has\(\.scratchpad-resize-top:hover\)[^\{]*\{border-top-color:var\(--muted\)\}/);
+  assert.match(html, /\.scratchpad:has\(\.scratchpad-resize-bottom:hover\)[^\{]*\{border-bottom-color:var\(--muted\)\}/);
+  assert.doesNotMatch(html, /\.scratchpad-resize[^\{]*::after/);
   assert.match(html, /\.scratchpad-resize-left\{[^}]*cursor:ew-resize/);
   assert.match(html, /\.scratchpad-resize-top\{[^}]*cursor:ns-resize/);
   assert.doesNotMatch(html, /calButton\('\+ Task…'/);
