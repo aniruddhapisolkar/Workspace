@@ -780,6 +780,14 @@ test('second drag to a split pane shows one whole-pane drop window, never two ha
   assert.match(html,/for\(const other of \$\$\('\.tab-split-target',target\.el\)\)if\(other!==hint\)\{clearTimeout\(other\._splitHideTimer\);other\.remove\(\);\}/);
 });
 
+test('table display widths stay proportional, support equal sizing and preserve Markdown alignment', () => {
+  const ctx=vm.createContext({});vm.runInContext(section('function equalTableWidths(','function serializeMarkdownTable('),ctx);
+  assert.deepEqual(Array.from(ctx.equalTableWidths(4)),[25,25,25,25]);
+  const resized=ctx.resizeTableWidths([25,25,25,25],1,100,400);assert.equal(resized.reduce((a,b)=>a+b,0),100);assert.equal(resized[1],38);assert.equal(resized[2],12);
+  const clamped=ctx.resizeTableWidths([25,25,25,25],1,10000,400);assert.ok(clamped.every(width=>width>=12));assert.equal(clamped.reduce((a,b)=>a+b,0),100);
+  assert.match(html,/data-table-equal/);assert.match(html,/\.table-equal\{[^}]*opacity:0;transition:opacity/);assert.match(html,/tableDisplays/);assert.match(html,/align\[colIndex\]=operation\.slice\(6\)/);
+});
+
 test('callout checklists render interactive controls with correct source positions', () => {
   const ctx=vm.createContext({indentCols:s=>s.length,esc:s=>s,marker:s=>'<span>'+s+'</span>',inlineSource:s=>s});
   vm.runInContext(section('function quotedListHTML(', 'function editorBlockHTML(')+section('function noteChecklistEntry(', 'function noteChecklistAt('),ctx);
