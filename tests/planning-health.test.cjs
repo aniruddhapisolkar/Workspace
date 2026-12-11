@@ -24,6 +24,13 @@ test('password health checks active entries locally and tracks password age sepa
  // Entries with no recorded password change age from their Workspace creation date.
  assert.deepEqual(Array.from(report,x=>x.ageDays),[366,400,0,10,null]);
 });
+test('storage breakdown separates notes, media, Canvas assets and passwords without double counting',()=>{
+ const ctx=vm.createContext({Blob,isMediaFile:n=>!!n.asset,isCanvasFile:n=>n.type==='canvas',noteAssetIds:n=>n.assets||[],assetKind:a=>a.mime});
+ vm.runInContext(section('function storageByteSize(','function formatStorageBytes('),ctx);
+ const w={notes:[{id:'n',source:'hello',html:'<p>hello</p>'},{id:'c',type:'canvas',source:'board',assets:['ci']},{id:'p',asset:'pdf'}],assets:{pdf:{id:'pdf',mime:'pdf',size:1000},image:{id:'image',mime:'image',size:2000},ci:{id:'ci',mime:'image',size:4000}},passwordManager:{entries:[{password:'secret'},{password:'deleted',deleted:1}]}};
+ const rows=Object.fromEntries(ctx.storageBreakdown(w).map(row=>[row.name,row]));
+ assert.equal(rows.PDFs.bytes,1000);assert.equal(rows.Images.bytes,2000);assert.equal(rows['Canvas assets'].count,2);assert.equal(rows['Canvas assets'].bytes,4000+new Blob([JSON.stringify(w.notes[1])]).size);assert.equal(rows.Notes.count,1);assert.equal(rows.Passwords.count,1);
+});
 test('password health button uses an ECG wave icon, not the checkmark',()=>{
  assert.match(html,/ecg:'<path d="M22 12h-4l-3 9L9 3 6 12H2"\/>'/);
  assert.match(html,/action\('ecg','Password health','health'\)/);
