@@ -1424,7 +1424,9 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 .section-anchor:hover .section-toggle,.section-anchor:focus-within .section-toggle,.section-toggle:hover,.section-toggle:focus-visible{opacity:1}
 .tree-row .chevron{opacity:0}
 .tree-row:hover .chevron,.tree-row:focus-visible .chevron,.tree-row:focus-within .chevron{opacity:1}
+.tree-row .chevron,.section-toggle{transition:opacity 120ms ease-out}
 @media(hover:none){.section-toggle{opacity:.5}.tree-row .chevron{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.tree-row .chevron,.section-toggle{transition:none}}
 .tab-label,.tree-label{min-width:0}
 .cal-period{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cal-date-jump{padding:8px;border-radius:var(--radius-sm)}

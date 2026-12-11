@@ -630,6 +630,7 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
   assert.match(html, /\.section-anchor:hover \.section-toggle/);
   assert.match(html, /\.tree-row \.chevron\{opacity:0\}/);
   assert.match(html, /\.tree-row:hover \.chevron/);
+  assert.match(html, /\.tree-row \.chevron,\.section-toggle\{transition:opacity 120ms ease-out\}/);
   assert.doesNotMatch(html, /calButton\('\+ Task…'/);
 });
 
