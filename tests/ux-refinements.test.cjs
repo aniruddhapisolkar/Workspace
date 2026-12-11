@@ -773,6 +773,13 @@ test('tree file drags show move-to-pane drop targets when panes are already spli
   assert.equal(vm.runInContext('treeFileSplitTarget.index',ctx),1);
 });
 
+test('second drag to a split pane shows one whole-pane drop window, never two halves', () => {
+  assert.match(html,/\.tab-split-target\[data-side=pane\]\{left:8px;right:8px;width:auto\}/);
+  assert.match(html,/return \{el,index:\+el\.dataset\.pane,side:'pane'\};/);
+  assert.match(html,/const hintSide=workspace\(\)\.panes\.length===1\?target\.side:'pane';/);
+  assert.match(html,/for\(const other of \$\$\('\.tab-split-target',target\.el\)\)if\(other!==hint\)\{clearTimeout\(other\._splitHideTimer\);other\.remove\(\);\}/);
+});
+
 test('callout checklists render interactive controls with correct source positions', () => {
   const ctx=vm.createContext({indentCols:s=>s.length,esc:s=>s,marker:s=>'<span>'+s+'</span>',inlineSource:s=>s});
   vm.runInContext(section('function quotedListHTML(', 'function editorBlockHTML(')+section('function noteChecklistEntry(', 'function noteChecklistAt('),ctx);

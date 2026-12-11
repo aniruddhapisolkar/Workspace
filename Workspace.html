@@ -581,7 +581,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .settings-calendar{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.settings-calendar summary{cursor:pointer;color:var(--muted);font-size:12px}.working-days{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.working-days label{display:flex;align-items:center;gap:4px;font-size:12px;margin:0}.working-error{min-height:18px;font-size:12px;color:var(--muted)}
 .tab.pinned{width:46px;min-width:46px;max-width:46px;justify-content:center;padding:0 12px;flex:none}.tab.pinned .tab-label,.tab.pinned .tab-close{display:none}.tab-pin-icon{display:inline-flex}.tab-pin-icon svg{width:16px;height:16px}
 .workspace-breadcrumb{display:flex;align-items:center;gap:4px;min-width:0;max-width:55%;overflow:hidden;white-space:nowrap;font-size:12px;color:var(--faint)}.workspace-breadcrumb button{font-size:inherit;padding:4px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1;min-width:18px}.workspace-breadcrumb button:last-child{color:var(--muted)}.workspace-breadcrumb .crumb-separator{opacity:.45;flex:none}
-.tab-split-target{position:absolute;top:calc(45px + 38px);bottom:8px;width:47%;border:1px solid var(--muted);border-radius:var(--radius-md);background:color-mix(in srgb,var(--select) 45%,transparent);pointer-events:none;z-index:60;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}.tab-split-target[data-side=left]{left:8px}.tab-split-target[data-side=right]{right:8px}
+.tab-split-target{position:absolute;top:calc(45px + 38px);bottom:8px;width:47%;border:1px solid var(--muted);border-radius:var(--radius-md);background:color-mix(in srgb,var(--select) 45%,transparent);pointer-events:none;z-index:60;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}.tab-split-target[data-side=left]{left:8px}.tab-split-target[data-side=right]{right:8px}.tab-split-target[data-side=pane]{left:8px;right:8px;width:auto}
 .tab-split-target{opacity:0;transform:translate3d(var(--split-hint-offset,0px),0,0) scale(.94);transition:opacity 280ms cubic-bezier(.22,.61,.36,1),transform 340ms cubic-bezier(.22,.61,.36,1);will-change:opacity,transform}
 .tab-split-target[data-side=left]{--split-hint-offset:-28px;transform-origin:left center}.tab-split-target[data-side=right]{--split-hint-offset:28px;transform-origin:right center}
 .tab-split-target.is-visible{opacity:1;transform:translateX(0) scale(1)}
@@ -12428,7 +12428,7 @@ function treeFileSplitAt(x,y){
  const el=paneAtPoint(x,y)||document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
  const rect=el.getBoundingClientRect();
  if(y<rect.top+65||y>rect.bottom||x<rect.left||x>rect.right)return null;
- return {el,index:+el.dataset.pane,side:x<rect.left+rect.width/2?'left':'right'};
+ return {el,index:+el.dataset.pane,side:'pane'};
 }
 function hideTabSplitHint(hint){
  if(!hint)return;
@@ -12445,8 +12445,10 @@ function showTabSplitTarget(target){
  if(previous&&target&&previous.el===target.el&&previous.side===target.side&&previous.hint.isConnected)return;
  if(previous)hideTabSplitHint(previous.hint);
  activeTabSplitTarget=null;if(!target)return;
- let hint=$('.tab-split-target[data-side="'+target.side+'"]',target.el);
- if(!hint){hint=document.createElement('div');hint.className='tab-split-target';hint.dataset.side=target.side;hint.setAttribute('aria-hidden','true');hint.textContent=workspace().panes.length===1?'Split '+target.side:'Move to this pane';target.el.append(hint);void hint.offsetWidth;}
+ const hintSide=workspace().panes.length===1?target.side:'pane';
+ let hint=$('.tab-split-target[data-side="'+hintSide+'"]',target.el);
+ if(!hint){hint=document.createElement('div');hint.className='tab-split-target';hint.dataset.side=hintSide;hint.setAttribute('aria-hidden','true');hint.textContent=workspace().panes.length===1?'Split '+target.side:'Move to this pane';target.el.append(hint);void hint.offsetWidth;}
+ for(const other of $$('.tab-split-target',target.el))if(other!==hint){clearTimeout(other._splitHideTimer);other.remove();}
  clearTimeout(hint._splitHideTimer);hint.classList.add('is-visible');activeTabSplitTarget={...target,hint};
 }
 function cancelTabSplitAnimation(){
