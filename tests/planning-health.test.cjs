@@ -9,15 +9,25 @@ test('password health checks active entries locally and tracks password age sepa
  const ctx=vm.createContext({});vm.runInContext(section('function passwordHealth(entries','function passwordHealthDialog('),ctx);
  const now=500*86400000,entries=[
   {name:'old',password:'123456',passwordChangedAt:now-366*86400000,updated:now},
-  {name:'reused',password:'123456',updated:1},
+  {name:'reused',password:'123456',created:now-400*86400000,updated:1},
   {name:'good',password:'A long unique passphrase!',passwordChangedAt:now},
+  {name:'fresh-created',password:'Yet another unique passphrase!',created:now-10*86400000},
+  {name:'dateless',password:'Another long unique passphrase!',updated:1},
   {name:'trash',password:'A long unique passphrase!',deleted:1},
   {name:'empty',password:''}
  ];
  const report=ctx.passwordHealth(entries,now);
  assert.deepEqual(Array.from(report,x=>[x.entry.name,x.weak,x.reused,x.stale,x.unknown]),[
-  ['old',true,true,true,false],['reused',true,true,false,true],['good',false,false,false,false]
+  ['old',true,true,true,false],['reused',true,true,true,false],['good',false,false,false,false],
+  ['fresh-created',false,false,false,false],['dateless',false,false,false,true]
  ]);
+ // Entries with no recorded password change age from their Workspace creation date.
+ assert.deepEqual(Array.from(report,x=>x.ageDays),[366,400,0,10,null]);
+});
+test('password health button uses an ECG wave icon, not the checkmark',()=>{
+ assert.match(html,/ecg:'<path d="M22 12h-4l-3 9L9 3 6 12H2"\/>'/);
+ assert.match(html,/action\('ecg','Password health','health'\)/);
+ assert.doesNotMatch(html,/action\('check','Password health','health'\)/);
 });
 test('calendar search includes dated tasks, inbox and recurring occurrence edits',()=>{
  const rule={id:'r',text:'Weekly review',start:'2025-01-01',occurrences:{'2025-02-01':{text:'Special review'},'2025-03-01':{text:'Skipped review'}}};
