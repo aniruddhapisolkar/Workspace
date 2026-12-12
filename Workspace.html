@@ -9033,8 +9033,7 @@ function mountCanvas(view){
  const shell=document.createElement('section');shell.className='canvas-pane';shell.setAttribute('aria-label','Infinite canvas');
  shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false"><div class="canvas-selection-tools" hidden><output aria-live="polite"></output><button type="button" class="canvas-group-selection" title="Group selection · Ctrl/⌘ G">Group</button><button type="button" class="canvas-ungroup-selection" title="Ungroup selection · Ctrl/⌘ Shift G">Ungroup</button></div>'+canvasButton('upload','Upload images, PDFs, or Markdown notes','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
  const heading=$('.canvas-heading',shell),title=$('.canvas-title',shell),surface=$('.canvas-surface',shell),layer=$('.canvas-layer',shell),input=$('.canvas-input',shell);
- const contextInput=document.createElement('input');contextInput.type='file';contextInput.accept='image/*,application/pdf,.pdf';contextInput.hidden=true;heading.append(contextInput);
- const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');const gridGlow=document.createElement('div');gridGlow.className='canvas-grid-glow';gridGlow.setAttribute('aria-hidden','true');surface.prepend(grid,gridGlow);
+  const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');const gridGlow=document.createElement('div');gridGlow.className='canvas-grid-glow';gridGlow.setAttribute('aria-hidden','true');surface.prepend(grid,gridGlow);
  const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell),selectionTools=$('.canvas-selection-tools',shell);
  const chrome=document.createElement('div');chrome.className='canvas-chrome';
  chrome.innerHTML='<div class="canvas-nav" role="toolbar" aria-label="Canvas navigation"><button type="button" class="canvas-zoom-out" aria-label="Zoom out">−</button><button type="button" class="canvas-zoom" title="Reset to 100%"></button><button type="button" class="canvas-zoom-in" aria-label="Zoom in">+</button><button type="button" class="canvas-fit-all">Fit all</button><button type="button" class="canvas-fit-selection">Fit selection</button><button type="button" class="canvas-map-toggle" aria-expanded="false">Map</button></div><div class="canvas-minimap" role="button" tabindex="0" aria-label="Canvas minimap. Click or drag to navigate; arrow keys pan." hidden><svg aria-hidden="true"><path class="canvas-map-cards"></path><path class="canvas-map-selected"></path><rect class="canvas-map-viewport"></rect></svg></div>';
@@ -9635,18 +9634,11 @@ function mountCanvas(view){
   const choose=(label,list,action)=>canvasSelectionChoice(label,list,action,anchor);
   const multiple=chosen.length>1;
   menuAt([{label:multiple?chosen.length+' selected':({text:'Note',image:'Image',pdf:'PDF'}[chosen[0].type]||'Element')+' actions'},
-   {text:multiple?'Copy elements':'Copy',shortcut:'Ctrl/⌘ C',run:copyFromMenu},
-   ...(multiple?[{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection()}]:[]),
-   {text:multiple?'Duplicate selection':'Duplicate',icon:'copy',run:()=>duplicateSelection(chosen)},
    {text:'Export selected elements…',icon:'download',run:()=>{closeInlineText();exportCanvasSelectionDialog(w,n,chosen);}},'-',
-   ...(multiple?[{text:'Group',disabled:groupButton.disabled,run:groupSelection},
-   {text:'Ungroup',disabled:ungroupButton.disabled,run:ungroupSelection},
-   {text:'Connect',disabled:connectButton.disabled,run:()=>connectButton.click()}]:[]),
    {text:'Select connected elements',disabled:!(n.canvas.edges||[]).length,run:()=>{setSelection(connectedCanvasItems(items,n.canvas.edges,chosen));surface.focus({preventScroll:true});}},
    {text:'Bring to front',run:()=>{closeInlineText();reorderCanvasItems(w,n,new Set(chosen),true);surface.focus({preventScroll:true});}},
    {text:'Send to back',run:()=>{closeInlineText();reorderCanvasItems(w,n,new Set(chosen),false);surface.focus({preventScroll:true});}},
    ...(multiple?[{text:'Arrange…',disabled:arrangementUnits().length<2||chosen.some(item=>item.locked),run:()=>arrangementMenu(anchor)}]:[]),
-   {text:'Fit selection',run:()=>fitSelection.click()},
    {text:locked?'Unlock positions':'Lock positions',icon:'key',run:()=>setCanvasLocks(w,n,chosen,!locked)},
    ...(framed.length||notes.length||attachments.length?['-']:[]),
    ...(framed.length?[{text:applies('Frameless',framed),checked:()=>canvasSelectionFlagState(framed,'frameless'),run:()=>setCanvasSelectionFlag(w,n,framed,'frameless')}]:[]),
@@ -9656,7 +9648,7 @@ function mountCanvas(view){
     {text:applies('Rename attachment…',attachments),disabled:!available.length,run:()=>choose('Rename attachment',available,item=>renameCanvasAttachment(w,n,item))},
     {text:applies(available.length===1?'Download original':'Download originals…',attachments),disabled:!available.length,run:()=>{if(available.length===1)void downloadAttachment(w.assets[available[0].asset]);else exportCanvasSelectionDialog(w,n,available);}}]:[]),
    ...(images.length?[{text:applies('Border Radius…',images),run:()=>setCanvasImageRadius(images)},{text:images.length===1?'Crop image…':'Choose image to crop…',run:()=>choose('Crop image',images,item=>cropImageDialog(w,w.assets[item.asset]))}]:[]),'-',
-   canvasUploadAction(event),{text:multiple?'Delete selection':'Delete',icon:'trash',danger:true,run:deleteSelection}],event);
+   {text:multiple?'Delete selection':'Delete',icon:'trash',danger:true,run:deleteSelection}],event);
  }
  function convertCanvasCards(members){
   closeInlineText();const rows=members.map(item=>({item,original:item.text,formatting:structuredClone(item.formatting||{})}));
@@ -10454,16 +10446,6 @@ function mountCanvas(view){
  }
  $('.canvas-upload',shell).onclick=()=>input.click();
  input.onchange=()=>{const files=[...input.files];input.value='';if(files.length)void addFiles(files);};
- function canvasUploadAction(event){
-  const point=pointAt(event.clientX,event.clientY);
-  return {text:'Upload file…',icon:'upload',run:()=>{
-   contextInput.onchange=()=>{
-    const file=contextInput.files[0];contextInput.value='';
-    if(file){surface.focus({preventScroll:true});void addFiles([file],point,true);}
-   };
-   contextInput.click();
-  }};
- }
  // Browser download trays can advertise a URL before exposing actual files.
  // Catch the drag at the window boundary so navigation cannot win the drop.
  function canvasDragTypes(transfer){return Array.from(transfer?.types||[],type=>type.toLowerCase());}
@@ -10544,7 +10526,7 @@ function mountCanvas(view){
   if(event.target!==surface&&!event.target.matches('.canvas-edge-hit'))return;
   if(selected.size){selectionContextMenu(event,[...selected]);return;}
   event.preventDefault();focusPane(view.index);const point=pointAt(event.clientX,event.clientY);
-  menuAt([{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection(point)},{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind},canvasUploadAction(event)],event);
+  menuAt([{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind}],event);
  };
  surface.ondblclick=event=>{
   // A double-click on a line body clears its waypoint and returns to the automatic route.
