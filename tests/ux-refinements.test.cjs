@@ -1206,7 +1206,7 @@ test('adaptive compact controls preserve primary actions and build labeled overf
   assert.equal(seenAnchor,overflowBtn);
 });
 
-test('Clean up Workspace deletes broken links, unused attachments, and empty folders, and audits/relinks assets', async () => {
+test('Clean up Workspace auto-clean leaves broken links for review, deletes unused attachments, trashes empty folders, and audits/relinks assets', async () => {
   const trashMoves=[],forgotten=[];
   const pngValid=new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00,0x00,0x00,0x0d]);
   const pdfValid=new TextEncoder().encode('%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF');
@@ -1319,10 +1319,12 @@ test('Clean up Workspace deletes broken links, unused attachments, and empty fol
   assert.ok(issuesById.get('corrupt-wall').refs.some(r=>r.kind==='wallpaper'));
 
   const cleanResult=await ctx.autoCleanWorkspace(w);
-  assert.equal(cleanResult.brokenLinksRemoved,2);
+  assert.equal(cleanResult.brokenLinksFound,2);
+  assert.equal(cleanResult.brokenLinksNeedingReview,2);
+  assert.equal(cleanResult.brokenLinksRemoved,0);
   assert.equal(cleanResult.unusedAttachmentsRemoved,1);
   assert.equal(cleanResult.foldersMoved,2);
-  assert.equal(w.notes[0].source,'Keep [[Target]] and  and  and ![](cnvx:missing-pic)');
+  assert.equal(w.notes[0].source,'Keep [[Target]] and [[Missing]] and [Old](note:dead) and ![](cnvx:missing-pic)','auto-clean must not delete broken links');
   assert.equal(w.assets['unused-img'],undefined);
   assert.ok(forgotten.includes('unused-img'));
   assert.deepEqual(plain(trashMoves),[{roots:['empty-top'],silent:true}]);
@@ -1771,4 +1773,15 @@ test('restoring a trashed file is one action: fitting links return, unsafe links
   assert.ok(w.trashLinks.some(row=>row.target==='c'&&row.owner==='ghost'));
   assert.match(dialogs.at(-1).body,/original note not found/);
   clearTimeout(ctx.toastTimer);
+});
+
+test('auto-clean detects broken links without deleting them, and the dialog sends them to review', () => {
+  const auto=section('async function autoCleanWorkspace(', 'function cleanUpWorkspaceDialog(');
+  assert.ok(!auto.includes('deleteBrokenNoteLinks('),'auto-clean should not delete broken links');
+  assert.ok(auto.includes('brokenLinksFound') && auto.includes('brokenLinksNeedingReview'));
+  const dialog=section('function cleanUpWorkspaceDialog(', 'function sidebarFocusStorageKey(');
+  assert.ok(dialog.includes('never deleted automatically'));
+  assert.ok(dialog.includes('not deleted. Review them in Broken links below.'));
+  assert.ok(!dialog.includes('Deletes broken links, unused attachments'));
+  assert.ok(dialog.includes("data-clean-action=\"links\"") && dialog.includes('Delete selected'),'manual reviewed deletion of broken links should stay available');
 });

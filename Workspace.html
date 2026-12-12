@@ -14673,26 +14673,29 @@ async function relinkWorkspaceAsset(w,oldId,file,options={}){
 async function autoCleanWorkspace(w,stillOpen=()=>true){
  const brokenResult=await scanBrokenNoteLinks(w,stillOpen);
  if(!brokenResult)return null;
- const linksRemoved=await deleteBrokenNoteLinks(w,brokenResult.rows);
  if(!stillOpen()||workspace()!==w)return null;
  const unused=unusedAttachmentAssets(w);
  for(const asset of unused){delete w.assets[asset.id];pdfEngine?.forget?.(asset.id);}
  if(unused.length)changed(null,false);
  const folderCandidates=emptyFolderCandidates(w),folderRoots=emptyFolderRoots(w,new Set(folderCandidates.map(f=>f.id)));
  if(folderRoots.length)trashWorkspaceFolders(folderRoots,true);
+ // Broken links are only detected here. Whether one was kept on purpose for a future note is the user's call, so they stay listed for review instead of being deleted.
  return {
-  brokenLinksRemoved:linksRemoved.removedLinks,
-  brokenNotesUpdated:linksRemoved.updatedNotes,
+  brokenLinksFound:brokenResult.rows.length,
+  brokenLinksNeedingReview:brokenResult.rows.length,
+  brokenLinkRows:brokenResult.rows,
+  brokenLinksRemoved:0,
+  brokenNotesUpdated:0,
   unusedAttachmentsRemoved:unused.length,
   foldersMoved:folderCandidates.length,
-  failures:brokenResult.failures+linksRemoved.failures
+  failures:brokenResult.failures
  };
 }
 function cleanUpWorkspaceDialog(){
  flushPendingNoteHTML?.();
  const w=workspace(),urls=[];
  const d=showDialog('Clean up Workspace',
-  '<div class="clean-hero"><p class="quiet-context">Review broken links, unused attachments, empty folders, and attachment integrity manually below, or clean unused workspace items automatically.</p><button type="button" class="primary clean-auto-btn" title="Deletes broken links, unused attachments, and empty folders">auto-clean Workspace</button></div>'+
+  '<div class="clean-hero"><p class="quiet-context">Review broken links, unused attachments, empty folders, and attachment integrity manually below, or automatically clean only the unused attachments and empty folders. Broken links are found for you but never deleted automatically.</p><button type="button" class="primary clean-auto-btn" title="Deletes unused attachments and moves empty folders to Trash. Broken links are shown for review, not deleted">auto-clean Workspace</button></div>'+
   '<div class="clean-workspace-status" role="status">Scanning workspace…</div>'+
   '<div class="clean-sections">'+
    '<section class="clean-section" data-clean-section="links"><div class="clean-section-head"><div class="clean-section-title"><h3>Broken links</h3><span class="clean-badge" data-clean-count="links"></span></div><button type="button" class="clean-section-action" data-clean-action="links" disabled>Delete selected</button></div><p class="quiet-context">Internal note links and missing heading or block references, including Archive.</p><div class="broken-links-list" data-clean-list="links"></div></section>'+
@@ -14832,10 +14835,12 @@ function cleanUpWorkspaceDialog(){
    const result=await autoCleanWorkspace(w,active);
    if(!active()||!result)return;
    const parts=[];
-   if(result.brokenLinksRemoved)parts.push(result.brokenLinksRemoved+' broken link'+(result.brokenLinksRemoved===1?'':'s')+' deleted');
    if(result.unusedAttachmentsRemoved)parts.push(result.unusedAttachmentsRemoved+' unused attachment'+(result.unusedAttachmentsRemoved===1?'':'s')+' deleted');
    if(result.foldersMoved)parts.push(result.foldersMoved+' empty folder'+(result.foldersMoved===1?'':'s')+' moved to Trash');
-   await scan(parts.length?'Auto-cleaned: '+parts.join(', ')+'.':'Nothing to clean up.');
+   let banner=parts.length?'Auto-cleaned: '+parts.join(', ')+'.':'Nothing to auto-clean.';
+   if(result.brokenLinksFound)banner+=' '+result.brokenLinksFound+' broken link'+(result.brokenLinksFound===1?'':'s')+' not deleted. Review them in Broken links below.';
+   await scan(banner);
+   if(result.brokenLinksFound)$('[data-clean-section="links"]',d)?.scrollIntoView?.({block:'nearest'});
    autoBtn.focus({preventScroll:true});
   }catch(error){if(active()){busy=false;setControlsDisabled(false);status.textContent='Auto-clean failed: '+error.message;}}
  };
