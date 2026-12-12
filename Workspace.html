@@ -11091,7 +11091,7 @@ function fileActionItems(n,ids=[n.id],context){
 }
 function noteMenu(n,e){
  flushPendingNoteHTML();if(!n)return;if(n.deleted){menuAt([{text:'Restore note',icon:'note',run:()=>restoreTrashedNotes([n.id])},{text:'Delete permanently…',icon:'trash',danger:true,run:()=>deleteForever([n.id])}],e);return;}
- const ids=selected.has(n.id)?[...selected]:[n.id];menuAt([{label:ids.length>1?ids.length+' files':n.title||'New Note'},{text:'Open here',run:()=>openNote(n.id,currentPane,{local:true})},{text:'Open in new tab',icon:'plus',run:()=>openNote(n.id,currentPane,{newTab:true})},...openSplitMenuItems(n.id),'-',...fileActionItems(n,ids,'sidebar')],e);
+ const ids=selected.has(n.id)?[...selected]:[n.id];menuAt([{label:ids.length>1?ids.length+' files':n.title||'New Note'},{text:'Open in new tab',icon:'plus',run:()=>openNote(n.id,currentPane,{newTab:true})},...openSplitMenuItems(n.id),'-',...fileActionItems(n,ids,'sidebar')],e);
 }
 
 function layoutPane(raw,w,remap=id=>id,allowTrashed=false){
