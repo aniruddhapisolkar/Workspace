@@ -1716,3 +1716,59 @@ test('checklist scheduling reveals duration and its presets only after a start t
   submit(new Map([['date','2026-12-12'],['text','Call Sam'],['start','09:00'],['duration','60']]));
   assert.deepEqual(plain(stored.at(-1).tasks[0].timeBlock),{start:540,end:600});
 });
+
+test('restoring a trashed file is one action: fitting links return, unsafe links stay for review, and Undo reverses it', async () => {
+  const ctx=trashLinkHelpers();
+  const settle=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setTimeout(resolve,0));};
+  const owner={id:'owner',title:'Owner',source:'Before [[a]] after.'},target={id:'a',title:'A',source:'target'},w={id:'w',notes:[owner,target],folders:[],panes:[]};
+  const deletionHistories=new Map(),selected=new Set(),selectedFolders=new Set(),flashes=[],dialogs=[];
+  let confirmCalls=0;
+  const toastEl={children:[],hidden:true,append(el){this.children.push(el);},focus(){}};
+  Object.assign(ctx,{
+    workspace:()=>w,noteBy:id=>w.notes.find(note=>note.id===id),sourceForNote:note=>note.source,setSourceNote:(note,source)=>note.source=source,
+    sourceHistory:new Map(),sourceEditors:new WeakMap(),quietTrashChecks:new WeakSet(),wsLazy:new WeakSet(),wsLoadMany:async()=>{},
+    flushPendingNoteHTML:()=>{},collapseEmptyPanes:()=>{},structuredClone,deletionHistories,selected,selectedFolders,
+    currentPane:0,activeFolder:null,anchorId:null,toastTimer:0,calButton:(text,run,cls)=>({text,run,cls}),
+    confirmAction:()=>{confirmCalls++;},flash:message=>flashes.push(message),invalidateWorkspaceIndex:()=>{},folderInTrash:()=>false,
+    clearSelections:()=>{selected.clear();selectedFolders.clear();},changed:()=>{},render:()=>{},
+    setTimeout,wikiNotePath:note=>note.title,esc:value=>String(value),showDialog:(title,body)=>{dialogs.push({title,body});return {close(){}};},
+    $:selector=>selector==='#toast'?toastEl:{focus(){},append(){},close(){},hidden:true}
+  });
+  ctx.$$=()=>[];
+  vm.runInContext(section('function trashNotes(', 'function isEditableTarget(')+section('function restoreWorkspaceFolders(', 'function confirmTrashRestore(')+section('function confirmTrashRestore(', 'function restoreTrashSelection('),ctx);
+
+  // Safe case: the owner was edited at the front and its link position rebased along.
+  ctx.trashNotes(['a'],true,[owner]);
+  assert.ok(target.deleted);assert.equal(owner.source,'Before  after.');
+  const edited='New '+owner.source;ctx.rebaseTrashLinkPositions(w.trashLinks,owner.source,edited);owner.source=edited;
+  ctx.restoreTrashedNotes(['a']);await settle();
+  assert.equal(confirmCalls,0,'restore should need no confirmation prompt');
+  assert.equal(target.deleted,0);assert.equal(owner.source,'New Before [[a]] after.');assert.equal(w.trashLinks.length,0);
+  assert.match(flashes.at(-1),/1 file restored\. 1 link restored\./);
+  const undoButton=toastEl.children.at(-1);
+  assert.equal(undoButton.text,'Undo');
+  undoButton.run();
+  assert.ok(target.deleted,'Undo should move the file back to Trash');assert.equal(owner.source,'New Before  after.');assert.equal(w.trashLinks.length,1);
+  clearTimeout(ctx.toastTimer);
+
+  // Unsafe case: the stored position no longer exists in the edited owner.
+  const owner2={id:'owner2',title:'Second',source:'Keep [[b]] end'},target2={id:'b',title:'B',source:'bee'},ghostTarget={id:'c',title:'C',source:'cee',deleted:123};
+  w.notes.push(owner2,target2,ghostTarget);w.trashLinks=[{owner:'ghost',target:'c',at:0,text:'[[c]]'}];
+  ctx.trashNotes(['b'],true,[owner2]);assert.equal(owner2.source,'Keep  end');
+  owner2.source='Hi';
+  dialogs.length=0;flashes.length=0;
+  ctx.restoreTrashedNotes(['b']);await settle();
+  assert.equal(target2.deleted,0,'the file itself should still restore in one action');
+  assert.equal(owner2.source,'Hi','an unsafe link should not be forced into the edited note');
+  assert.ok(w.trashLinks.some(row=>row.target==='b'),'the unsafe link record should be kept for review');
+  assert.match(flashes.at(-1),/1 link could not be restored and needs review/);
+  assert.equal(dialogs.length,1);assert.equal(dialogs[0].title,'Links not restored');assert.match(dialogs[0].body,/\[\[b\]\]/);
+
+  // A link whose original note is missing is also kept and named.
+  dialogs.length=0;flashes.length=0;
+  ctx.restoreTrashedNotes(['c']);await settle();
+  assert.equal(ghostTarget.deleted,0);
+  assert.ok(w.trashLinks.some(row=>row.target==='c'&&row.owner==='ghost'));
+  assert.match(dialogs.at(-1).body,/original note not found/);
+  clearTimeout(ctx.toastTimer);
+});

@@ -7750,19 +7750,56 @@ function restoreWorkspaceFolders(ids,reviewed=false,after=null){
  const folders=new Set(),notes=new Set();
  for(const id of requested){const root=byId.get(id),subtree=descendants(id);for(const folder of w.folders)if(subtree.has(folder.id)&&folder.deleted&&(!root.trashBatch||folder.trashBatch===root.trashBatch))folders.add(folder.id);for(const note of w.notes)if(subtree.has(note.folder)&&note.deleted&&(!root.trashBatch||note.trashBatch===root.trashBatch))notes.add(note.id);}
  if(!folders.size)return;if(!reviewed)return confirmTrashRestore(w,notes,()=>restoreWorkspaceFolders(ids,true,after));
+ const foldersBefore=[...folders].map(id=>{const folder=byId.get(id);return {id,deleted:folder.deleted,trashBatch:folder.trashBatch};}),notesBefore=[...notes].map(id=>{const note=noteBy(id);return {id,deleted:note?.deleted,trashBatch:note?.trashBatch};});
  for(const id of folders){const folder=byId.get(id);folder.deleted=0;delete folder.trashBatch;}for(const id of notes){const note=noteBy(id);note.deleted=0;delete note.trashBatch;}
   if(after)after();
- invalidateWorkspaceIndex(w);restoreTrashLinks(w,notes);deletionHistories.delete(w.id);clearSelections();changed();render();flash(folders.size===1?'1 folder restored with its contents.':folders.size+' folders restored with their contents.');
+ invalidateWorkspaceIndex(w);const linkSummary=restoreTrashLinks(w,notes);deletionHistories.delete(w.id);clearSelections();changed();render();flash((folders.size===1?'1 folder restored with its contents.':folders.size+' folders restored with their contents.')+trashRestoreLinkMessage(linkSummary));if(typeof offerTrashRestoreUndo==='function')offerTrashRestoreUndo(w,linkSummary,notesBefore,foldersBefore);if(typeof showUnrestoredTrashLinks==='function')showUnrestoredTrashLinks(w,linkSummary?.exceptions||[]);
 }
 function restoreTrashedNotes(ids,reviewed=false,after=null){
  const w=workspace(),notes=new Set();let blocked=false;for(const id of ids){const note=noteBy(id);if(!note?.deleted)continue;if(folderInTrash(note.folder)){blocked=true;continue;}notes.add(id);}
  if(notes.size&&!reviewed)return confirmTrashRestore(w,notes,()=>restoreTrashedNotes(ids,true,after));
+ const notesBefore=[...notes].map(id=>{const note=noteBy(id);return {id,deleted:note.deleted,trashBatch:note.trashBatch};});
  for(const id of notes){const note=noteBy(id);note.deleted=0;delete note.trashBatch;}
- if(notes.size&&after)after(notes);if(notes.size){invalidateWorkspaceIndex(w);restoreTrashLinks(w,notes);deletionHistories.delete(w.id);clearSelections();changed();render();}if(blocked)flash('Restore the containing folder first.');else if(notes.size)flash(notes.size+' file'+(notes.size===1?'':'s')+' restored.');
+ if(notes.size&&after)after(notes);let linkSummary=null;
+ if(notes.size){invalidateWorkspaceIndex(w);linkSummary=restoreTrashLinks(w,notes);deletionHistories.delete(w.id);clearSelections();changed();render();}
+ if(blocked)flash('Restore the containing folder first.');
+ else if(notes.size){flash(notes.size+' file'+(notes.size===1?'':'s')+' restored.'+trashRestoreLinkMessage(linkSummary));if(typeof offerTrashRestoreUndo==='function')offerTrashRestoreUndo(w,linkSummary,notesBefore,[]);if(typeof showUnrestoredTrashLinks==='function')showUnrestoredTrashLinks(w,linkSummary?.exceptions||[]);}
 }
+function trashRestoreLinkMessage(summary){
+ if(!summary)return '';const parts=[];
+ if(summary.restoredLinks)parts.push(summary.restoredLinks+' link'+(summary.restoredLinks===1?'':'s')+' restored');
+ if(summary.exceptions?.length)parts.push(summary.exceptions.length+' link'+(summary.exceptions.length===1?'':'s')+' could not be restored and need'+(summary.exceptions.length===1?'s':'')+' review');
+ return parts.length?' '+parts.join('; ')+'.':'';
+}
+function showUnrestoredTrashLinks(w,exceptions){
+ if(!exceptions?.length)return;
+ const describe=exception=>{const owner=w.notes.find(note=>note.id===exception.owner);const where=owner?(typeof wikiNotePath==='function'?wikiNotePath(owner):owner.title||'A note'):'A missing note';return where+' -- '+exception.text+' ('+exception.reason+')';};
+ const safe=value=>typeof esc==='function'?esc(value):String(value??'');
+ if(typeof showDialog==='function'){try{showDialog('Links not restored','<p>These links were kept for review. The file(s) were restored without them, and the links were not put back anywhere else.</p><ul>'+exceptions.map(exception=>'<li>'+safe(describe(exception))+'</li>').join('')+'</ul><p class="quiet-context">Fix the note named first, then move the restored file to Trash and restore it again to retry these links, or leave them out.</p>',null,'Done','quiet-action-dialog');}catch{}}
+}
+function offerTrashRestoreUndo(w,summary,notesBefore,foldersBefore=[]){
+ if(!summary?.restoredLinks||typeof calButton!=='function'||typeof $!=='function')return;
+ const toast=$('#toast');if(!toast?.append)return;
+ const restoredRows=summary.restoredRows.map(row=>({...row})),beforeSources={...(summary.before||{})},afterSources={...(summary.after||{})};
+ toast.append(calButton('Undo',()=>{
+  if(workspace()!==w)return;
+  for(const [ownerId,after]of Object.entries(afterSources)){const owner=w.notes.find(note=>note.id===ownerId);if(!owner||sourceForNote(owner)!==after){flash('Restoration was not undone because a linked note changed since.');return;}}
+  for(const state of notesBefore){const note=noteBy(state.id);if(!note||note.deleted){flash('Restoration was not undone because a file has already moved.');return;}}
+  for(const [ownerId,before]of Object.entries(beforeSources)){const owner=w.notes.find(note=>note.id===ownerId);writeTrashLinkSource(w,owner,before);}
+  for(const state of notesBefore){const note=noteBy(state.id);note.deleted=state.deleted;if(state.trashBatch)note.trashBatch=state.trashBatch;else delete note.trashBatch;}
+  for(const state of foldersBefore){const folder=w.folders.find(item=>item.id===state.id);if(folder){folder.deleted=state.deleted;if(state.trashBatch)folder.trashBatch=state.trashBatch;else delete folder.trashBatch;}}
+  w.trashLinks=[...trashLinkRows(w),...restoredRows];
+  clearSelections();changed();render();flash('Restoration undone. The file(s) are back in Trash and their links removed again.');
+ },'cal-move-undo'));
+ if(typeof toastTimer!=='undefined')toastTimer=setTimeout(()=>{$('#toast').hidden=true;},10000);
+}
+// Restoring is one action: load the linked notes, restore the links that still fit safely, and report the rest for review.
 function confirmTrashRestore(w,ids,commit){
  const count=trashLinkRows(w).filter(row=>ids.has(row.target)).length;if(!count){commit();return;}
- confirmAction('Restore from Trash?',count+' removed link'+(count===1?' will':'s will')+' be restored with the file(s), in the original notes. Other edits will be kept.',()=>{if(quietTrashChecks.has(w))return;quietTrashChecks.add(w);void loadTrashLinkOwners(w,ids).then(()=>{if(workspace()===w){flushPendingNoteHTML();commit();}}).catch(error=>flash(error.message,true)).finally(()=>quietTrashChecks.delete(w));},'Restore');
+ if(quietTrashChecks.has(w))return;
+ quietTrashChecks.add(w);
+ const proceed=()=>{if(workspace()===w){flushPendingNoteHTML();commit();}};
+ void loadTrashLinkOwners(w,ids).then(proceed,proceed).finally(()=>quietTrashChecks.delete(w));
 }
 function restoreTrashSelection(){const ids=[...selected];if(selectedFolders.size)restoreWorkspaceFolders([...selectedFolders]);if(ids.length)restoreTrashedNotes(ids);}
 function emptyTrash(){deleteForever(workspace().notes.filter(note=>note.deleted).map(note=>note.id),workspace().folders.filter(folder=>folder.deleted).map(folder=>folder.id));}
@@ -15027,10 +15064,42 @@ function detachTrashLinks(w,ids,owners){
   const own=rows.filter(row=>row.owner===owner.id).sort((a,b)=>a.at-b.at),source=detachTrashLinkTokens(before,own,spans,owner.id);for(let i=rows.length-1;i>=0;i--)if(rows[i].owner===owner.id)rows.splice(i,1);rows.push(...own);writeTrashLinkSource(w,owner,source);
  }w.trashLinks=rows;
 }
+function trashLinkAtInFence(source,at){
+ let fence=null,offset=0;
+ for(const line of String(source).split('\n')){
+  const lineEnd=offset+line.length,marker=line.match(/^\s*(```+|~~~+)/)?.[1];
+  if(fence){if(at>=offset&&at<=lineEnd)return true;if(marker&&marker[0]===fence)fence=null;}
+  else if(marker)fence=marker[0];
+  offset=lineEnd+1;
+ }
+ return false;
+}
 function restoreTrashLinks(w,ids){
- const rows=trashLinkRows(w),owners=new Set(rows.filter(row=>ids.has(row.target)).map(row=>row.owner));
- for(const id of owners){const owner=w.notes.find(n=>n.id===id);if(!owner)continue;const own=rows.filter(row=>row.owner===id).sort((a,b)=>a.at-b.at),source=reattachTrashLinkTokens(sourceForNote(owner),own,ids);for(let i=rows.length-1;i>=0;i--)if(rows[i].owner===id)rows.splice(i,1);rows.push(...own);writeTrashLinkSource(w,owner,source);}
- w.trashLinks=rows.filter(row=>!ids.has(row.target));
+ const rows=trashLinkRows(w),owners=new Set(rows.filter(row=>ids.has(row.target)).map(row=>row.owner)),restoredRows=[],exceptions=[],restoredSet=new Set(),before={},after={};
+ for(const id of owners){
+  const owner=w.notes.find(n=>n.id===id),own=rows.filter(row=>row.owner===id).sort((a,b)=>a.at-b.at),targets=own.filter(row=>ids.has(row.target));
+  if(!owner){for(const row of targets)exceptions.push({owner:id,target:row.target,text:row.text,reason:'original note not found'});continue;}
+  if(typeof wsLazy!=='undefined'&&wsLazy.has(owner)){for(const row of targets)exceptions.push({owner:id,ownerTitle:owner.title,target:row.target,text:row.text,reason:'original note not loaded'});continue;}
+  let source=sourceForNote(owner);const sourceBefore=source;let touched=false;
+  for(const row of targets){
+   const fail=reason=>exceptions.push({owner:id,ownerTitle:owner.title,target:row.target,text:row.text,reason});
+   if(typeof row.text!=='string'||!row.text){fail('empty link text');continue;}
+   if(!Number.isInteger(row.at)||row.at<0||row.at>source.length){fail('link position no longer exists');continue;}
+   let insideLink=false;
+   try{const spans=[...(typeof wikiScan==='function'?wikiScan(source).spans:[]),...(typeof trashDirectSpans==='function'?trashDirectSpans(source,ids):[])];insideLink=spans.some(span=>row.at>span.start&&row.at<span.end);}catch{insideLink=true;}
+   if(insideLink){fail('position is now inside another link');continue;}
+   if(trashLinkAtInFence(source,row.at)){fail('position is now inside a code block');continue;}
+   const ownIndex=own.indexOf(row);
+   source=source.slice(0,row.at)+row.text+source.slice(row.at);touched=true;restoredRows.push({...row});restoredSet.add(row);
+   for(let j=ownIndex+1;j<own.length;j++)own[j].at+=row.text.length;
+  }
+  for(let i=own.length-1;i>=0;i--)if(restoredSet.has(own[i]))own.splice(i,1);
+  for(let i=rows.length-1;i>=0;i--)if(rows[i].owner===id)rows.splice(i,1);
+  rows.push(...own);
+  if(touched){before[id]=sourceBefore;after[id]=source;writeTrashLinkSource(w,owner,source);}
+ }
+ w.trashLinks=rows.filter(row=>!restoredSet.has(row));
+ return {restoredLinks:restoredRows.length,restored:restoredRows.length,restoredRows,exceptions,skipped:exceptions,before,after};
 }
 function purgeTrashLinks(w,ids){if(w.trashLinks)w.trashLinks=trashLinkRows(w).filter(row=>!ids.has(row.target)&&!ids.has(row.owner));}
 async function loadTrashLinkOwners(w,ids){const owners=new Set(trashLinkRows(w).filter(row=>ids.has(row.target)).map(row=>row.owner));await wsLoadMany(w.notes.filter(n=>owners.has(n.id)),w);}
