@@ -10855,10 +10855,6 @@ function splitPane(id=activeNote()?.id,side=null){
  }
  changed();
 }
-function openSplitMenuItems(id,sourceIndex=currentPane){
- const action=side=>()=>{focusPane(sourceIndex);splitPane(id,side);};
- return workspace().panes.length<2?[{text:'Open in split left',icon:'split',run:action('left')},{text:'Open in split right',icon:'split',run:action('right')}]:[{text:'Open in other split',icon:'split',run:action(null)}];
-}
 function closeSplit(){if(workspace().panes.length<2)return;workspace().panes.splice(currentPane,1);currentPane=Math.min(currentPane,workspace().panes.length-1);render();changed();}
 function swapPanes(){const w=workspace();if(w.panes.length<2)return;cancelTabSplitAnimation();pendingTabSplitAnimation=null;const focused=currentPane;[w.panes[0],w.panes[1]]=[w.panes[1],w.panes[0]];currentPane=w.panes.length-1-focused;render();changed();}
 function collapseEmptyPanes(){const w=workspace(),focused=w.panes[currentPane];if(w.panes.length>1){const occupied=w.panes.filter(p=>p.tabs.length);w.panes=occupied.length?occupied:[focused||w.panes[0]];}currentPane=Math.max(0,w.panes.indexOf(focused));}
@@ -11098,7 +11094,7 @@ function fileActionItems(n,ids=[n.id]){
 }
 function noteMenu(n,e){
  flushPendingNoteHTML();if(!n)return;if(n.deleted){menuAt([{text:'Restore note',icon:'note',run:()=>restoreTrashedNotes([n.id])},{text:'Delete permanently…',icon:'trash',danger:true,run:()=>deleteForever([n.id])}],e);return;}
- const ids=selected.has(n.id)?[...selected]:[n.id];menuAt([{label:ids.length>1?ids.length+' files':n.title||'New Note'},{text:'Open here',run:()=>openNote(n.id,currentPane,{local:true})},{text:'Open in new tab',icon:'plus',run:()=>openNote(n.id,currentPane,{newTab:true})},...openSplitMenuItems(n.id),...(isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:[]),'-',...fileActionItems(n,ids)],e);
+ const ids=selected.has(n.id)?[...selected]:[n.id];menuAt([{label:ids.length>1?ids.length+' files':n.title||'New Note'},{text:'Open in new tab',icon:'plus',run:()=>openNote(n.id,currentPane,{newTab:true})},...(isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:[]),'-',...fileActionItems(n,ids)],e);
 }
 
 function layoutPane(raw,w,remap=id=>id,allowTrashed=false){
@@ -11201,7 +11197,7 @@ function renameNote(n){
 }
 function pinnedFolderIds(w=workspace()){const ids=Array.isArray(w.pinnedFolders)?w.pinnedFolders:[],folders=workspaceIndex(w).foldersById;return [...new Set(ids)].filter(id=>folders.has(id)&&!folders.get(id).deleted&&!folderInTrash(id,w));}
 function togglePinnedFolder(folder){const w=workspace(),ids=pinnedFolderIds(w),index=ids.indexOf(folder.id);if(index>=0)ids.splice(index,1);else ids.push(folder.id);w.pinnedFolders=ids.slice(0,100);changed(null,false);renderTree();}
-function folderMenu(f,e){if(f.deleted){const ids=selectedFolders.has(f.id)?[...selectedFolders]:[f.id];menuAt([{label:ids.length>1?ids.length+' folders':f.name},{text:ids.length>1?'Restore folders':'Restore folder',icon:'folder',run:()=>restoreWorkspaceFolders(ids)},{text:'Delete permanently…',icon:'trash',danger:true,run:()=>deleteForever([],ids)}],e);return;}menuAt([{label:f.name},favoriteAction('folder',f),{text:pinnedFolderIds().includes(f.id)?'Unpin from top':'Pin to top',icon:'pin',run:()=>togglePinnedFolder(f)},{text:inArchive(f.id)?'Move out of Archive':'Archive',run:()=>moveArchiveItems([],selectedFolders.has(f.id)?[...selectedFolders]:[f.id],!inArchive(f.id))},{text:'Rename…',icon:'edit',run:()=>renameFolder(f)},{text:'Change icon…',icon:'image',run:()=>fileIconDialog([f])},{text:'Move folder…',icon:'folder',run:()=>moveDialog([],f.id)},{text:'Duplicate folder',icon:'copy',run:()=>void duplicateWorkspaceFolder(f)},{text:'Export folder…',icon:'download',run:()=>exportDialog(notesInFolder(f.id).map(n=>n.id))},'-',{text:'Delete folder…',icon:'trash',danger:true,run:()=>trashWorkspaceFolders(selectedFolders.has(f.id)?[...selectedFolders]:[f.id])}],e);}
+function folderMenu(f,e){if(f.deleted){const ids=selectedFolders.has(f.id)?[...selectedFolders]:[f.id];menuAt([{label:ids.length>1?ids.length+' folders':f.name},{text:ids.length>1?'Restore folders':'Restore folder',icon:'folder',run:()=>restoreWorkspaceFolders(ids)},{text:'Delete permanently…',icon:'trash',danger:true,run:()=>deleteForever([],ids)}],e);return;}menuAt([{label:f.name},favoriteAction('folder',f),{text:pinnedFolderIds().includes(f.id)?'Remove from top':'Move to top',icon:'pin',run:()=>togglePinnedFolder(f)},{text:inArchive(f.id)?'Move out of Archive':'Archive',run:()=>moveArchiveItems([],selectedFolders.has(f.id)?[...selectedFolders]:[f.id],!inArchive(f.id))},{text:'Rename…',icon:'edit',run:()=>renameFolder(f)},{text:'Change icon…',icon:'image',run:()=>fileIconDialog([f])},{text:'Move folder…',icon:'folder',run:()=>moveDialog([],f.id)},{text:'Duplicate folder',icon:'copy',run:()=>void duplicateWorkspaceFolder(f)},{text:'Export folder…',icon:'download',run:()=>exportDialog(notesInFolder(f.id).map(n=>n.id))},'-',{text:'Delete folder…',icon:'trash',danger:true,run:()=>trashWorkspaceFolders(selectedFolders.has(f.id)?[...selectedFolders]:[f.id])}],e);}
 function descendants(id){const all=new Set([id]);let size;do{size=all.size;workspace().folders.forEach(f=>{if(all.has(f.parent))all.add(f.id);});}while(size!==all.size);return all;}
 let archiveMode=false,archiveWorkspace=null,trashReturnArchive=false,trashReturnFolder=null;
 function archiveRoot(w=workspace()){return w.archiveFolder||null;}
@@ -12982,21 +12978,17 @@ function tabGroupMenu(index,groupId,anchor,focusName=false){
 }
 function tabMenu(index,id,event){
  const p=workspace().panes[index];normalizePaneTabs(p);const pinned=p.pinned.includes(id);
- const note=noteBy(id),unPinned=p.tabs.filter(tab=>!p.pinned.includes(tab)),others=unPinned.filter(tab=>tab!==id),left=p.tabs.slice(0,p.tabs.indexOf(id)).filter(tab=>!p.pinned.includes(tab)),right=p.tabs.slice(p.tabs.indexOf(id)+1).filter(tab=>!p.pinned.includes(tab));
+ const note=noteBy(id),unPinned=p.tabs.filter(tab=>!p.pinned.includes(tab)),others=unPinned.filter(tab=>tab!==id);
  const group=tabGroupFor(p,id),targets=p.tabGroups.filter(g=>g.id!==group?.id),groupItems=pinned||!groupableTab(id)?[]:[
   {text:'Add tab to new group',run:()=>createTabGroup(index,id)},
   ...(targets.length?[{text:'Add tab to group…',run:()=>menuAt(targets.map(g=>({text:tabGroupDescription(g),run:()=>addTabToGroup(index,id,g.id)})),event)}]:[]),
   ...(group?[{text:'Remove from group',run:()=>{const g=tabGroupFor(p,id);if(!g)return;reorderTab(index,id,index,p.tabs.indexOf(g.tabs.at(-1))+1,null);updateTabGroups();}}]:[]),'-'];
  menuAt([{label:note?.title||(isNewTab(id)?'Home':id===CALENDAR_TAB?'Calendar':'Passwords')},
   ...(note?[{text:pinned?'Unpin tab':'Pin tab',run:()=>{promotePreview(p,id);p.pinned=pinned?p.pinned.filter(tab=>tab!==id):[...p.pinned,id];normalizePaneTabs(p);renderPanes();changed(null,false);}},
-  ...openSplitMenuItems(id,index),
   {text:'File options…',icon:'more',run:()=>noteMenu(note,event)},'-']:[]),
   ...groupItems,...savedTabGroupMenuItems(index,event),...(savedGroups().length?['-']:[]),
   {text:'Close tab',run:()=>closeTab(index,id)},
-  {text:'Close others',disabled:!others.length,run:()=>closeTabs(index,others)},
-  {text:'Close to the left',disabled:!left.length,run:()=>closeTabs(index,left)},
-  {text:'Close to the right',disabled:!right.length,run:()=>closeTabs(index,right)},
-  {text:'Close unpinned',disabled:!unPinned.length,run:()=>closeTabs(index,unPinned)}],event);
+  {text:'Close others',disabled:!others.length,run:()=>closeTabs(index,others)}],event);
 }
 let activeTabSplitTarget=null,pendingTabSplitAnimation=null,currentTabSplitAnimation=null;
 function tabSplitSide(rect,x,y,singlePane=false,preview=null){

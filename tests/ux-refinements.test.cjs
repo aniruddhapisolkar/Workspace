@@ -97,7 +97,7 @@ test('pinned folders stay at the top without duplicating their normal tree posit
   vm.runInContext(section('const treeNameCollator=', 'function flattenedTreeEntries(')+section('function pinnedFolderIds(', 'function folderMenu(')+section('function flattenedTreeEntries(', 'function treeWindowBounds('),ctx);
   const entries=ctx.flattenedTreeEntries(w.notes,w);
   assert.deepEqual(plain(entries.map(entry=>[entry.item.id,entry.depth])),[['p',0],['z',0]]);
-  assert.match(html,/Pin to top/);assert.match(html,/Unpin from top/);
+  assert.match(html,/Move to top/);assert.match(html,/Remove from top/);
 });
 
 test('unused attachment review ignores referenced notes, canvases and wallpaper', () => {
@@ -255,17 +255,12 @@ test('tab split animation opens from the dragged edge and releases layout on com
   ctx.workspaceMotion.matches=false;vm.runInContext('pendingTabSplitAnimation={w,from,next}',ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls.length,6);
 });
 
-test('menu split actions can create a pane on either side and retain the original focus', () => {
-  const original={tabs:['a'],active:'a'},w={panes:[original],splitRatio:.5};
-  const ctx=vm.createContext({w,original,workspace:()=>w,currentPane:0,activeNote:()=>({id:'a'}),pane:()=>w.panes[ctx.currentPane],paneViews:new Map(),renderPanes(){},changed(){},structuredClone,uid:()=> 'new',focusPane:index=>{ctx.currentPane=index;}});
-  vm.runInContext("let pendingTabSplitAnimation=null;"+section('function splitPane(', 'function closeSplit('),ctx);
-  const items=ctx.openSplitMenuItems('a');
-  assert.deepEqual(plain(items.map(item=>item.text)),['Open in split left','Open in split right']);
-  items[0].run();assert.equal(w.panes[1],original);assert.equal(ctx.currentPane,1);assert.equal(w.panes[0].active,'a');
-  assert.equal(vm.runInContext('pendingTabSplitAnimation.side',ctx),'left');
-  w.panes=[original];ctx.currentPane=0;ctx.openSplitMenuItems('a')[1].run();
-  assert.equal(w.panes[0],original);assert.equal(ctx.currentPane,0);assert.equal(w.panes[1].active,'a');
-  assert.equal(vm.runInContext('pendingTabSplitAnimation.side',ctx),'right');
+test('split panes are created by dragging to a pane edge, not by menu items', () => {
+  assert.doesNotMatch(html,/openSplitMenuItems/);
+  assert.doesNotMatch(html,/Open in split left/);
+  assert.doesNotMatch(html,/Open in other split/);
+  assert.match(html,/function splitPane\(/);
+  assert.match(html,/function openTreeFilesInSplit\(/);
 });
 
 test('sidebar files can open a left or right split, and split panes swap in place', () => {
@@ -287,7 +282,9 @@ test('sidebar files can open a left or right split, and split panes swap in plac
   assert.match(html,/const target=treeFileSplitAt\(event\.clientX,event\.clientY\)\|\|treeFileSplitTarget/);
   assert.match(html,/function treeFileSplitAt\(x,y\)\{[^}]*panes\.length===1\)return tabSplitAt/);
   assert.match(html,/dropEffect='move';showTabSplitTarget\(target\)/);
-  assert.match(html,/\{text:'Close to the left',disabled:!left\.length/);
+  assert.match(html,/\{text:'Close others',disabled:!others\.length/);
+  assert.doesNotMatch(html,/Close to the left/);
+  assert.doesNotMatch(html,/Close unpinned/);
   assert.match(html,/Swap panes/);
 });
 
