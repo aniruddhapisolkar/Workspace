@@ -1539,3 +1539,12 @@ test('double-click canvas notes centre on the cursor and fade in without blur, a
   assert.ok(!deletion.includes('is-entering') && !deletion.includes('.animate('), 'deleting a canvas element should not animate');
   assert.ok(!html.includes('@keyframes canvas-card-out'), 'there should be no canvas exit animation');
 });
+
+test('canvas corner draggers sit a little farther out diagonally on every card', () => {
+  const resize = html.match(/\.canvas-resize\{position:absolute;[^}]+\}/)?.[0] || '';
+  assert.ok(resize.includes('right:-12px'), 'the corner dragger should sit 12px out on the right');
+  assert.ok(resize.includes('bottom:-12px'), 'the corner dragger should sit 12px out at the bottom');
+  assert.ok(!resize.includes('right:-8px') && !resize.includes('bottom:-8px'), 'the old closer dragger position should be gone');
+  const corner = html.match(/\.canvas-resize::after\{[^}]+\}/)?.[0] || '';
+  assert.ok(corner.includes('right:4px') && corner.includes('bottom:4px') && corner.includes('width:8px') && corner.includes('height:8px'), 'the L-shaped corner itself should stay the same size, only farther away');
+});
