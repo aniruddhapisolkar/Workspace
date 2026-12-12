@@ -6776,7 +6776,7 @@ const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const fileIconChoices=[['note','Note'],['folder','Folder'],['book','Book'],['star','Star'],['heart','Heart'],['flag','Flag'],['calendar','Calendar'],['check','Check'],['target','Target'],['bulb','Idea'],['briefcase','Work'],['person','Person'],['home','Home'],['globe','Globe'],['code','Code'],['image','Image'],['pdf','PDF'],['table','Table']];
 function validFileIcon(value){return fileIconChoices.some(([name])=>name===value)?value:'';}
 function fileTreeIcon(item,folder=false){const fallback=folder?(item.closed?'folder':'folderOpen'):isCanvasFile(item)?'graph':item.type==='image'?'image':item.type==='pdf'?'pdf':'note';return icon(validFileIcon(item.icon)||fallback);}
-function fileIconButton(item,folder=false){return '<button type="button" class="row-icon file-icon-button" data-file-icon aria-label="Change icon for '+esc(item.title||item.name||'file')+'" title="Change icon">'+fileTreeIcon(item,folder)+'</button>';}
+function fileIconButton(item,folder=false){return '<button type="button" class="row-icon file-icon-button" data-file-icon aria-label="Change icon for '+esc(item.title||item.name||'file')+'">'+fileTreeIcon(item,folder)+'</button>';}
 function fileIconDialog(items){
  const targets=items.filter(Boolean);if(!targets.length)return;
  const first=targets[0],folder=!Object.hasOwn(first,'title'),current=validFileIcon(first.icon),same=targets.every(item=>validFileIcon(item.icon)===current);
@@ -7245,7 +7245,7 @@ function mountPasswordManager(paneEl){
  search.oninput=()=>{state.query=search.value;renderPasswordTree();};
  function entryRow(entry,depth){
   const row=document.createElement('div');row.className='tree-row vault-entry'+(entry.id===state.entry?' current':'');row.dataset.passwordEntry=entry.id;row.draggable=!entry.deleted;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-selected',String(entry.id===state.entry));row.style.paddingLeft=(8+depth*16)+'px';
-  row.innerHTML='<span class="chevron"></span><span class="tree-label"></span><button type="button" class="icon vault-row-copy" aria-label="Copy a field" title="Copy a field">'+icon('copy')+'</button><button type="button" class="row-menu" aria-label="Password options" title="Password options">'+icon('more')+'</button>';
+  row.innerHTML='<span class="chevron"></span><span class="tree-label"></span><button type="button" class="icon vault-row-copy" aria-label="Copy a field">'+icon('copy')+'</button><button type="button" class="row-menu" aria-label="Password options">'+icon('more')+'</button>';
   $('.tree-label',row).textContent=entry.name||'Untitled entry';
   if(entry.deleted)appendTrashWarning(row,entry,'password');
   row.onclick=e=>{if(e.target.closest('.vault-row-copy'))return passwordCopyMenu(entry,e);if(e.target.closest('.row-menu'))return passwordEntryMenu(entry,e);const switched=state.entry!==entry.id;state.entry=entry.id;if(!entry.deleted)state.folder=entry.folder;state.selectedFolders.clear();state.folderAnchor=null;renderPasswordTree();renderPasswordDetail();if(switched)fadeWorkspaceView(detail);};
@@ -7275,7 +7275,7 @@ function mountPasswordManager(paneEl){
    for(const f of data.folders){const parent=f.parent||null;if(!foldersByParent.has(parent))foldersByParent.set(parent,[]);foldersByParent.get(parent).push(f);}
    for(const e of activeEntries){const folder=e.folder||null;if(!entriesByFolder.has(folder))entriesByFolder.set(folder,[]);entriesByFolder.get(folder).push(e);}
    function branch(parent,depth){
-    for(const f of sorted(foldersByParent.get(parent)||[])){if(visited.has(f.id))continue;visited.add(f.id);const row=document.createElement('div');row.className='tree-row vault-folder'+(state.folder===f.id?' current':'')+(state.selectedFolders.has(f.id)?' selected':'');row.setAttribute('aria-selected',String(state.selectedFolders.has(f.id)));row.dataset.passwordFolder=f.id;row.draggable=true;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-expanded',String(!f.closed));row.style.paddingLeft=(5+depth*16)+'px';row.innerHTML='<span class="chevron">'+icon(f.closed?'chevron':'down')+'</span>'+icon(f.closed?'folder':'folderOpen')+'<span class="tree-label">'+esc(f.name)+'</span><button type="button" class="row-menu" aria-label="Password folder options" title="Folder options">'+icon('more')+'</button>';
+    for(const f of sorted(foldersByParent.get(parent)||[])){if(visited.has(f.id))continue;visited.add(f.id);const row=document.createElement('div');row.className='tree-row vault-folder'+(state.folder===f.id?' current':'')+(state.selectedFolders.has(f.id)?' selected':'');row.setAttribute('aria-selected',String(state.selectedFolders.has(f.id)));row.dataset.passwordFolder=f.id;row.draggable=true;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-expanded',String(!f.closed));row.style.paddingLeft=(5+depth*16)+'px';row.innerHTML='<span class="chevron">'+icon(f.closed?'chevron':'down')+'</span>'+icon(f.closed?'folder':'folderOpen')+'<span class="tree-label">'+esc(f.name)+'</span><button type="button" class="row-menu" aria-label="Password folder options">'+icon('more')+'</button>';
      row.onclick=e=>{if(e.target.closest('.row-menu'))return passwordFolderMenu(f,e);state.folder=f.id;if(e.shiftKey&&state.folderAnchor){const rows=$$('[data-password-folder]',tree).map(row=>row.dataset.passwordFolder),a=rows.indexOf(state.folderAnchor),b=rows.indexOf(f.id);if(a>=0&&b>=0){state.selectedFolders.clear();for(const id of rows.slice(Math.min(a,b),Math.max(a,b)+1))state.selectedFolders.add(id);}else state.selectedFolders.add(f.id);}else if(e.ctrlKey||e.metaKey){state.selectedFolders.has(f.id)?state.selectedFolders.delete(f.id):state.selectedFolders.add(f.id);state.folderAnchor=f.id;}else{state.selectedFolders.clear();state.selectedFolders.add(f.id);state.folderAnchor=f.id;f.closed=!f.closed;}changed(null,false);renderPasswordTree();};row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}};row.oncontextmenu=e=>{e.preventDefault();passwordFolderMenu(f,e);};tree.append(row);if(!f.closed)branch(f.id,depth+1);
     }
     for(const entry of sorted(entriesByFolder.get(parent)||[])){tree.append(entryRow(entry,depth));shown++;}
@@ -8060,7 +8060,7 @@ let treeEntries=[],treeViewport=null,treeFrame=0,treeSearchGeneration=0,treeResi
 function folderRow(f){
  const row=document.createElement('div');row.className='tree-row folder-row'+(activeFolder===f.id?' current':'')+(selectedFolders.has(f.id)?' selected':'');row.tabIndex=0;row.setAttribute('aria-selected',String(selectedFolders.has(f.id)));row.role='treeitem';row.dataset.folder=f.id;if(!f.deleted)row.setAttribute('aria-expanded',String(!sidebarFolderClosed(f)));row.draggable=!f.deleted||trashMode;
  row.innerHTML='<span class="chevron">'+(f.deleted?'':icon('chevron'))+'</span>'+(f.deleted?'<span class="row-icon">'+fileTreeIcon({...f,closed:true},true)+'</span>':fileIconButton(sidebarFolderClosed(f)===f.closed?f:{...f,closed:sidebarFolderClosed(f)},true))+'<span class="tree-label">'+esc(f.name)+'</span><button class="row-menu" aria-label="Folder options">'+icon('more')+'</button>';
- if(!f.deleted&&pinnedFolderIds().includes(f.id)){row.classList.add('pinned-folder');const pin=document.createElement('span');pin.className='tree-pin';pin.innerHTML=icon('pin');pin.title='Pinned to top';pin.setAttribute('aria-hidden','true');$('.tree-label',row).after(pin);}
+ if(!f.deleted&&pinnedFolderIds().includes(f.id)){row.classList.add('pinned-folder');const pin=document.createElement('span');pin.className='tree-pin';pin.innerHTML=icon('pin');pin.setAttribute('aria-hidden','true');$('.tree-label',row).after(pin);}
  row.onclick=e=>{if(f.deleted){if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey)flash('Restore this folder to open it.');return;}if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([f]);}if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);};row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();selectWorkspaceFolder(f,e);if(f.deleted)flash('Restore this folder to open it.');}};row.ondblclick=e=>{if(f.deleted){flash('Restore this folder to open it.');return;}if(!e.target.closest('[data-file-icon]'))renameFolder(f);};row.oncontextmenu=e=>{e.preventDefault();folderMenu(f,e);};return row;
 }
 const treeNameCollator=new Intl.Collator('en',{numeric:true,sensitivity:'variant',caseFirst:'upper'});
@@ -8111,7 +8111,7 @@ function updateTreeStickyPath(){
  const index=Math.max(0,Math.min(treeEntries.length-1,Math.floor((tree.scrollTop-view.list.offsetTop)/view.rowHeight))),entry=treeEntries[index],parents=[];let level=entry.depth;
  for(let i=index-1;i>=0&&level>0;i--){const candidate=treeEntries[i];if(candidate.kind==='folder'&&candidate.depth===level-1){parents.unshift({entry:candidate,index:i});level--;}}
  const stamp=parents.map(p=>p.entry.item.id+':'+p.entry.item.name).join('|');bar.hidden=!parents.length;if(bar.dataset.stamp===stamp)return;bar.dataset.stamp=stamp;bar.replaceChildren();
- for(const parent of parents){const button=document.createElement('button');button.type='button';button.textContent=parent.entry.item.name;button.title='Jump to '+parent.entry.item.name;button.onclick=()=>{const at=treeEntries.findIndex(e=>e.kind==='folder'&&e.item.id===parent.entry.item.id);if(at>=0){tree.scrollTop=view.list.offsetTop+at*view.rowHeight;focusTreeIndex(at,false);}};bar.append(button);}
+ for(const parent of parents){const button=document.createElement('button');button.type='button';button.textContent=parent.entry.item.name;button.onclick=()=>{const at=treeEntries.findIndex(e=>e.kind==='folder'&&e.item.id===parent.entry.item.id);if(at>=0){tree.scrollTop=view.list.offsetTop+at*view.rowHeight;focusTreeIndex(at,false);}};bar.append(button);}
 }
 function paintTreeWindow(){
  treeFrame=0;const view=treeViewport;if(!view||!view.list.isConnected)return;
@@ -8212,7 +8212,7 @@ function renderFavorites(){
   const folder=kind==='folder',name=folder?item.name:item.title||'New Note';
   const row=document.createElement('div');row.className='favorite-row';row.dataset.favoriteId=item.id;row.dataset.favoriteKind=kind;row.draggable=true;
   row.classList.toggle('current',item.id===(folder?activeFolder:pane().active));
-  const open=document.createElement('button');open.type='button';open.className='favorite-open';open.title=name+' · Drag to reorder';
+  const open=document.createElement('button');open.type='button';open.className='favorite-open';
   open.dataset.favoriteId=item.id;open.innerHTML=fileTreeIcon(item,folder)+'<span>'+esc(name)+'</span>';
   open.onclick=()=>folder?revealFavoriteFolder(item):openNote(item.id);
   open.oncontextmenu=event=>{event.preventDefault();if(folder)folderMenu(item,event);else noteMenu(item,event);};
@@ -8224,7 +8224,7 @@ function renderFavorites(){
   row.ondrop=event=>{if(favoriteDrag?.w!==w)return;event.preventDefault();event.stopPropagation();const source=favoriteDrag.ref,rect=row.getBoundingClientRect(),after=event.clientY>=rect.top+rect.height/2;clearFavoriteDrag();finishFavoriteMove(w,source,ref,after);};
   row.ondragend=clearFavoriteDrag;
   const remove=document.createElement('button');remove.type='button';remove.className='favorite-remove';remove.innerHTML=icon('close');
-  remove.title='Remove from Favorites';remove.setAttribute('aria-label','Remove '+name+' from Favorites');
+  remove.setAttribute('aria-label','Remove '+name+' from Favorites');
   remove.onclick=()=>{
    const rows=$$('.favorite-row',root),index=rows.indexOf(row);
    toggleFavorite(kind,item.id);
@@ -15673,7 +15673,7 @@ init=async function(){
   if(workspaceMotion.matches&&!tooltip.hidden)hideTimer=setTimeout(finish,120);else finish();
  }
  function candidate(node){
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
   const action=node.closest('button,[role=button]');if(action){const title=action.getAttribute('title')?.trim(),aria=action.getAttribute('aria-label')?.trim();if(title)return {node:action,content:title};if(aria&&action.textContent.trim().length<=2)return {node:action,content:aria};}
   const control=node.closest('[title]'),content=control?.getAttribute('title')?.trim();if(!content)return null;
