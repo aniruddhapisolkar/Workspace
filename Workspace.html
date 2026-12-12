@@ -189,7 +189,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-layer{position:absolute;inset:0;z-index:2;transform-origin:top left;pointer-events:none;will-change:transform}
 .canvas-card{position:absolute;width:330px;padding:8px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none}
 .canvas-card.is-entering{animation:canvas-card-in var(--motion-reveal) var(--motion-ease)}
-@keyframes canvas-card-in{from{opacity:0}}
+@keyframes canvas-card-in{from{opacity:0;filter:blur(6px)}}
 .canvas-card-note{display:flex;flex-direction:column;min-height:120px;max-height:var(--canvas-note-height,380px)}
 .canvas-card-note>.canvas-card-tools{flex-shrink:0}
 .canvas-card-note[data-collapsed=true]{height:auto!important;min-height:0;max-height:none}

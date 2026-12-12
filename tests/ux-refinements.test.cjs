@@ -1521,20 +1521,21 @@ test('editor and layout hot paths avoid redundant DOM rewrites and forced style 
   assert.ok(section('function incrementalBlocks(', 'function renderEditor(').includes('0 === o && t.start >= n.start + indentLen'), 'incrementalBlocks should allow start-of-block single-block updates at block 0');
 });
 
-test('double-click canvas notes centre on the cursor and fade in without blur, and deletion stays instant', () => {
+test('double-click canvas notes centre on the cursor and blur in, and deletion stays instant', () => {
   const addText = section('function addText(', 'async function canvasUploadPreviewSize');
   assert.ok(addText.includes('x:centered?point.x-width/2:point.x'), 'centred notes should offset by half the card width');
   assert.ok(addText.includes('y:centered?point.y-height/2:point.y'), 'centred notes should offset by half the card height');
   assert.ok(addText.includes("canvasCardWidth(undefined,'text')"), 'centring should use the default text card width');
   assert.ok(addText.includes('height=120'), 'centring should use the empty note card height');
-  assert.ok(addText.includes("card.classList.add('is-entering')"), 'new double-click notes should fade in');
+  assert.ok(addText.includes("card.classList.add('is-entering')"), 'new double-click notes should blur in');
   assert.ok(html.includes('addText(pointAt(event.clientX,event.clientY),true)'), 'double-click should centre the new note on the cursor');
   assert.ok(html.includes('addText({x:camera.x,y:camera.y})'), 'keyboard creation keeps its previous placement');
   const enter = html.match(/\.canvas-card\.is-entering\{[^}]+\}/)?.[0] || '';
-  assert.ok(enter.includes('animation:canvas-card-in'), 'entering cards should use the fade-in animation');
+  assert.ok(enter.includes('animation:canvas-card-in'), 'entering cards should use the blur-in animation');
   const keyframes = html.match(/@keyframes canvas-card-in\{[^}]+\}/)?.[0] || '';
   assert.ok(keyframes.includes('opacity:0'), 'the creation animation should fade in from transparent');
-  assert.ok(!keyframes.includes('blur') && !keyframes.includes('filter') && !keyframes.includes('scale') && !keyframes.includes('transform'), 'the creation animation must not blur, scale, or move');
+  assert.ok(keyframes.includes('filter:blur(6px)'), 'the creation animation should blur in');
+  assert.ok(!keyframes.includes('scale') && !keyframes.includes('transform'), 'the creation animation must not scale or move');
   const deletion = section('function deleteSelection(){', 'function canUseCanvasClipboard');
   assert.ok(!deletion.includes('is-entering') && !deletion.includes('.animate('), 'deleting a canvas element should not animate');
   assert.ok(!html.includes('@keyframes canvas-card-out'), 'there should be no canvas exit animation');
