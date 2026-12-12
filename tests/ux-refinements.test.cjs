@@ -1785,3 +1785,21 @@ test('auto-clean detects broken links without deleting them, and the dialog send
   assert.ok(!dialog.includes('Deletes broken links, unused attachments'));
   assert.ok(dialog.includes("data-clean-action=\"links\"") && dialog.includes('Delete selected'),'manual reviewed deletion of broken links should stay available');
 });
+
+test('the note editor menu no longer offers View / edit Markdown', () => {
+  assert.ok(!html.includes('View / edit Markdown'));
+  assert.ok(!html.includes('function sourceDialog('),'the dialog only that menu item opened should be gone with it');
+  const note={id:'n1',title:'Note'};
+  let items=null;
+  const ctx=vm.createContext({
+    activeNote:()=>note,flushPendingNoteHTML:()=>{},activeSourceEditor:()=>({isReadOnly:()=>false}),
+    isCanvasFile:()=>false,isMediaFile:()=>false,openNoteFind:()=>{},
+    canvasGuidesMenuItem:()=>({text:'Guides'}),canvasFramelessMenuItem:()=>({text:'Frameless'}),canvasSelectionMenuItem:()=>({text:'Selection'}),
+    fileActionItems:()=>[{text:'Export note...'}],menuAt:(entries)=>{items=entries;}
+  });
+  vm.runInContext(section('function documentMenu(', 'function collapseSidebarFolders('),ctx);
+  ctx.documentMenu({});
+  const texts=items.filter(item=>typeof item==='object').map(item=>item.text);
+  assert.ok(!texts.includes('View / edit Markdown'));
+  assert.ok(texts.includes('Find and replace\u2026'),'find in the editor menu should keep working');
+});
