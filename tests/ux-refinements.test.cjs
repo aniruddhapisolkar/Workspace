@@ -1548,3 +1548,10 @@ test('canvas corner draggers sit a little farther out diagonally on every card',
   const corner = html.match(/\.canvas-resize::after\{[^}]+\}/)?.[0] || '';
   assert.ok(corner.includes('right:4px') && corner.includes('bottom:4px') && corner.includes('width:8px') && corner.includes('height:8px'), 'the L-shaped corner itself should stay the same size, only farther away');
 });
+
+test('canvas resize dimensions sit at the card bottom-left, away from the corner handle and cursor', () => {
+  const dimensions = section('function showDimensions(', 'function paintSpotlight');
+  assert.ok(dimensions.includes('r.left-s.left'), 'the dimensions tip should align with the card left edge');
+  assert.ok(!dimensions.includes('r.right-s.left-dimensionTip.offsetWidth'), 'the dimensions tip should no longer sit under the bottom-right handle');
+  assert.ok(dimensions.includes('r.bottom-s.top+8'), 'the dimensions tip should stay just below the card');
+});

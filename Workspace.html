@@ -9089,7 +9089,7 @@ function mountCanvas(view){
  function showDimensions(card,temporary=false){
   if(!card?.isConnected||card.hidden)return;clearTimeout(dimensionTimer);
   const r=card.getBoundingClientRect(),s=surface.getBoundingClientRect();dimensionTip.textContent=Math.round(card.offsetWidth)+' × '+Math.round(card.offsetHeight)+' px';dimensionTip.hidden=false;
-  const x=Math.max(4,Math.min(surface.clientWidth-dimensionTip.offsetWidth-4,r.right-s.left-dimensionTip.offsetWidth));
+  const x=Math.max(4,Math.min(surface.clientWidth-dimensionTip.offsetWidth-4,r.left-s.left));
   const y=Math.max(4,Math.min(surface.clientHeight-dimensionTip.offsetHeight-4,r.bottom-s.top+8));dimensionTip.style.left=x+'px';dimensionTip.style.top=y+'px';
   if(temporary)dimensionTimer=setTimeout(hideDimensions,900);
  }
