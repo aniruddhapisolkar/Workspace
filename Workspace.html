@@ -11218,7 +11218,14 @@ function moveArchiveItems(noteIds,folderIds,into){const w=workspace(),target=int
  maintainWikiReferences(refs);clearSidebarFocus(w);clearSelections();changed();renderTree();}
 $('#archive-nav').onclick=()=>{if(!archiveMode)showArchiveTree(true);};
 $('#files-nav').onclick=()=>{if(archiveMode||trashMode)showArchiveTree(false);};
-let dragFromTrash=false;
+let dragFromTrash=false,treeButtonSwitchTimer=0,treeButtonSwitchKind=null;
+function clearTreeButtonSwitch(kind=null){if(kind&&treeButtonSwitchKind!==kind)return;clearTimeout(treeButtonSwitchTimer);treeButtonSwitchTimer=0;treeButtonSwitchKind=null;}
+function scheduleTreeButtonSwitch(kind){
+ const wanted=kind==='archive'?archiveMode&&!trashMode:!archiveMode&&!trashMode;
+ if(wanted||treeButtonSwitchKind===kind)return;
+ clearTreeButtonSwitch();treeButtonSwitchKind=kind;
+ treeButtonSwitchTimer=setTimeout(()=>{treeButtonSwitchTimer=0;treeButtonSwitchKind=null;if(!dragFolder&&!dragIds.length)return;showArchiveTree(kind==='archive');},500);
+}
 async function moveTreeDragPayload(payload,destination){
  const w=workspace();
  if(!payload)return false;
@@ -11259,6 +11266,24 @@ async function trashTreeDragPayload(payload){
  if(workspace()!==w)return;
  if(folderIds.length)trashWorkspaceFolders(folderIds,true,owners);
  else trashNotes(notes.map(n=>n.id),true,owners);
+}
+for(const [button,kind] of [[$('#files-nav'),'files'],[$('#trash-toggle'),'trash'],[$('#archive-nav'),'archive']]){
+ button.addEventListener('dragover',e=>{
+  if(!e.dataTransfer.types.includes('text/workspace-notes'))return;
+  e.preventDefault();
+  const invalid=dragFolder&&dragFolder===archiveRoot();
+  e.dataTransfer.dropEffect=invalid||(kind==='trash'&&dragFromTrash)?'none':'move';
+  button.classList.add('drag-over');
+  if(kind!=='trash'&&!invalid)scheduleTreeButtonSwitch(kind);
+ });
+ button.addEventListener('dragleave',()=>{button.classList.remove('drag-over');clearTreeButtonSwitch(kind);});
+ button.addEventListener('drop',e=>{
+  if(!e.dataTransfer.types.includes('text/workspace-notes'))return;
+  e.preventDefault();button.classList.remove('drag-over');clearTreeButtonSwitch();
+  let payload;try{payload=JSON.parse(e.dataTransfer.getData('text/workspace-notes'));}catch{return;}
+  if(kind==='trash'){if(!dragFromTrash)void trashTreeDragPayload(payload);dragFromTrash=false;return;}
+  void moveTreeDragPayload(payload,kind==='archive'?ensureArchive():null);dragFromTrash=false;
+ });
 }
 function notesInFolder(id){const set=descendants(id);return visibleNotes().filter(n=>set.has(n.folder));}
 function duplicateFolderName(name,siblings){const used=new Set(siblings.map(wikiKey)),base=(name||'Folder').slice(0,480)+' copy';let next=base,index=2;while(used.has(wikiKey(next)))next=base+' '+index++;return next;}
