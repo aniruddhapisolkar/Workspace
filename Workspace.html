@@ -576,8 +576,8 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .today-task-add form{display:flex;gap:4px;align-items:center;padding-left:20px}.today-task-add input{min-width:0;width:100%;padding:4px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:12px}.today-task-add form button{padding:4px 4px;color:var(--muted);font-size:12px}
 @media(hover:none){.today-task-add-button{opacity:.7;pointer-events:auto}}
 /* Quiet navigation, reading comfort, and planning details. */
-@media screen{body.night-mode>:not(script):not(style){filter:var(--night-filter)}}
-.night-control{display:flex;align-items:center;gap:12px;min-width:0}.night-control input{width:100%;min-width:80px;accent-color:var(--muted);padding:0}.night-control output{min-width:36px;text-align:right;font-size:12px;color:var(--muted)}
+
+
 .settings-calendar{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.settings-calendar summary{cursor:pointer;color:var(--muted);font-size:12px}.working-days{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.working-days label{display:flex;align-items:center;gap:4px;font-size:12px;margin:0}.working-error{min-height:18px;font-size:12px;color:var(--muted)}
 .tab.pinned{width:46px;min-width:46px;max-width:46px;justify-content:center;padding:0 12px;flex:none}.tab.pinned .tab-label,.tab.pinned .tab-close{display:none}.tab-pin-icon{display:inline-flex}.tab-pin-icon svg{width:16px;height:16px}
 .workspace-breadcrumb{display:flex;align-items:center;gap:4px;min-width:0;max-width:55%;overflow:hidden;white-space:nowrap;font-size:12px;color:var(--faint)}.workspace-breadcrumb button{font-size:inherit;padding:4px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1;min-width:18px}.workspace-breadcrumb button:last-child{color:var(--muted)}.workspace-breadcrumb .crumb-separator{opacity:.45;flex:none}
@@ -589,7 +589,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 @media(prefers-reduced-motion:reduce){.tab-split-target{transition:none;transform:none}}
 .canvas-card[data-locked=true]>.canvas-resize{display:none}.canvas-lock-indicator{display:inline-flex;align-items:center;color:var(--faint);padding:0 4px}.canvas-lock-indicator svg{width:14px;height:14px}.canvas-locations-rows{display:flex;flex-direction:column;gap:4px}.canvas-location-row{display:flex;align-items:center;gap:4px}.canvas-location-open{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.canvas-location-row .icon{flex:none}
 .cal-off-hours{position:absolute;left:0;right:0;pointer-events:none;background:color-mix(in srgb,var(--faint) 8%,transparent);z-index:0}.cal-time-block.conflict{border-left:2px solid var(--warning)}.cal-time-block.conflict:focus-visible{outline-color:var(--warning)}
-@media print{body.night-mode>*{filter:none!important}.workspace-breadcrumb,.canvas-lock-indicator,.tab-split-target,.cal-off-hours{display:none!important}}
+@media print{.workspace-breadcrumb,.canvas-lock-indicator,.tab-split-target,.cal-off-hours{display:none!important}}
 
 /* Open embedded media in the current pane using the standalone viewer. */
 .embedded-file-reader{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
@@ -7865,6 +7865,7 @@ async function init(){
  try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');if(journal){const w=storeState.workspaces.find(w=>w.id===journal.workspace),n=w?.notes.find(n=>n.id===journal.id);if(n&&journal.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(journal)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof journal.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,journal.source);Object.assign(n,journal);delete n.tags;dirty=true;}}}catch{}
  storeState.settings={fontSize:16,narrow:false,sidebarWidth:240,sidebarHidden:innerWidth<560,...storeState.settings};
  if(Object.hasOwn(storeState.settings,'marginalia')){delete storeState.settings.marginalia;dirty=true;}
+ if(Object.hasOwn(storeState.settings,'nightIntensity')){delete storeState.settings.nightIntensity;dirty=true;}
  if(!storeState.settings.editorialScale){if(storeState.settings.fontSize===18)storeState.settings.fontSize=16;storeState.settings.editorialScale=true;dirty=true;}
  if(storeState.storageVersion!==4)dirty=true;document.execCommand('defaultParagraphSeparator',false,'p');applySettings();initStatic();render();await saveNow();
 }
@@ -7876,7 +7877,7 @@ function initStatic(){
  $('#selection-toolbar').innerHTML='<button data-format="bold" title="Bold · Ctrl/⌘ B"><b>B</b></button><button data-format="italic" title="Italic · Ctrl/⌘ I"><i>I</i></button><button data-format="strikeThrough" title="Strikethrough"><s>S</s></button><button data-format="inlineCode" title="Inline code">&lt;/&gt;</button><span class="divider"></span><button type="button" class="format-style-trigger" id="format-heading" aria-label="Text style" aria-haspopup="menu"><span>Text</span>'+icon('down')+'</button><button type="button" class="format-list-trigger" id="format-list" title="List style" aria-label="List style" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="18" r=".8"/></svg>'+icon('down')+'</button><button data-format="link" title="Link">'+icon('link')+'</button><button data-format="math" title="Equation">∑</button><button data-format="removeFormat" title="Clear formatting">Tx</button>';
  wireHighlightToolbar();
 }
-function applySettings(){applyNightMode();settings().theme=settings().theme==='light'?'light':'dark';document.body.classList.toggle('light',settings().theme==='light');document.body.classList.toggle('subtle-hierarchy',settings().subtleHierarchy===true);document.body.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){const label=settings().sidebarHidden?'Show sidebar':'Hide sidebar';fixedSidebarToggle.title=label;fixedSidebarToggle.setAttribute('aria-label',label);}}
+function applySettings(){settings().theme=settings().theme==='light'?'light':'dark';document.body.classList.toggle('light',settings().theme==='light');document.body.classList.toggle('subtle-hierarchy',settings().subtleHierarchy===true);document.body.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){const label=settings().sidebarHidden?'Show sidebar':'Hide sidebar';fixedSidebarToggle.title=label;fixedSidebarToggle.setAttribute('aria-label',label);}}
 // Note bodies are stored independently. A normal save rewrites only changed notes.
 const persistedNotes=new Map(),pendingJournalNotes=new Map();
 let changeGeneration=0,savedGeneration=-1,journalTimer=0,statusTimer=0;
@@ -13152,11 +13153,6 @@ function renderBreadcrumbs(el,n){
  const file=document.createElement('button');file.type='button';file.textContent=n.title||'New Note';file.title='Open another file in this folder';file.setAttribute('aria-current','page');file.setAttribute('aria-haspopup','menu');file.onclick=()=>{const w=workspace(),p=Number(el.dataset.pane),siblings=(workspaceIndex(w).notesByFolder.get(n.folder||null)||[]).filter(item=>!item.deleted&&!folderInTrash(item.folder,w)).map(item=>({kind:'note',item})).sort(treeEntryCompare);menuAt([{label:'Files in this folder'},...siblings.map(({item})=>({text:(item.title||'New Note')+(item.id===n.id?' (current)':''),disabled:item.id===n.id,run:()=>openNote(item.id,p,{local:true})})), '-',{text:'Reveal folder in sidebar',run:()=>revealBreadcrumbFolder(n.folder)}],file);};nav.append(file);
 }
 
-function nightIntensity(value=settings().nightIntensity){const number=Number(value);return Number.isFinite(number)?Math.max(0,Math.min(100,number)):0;}
-function applyNightMode(){
- const intensity=nightIntensity(),amount=intensity/100;document.body.classList.toggle('night-mode',intensity>0);
- document.documentElement.style.setProperty('--night-filter','brightness('+(1-.32*amount).toFixed(3)+') sepia('+(amount*.48).toFixed(3)+')');
-}
 function workingHours(raw=settings().workingHours){
  const start=Number(raw?.start),end=Number(raw?.end),valid=Number.isInteger(start)&&Number.isInteger(end)&&start>=0&&end<=1440&&start<end;
  return {enabled:raw?.enabled===true,start:valid?start:540,end:valid?end:1020,days:[...new Set(Array.isArray(raw?.days)?raw.days:[1,2,3,4,5])].filter(day=>Number.isInteger(day)&&day>=0&&day<=6)};
@@ -13195,11 +13191,10 @@ async function showStorageHealth(w){
  }catch{if(estimate.isConnected)estimate.textContent='Browser storage estimate unavailable.';}
 }
 function quietSettingsHTML(){
- const intensity=nightIntensity();return '<div class="dialog-row"><label for="workspace-appearance">Appearance</label><select id="workspace-appearance"><option value="dark">Dark</option><option value="light" '+(settings().theme==='light'?'selected':'')+'>Light</option></select></div><div class="dialog-row"><label for="night-intensity">Night mode</label><div class="night-control"><input type="range" id="night-intensity" min="0" max="100" step="1" value="'+intensity+'" aria-describedby="night-hint"><output for="night-intensity">'+(intensity?intensity+'%':'Off')+'</output></div></div><p id="night-hint" class="quiet-setting-hint">Warm and dim the whole workspace, including PDFs and images. Zero turns it off.</p>';
+ return '<div class="dialog-row"><label for="workspace-appearance">Appearance</label><select id="workspace-appearance"><option value="dark">Dark</option><option value="light" '+(settings().theme==='light'?'selected':'')+'>Light</option></select></div>';
 }
 function wireQuietSettings(){
  const appearance=$('#workspace-appearance');appearance.value=settings().theme;appearance.onchange=()=>{settings().theme=appearance.value;applySettings();changed(null,false);};
- const slider=$('#night-intensity');slider.oninput=()=>{settings().nightIntensity=nightIntensity(slider.value);$('output[for="night-intensity"]',$('#dialog')).textContent=settings().nightIntensity?settings().nightIntensity+'%':'Off';applyNightMode();changed(null,false);};
 }
 function outsideWorkingIntervals(key,hours=workingHours()){
  if(!hours.enabled)return [];
