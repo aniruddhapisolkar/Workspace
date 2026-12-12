@@ -1598,3 +1598,54 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   assert.ok(trashCss.includes('opacity:0') && html.includes('.trash-deadline-tooltip{transition:opacity 120ms var(--motion-ease)}'), 'the Trash warning tooltip should fade like every other tooltip');
   assert.ok(html.includes('function hideTrashTooltip()') && html.includes('},120);else trashTooltip.hidden=true'), 'the Trash warning tooltip should fade out when the hover stops');
 });
+
+test('routine imports skip review, while conflicts, encrypted files and backups keep it', async () => {
+  let existing=[],dialogs=[];
+  const element=()=>({children:[],textContent:'',append(...items){this.children.push(...items);},setAttribute(){}});
+  const sandbox={
+    visibleNotes:()=>existing,
+    indexedFolderPath:()=>'',
+    importDestinationPath:()=>'',
+    defaultCreationFolder:()=>'',
+    calElement:(tag,cls,text)=>{const el=element();el.textContent=text||'';return el;},
+    $:()=>element(),
+    Option:function(text,value){this.text=text;this.value=value??text;},
+    showDialog:(title,body,submit)=>{dialogs.push({title,body,submit});return {open:true,addEventListener(){},close(){this.open=false;}};}
+  };
+  const ctx=vm.createContext(sandbox);
+  vm.runInContext(section('async function reviewImportFiles(', 'async function commitReviewedImport('),ctx);
+  const review=files=>{
+    let settled=false;
+    const promise=ctx.reviewImportFiles(files,{items:[]},file=>file.name,file=>Promise.resolve(file.text||''),'');
+    promise.then(()=>settled=true,()=>settled=true);
+    const opened=(async()=>{for(let i=0;i<50&&!dialogs.length&&!settled;i++)await new Promise(resolve=>setImmediate(resolve));})();
+    return {promise,opened};
+  };
+  const md=(name,title)=>({name,text:'# '+title+'\nBody'});
+  // Ordinary files with free names import immediately: no dialog at all.
+  existing=[];dialogs=[];
+  const routine=[md('one.md','One'),md('two.md','Two')];
+  const routinePlan=await review(routine).promise;
+  assert.equal(dialogs.length,0,'routine import should not open review');
+  assert.deepEqual(routine.map(file=>routinePlan.get(file).action),['keep','keep']);
+  assert.ok(Array.isArray(routinePlan.replacements));
+  // A name that already exists in the destination keeps its review.
+  existing=[{id:'old',title:'One',folder:null}];dialogs=[];
+  const conflictFile=md('one.md','One'),conflict=review([conflictFile]);await conflict.opened;
+  assert.equal(dialogs.length,1);assert.match(dialogs[0].body,/need review/);
+  dialogs[0].submit();const conflictPlan=await conflict.promise;
+  assert.equal(conflictPlan.get(conflictFile).action,'rename');
+  // Two files fighting for the same new name also keep review.
+  existing=[];dialogs=[];
+  const dupA=md('a.md','Same'),dupB=md('b.md','Same'),duplicate=review([dupA,dupB]);await duplicate.opened;
+  assert.equal(dialogs.length,1,'duplicate names within one import should be reviewed');
+  dialogs[0].submit();await duplicate.promise;
+  // Encrypted files and workspace backups always keep review.
+  for(const [name,format] of [['Secret.notespace','workspace-encrypted'],['Backup.notespace','workspace-notes']]){
+    existing=[];dialogs=[];
+    const special={name,text:JSON.stringify({format})},specialReview=review([special]);await specialReview.opened;
+    assert.equal(dialogs.length,1,format+' should be reviewed');
+    dialogs[0].submit();const specialPlan=await specialReview.promise;
+    assert.equal(specialPlan.get(special).separate,true);
+  }
+});

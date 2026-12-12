@@ -15380,11 +15380,11 @@ function pdfBookmarksDialog(asset,page,count,goTo,labels,labelStart){
  }draw();
 }
 
-// Import review resolves ordinary files before writing. Backups are imported separately.
+// Routine imports skip review. Review is kept only for name conflicts, encrypted files and separately-handled backups/data.
 async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaultCreationFolder(w)){
  const plan=new Map();plan.replacements=[];
  const names=new Map(visibleNotes().map(n=>[(indexedFolderPath(n.folder,w)+'\0'+n.title).toLowerCase(),n]));
- const conflicts=[],rows=[],claimed=new Set();
+ const rows=[],claimed=new Set();
  for(const f of files){
   const path=pathOf(f),ext=f.name.split('.').pop().toLowerCase(),folder=importDestinationPath(path,w,folderBase);
   let title=f.name.replace(/\.[^.]+$/,''),separate=false,opaque=false;
@@ -15396,15 +15396,17 @@ async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaul
    }
   }catch{}
   const key=(folder+'\0'+title).toLowerCase(),existing=separate?null:names.get(key),duplicate=claimed.has(key)&&!separate;
-  const item={action:'keep',title,folder,existing,duplicate,separate,opaque};plan.set(f,item);rows.push([f,item]);if(existing||duplicate)conflicts.push([f,item]);if(!separate)claimed.add(key);
+  const item={action:'keep',title,folder,existing,duplicate,separate,opaque};plan.set(f,item);rows.push([f,item]);if(!separate)claimed.add(key);
  }
+ const needsReview=rows.filter(([,item])=>item.separate||item.existing||item.duplicate);
+ if(!needsReview.length)return plan;
  return new Promise(resolve=>{
-  const d=showDialog('Review import','<p class="quiet-context">'+files.length+' file'+(files.length===1?'':'s')+' · '+(conflicts.length?conflicts.length+' name conflict'+(conflicts.length===1?'':'s'):'No existing name conflicts found')+'. Nothing has been imported yet.</p><div class="quiet-import-list"></div><p class="quiet-context">Rename is the default for conflicts. Replace keeps the existing file identity and places a recoverable copy in Trash. Workspace backups open separately; encrypted files are kept separately by default.</p>',()=>{
+  const d=showDialog('Review import','<p class="quiet-context">'+needsReview.length+' of '+files.length+' file'+(files.length===1?'':'s')+' need review · '+(files.length-needsReview.length)+' will import as-is.</p><div class="quiet-import-list"></div><p class="quiet-context">Rename is the default for conflicts. Replace keeps the existing file identity and places a recoverable copy in Trash. Workspace backups open separately; encrypted files are kept separately by default.</p>',()=>{
    finished=true;d.close();resolve(plan);
   },'Import','quiet-action-dialog');
   let finished=false;const closed=()=>{if(d.open)return;d.removeEventListener('close',closed);if(!finished)resolve(null);};d.addEventListener('close',closed);
   const list=$('.quiet-import-list',d);
-  for(const [f,item]of rows){
+  for(const [f,item]of needsReview){
    const row=calElement('div','quiet-import-row'),label=calElement('div','',item.title);
    label.append(calElement('small','',item.separate?(item.opaque?'Encrypted file · review after unlock':'Workspace / portable data'):item.folder||'Workspace root'));
    if(item.existing||item.duplicate)label.append(calElement('small','','Name already exists'+(item.duplicate?' in this selection':'')));
