@@ -1576,3 +1576,20 @@ test('code left behind by removed features and never-called helpers is gone', ()
   assert.ok(html.includes('function cleanUpWorkspaceDialog'), 'the unified Clean up Workspace dialog should keep working');
   assert.ok(html.includes('captureWikiReferences=function()'), 'wiki reference maintenance should keep working');
 });
+
+test('all tooltips fade in and out quickly with no hover delay', () => {
+  const tipCss = html.match(/\.workspace-tooltip\{[^}]+\}/)?.[0] || '';
+  assert.ok(tipCss.includes('opacity:0'), 'tooltips should start transparent so they can fade in');
+  assert.ok(html.includes('.workspace-tooltip.is-visible{opacity:1}'), 'tooltips should fade in to full opacity when shown');
+  assert.ok(html.includes('.workspace-tooltip{transition:opacity 120ms var(--motion-ease)}'), 'tooltip fade should be quick');
+  assert.ok(!html.includes('.workspace-tooltip:not([hidden]){animation:workspace-view-in'), 'the old one-way fade-in animation should be gone');
+  const quiet = section('function installQuietInterface(){', 'let sidebarPendingHidden');
+  assert.ok(!quiet.includes('setTimeout(show'), 'tooltips should show with no hover delay');
+  assert.ok(!quiet.includes('480') && !quiet.includes('keyboard?250'), 'the old tooltip delays should be gone');
+  assert.ok(quiet.includes("tooltip.classList.remove('is-visible')") && quiet.includes('hideTimer=setTimeout(finish,120)'), 'tooltips should fade out quickly when the hover stops');
+  assert.ok(quiet.includes("requestAnimationFrame(()=>{if(target)tooltip.classList.add('is-visible')"), 'tooltips should fade in on the next frame');
+  assert.ok(!quiet.includes('[data-wiki-name]'), 'wiki link hints should use the same fading tooltip instead of the slow native one');
+  const trashCss = html.match(/\.trash-deadline-tooltip\{[^}]+\}/)?.[0] || '';
+  assert.ok(trashCss.includes('opacity:0') && html.includes('.trash-deadline-tooltip{transition:opacity 120ms var(--motion-ease)}'), 'the Trash warning tooltip should fade like every other tooltip');
+  assert.ok(html.includes('function hideTrashTooltip()') && html.includes('},120);else trashTooltip.hidden=true'), 'the Trash warning tooltip should fade out when the hover stops');
+});
