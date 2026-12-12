@@ -1649,3 +1649,38 @@ test('routine imports skip review, while conflicts, encrypted files and backups 
     assert.equal(specialPlan.get(special).separate,true);
   }
 });
+
+test('duplicating a file uses the folder copy naming rule, numbers repeats and announces the new name', () => {
+  let nextId=0;const flashes=[];
+  const w={notes:[
+    {id:'src',title:'Study',folder:'f1'},
+    {id:'copy1',title:'Study copy',folder:'f1'},
+    {id:'copy2',title:'study copy 2',folder:'f1'},
+    {id:'elsewhere',title:'Study copy 3',folder:'f2'},
+    {id:'trashed',title:'Study copy 3',folder:'f1',deleted:123},
+    {id:'alpha',title:'Alpha',folder:'f1'}
+  ]};
+  const ctx=vm.createContext({
+    workspace:()=>w,noteBy:id=>w.notes.find(note=>note.id===id),uid:()=>'new-'+(++nextId),
+    wikiKey:value=>String(value||'').trim().toLowerCase(),structuredClone,Date,
+    changed:()=>{},renderTree:()=>{},flash:message=>flashes.push(message),
+    inArchive:()=>false,isCanvasFile:()=>false,isMediaFile:()=>false,favoriteAction:()=>({text:'Favorite'}),
+    moveArchiveItems:()=>{},cropImageDialog:()=>{},bulkRenameDialog:()=>{},renameNote:()=>{},moveDialog:()=>{},
+    fileIconDialog:()=>{},exportDialog:()=>{},openNote:()=>{},flushPendingNoteHTML:()=>{},trashNotes:()=>{},setTimeout
+  });
+  vm.runInContext(section('function duplicateFolderName(', 'async function duplicateWorkspaceFolder(')+section('function fileActionItems(', 'function noteMenu('),ctx);
+  const duplicateItem=(note,ids)=>ctx.fileActionItems(note,ids,'sidebar').find(item=>item.text==='Duplicate');
+  // First repeat avoids copy/copy 2 in the same folder (the f2 and trashed Study copy 3 do not count).
+  duplicateItem(w.notes[0],[w.notes[0].id]).run();
+  assert.equal(w.notes.at(-1).title,'Study copy 3');
+  assert.deepEqual(flashes.at(-1),'Duplicated as Study copy 3.');
+  // Duplicating again never reuses a name already shown.
+  duplicateItem(w.notes[0],[w.notes[0].id]).run();
+  assert.equal(w.notes.at(-1).title,'Study copy 4');
+  // Duplicating a copy follows the same rule, and a batch names every result.
+  const firstCopy=w.notes.find(note=>note.id==='copy1');
+  duplicateItem(firstCopy,[firstCopy.id,w.notes.find(note=>note.id==='alpha').id]).run();
+  assert.deepEqual(w.notes.slice(-2).map(note=>note.title),['Study copy copy','Alpha copy']);
+  assert.match(flashes.at(-1),/Duplicated 2 files: Study copy copy, Alpha copy\./);
+  assert.ok(!html.includes("src.title+' copy'"),'file duplication should not append copy blindly');
+});
