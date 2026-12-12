@@ -909,7 +909,9 @@ dialog.clean-workspace-dialog{width:min(680px,calc(100vw - 32px));max-width:none
 .clean-integrity-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel)}
 .clean-integrity-meta{min-width:0;display:grid;gap:4px}
 .clean-integrity-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--text)}
-.clean-integrity-status{font-size:12px;font-weight:500;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--warning)}
+.clean-integrity-title>span:first-child{min-width:0;overflow-wrap:anywhere}
+.clean-integrity-status{flex:none;font-size:12px;font-weight:500;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--warning)}
+.clean-integrity-id{font-size:12px;color:var(--faint);overflow-wrap:anywhere}
 .clean-integrity-reason{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .clean-integrity-refs{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
 .clean-ref-chip{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--muted);background:var(--bg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -14783,10 +14785,11 @@ function cleanUpWorkspaceDialog(){
     const row=document.createElement('div');row.className='clean-integrity-row';row.dataset.assetId=issue.assetId;
     const meta=document.createElement('div');meta.className='clean-integrity-meta';
     const title=document.createElement('div');title.className='clean-integrity-title';
-    const name=document.createElement('span');name.textContent=issue.asset?.name||('Missing attachment ('+issue.assetId+')');
+    const name=document.createElement('span');name.textContent=issue.asset?.name||'Missing attachment';
     const badge=document.createElement('span');badge.className='clean-integrity-status';badge.textContent=issue.status==='missing'?'Missing':'Unreadable';
     title.append(name,badge);
     const reason=document.createElement('div');reason.className='clean-integrity-reason';reason.textContent=issue.reason;
+     const assetId=document.createElement('div');assetId.className='clean-integrity-id';assetId.textContent=issue.assetId;
     const refs=document.createElement('div');refs.className='clean-integrity-refs';
     for(const ref of issue.refs){
      if(ref.kind==='wallpaper'){const chip=document.createElement('span');chip.className='clean-ref-chip';chip.textContent=ref.label;refs.append(chip);continue;}
@@ -14798,7 +14801,7 @@ function cleanUpWorkspaceDialog(){
      };
      refs.append(chip);
     }
-    meta.append(title,reason,refs);
+    meta.append(title,reason,assetId,refs);
     const relink=document.createElement('button');relink.type='button';relink.className='clean-relink-btn';relink.textContent='Relink…';
     relink.onclick=()=>{if(busy)return;pendingRelinkId=issue.assetId;relinkInput.value='';relinkInput.click();};
     row.append(meta,relink);listEls.integrity.append(row);
