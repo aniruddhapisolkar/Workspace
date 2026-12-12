@@ -1556,3 +1556,12 @@ test('canvas resize dimensions sit at the card bottom-left, away from the corner
   assert.ok(!dimensions.includes('r.right-s.left-dimensionTip.offsetWidth'), 'the dimensions tip should no longer sit under the bottom-right handle');
   assert.ok(dimensions.includes('r.bottom-s.top+8'), 'the dimensions tip should stay just below the card');
 });
+
+test('the sidebar File options menu no longer offers Open image or PDF', () => {
+  const menu = section('function filesMenu(', 'function emptyFolderCandidates(');
+  assert.ok(!menu.includes('Open image or PDF'), 'Open image or PDF should be removed from the sidebar menu');
+  assert.ok(!menu.includes("chooseMedia('viewer')"), 'the sidebar menu should no longer open the media viewer picker');
+  assert.ok(menu.includes('Import files…') && menu.includes('Import folder…'), 'import options should stay in the sidebar menu');
+  assert.ok(menu.includes('Export workspace'), 'workspace export should stay in the sidebar menu');
+  assert.ok(html.includes("chooseMedia('editor')"), 'inserting an image or PDF into a note should keep working');
+});
