@@ -10,7 +10,7 @@ const path = require('node:path');
   const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname,'../Workspace.html')).href);
-    await page.locator('#new-note-btn').click();
+    await page.locator('#create-btn').click();await page.getByRole('menuitem',{name:/New note/}).click();
     await page.evaluate(() => {
       const engine = paneViews.get(workspace().panes[0]).engine;
       const source = 'Intro\n\n```js\n' + Array.from({length:120},(_,i) => 'line ' + i).join('\n') + '\n```\n\nEnd';
