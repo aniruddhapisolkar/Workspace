@@ -13,7 +13,7 @@ async function checkSavedSearchRanking(browser) {
   page.on('pageerror',error=>errors.push(error.message));
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname,'../Workspace.html')).href);
-    await page.locator('#create-btn').waitFor();
+    await page.locator('#new-note-btn').waitFor();
     const ids=await page.evaluate(async()=>{
       function create(title,body){
         const note=newNote();note.title=title;
@@ -113,7 +113,7 @@ async function checkCanvasCodeFolds(browser) {
     assert.equal(await codeButtons.first().getAttribute('aria-expanded'),'false','A code-only card can reopen for editing without expanding');
     await codeButtons.first().press('Escape');
 
-    await page.locator('#create-btn').click();await page.getByRole('menuitem',{name:/New note/}).click();
+    await page.locator('#new-note-btn').click();
     const note=page.locator('.pane.focused .document>.editor');
     await setSource(note,repeated);
     await note.locator('.code-fold svg').click();
@@ -131,7 +131,7 @@ async function checkCollapsedListDeletion(browser) {
   const page = await browser.newPage();
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
-    await page.locator('#create-btn').click();await page.getByRole('menuitem',{name:/New note/}).click();
+    await page.locator('#new-note-btn').click();
     const editor = page.locator('.pane.focused .editor');
     const load = async source => {
       await editor.evaluate((root, markdown) => {
@@ -295,7 +295,7 @@ async function checkCrossTreeDrags(browser) {
   page.on('pageerror', error => errors.push(error.message));
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
-    await page.locator('#create-btn').waitFor();
+    await page.locator('#new-note-btn').waitFor();
     await page.evaluate(async () => {
       const w = workspace();
       showArchiveTree(false);
@@ -477,7 +477,7 @@ async function main() {
     const titles = ['Inbox', 'Reading', 'Project plan', 'Ideas', 'A very long note title to verify truncation', 'Today'];
     for (let i = 0; i < titles.length; i++) {
       if (i) await page.locator('.pane.focused [data-action=new-tab]').click();
-      await page.locator('#create-btn').click();await page.getByRole('menuitem',{name:/New note/}).click();
+      await page.locator('#new-note-btn').click();
       await page.locator('.pane.focused .note-title').fill(titles[i]);
     }
     await page.locator('.tab').first().waitFor();
