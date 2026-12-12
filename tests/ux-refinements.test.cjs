@@ -1803,3 +1803,81 @@ test('the note editor menu no longer offers View / edit Markdown', () => {
   assert.ok(!texts.includes('View / edit Markdown'));
   assert.ok(texts.includes('Find and replace\u2026'),'find in the editor menu should keep working');
 });
+
+test('every time input gets the custom app-styled picker and keeps its value for existing code', () => {
+  class FakeEl{
+    constructor(tag){this.tagName=String(tag).toUpperCase();this.children=[];this.dataset={};this.attributes={};this.listeners={};this.className='';this.value='';this.hidden=false;this.textContent='';this.tabIndex=0;this.dispatched=[];this.parentNode=null;
+      const classes=new Set();this.classList={add:name=>classes.add(name),contains:name=>classes.has(name)};}
+    append(...kids){for(const kid of kids){kid.parentNode=this;this.children.push(kid);}}
+    prepend(kid){kid.parentNode=this;this.children.unshift(kid);}
+    addEventListener(event,run){(this.listeners[event] ||= []).push(run);}
+    removeEventListener(){}
+    setAttribute(name,value){this.attributes[name]=value;}
+    getAttribute(name){return this.attributes[name] ?? null;}
+    dispatchEvent(event){this.dispatched.push(event.type);return true;}
+    focus(){this.focused=true;}
+    after(sibling){const siblings=this.parentNode.children;siblings.splice(siblings.indexOf(this)+1,0,sibling);sibling.parentNode=this.parentNode;}
+    contains(node){return node===this||this.children.some(child=>child.contains?.(node));}
+    click(){for(const run of this.listeners.click||[])run();}
+  }
+  const makeInput=attrs=>{const input=new FakeEl('input');Object.assign(input,attrs);input.attributes['aria-label']=attrs.label||'';return input;};
+  const wire=inputs=>{
+    const ctx=vm.createContext({
+      document:{createElement:tag=>new FakeEl(tag),addEventListener(){},removeEventListener(){}},
+      Option:function(text,value){this.text=text;this.value=value??text;},
+      Event:function(type){this.type=type;}
+    });
+    vm.runInContext(section('function wireCustomTimePickers(', 'function wireDurationPresets('),ctx);
+    const root=new FakeEl('div');root.querySelectorAll=()=>inputs;for(const input of inputs)root.append(input);
+    ctx.wireCustomTimePickers(root);
+    return inputs.map(input=>{
+      const wrap=input.parentNode===root?root.children.find(child=>child.className==='ws-time-picker'):null;
+      const picker=wrap||input.afterPicker;
+      return {input,wrap:root.children.find(child=>child.className==='ws-time-picker'),panel:root.children.find(child=>child.className==='ws-time-picker')?.children.find(child=>child.className==='ws-time-panel')};
+    });
+  };
+  const partsOf=picker=>{
+    const [button,panel]=picker.wrap.children.filter(child=>child!==picker.input);
+    const [fields,actions]=panel.children;
+    return {button,panel,hour:fields.children[0],minute:fields.children[1],meridiem:fields.children[2],actions,buttonLabel:button.children[0]};
+  };
+
+  // A required time with a value: picker shows it, setting a new time writes the hidden value holder.
+  const required=makeInput({value:'09:00',step:'60',name:'start',required:true});
+  const [first]=wire([required]);const firstParts=partsOf(first);
+  assert.ok(required.classList.contains('ws-time-value'));
+  assert.equal(firstParts.buttonLabel.textContent,'9:00 AM');assert.equal(firstParts.panel.hidden,true);
+  assert.ok(!firstParts.actions.children.some(button=>button.textContent==='Clear'),'required times should have no Clear');
+  firstParts.button.click();
+  assert.equal(firstParts.panel.hidden,false);assert.equal(firstParts.hour.value,'9');assert.equal(firstParts.minute.value,'0');assert.equal(firstParts.meridiem.value,'AM');
+  firstParts.hour.value='12';firstParts.minute.value='30';firstParts.meridiem.value='PM';
+  firstParts.actions.children.find(button=>button.textContent==='Set time').click();
+  assert.equal(required.value,'12:30');assert.equal(firstParts.buttonLabel.textContent,'12:30 PM');
+  assert.deepEqual(required.dispatched,['input','change'],'existing listeners should hear the change');
+
+  // An optional 15-minute-step time: quarter-hour choices only, and it can be cleared.
+  const optional=makeInput({value:'',step:'900',name:'start',required:false});
+  const [second]=wire([optional]);const secondParts=partsOf(second);
+  assert.equal(secondParts.buttonLabel.textContent,'Not set');
+  secondParts.button.click();
+  assert.deepEqual(secondParts.minute.children.map(option=>option.value),['0','15','30','45']);
+  secondParts.hour.value='9';secondParts.minute.value='15';secondParts.meridiem.value='AM';
+  secondParts.actions.children.find(button=>button.textContent==='Set time').click();
+  assert.equal(optional.value,'09:15');
+  secondParts.button.click();
+  secondParts.actions.children.find(button=>button.textContent==='Clear').click();
+  assert.equal(optional.value,'');assert.equal(secondParts.buttonLabel.textContent,'Not set');
+
+  // Midnight at the end of the day displays as 12:00 AM.
+  const midnight=makeInput({value:'24:00',step:'60',name:'end',required:true});
+  const [third]=wire([midnight]);const thirdParts=partsOf(third);
+  assert.equal(thirdParts.buttonLabel.textContent,'12:00 AM');
+  thirdParts.button.click();assert.equal(thirdParts.hour.value,'12');assert.equal(thirdParts.meridiem.value,'AM');
+
+  // Wiring covers every dialog the app opens, the rehearsal rows, and Calendar settings still has its three time fields.
+  assert.ok(section('function showDialog(', 'function askName(').includes('wireCustomTimePickers(d);'));
+  assert.ok(html.includes('wireCustomTimePickers(row);'),'day-plan rehearsal rows should be wired too');
+  assert.equal((section("const d=showDialog('Calendar settings',", 'function calendarUpdateOptions(').match(/type="time"/g)||[]).length,3);
+  assert.match(html,/\.ws-time-panel\{[^}]*background:var\(--side\)/,'the picker panel should use the app surface colour');
+  assert.match(html,/\.ws-time-value\{[^}]*opacity:0/,'the native picker surface should be hidden');
+});

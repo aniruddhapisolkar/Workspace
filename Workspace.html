@@ -950,6 +950,21 @@ button.clean-ref-chip:hover:not(:disabled){color:var(--text);background:var(--ho
 .cal-task-editor .cal-time-dialog-summary:empty{display:none}
 .duration-presets button{font-size:12px;padding:4px 8px;border:1px solid var(--line);color:var(--muted)}
 .duration-presets button[aria-pressed=true]{color:var(--text);background:var(--select)}
+.ws-time-picker{position:relative;display:block;width:100%}
+.ws-time-value{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;opacity:0;pointer-events:none}
+.ws-time-button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:8px 12px;color:var(--text);text-align:left}
+.ws-time-button:hover{background:var(--hover)}
+.ws-time-chevron{display:inline-flex;color:var(--muted);flex:none}
+.ws-time-chevron svg{width:14px;height:14px}
+.ws-time-panel{position:absolute;right:0;top:calc(100% + 4px);z-index:30;display:flex;flex-direction:column;gap:8px;min-width:236px;padding:10px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:0 12px 32px rgb(0 0 0/.38)}
+.ws-time-panel[hidden]{display:none!important}
+.ws-time-fields{display:flex;gap:6px}
+.ws-time-fields select{flex:1;min-width:0}
+.ws-time-actions{display:flex;gap:6px;align-items:center}
+.ws-time-actions button{padding:6px 10px;border-radius:var(--radius-sm)}
+.ws-time-actions button:hover{background:var(--hover)}
+.ws-time-actions button.primary{background:var(--text);color:var(--bg)}
+.ws-time-actions button.primary:hover{background:var(--hover);color:var(--text)}
 .storage-health{font-size:12px;line-height:1.6;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
 .storage-health .storage-risk{color:var(--danger)}
 .cal-rehearsal-edit{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto}.cal-rehearsal-row{display:grid;grid-template-columns:minmax(120px,1fr) 140px 100px 76px;gap:8px;align-items:center}.cal-rehearsal-row input{min-width:0;width:100%}.cal-rehearsal-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal-rehearsal-preview{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;max-height:240px;overflow:auto}.cal-rehearsal-summary{font-size:12px;color:var(--muted)}.cal-rehearsal-change{display:flex;flex-direction:column;padding:6px 0;font-size:12px}.cal-rehearsal-change span{color:var(--muted)}@media(max-width:600px){.cal-rehearsal-row{grid-template-columns:1fr 1fr}.cal-rehearsal-name{grid-column:1/-1}}
@@ -10969,6 +10984,47 @@ function editorKey(event,editor){sourceEditors.get(editor)?.onKey(event);}
 const slashCommands=[['Heading 1','h1','Large heading'],['Heading 2','h2','Section heading'],['Heading 3','h3','Small heading'],['Bullet list','insertUnorderedList','Unordered list'],['Numbered list','insertOrderedList','Ordered list'],['Checklist','checklist','Tasks you can tick off'],['Quote','quote','A block quotation'],['Callout','callout','Collapsible gray block · optional title'],['Margin note','margin-note','Annotate a block · Ctrl/⌘ Alt M'],['Code block','code','Plain code, preserved spacing'],['Equation','math','KaTeX, inline or display'],['Diagram','diagram','Mermaid, rendered offline'],['Table','table','Rows and columns'],['Image / PDF','media','Upload or paste files'],['Link','link','A URL or another note'],['Note link','wikilink','Obsidian-style [[note]] link'],['Divider','divider','A horizontal line']];
 function chooseSlash(command){const engine=activeSourceEditor();if(!engine)return;if(command==='table')tableDialog();else if(command==='media')chooseMedia();else if(command==='divider')engine.replace('\n---\n');else engine.command(command);}
 function markdownToHTML(source,assetMap={}){const tokens=[];const token=html=>{const id='NOTESPLACEHOLDER'+tokens.length+'END';tokens.push(html);return id;};source=String(source).replace(/```[^\n]*\n[\s\S]*?```|`[^`\n]+`/g,m=>token(m.startsWith('```')?marked.parse(m):marked.parseInline(m))).replace(/\[([^\]]+)\]\(note:([\w-]+)\)/g,(m,label,id)=>token('<a href="#note-'+id+'" data-note="'+id+'">'+esc(label)+'</a>')).replace(/\[([^\]]*)\]\((data:application\/pdf[^)]+)\)/g,(m,label,data)=>{const id=uid();workspace().assets[id]={id,name:label||'document.pdf',mime:'application/pdf',data};return token(mediaHTML(id));}).replace(/!\[([^\]]*)\]\((cnvx:[^)\s]+)\)/g,(m,alt,ref)=>{const id=assetMap[ref.slice(5)]||ref.slice(5);return token(mediaHTML(id));}).replace(/\$\$([\s\S]+?)\$\$/g,(m,tex)=>token(mathHTML(tex,true))).replace(/(?<![\\$])\$([^$\n]+?)\$(?!\$)/g,(m,tex)=>token(mathHTML(tex,false))).replace(/\[\[([^\]]+)\]\]/g,(m,label)=>{const [name,text]=label.split('|');const n=visibleNotes().find(n=>n.title.toLowerCase()===name.toLowerCase());return n?token('<a href="#note-'+n.id+'" data-note="'+n.id+'">'+esc(text||name)+'</a>'):m;});let html=marked.parse(source,{breaks:true,gfm:true});html=html.replace(/NOTESPLACEHOLDER(\d+)END/g,(m,i)=>tokens[i]);return safeHTML(html);}
+function wireCustomTimePickers(root){
+ if(!root?.querySelectorAll)return;
+ for(const input of root.querySelectorAll('input[type=time]')){
+  if(input.dataset.wsTimePicker)continue;input.dataset.wsTimePicker='1';
+  const name=input.getAttribute('aria-label')||input.name||'Time';
+  const parse=value=>{const match=/^(\d{1,2}):(\d{2})$/.exec(value||'');if(!match)return null;const minute=+match[2];return minute>59?null:{hour24:+match[1]%24,minute};};
+  const stepSeconds=Number(input.step)||60,granularity=stepSeconds>=900?15:stepSeconds>=300?5:1,minutes=[];
+  for(let minute=0;minute<60;minute+=granularity)minutes.push(minute);
+  const initial=parse(input.value);if(initial&&!minutes.includes(initial.minute))minutes.push(initial.minute);minutes.sort((a,b)=>a-b);
+  const wrap=document.createElement('span');wrap.className='ws-time-picker';
+  const button=document.createElement('button');button.type='button';button.className='ws-time-button';button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');
+  const buttonLabel=document.createElement('span'),chevron=document.createElement('span');chevron.className='ws-time-chevron';chevron.innerHTML=typeof icon==='function'?icon('down'):'\u2304';button.append(buttonLabel,chevron);
+  const panel=document.createElement('span');panel.className='ws-time-panel';panel.hidden=true;
+  const fields=document.createElement('span');fields.className='ws-time-fields';
+  const hourSelect=document.createElement('select');hourSelect.setAttribute('aria-label',name+' hour');
+  for(let hour=1;hour<=12;hour++)hourSelect.append(new Option(String(hour),String(hour)));
+  const minuteSelect=document.createElement('select');minuteSelect.setAttribute('aria-label',name+' minute');
+  for(const minute of minutes)minuteSelect.append(new Option(String(minute).padStart(2,'0'),String(minute)));
+  const meridiemSelect=document.createElement('select');meridiemSelect.setAttribute('aria-label',name+' AM or PM');
+  meridiemSelect.append(new Option('AM','AM'),new Option('PM','PM'));
+  fields.append(hourSelect,minuteSelect,meridiemSelect);
+  const actions=document.createElement('span');actions.className='ws-time-actions';
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
+  const apply=document.createElement('button');apply.type='button';apply.className='primary';apply.textContent='Set time';
+  actions.append(cancel,apply);
+  if(!input.required){const clear=document.createElement('button');clear.type='button';clear.textContent='Clear';clear.addEventListener('click',()=>{input.value='';display();notify();close();button.focus();});actions.prepend(clear);}
+  panel.append(fields,actions);
+  const display=()=>{const parsed=parse(input.value);buttonLabel.textContent=parsed?((parsed.hour24%12)||12)+':'+String(parsed.minute).padStart(2,'0')+' '+(parsed.hour24<12?'AM':'PM'):'Not set';button.setAttribute('aria-label',name+': '+buttonLabel.textContent);};
+  const seed=()=>{const seeded=parse(input.value)||{hour24:9,minute:0};hourSelect.value=String(seeded.hour24%12||12);minuteSelect.value=String(minutes.reduce((best,minute)=>Math.abs(minute-seeded.minute)<Math.abs(best-seeded.minute)?minute:best,minutes[0]));meridiemSelect.value=seeded.hour24<12?'AM':'PM';};
+  const notify=()=>{input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));};
+  const close=()=>{panel.hidden=true;button.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',closeOutside,true);document.removeEventListener('keydown',closeOnKey,true);};
+  const closeOutside=event=>{if(!wrap.contains(event.target))close();};
+  const closeOnKey=event=>{if(event.key==='Escape'){event.preventDefault();close();button.focus();}};
+  const open=()=>{seed();panel.hidden=false;button.setAttribute('aria-expanded','true');document.addEventListener('pointerdown',closeOutside,true);document.addEventListener('keydown',closeOnKey,true);hourSelect.focus();};
+  button.addEventListener('click',()=>panel.hidden?open():close());
+  apply.addEventListener('click',()=>{const hour24=(+hourSelect.value%12)+(meridiemSelect.value==='PM'?12:0);input.value=String(hour24).padStart(2,'0')+':'+String(+minuteSelect.value).padStart(2,'0');display();notify();close();button.focus();});
+  cancel.addEventListener('click',()=>{close();button.focus();});
+  input.classList.add('ws-time-value');input.tabIndex=-1;
+  input.after(wrap);wrap.append(input,button,panel);display();
+ }
+}
 function wireDurationPresets(dialog){
  for(const input of dialog.querySelectorAll('input[type=number][name="duration"],input[type=number][name$="-duration"]')){
   const host=input.closest('.cal-form-pair');if(!host)continue;
@@ -10978,7 +11034,7 @@ function wireDurationPresets(dialog){
   input.addEventListener('input',sync);sync();if(host.matches('fieldset'))host.append(row);else host.after(row);
  }
 }
-function showDialog(title,body,submit=null,label='Save',className=''){closeNoteFind();for(const view of documentOutlineViews.values())view.close();hideFloating();closeMenu();const d=$('#dialog');if(d.open)d.close();releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const values=new FormData(e.currentTarget);try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}}};wireDurationPresets(d);d.showModal();setTimeout(()=>$('input:not([type=checkbox]),textarea,select,button.primary',d)?.focus(),0);return d;}
+function showDialog(title,body,submit=null,label='Save',className=''){closeNoteFind();for(const view of documentOutlineViews.values())view.close();hideFloating();closeMenu();const d=$('#dialog');if(d.open)d.close();releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const values=new FormData(e.currentTarget);try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}}};wireDurationPresets(d);wireCustomTimePickers(d);d.showModal();setTimeout(()=>$('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary',d)?.focus(),0);return d;}
 function askName(title,value,callback,{blankExportName=''}={}){
  showDialog(title,'<label for="name-field">Name</label><input id="name-field" name="name" value="'+esc(value)+'"'+(blankExportName?' aria-describedby="name-field-help"':' required')+' maxlength="500">'+(blankExportName?'<p id="name-field-help">Leave blank to export as '+esc(blankExportName)+'.</p>':''),data=>{
   const name=data.get('name').trim();if(!name&&!blankExportName)return;$('#dialog').close();callback(name);
@@ -14086,7 +14142,7 @@ function calendarRehearsalDialog(w,key){
  const tasks=calendarTimeTasks(key,w).filter(task=>task.depth===0),d=showDialog('Rehearse day plan','<p class="quiet-context">Adjust several tasks against a draft. Nothing changes until you apply the whole plan.</p><div class="cal-rehearsal-edit"></div><div class="cal-rehearsal-preview" aria-live="polite"></div>',()=>{},'Apply plan','cal-rehearsal-dialog'),editor=$('.cal-rehearsal-edit',d),preview=$('.cal-rehearsal-preview',d),submit=$('button[type=submit]',d);
  submit.disabled=true;const inputs=new Map();
  for(const task of tasks){
-  const id=calendarBlockId(task),row=calElement('div','cal-rehearsal-row'),name=calElement('span','cal-rehearsal-name',task.text),date=document.createElement('input'),start=document.createElement('input'),duration=document.createElement('input');date.type='date';date.value=key;date.min='1000-01-01';date.max='9999-12-31';date.disabled=!!task.rule;date.title=task.rule?'Recurring occurrence dates stay unchanged':'Destination date';start.type='time';start.step='60';start.value=validCalendarTimeBlock(task.timeBlock)?calendarTimeLabel(task.timeBlock.start):'';start.title='Start time; clear for any time';duration.type='number';duration.min='1';duration.max='1440';duration.step='1';duration.value=validCalendarTimeBlock(task.timeBlock)?task.timeBlock.end-task.timeBlock.start:60;duration.title='Duration in minutes';duration.setAttribute('aria-label','Duration in minutes for '+task.text);date.setAttribute('aria-label','Date for '+task.text);start.setAttribute('aria-label','Start time for '+task.text);row.append(name,date,start,duration);editor.append(row);inputs.set(id,{date,start,duration});
+  const id=calendarBlockId(task),row=calElement('div','cal-rehearsal-row'),name=calElement('span','cal-rehearsal-name',task.text),date=document.createElement('input'),start=document.createElement('input'),duration=document.createElement('input');date.type='date';date.value=key;date.min='1000-01-01';date.max='9999-12-31';date.disabled=!!task.rule;date.title=task.rule?'Recurring occurrence dates stay unchanged':'Destination date';start.type='time';start.step='60';start.value=validCalendarTimeBlock(task.timeBlock)?calendarTimeLabel(task.timeBlock.start):'';start.title='Start time; clear for any time';duration.type='number';duration.min='1';duration.max='1440';duration.step='1';duration.value=validCalendarTimeBlock(task.timeBlock)?task.timeBlock.end-task.timeBlock.start:60;duration.title='Duration in minutes';duration.setAttribute('aria-label','Duration in minutes for '+task.text);date.setAttribute('aria-label','Date for '+task.text);start.setAttribute('aria-label','Start time for '+task.text);row.append(name,date,start,duration);editor.append(row);wireCustomTimePickers(row);inputs.set(id,{date,start,duration});
  }
  if(!tasks.length)editor.append(calElement('p','quiet-context','No tasks on this day.'));
  let plan=null;
