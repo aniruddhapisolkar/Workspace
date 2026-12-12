@@ -7192,10 +7192,10 @@ function passwordEntryMenu(entry,anchor){
 }
 function passwordFolderMenu(folder,anchor){
  const w=workspace(),data=passwordData(w),state=passwordView(w);
- menuAt([{text:'Rename folder…',icon:'edit',run:()=>askName('Rename password folder',folder.name,name=>{folder.name=name;changed(null,false);refreshPasswordManagers();})},{text:'Move folder…',icon:'folder',run:()=>movePasswordItem(folder,true)},'-',{text:'Delete folder…',icon:'trash',danger:true,run:()=>confirmAction('Delete folder?','Passwords and subfolders inside “'+folder.name+'” will move to its parent folder.',()=>{
+ menuAt([{text:'Rename folder…',icon:'edit',run:()=>askName('Rename password folder',folder.name,name=>{folder.name=name;changed(null,false);refreshPasswordManagers();})},{text:'Move folder…',icon:'folder',run:()=>movePasswordItem(folder,true)},'-',{text:'Remove folder…',icon:'trash',danger:true,run:()=>confirmAction('Remove folder?','Passwords and subfolders inside “'+folder.name+'” will move to its parent folder.',()=>{
   for(const e of data.entries)if(e.folder===folder.id)e.folder=folder.parent;for(const f of data.folders)if(f.parent===folder.id)f.parent=folder.parent;
   data.folders=data.folders.filter(f=>f.id!==folder.id);if(state.folder===folder.id)state.folder=folder.parent;changed(null,false);refreshPasswordManagers();
- },'Delete folder')}],anchor);
+ },'Remove folder')}],anchor);
 }
 function exportPasswords(){
  const data=structuredClone(passwordData());return protectedExport(filename(workspace().name)+'.pass',{format:'workspace-passwords',version:1,exportedAt:new Date().toISOString(),folders:data.folders,entries:data.entries},'passwords');
@@ -7266,10 +7266,10 @@ function mountPasswordManager(paneEl){
  search.oninput=()=>{state.query=search.value;renderPasswordTree();};
  function entryRow(entry,depth){
   const row=document.createElement('div');row.className='tree-row vault-entry'+(entry.id===state.entry?' current':'');row.dataset.passwordEntry=entry.id;row.draggable=!entry.deleted;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-selected',String(entry.id===state.entry));row.style.paddingLeft=(8+depth*16)+'px';
-  row.innerHTML='<span class="chevron"></span><span class="tree-label"></span><button type="button" class="icon vault-row-copy" aria-label="Copy a field" title="Copy a field">'+icon('copy')+'</button><button type="button" class="row-menu" aria-label="Password options" title="Password options">'+icon('more')+'</button>';
+  row.innerHTML='<span class="chevron"></span><span class="tree-label"></span><button type="button" class="row-menu" aria-label="Password options" title="Password options">'+icon('more')+'</button>';
   $('.tree-label',row).textContent=entry.name||'Untitled entry';
   if(entry.deleted)appendTrashWarning(row,entry,'password');
-  row.onclick=e=>{if(e.target.closest('.vault-row-copy'))return passwordCopyMenu(entry,e);if(e.target.closest('.row-menu'))return passwordEntryMenu(entry,e);const switched=state.entry!==entry.id;state.entry=entry.id;if(!entry.deleted)state.folder=entry.folder;state.selectedFolders.clear();state.folderAnchor=null;renderPasswordTree();renderPasswordDetail();if(switched)fadeWorkspaceView(detail);};
+  row.onclick=e=>{if(e.target.closest('.row-menu'))return passwordEntryMenu(entry,e);const switched=state.entry!==entry.id;state.entry=entry.id;if(!entry.deleted)state.folder=entry.folder;state.selectedFolders.clear();state.folderAnchor=null;renderPasswordTree();renderPasswordDetail();if(switched)fadeWorkspaceView(detail);};
   row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}};row.oncontextmenu=e=>{e.preventDefault();passwordEntryMenu(entry,e);};return row;
  }
  function renderPasswordTree(){
@@ -7309,7 +7309,7 @@ function mountPasswordManager(paneEl){
   const entry=data.entries.find(e=>e.id===state.entry&&!!e.deleted===state.trash);detail.replaceChildren();
   if(!entry){
    if(state.trash){detail.innerHTML='<div class="vault-detail-empty"><p>'+(trashedEntries.length?'Select a trashed password':'Password trash is empty')+'</p><p>Deleted passwords are automatically removed after 30 days.</p></div>';return;}
-   detail.innerHTML='<div class="vault-detail-empty"><p>'+(activeEntries.length?'Select a password':'')+'</p>'+(activeEntries.length?'':'<button type="button" data-vault-action="new">'+icon('plus')+' New password</button>')+'</div>';return;
+   detail.innerHTML='<div class="vault-detail-empty"><p>'+(activeEntries.length?'Select a password':'No passwords yet')+'</p></div>';return;
   }
   const top=document.createElement('div');top.className='vault-detail-top';
   if(entry.deleted){
