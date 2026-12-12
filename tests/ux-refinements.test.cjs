@@ -669,15 +669,33 @@ test('unqualified wikilinks create notes beside their source notes', () => {
   assert.deepEqual(w.notes.slice(1).map(note=>note.folder),['nested-archive','archive','Specific folder',null]);
 });
 
-test('workspace search includes Archive and new files clear the filtering query', () => {
+test('workspace search stays in the current tree and new files clear the filtering query', () => {
   const w={archiveFolder:'archive',folders:[{id:'archive',parent:null},{id:'nested',parent:'archive',closed:true}],notes:[]};
   const input={value:'unrelated',setAttribute(){}};
   const ctx=vm.createContext({workspace:()=>w,query:'unrelated',trashMode:false,searchMode:true,activeFolder:null,quietSidebarFolders:new WeakMap(),workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),folderInTrash:()=>false,clearSelections:()=>{},renderTree:()=>{},$:()=>input,activeSidebarFocus:()=>null,setSidebarFolderClosed:(f,closed)=>{f.closed=closed;}});
   vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function sidebarSearchFolderId(', 'let treeEntries='),ctx);
   const archived={folder:'nested'},ordinary={folder:null};
-  ctx.syncArchiveMode();assert.equal(ctx.matchesSidebarScope(archived,w),true);assert.equal(ctx.matchesSidebarScope(ordinary,w),true);assert.equal(ctx.matchesSidebarScope({deleted:1},w),false);
+  ctx.syncArchiveMode();assert.equal(ctx.matchesSidebarScope(archived,w),false);assert.equal(ctx.matchesSidebarScope(ordinary,w),true);assert.equal(ctx.matchesSidebarScope({deleted:1},w),false);
   ctx.revealCreatedFile(ordinary);assert.equal(ctx.query,'');assert.equal(input.value,'');assert.equal(ctx.matchesSidebarScope(archived,w),false);
-  ctx.showArchiveTree(true);ctx.query='unrelated';ctx.revealCreatedFile(archived);assert.equal(ctx.query,'');assert.equal(ctx.activeFolder,'nested');assert.equal(w.folders[1].closed,false);assert.equal(ctx.matchesSidebarScope(ordinary,w),false);
+  ctx.showArchiveTree(true);ctx.query='unrelated';ctx.revealCreatedFile(archived);assert.equal(ctx.query,'');assert.equal(ctx.activeFolder,'nested');assert.equal(w.folders[1].closed,false);assert.equal(ctx.matchesSidebarScope(ordinary,w),false);assert.equal(ctx.matchesSidebarScope(archived,w),true);
+});
+
+test('search scope follows the focused folder in Files, Archive and Trash', () => {
+  const w={archiveFolder:'arch',folders:[{id:'arch',name:'Archive',parent:null},{id:'archsub',name:'ArchSub',parent:'arch'},{id:'one',name:'One',parent:null},{id:'nested',name:'Nested',parent:'one'},{id:'other',name:'Other',parent:null}],notes:[]};
+  const input={value:'x',setAttribute(){}};
+  const ctx=vm.createContext({workspace:()=>w,query:'x',trashMode:false,searchMode:true,activeFolder:null,quietSidebarFolders:new WeakMap(),workspaceIndexCache:new WeakMap(),folderInTrash:()=>false,localStorage:{getItem:()=>null,setItem(){},removeItem(){}},clearSelections:()=>{},renderTree:()=>{},changed:()=>{},$:()=>input,activeSidebarFocus:()=>null,setSidebarFolderClosed:(f,closed)=>{f.closed=closed;}});
+  vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function sidebarSearchFolderId(', 'let treeEntries='),ctx);
+  const inOne={folder:'one'},inNested={folder:'nested'},inOther={folder:'other'},inArchSub={folder:'archsub'};
+  const focus=id=>{ctx.quietSidebarFolders.set(w,{id,closed:new Map(),top:0,active:null,origin:id});};
+  ctx.syncArchiveMode();
+  assert.equal(ctx.matchesSidebarScope(inOne,w),true);assert.equal(ctx.matchesSidebarScope(inArchSub,w),false);
+  focus('one');
+  assert.equal(ctx.matchesSidebarScope(inOne,w),true);assert.equal(ctx.matchesSidebarScope(inNested,w),true);assert.equal(ctx.matchesSidebarScope(inOther,w),false);assert.equal(ctx.matchesSidebarScope(inArchSub,w),false);
+  ctx.query='';assert.equal(ctx.matchesSidebarScope(inOther,w),true);
+  ctx.query='x';ctx.showArchiveTree(true);focus('archsub');
+  assert.equal(ctx.matchesSidebarScope(inArchSub,w),true);assert.equal(ctx.matchesSidebarScope(inOne,w),false);assert.equal(ctx.matchesSidebarScope(inNested,w),false);
+  ctx.toggleTrashTree();ctx.query='x';
+  assert.equal(ctx.matchesSidebarScope({deleted:1,folder:'one'},w),true);assert.equal(ctx.matchesSidebarScope(inOne,w),false);
 });
 
 test('folder imports in Archive use the same destination in review and creation', () => {
@@ -1042,17 +1060,19 @@ test('arrow escapes insert literal source and survive subsequent typing and past
   assert.equal(type('/<-> text <->'),'<-> text ↔');
 });
 
-test('fuzzy search matches out-of-order terms and ranks exact titles first', () => {
+test('name search matches out-of-order terms, ranks exact titles first and ignores bodies', () => {
   const ctx=vm.createContext({WeakMap,Map,Intl,wsLazy:new WeakSet()});
   vm.runInContext(section('function parseWorkspaceSearch(', 'function sidebarSearchFolderId(').replace(/const searchTermCache=new Map\(\);/,'var searchTermCache=new Map();'),ctx);
-  ctx.plainText=html=>String(html).replace(/<[^>]*>/g,' ');
-  const fuzzy={title:'Notes',html:'<p>Reading about quadratic equations</p>'},title={title:'Quadratic equations',html:'<p>Notes</p>'},both={title:'Quadratic review',html:'<p>Notes and equations</p>'};
-  const get=(term,n,html=n.html)=>ctx.searchMatchScore(n,term,html);
+  const fuzzy={title:'Quadaratic notes',html:'<p>equations</p>'},title={title:'Quadratic equations',html:'<p>Notes</p>'},both={title:'Quadratic equations review',html:'<p>Notes</p>'},bodyOnly={title:'Plain title',html:'<p>quadratic equations in the body</p>'};
+  const get=(term,n)=>ctx.searchMatchScore(n,term);
   assert.equal(get('qudratic',fuzzy)?.score>0,true);
-  assert.equal(get('equations quadratic',fuzzy)?.score>0,true);
+  assert.equal(get('equations quadratic',title)?.score>0,true);
+  assert.equal(get('quadratic equations',bodyOnly),null);
   assert.equal(get('zzzz',fuzzy),null);
   assert.equal(get('tag:school qqqqqqqzz',fuzzy),null);
   assert.ok(get('quadratic equations',both).score<get('quadratic equations',title).score);
+  assert.doesNotMatch(html, /searchMatchScore\(n,needle,(n\.)?html\)|wsOriginalRenderTree/);
+  assert.match(html, /Search file names or combine filters/);
 });
 
 test('search results show plain rows with no excerpts or preview panel', () => {
@@ -1164,9 +1184,9 @@ test('fuzzy matching stays within its gap budget and handles Unicode', () => {
   assert.ok(probes<=3*400000);
 });
 
-test('search ranks unloaded matches using their measured body scores', () => {
+test('search ranks matches using their measured name scores', () => {
   const ctx=vm.createContext({searchMode:true,query:'needle',trashMode:false,
-    searchMatchScore:()=>assert.fail('unloaded bodies must not be rescored')});
+    searchMatchScore:()=>assert.fail('ranked matches must not be rescored')});
   vm.runInContext(section('const treeNameCollator=', 'function treeWindowBounds('),ctx);
   const weak={id:'weak',title:'Alpha'},strong={id:'strong',title:'Zulu'};
   const ranked=ctx.flattenedTreeEntries([weak,strong],{},true,new Map([[weak,2],[strong,45]]));

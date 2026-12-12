@@ -1528,7 +1528,7 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
-<div id="search-box"><input id="search-input" type="search" placeholder="Search all notes…" aria-label="Search all notes" title="Search text or combine filters: type:pdf folder:&quot;School Notes&quot;"><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
+<div id="search-box"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
 <div class="file-actions"><button class="icon" data-action="new-note" title="New note · Ctrl/⌘ N" aria-label="New note" id="new-note-btn"></button><button class="icon" data-action="new-folder" title="New folder" aria-label="New folder" id="new-folder-btn"></button><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><button type="button" class="icon" data-action="new-canvas" title="New canvas" aria-label="New canvas" id="new-canvas-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn"></button></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
@@ -8058,33 +8058,25 @@ function searchFuzzy(term,text){
  }
  return best;
 }
-function searchTermMatch(term,title,body){
- const directTitle=title.indexOf(term),directBody=body.indexOf(term);
- if(directTitle>=0||directBody>=0)return {first:directTitle>=0?directTitle:directBody,gap:0,field:directTitle>=0?'title':'body',direct:directBody};
- let best=null,field='';
- for(const [text,name] of [[title,'title'],[body,'body']]){
-  const at=searchFuzzy(term,text);
-  if(at&&(!best||at.gap<best.gap||at.gap===best.gap&&name==='title')){best=at;field=name;}
- }
- return best?{...best,field,direct:-1}:null;
+function searchTermMatch(term,name){
+ const direct=name.indexOf(term);
+ if(direct>=0)return {first:direct,gap:0};
+ return searchFuzzy(term,name);
 }
-function searchMatchScore(n,query,html=null){
+function searchMatchScore(n,query){
  const spec=parseWorkspaceSearch(query),terms=searchTerms(spec.text);
  if(!terms.length)return null;
- if(html===null&&typeof n.html==='string')html=n.html;
- const title=String(n.title||'').toLocaleLowerCase();
- const text=html==null?'':plainText(html),body=text.toLocaleLowerCase(),exactTitle=spec.text===title;
+ const name=String(n.title||'New Note').toLocaleLowerCase(),exactName=spec.text===name;
  let score=0;
  for(const term of terms){
-  const match=searchTermMatch(term,title,body);
+  const match=searchTermMatch(term,name);
   if(!match)return null;
-  const exact=term.length>=3&&(match.field==='title'||match.direct>=0);
-  score+=match.field==='title'?60:0;
+  score+=60;
   score+=match.gap===0?30:0;
-  score+=exact?15:0;
+  score+=term.length>=3?15:0;
   score+=Math.max(0,8-Math.min(8,match.first/40));
   score+=Math.max(0,6-Math.min(6,match.gap));
-  if(exactTitle)score+=40;
+  if(exactName)score+=40;
  }
  return {score};
 }
@@ -8103,8 +8095,14 @@ function startSidebarFolderSearch(folder){
 function updateSidebarSearchControls(w=workspace()){
  const id=sidebarSearchFolderId(w),scope=$('.search-folder-scope');scope.hidden=!id;if(id){scope.textContent='In '+indexedFolderPath(id,w)+' ×';scope.title='Clear folder search';scope.setAttribute('aria-label','Clear folder search: '+indexedFolderPath(id,w));}
 }
+function sidebarSearchScopeFolderId(w=workspace()){
+ const explicit=sidebarSearchFolderId(w);if(explicit)return explicit;
+ if(trashMode||typeof query==='undefined'||!query.trim())return null;
+ const focus=rememberedSidebarFocus(w);if(!focus||inArchive(focus.id,w)!==archiveMode)return null;
+ return focus.id;
+}
 function matchesSidebarScope(n,w){
- return !!n.deleted===trashMode&&(trashMode||!folderInTrash(n.folder,w)&&(archiveMode?inArchive(n.folder,w):!!query.trim()||!inArchive(n.folder,w)))&&noteInSidebarSearchFolder(n,w,sidebarSearchFolderId(w));
+ return !!n.deleted===trashMode&&(trashMode||!folderInTrash(n.folder,w)&&(archiveMode?inArchive(n.folder,w):!inArchive(n.folder,w)))&&noteInSidebarSearchFolder(n,w,sidebarSearchScopeFolderId(w));
 }
 let treeEntries=[],treeViewport=null,treeFrame=0,treeSearchGeneration=0,treeResizeObserver=null;
 function folderRow(f){
@@ -8297,7 +8295,7 @@ function renderTree(){
   if(generation!==treeSearchGeneration||w!==workspace())return;
   const start=performance.now();
   while(index<notes.length&&performance.now()-start<8){
-   const n=notes[index++],match=searchMatchScore(n,needle,n.html);
+   const n=notes[index++],match=searchMatchScore(n,needle);
    if(match){scores.set(n,match.score);matches.push(n);}
   }
   const done=index===notes.length;
@@ -13545,20 +13543,6 @@ openWikiNote=function(n,fragment){
 const wsOriginalNoteMenu=noteMenu;noteMenu=function(n,e){const w=workspace(),targets=selected.has(n.id)?[...selected].map(noteBy).filter(Boolean):[n];if(targets.some(x=>wsLazy.has(x))){const anchor={clientX:e.clientX,clientY:e.clientY};void wsLoadMany(targets,w).then(()=>{if(workspace()===w)wsOriginalNoteMenu(n,anchor);}).catch(err=>flash(err.message));}else wsOriginalNoteMenu(n,e);};
 const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
 const wsOriginalExportWorkspace=exportWorkspace;exportWorkspace=async function(){const w=workspace();await wsLoadMany(w.notes,w);if(w!==workspace())return;try{return await wsOriginalExportWorkspace();}finally{wsScheduleEvict();}};
-const wsOriginalRenderTree=renderTree;renderTree=function(){
- syncArchiveMode();
- if(!query.trim()||!workspace().notes.some(n=>wsLazy.has(n)))return wsOriginalRenderTree();
- const w=workspace(),searchSpec=parseWorkspaceSearch(query),needle=searchSpec.text,generation=++treeSearchGeneration;refreshTreeSelection();
- $('#archive-nav').classList.toggle('active',archiveMode);$('#trash-toggle').classList.toggle('active',trashMode);
- const list=w.notes.filter(n=>matchesSidebarScope(n,w)&&matchesWorkspaceFilters(n,w,searchSpec)),matches=[],scores=new Map();if(!needle){displayTreeNotes(list);return;}flushPendingNoteHTML();displayTreeNotes([],true);
- const current=()=>generation===treeSearchGeneration&&workspace()===w;
- (async()=>{let last=performance.now();for(const n of list){if(!current())return;let html=n.html;
-  if(wsLazy.has(n)){html=(await request(db.transaction('notes').objectStore('notes').get(w.id+':'+n.id)))?.note?.html||'';if(!current())return;}
-  const match=searchMatchScore(n,needle,html);
-  if(match){scores.set(n,match.score);matches.push(n);}
-  if(performance.now()-last>80){displayTreeNotes(matches,true,scores);await yieldToUI();last=performance.now();}
- }if(current())displayTreeNotes(matches,false,scores);})().catch(e=>{if(current())flash(e.message);});
-};
 /* Structural operations reconcile lightweight metadata; edits dirty a single record. */
 saveBinaryState=async function(){
  flushPendingNoteHTML();if(wsPendingRewrites.size)await Promise.all([...wsPendingRewrites]);

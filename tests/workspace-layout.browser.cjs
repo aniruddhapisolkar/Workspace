@@ -7,7 +7,7 @@ const { mkdir } = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
 
-async function checkSavedSearchRanking(browser) {
+async function checkNameSearchRanking(browser) {
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -21,8 +21,9 @@ async function checkSavedSearchRanking(browser) {
         editor.replace(body,{from:0,to:editor.source().length});
         return note.id;
       }
-      const weak=create('Alpha','A fuzzy n_eedle match.');
-      const strong=create('Zulu','A direct needle match.');
+      const weak=create('Alpha n_eedle','Nothing relevant.');
+      const strong=create('Needle Zulu','Nothing relevant.');
+      create('Body only','needle in the body only');
       create('Not a result','Nothing matches here.');
       if(!await saveNow())throw Error('Unable to save search fixture.');
       return {weak,strong};
@@ -32,7 +33,7 @@ async function checkSavedSearchRanking(browser) {
     await page.locator('#search-input').fill('needle');
     await page.waitForFunction(()=>treeEntries.length===2&&!treeViewport.searching);
     assert.deepEqual(await page.evaluate(()=>treeEntries.map(row=>row.item.id)),[ids.strong,ids.weak],
-      'exact body matches rank above fuzzy ones even after both bodies were evicted');
+      'exact name matches rank above fuzzy ones even after both notes were evicted, and body text is not searched');
     assert.equal(await page.locator('#tree .note-row').first().getAttribute('data-note'),ids.strong);
     await page.locator('#search-input').fill('Not a result');
     await page.waitForFunction(()=>treeEntries.length===1&&!treeViewport.searching&&treeEntries[0].item.title==='Not a result');
@@ -652,12 +653,12 @@ async function main() {
     assert.equal(await page.locator('#menu button').filter({hasText:'Crop image'}).count(),1);
     await shot('08-canvas-mixed-selection');
     assert.deepEqual(errors, [], 'uncaught browser errors');
-    await checkSavedSearchRanking(browser);
+    await checkNameSearchRanking(browser);
     await checkCanvasCodeFolds(browser);
     await checkCollapsedListDeletion(browser);
     await checkCalendarTaskEditor(browser);
     await checkCrossTreeDrags(browser);
-    console.log('Workspace browser layout, saved search, Canvas code folds, collapsed list deletion, and cross-tree drag checks passed.');
+    console.log('Workspace browser layout, saved name search, Canvas code folds, collapsed list deletion, and cross-tree drag checks passed.');
   } finally {
     await shot('last-state').catch(() => {});
     await browser.close();
