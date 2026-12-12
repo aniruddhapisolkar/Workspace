@@ -15257,17 +15257,13 @@ function applyReadingSettings(){
 }
 function mountReadingSettings(){
  const row=$('#width-setting')?.closest('.dialog-row');if(!row)return;
- const details=document.createElement('details');details.className='quiet-details';
- const r=readingValues();
- details.innerHTML='<summary>Reading appearance</summary><label>Preset<select name="reading-preset"><option value="">Custom</option><option value="default">Original</option><option value="dense">Compact</option><option value="relaxed">Relaxed</option></select></label><div class="dialog-row"><label for="reading-line">Line height</label><input id="reading-line" type="number" min="1.2" max="2.4" step=".05"></div><div class="dialog-row"><label for="reading-gap">Paragraph spacing (em)</label><input id="reading-gap" type="number" min="0" max="1.8" step=".05"></div><div class="dialog-row"><label for="reading-width">Readable width (px)</label><input id="reading-width" type="number" min="450" max="1200" step="10"></div>';
- row.after(details);
- const fields=['line','gap','width'].map(k=>$('#reading-'+k,details)),preset=$('select',details);
- const presets={default:[1.65,.85,720],dense:[1.35,.4,920],relaxed:[1.9,1.15,680]};
- const setFields=values=>fields.forEach((f,i)=>f.value=values[i]);
- const selectPreset=()=>{preset.value=Object.keys(presets).find(k=>presets[k].every((v,i)=>v===+fields[i].value))||'';};
- const save=()=>{if(fields.some(f=>!f.value||!f.checkValidity()))return;settings().reading=Object.fromEntries(fields.map((f,i)=>[['line','gap','width'][i],+f.value]));applyReadingSettings();changed(null,false);selectPreset();};
- setFields([r.line,r.gap,r.width]);selectPreset();
- fields.forEach(f=>f.onchange=save);preset.onchange=()=>{if(presets[preset.value]){setFields(presets[preset.value]);save();}};
+ const presets={default:[1.65,.85,720],dense:[1.35,.4,920],relaxed:[1.9,1.15,680]},labels={default:'Original',dense:'Compact',relaxed:'Relaxed'};
+ const wrap=document.createElement('div');wrap.className='dialog-row reading-appearance-row';
+ wrap.innerHTML='<label for="reading-preset">Reading Appearance</label><select id="reading-preset" name="reading-preset">'+Object.keys(presets).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>';
+ row.after(wrap);
+ const preset=$('select',wrap),r=readingValues();
+ preset.value=Object.keys(presets).find(k=>presets[k].every((v,i)=>v===[r.line,r.gap,r.width][i]))||'default';
+ preset.onchange=()=>{const values=presets[preset.value];if(!values)return;settings().reading={line:values[0],gap:values[1],width:values[2]};applyReadingSettings();changed(null,false);};
 }
 
 // Search excerpts are centered on the matching passage, even for evicted notes.
