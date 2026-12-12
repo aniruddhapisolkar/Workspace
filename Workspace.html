@@ -10984,12 +10984,15 @@ function extractNoteSelection(engine,range){
  });
 }
 function scheduleNoteChecklist(text){
- const w=workspace();showDialog('Schedule checklist item','<label for="note-task-name">Task</label><input id="note-task-name" name="text" maxlength="2000" required value="'+esc(text.slice(0,2000))+'"><label for="note-task-date">Date</label><input id="note-task-date" type="date" name="date" required value="'+calendarKey()+'"><div class="cal-form-pair"><label for="note-task-time">Start time (optional)<input id="note-task-time" type="time" name="start" step="900"></label><label for="note-task-duration">Minutes<input id="note-task-duration" type="number" name="duration" min="15" max="1440" step="15" value="60"></label></div>',data=>{
+ const w=workspace();const d=showDialog('Schedule checklist item','<label for="note-task-name">Task</label><input id="note-task-name" name="text" maxlength="2000" required value="'+esc(text.slice(0,2000))+'"><label for="note-task-date">Date</label><input id="note-task-date" type="date" name="date" required value="'+calendarKey()+'"><div class="cal-form-pair"><label for="note-task-time">Start time (optional)<input id="note-task-time" type="time" name="start" step="900"></label><label id="note-task-duration-field" for="note-task-duration" hidden>Minutes<input id="note-task-duration" type="number" name="duration" min="15" max="1440" step="15" value="60"></label></div>',data=>{
   if(workspace()!==w)return;const date=String(data.get('date')),name=String(data.get('text')||'').trim(),start=String(data.get('start')||''),duration=Number(data.get('duration'));
   if(!validCalendarKey(date)||!name){flash('Choose a date and task name.');return;}
   const task={id:uid(),depth:0,done:false,text:name};if(start){const from=calendarParseClock(start),range={start:from,end:from+duration};if(!validCalendarTimeBlock(range)||from%15||duration%15){flash('Choose a valid time block in 15-minute steps.');return;}task.timeBlock=range;}
   storeCalendarTasks(date,[...calendarTasks(date,w),task],w);$('#dialog').close();flash('Task scheduled for '+date);
  },'Schedule','cal-edit-dialog');
+ const timeInput=$('#note-task-time',d),durationField=$('#note-task-duration-field',d),durationPresets=$('.duration-presets',d);
+ const syncTaskDuration=()=>{const show=!!timeInput?.value;if(durationField)durationField.hidden=!show;if(durationPresets)durationPresets.hidden=!show;};
+ timeInput?.addEventListener('input',syncTaskDuration);timeInput?.addEventListener('change',syncTaskDuration);syncTaskDuration();
 }
 function imageExtension(asset){
  const mime=(typeof asset.data==='string'?asset.data.match(/^data:(image\/[\w.+-]+)/i)?.[1]:asset.data?.type)||asset.mime;
