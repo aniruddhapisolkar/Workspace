@@ -1404,3 +1404,112 @@ test('PDF selected-page export parses ranges, slices lossless PDF pages, and ren
   assert.match(fbText,/\/Count 2/);
   assert.match(fbText,/\/Filter \/DCTDecode/);
 });
+
+test('editor and layout hot paths avoid redundant DOM rewrites and forced style recalcs', () => {
+  const ctx = vm.createContext({
+    icon: name => `<svg data-i="${name}"></svg>`,
+    esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
+  });
+  vm.runInContext(
+    section('function sectionLabel(e) {', '\nfunction decorateNoteSections(') +
+    section('function paintCodeFold(block,folded){', 'function decorateCodeFolds(){') +
+    section('function isEditorMarkerHidden(block, marker) {', 'function editorDOMPoint('),
+    ctx
+  );
+
+  // paintCodeFold skips rewriting innerHTML/attributes when folded state + language signature are unchanged
+  let htmlWrites = 0, attrWrites = 0;
+  let inner = '';
+  const attrs = {};
+  const button = {
+    dataset: { language: 'js' },
+    get innerHTML() { return inner; },
+    set innerHTML(v) { htmlWrites++; inner = v; },
+    setAttribute(k, v) { attrWrites++; attrs[k] = v; },
+  };
+  const cls = new Set();
+  const block = {
+    querySelector: sel => sel === ':scope > .code-fold' ? button : null,
+    classList: {
+      contains: c => cls.has(c),
+      toggle: (c, on) => on ? cls.add(c) : cls.delete(c),
+    },
+  };
+  ctx.paintCodeFold(block, true);
+  assert.equal(htmlWrites, 1);
+  assert.equal(cls.has('code-folded'), true);
+  assert.equal(attrs['aria-expanded'], 'false');
+  ctx.paintCodeFold(block, true);
+  assert.equal(htmlWrites, 1);
+  assert.equal(attrWrites, 2);
+  button.dataset.language = 'py';
+  ctx.paintCodeFold(block, true);
+  assert.equal(htmlWrites, 2);
+  ctx.paintCodeFold(block, false);
+  assert.equal(htmlWrites, 3);
+  assert.equal(cls.has('code-folded'), false);
+
+  // sectionLabel walks the DOM without cloneNode while skipping markers and preview badges
+  const mkText = v => ({ nodeType: 3, nodeValue: v, nextSibling: null });
+  const linkChild = (parent, children) => {
+    parent.firstChild = children[0] || null;
+    for (let i = 0; i < children.length - 1; i++) children[i].nextSibling = children[i + 1];
+    if (children.length) children[children.length - 1].nextSibling = null;
+    return parent;
+  };
+  const mkEl = (tag, classes = [], attrsMap = {}, children = []) => {
+    const el = {
+      nodeType: 1, tagName: tag, nextSibling: null,
+      classList: { contains: c => classes.includes(c) },
+      hasAttribute: a => Object.hasOwn(attrsMap, a),
+      dataset: attrsMap.dataset || {},
+      alt: attrsMap.alt || '',
+      get textContent() { return children.map(c => c.nodeValue || c.textContent || '').join(''); },
+      querySelector: sel => sel === 'img' ? attrsMap.previewImg || null : null,
+    };
+    return linkChild(el, children);
+  };
+  const heading = mkEl('H2', ['editor-block', 'md-heading'], {}, [
+    mkEl('BUTTON', ['section-toggle'], {}, [mkText('ignored')]),
+    mkEl('SPAN', ['md-marker'], {}, [mkText('## ')]),
+    mkText('Theorem '),
+    mkEl('SPAN', ['md-inline'], {}, [
+      mkEl('SPAN', ['md-marker'], {}, [mkText('**')]),
+      mkText('One'),
+      mkEl('SPAN', ['md-marker'], {}, [mkText('**')]),
+    ]),
+    mkText(' '),
+    mkEl('SPAN', [], { 'data-md-preview': '' }, [mkText('x')]),
+    mkEl('SPAN', ['math-widget'], { dataset: { tex: 'x^2' } }, []),
+  ]);
+  assert.equal(ctx.sectionLabel(heading), 'Theorem One $x^2$');
+
+  // isEditorMarkerHidden evaluates marker visibility without getComputedStyle
+  const mkBlockNode = (classes = []) => ({
+    classList: { contains: c => classes.includes(c) },
+  });
+  const activeHeading = mkBlockNode(['md-active']);
+  const inactiveHeading = mkBlockNode([]);
+  const makeMarker = (text, parent, inline) => ({
+    firstChild: text ? { nodeType: 3 } : null,
+    parentElement: parent,
+    closest: sel => sel === '.md-inline' ? inline : null,
+  });
+  assert.equal(ctx.isEditorMarkerHidden(activeHeading, makeMarker('## ', activeHeading, null)), false);
+  assert.equal(ctx.isEditorMarkerHidden(inactiveHeading, makeMarker('## ', inactiveHeading, null)), true);
+  assert.equal(ctx.isEditorMarkerHidden(activeHeading, makeMarker('', activeHeading, null)), true);
+  const activeInline = mkBlockNode(['md-inline', 'md-inline-active']);
+  const inactiveInline = mkBlockNode(['md-inline']);
+  assert.equal(ctx.isEditorMarkerHidden(activeHeading, makeMarker('**', activeInline, activeInline)), false);
+  assert.equal(ctx.isEditorMarkerHidden(activeHeading, makeMarker('**', inactiveInline, inactiveInline)), true);
+  const hlParent = mkBlockNode(['md-highlight']);
+  assert.equal(ctx.isEditorMarkerHidden(activeHeading, makeMarker('==', hlParent, null)), true);
+
+  // Structural performance guards stay intact in Workspace.html
+  assert.ok(html.includes('.canvas-grid-glow'), 'Canvas pointer glow should live on its sibling glow layer');
+  assert.ok(html.includes('#panes.split .pane::after'), 'Inactive split pane dimming should composite via opacity scrim');
+  assert.ok(!html.includes('filter:brightness(.75)'), 'Avoid slow pane brightness CSS filter transitions');
+  assert.ok(html.includes('setBaseAndExtent('), 'setEditorSelection should update selection with setBaseAndExtent');
+  assert.ok(html.includes('scroll-fade-top') && html.includes('scroll-fade-bottom'), 'wireScrollFade should toggle static mask classes');
+  assert.ok(section('function incrementalBlocks(', 'function renderEditor(').includes('0 === o && t.start >= n.start + indentLen'), 'incrementalBlocks should allow start-of-block single-block updates at block 0');
+});
