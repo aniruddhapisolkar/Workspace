@@ -177,6 +177,13 @@ test('fixed sidebar toggle preserves its frame while the inner panel contracts a
   assert.doesNotMatch(html,/music|YouTube|youtube/i);
 });
 
+test('today agenda popup sits outside the sidebar so its fixed panel is not clipped', () => {
+  assert.doesNotMatch(html,/<aside id="sidebar"(?:(?!<\/aside>)[\s\S])*?id="today-agenda"/);
+  assert.ok(html.indexOf('<section id="today-agenda"')>html.indexOf('</aside>'));
+  assert.match(html,/\.today-agenda\{position:fixed;z-index:40/);
+  assert.match(html,/#sidebar\{[^}]*overflow:hidden;contain:layout style/);
+});
+
 test('calendar month and year views scroll vertically with titles following the visible period', () => {
   assert.match(html,/\.cal-now-line\{background:var\(--muted\);height:2px;opacity:\.6/);
   assert.doesNotMatch(html,/\.cal-now-line\{background:var\(--now\)/);

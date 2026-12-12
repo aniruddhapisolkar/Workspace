@@ -1514,6 +1514,12 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
 <div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"></div>
+<div class="sidebar-footer"><button class="workspace-button" data-action="workspaces" title="Switch workspace"><span id="workspace-name"></span></button><button class="icon" data-action="settings" title="Settings" aria-label="Settings" id="settings-btn"></button></div>
+<button id="sidebar-toggle-fixed" class="sidebar-toggle-fixed" type="button" data-action="sidebar" aria-label="Hide sidebar" title="Hide sidebar"></button>
+<div id="sidebar-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical"></div>
+</aside>
+<main id="panes" aria-label="Note workspace"></main>
+</div>
 <section id="today-agenda" class="today-agenda" aria-labelledby="today-agenda-title" inert>
 <div class="today-agenda-heading"><strong id="today-agenda-title">Today</strong><time></time></div>
 <div class="today-agenda-body">
@@ -1525,12 +1531,6 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 </div>
 <div class="today-agenda-footer"><button type="button" data-today-move hidden>Move unfinished…</button><span data-today-hint>Click the clock to open Calendar</span><span data-today-scroll hidden>Scroll for more</span></div>
 </section>
-<div class="sidebar-footer"><button class="workspace-button" data-action="workspaces" title="Switch workspace"><span id="workspace-name"></span></button><button class="icon" data-action="settings" title="Settings" aria-label="Settings" id="settings-btn"></button></div>
-<button id="sidebar-toggle-fixed" class="sidebar-toggle-fixed" type="button" data-action="sidebar" aria-label="Hide sidebar" title="Hide sidebar"></button>
-<div id="sidebar-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical"></div>
-</aside>
-<main id="panes" aria-label="Note workspace"></main>
-</div>
 <div id="selection-toolbar" class="floating-toolbar" hidden role="toolbar" aria-label="Format text"></div>
 <div id="menu" class="menu" hidden role="menu"></div>
 <div id="slash-menu" class="menu slash-menu" hidden role="listbox" aria-label="Insert content"></div>
