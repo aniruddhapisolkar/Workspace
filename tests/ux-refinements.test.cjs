@@ -389,7 +389,7 @@ test('side rail annotations follow document coordinates without overlapping and 
 });
 
 test('empty folder cleanup never selects folders containing files, Trash or unselected children', () => {
-  const ctx=vm.createContext({});vm.runInContext(section('function emptyFolderCandidates(', 'function emptyFoldersDialog('),ctx);
+  const ctx=vm.createContext({});vm.runInContext(section('function emptyFolderCandidates(', 'function createFolder('),ctx);
   const w={archiveFolder:'archive',notes:[{folder:'occupied',deleted:1}],folders:[{id:'parent',parent:null},{id:'child',parent:'parent'},{id:'other',parent:'parent'},{id:'occupied',parent:null},{id:'archive',parent:null},{id:'trashed',parent:'occupied',deleted:1}]};
   assert.deepEqual(plain(ctx.emptyFolderCandidates(w)).map(f=>f.id),['parent','child','other']);
   assert.deepEqual(plain(ctx.emptyFolderRoots(w,new Set(['parent','child']))),['child']);
@@ -437,7 +437,7 @@ test('task splitting preserves duration, color, original reminder and subtasks',
 
 test('subtask steps stay collapsed under their parent until expanded and report progress', () => {
   const ctx=vm.createContext({});
-  vm.runInContext(section('function calendarSubtreeEnd(','function calendarDaySignature('),ctx);
+  vm.runInContext(section('function calendarSubtreeEnd(','function moveUnfinishedCalendarTasks('),ctx);
   const w={},tasks=[{id:'p',depth:0,text:'Study linear algebra',done:false},{id:'a',depth:1,text:'Review eigenvectors'},{id:'b',depth:1,text:'Solve five problems',done:true},{id:'n',depth:0,text:'Next task'}];
   assert.deepEqual(plain(ctx.calendarStepStats(tasks,0)),{total:2,done:1});
   assert.deepEqual([...ctx.calendarHiddenSteps(tasks,w)],['a','b']);
@@ -673,7 +673,7 @@ test('workspace search includes Archive and new files clear the filtering query'
   const w={archiveFolder:'archive',folders:[{id:'archive',parent:null},{id:'nested',parent:'archive',closed:true}],notes:[]};
   const input={value:'unrelated',setAttribute(){}};
   const ctx=vm.createContext({workspace:()=>w,query:'unrelated',trashMode:false,searchMode:true,activeFolder:null,quietSidebarFolders:new WeakMap(),workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),folderInTrash:()=>false,clearSelections:()=>{},renderTree:()=>{},$:()=>input,activeSidebarFocus:()=>null,setSidebarFolderClosed:(f,closed)=>{f.closed=closed;}});
-  vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function sidebarSearchFolderId(', 'function filteredNotes('),ctx);
+  vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('function sidebarSearchFolderId(', 'let treeEntries='),ctx);
   const archived={folder:'nested'},ordinary={folder:null};
   ctx.syncArchiveMode();assert.equal(ctx.matchesSidebarScope(archived,w),true);assert.equal(ctx.matchesSidebarScope(ordinary,w),true);assert.equal(ctx.matchesSidebarScope({deleted:1},w),false);
   ctx.revealCreatedFile(ordinary);assert.equal(ctx.query,'');assert.equal(input.value,'');assert.equal(ctx.matchesSidebarScope(archived,w),false);
@@ -845,7 +845,7 @@ test('broken link scan finds missing targets, ambiguous names, missing anchors a
   const target={id:'good',title:'Good'},deleted={id:'deleted',deleted:1},w={notes:[owner,target,deleted]};
   const ctx=vm.createContext({workspace:()=>w,quietNoteAvailable:n=>!!n&&!n.deleted,resolveWikiLink:raw=>({note:raw.startsWith('Good')?target:null,candidates:raw==='Duplicate'?[{},{}]:[],link:{fragment:raw.split('#')[1]||''}}),wikiAnchor:()=>null,flushPendingNoteHTML:()=>{},isMediaFile:()=>false,isCanvasFile:()=>false,wsLazy:new WeakMap(),wsRef:new WeakMap(),wsLoadNote:async n=>n,sourceForNote:n=>n.source||'',wikiNotePath:n=>n.title,wikiDisplay:s=>s,workspaceIndex:()=>({byId:new Map(w.notes.map(n=>[n.id,n]))}),yieldToUI:async()=>{},uid:()=> 'probe'});
   vm.runInContext(scripts.find(m=>m[1].includes('data-vendor="marked"'))[2],ctx);
-  vm.runInContext(section('function wikiScan(', 'function wikiContent(')+section('function quietDirectLinks(', '// Keep removed link tokens')+section('function trashDirectSpans(', 'function trashLinkSpans(')+section('function brokenWikiReason(', 'function brokenLinksDialog('),ctx);
+  vm.runInContext(section('function wikiScan(', 'function wikiContent(')+section('function quietDirectLinks(', '// Keep removed link tokens')+section('function trashDirectSpans(', 'function trashLinkSpans(')+section('function brokenWikiReason(', 'function checkPdfHeaderBytes('),ctx);
   vm.runInContext("function wikiContent(n){return wikiScan(n.source||'')}",ctx);
   const {rows,failures}=await ctx.scanBrokenNoteLinks(w);
   assert.equal(failures,0);
@@ -1054,7 +1054,6 @@ test('fuzzy search matches out-of-order terms, ranks exact titles first and cent
   assert.equal(get('zzzz',fuzzy),null);
   assert.equal(get('tag:school qqqqqqqzz',fuzzy),null);
   assert.ok(get('quadratic equations',both).score<get('quadratic equations',title).score);
-  assert.equal(ctx.matchesWorkspaceText(title,title.html,'quadratic equations'),true);
   const match=get('equations quadratic',fuzzy);
   ctx.rememberSearchPassage(fuzzy,match.html,match.needle,match.excerpt);
   assert.match(ctx.searchPassage(fuzzy,'equations quadratic',60),/quadratic equations/i);
@@ -1082,7 +1081,7 @@ test('the shared calendar editor preserves saved metadata, nested steps, and rec
     section('function calendarKey(', 'function calendarState('),
     section('function parseCalendarTasks(', 'function calendarColorMenu('),
     section('function writeCalendarDay(', 'function refreshCalendarViews('),
-    section('function calendarSubtreeEnd(', 'function calendarDaySignature('),
+    section('function calendarSubtreeEnd(', 'function moveUnfinishedCalendarTasks('),
     section('function validCalendarTimeBlock(', 'function storeCalendarTimeBlock('),
     section('function validTaskReminder(', 'function reminderDateValue('),
     section('const calendarDayReadCache=', 'function deleteCalendarTask('),
@@ -1299,7 +1298,7 @@ test('Clean up Workspace deletes broken links, unused attachments, and empty fol
   };
   const ctx=vm.createContext(sandbox);
   const normalizeCode=section('function rewriteMarkdownReferences(', 'function normalizeSourceEmbeds(');
-  const folderCode=section('function unusedAttachmentAssets(', 'function attachmentSizeLabel(')+section('function emptyFolderCandidates(', 'function emptyFoldersDialog(');
+  const folderCode=section('function unusedAttachmentAssets(', 'function attachmentSizeLabel(')+section('function emptyFolderCandidates(', 'function createFolder(');
   const cleanupCode=section('function checkPdfHeaderBytes(', 'function cleanUpWorkspaceDialog(');
   vm.runInContext(
     'function normalizeIndentedMarkdown(s){return s;}' +
@@ -1563,5 +1562,17 @@ test('the sidebar File options menu no longer offers Open image or PDF', () => {
   assert.ok(!menu.includes("chooseMedia('viewer')"), 'the sidebar menu should no longer open the media viewer picker');
   assert.ok(menu.includes('Import files…') && menu.includes('Import folder…'), 'import options should stay in the sidebar menu');
   assert.ok(menu.includes('Export workspace'), 'workspace export should stay in the sidebar menu');
-  assert.ok(html.includes("chooseMedia('editor')"), 'inserting an image or PDF into a note should keep working');
+  assert.ok(html.includes('insertMedia(files,editor)'), 'inserting an image or PDF into a note should keep working');
+});
+
+test('code left behind by removed features and never-called helpers is gone', () => {
+  for (const name of ['openUploadedFiles', 'mediaIntent', 'foldAllHeadings', 'headingFoldState', 'wsCaptureOriginal', 'brokenLinksDialog', 'calendarDaySignature', 'emptyFoldersDialog', 'filteredNotes', 'matchesWorkspaceText', 'pasteIntoEditor', 'replacedNoteSource', 'serializeEditor', 'showSlash', 'unusedAttachmentsDialog', 'nightIntensity']) {
+    assert.ok(!html.includes(name), `${name} should be removed`);
+  }
+  assert.ok(!html.includes('delete n.tags'), 'the removed Tags field should not be mentioned');
+  assert.ok(html.includes('function chooseMedia()'), 'choosing media to insert should keep working');
+  assert.ok(html.includes('insertMedia(files,editor)'), 'inserting chosen media should keep working');
+  assert.ok(html.includes('applyNoteSectionVisibility'), 'individual section folding should keep working');
+  assert.ok(html.includes('function cleanUpWorkspaceDialog'), 'the unified Clean up Workspace dialog should keep working');
+  assert.ok(html.includes('captureWikiReferences=function()'), 'wiki reference maintenance should keep working');
 });
