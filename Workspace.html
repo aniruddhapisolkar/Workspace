@@ -188,6 +188,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-surface.canvas-dragging,.canvas-surface.canvas-dragging :is(.canvas-card,.canvas-group-header){cursor:grabbing;-webkit-user-select:none;user-select:none}
 .canvas-layer{position:absolute;inset:0;z-index:2;transform-origin:top left;pointer-events:none;will-change:transform}
 .canvas-card{position:absolute;width:330px;padding:8px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none}
+.canvas-card.is-entering{animation:canvas-card-in var(--motion-reveal) var(--motion-ease)}
+@keyframes canvas-card-in{from{opacity:0}}
 .canvas-card-note{display:flex;flex-direction:column;min-height:120px;max-height:var(--canvas-note-height,380px)}
 .canvas-card-note>.canvas-card-tools{flex-shrink:0}
 .canvas-card-note[data-collapsed=true]{height:auto!important;min-height:0;max-height:none}
@@ -10399,9 +10401,12 @@ function mountCanvas(view){
   const order=$$(':scope > .canvas-card',layer);if(order.some((card,index)=>card!==cards.get(items[index]?.id)))for(const item of items)layer.append(cards.get(item.id));
   const lineSelection=selectedEdge;renderGroups();setSelection(items.filter(item=>selected.has(item)));selectedEdge=lineSelection;queueCanvasGuides();
  }
- function addText(point){
-  const item={id:uid(),type:'text',...point,text:'',frameless:n.canvas.framelessMode===true};recordCanvasItems(w,n,[item],items.length,true);items.push(item);commit();
-  setSelection([item]);editInline(cards.get(item.id),item);
+ function addText(point,centered=false){
+  const width=canvasCardWidth(undefined,'text'),height=120;
+  const item={id:uid(),type:'text',x:centered?point.x-width/2:point.x,y:centered?point.y-height/2:point.y,text:'',frameless:n.canvas.framelessMode===true};recordCanvasItems(w,n,[item],items.length,true);items.push(item);commit();
+  setSelection([item]);const card=cards.get(item.id);
+  if(centered&&card){card.classList.add('is-entering');card.addEventListener('animationend',()=>card.classList.remove('is-entering'),{once:true});}
+  editInline(card,item);
  }
  async function canvasUploadPreviewSize(asset,kind){
   try{
@@ -10554,7 +10559,7 @@ function mountCanvas(view){
    if(nodes?.edge?.via)changeCanvasEdges(w,n,(n.canvas.edges||[]).map(edge=>edge===nodes.edge?{...edge,via:undefined}:edge));
    return;
   }
-  if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY));
+  if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY),true);
  };
  surface.addEventListener('pointerdown',event=>{if(spaceHeld)startDrag(event,null,surface);},true);
  surface.onpointerdown=event=>{if(event.target===surface)startDrag(event);};
