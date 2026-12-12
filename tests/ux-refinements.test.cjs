@@ -1042,10 +1042,9 @@ test('arrow escapes insert literal source and survive subsequent typing and past
   assert.equal(type('/<-> text <->'),'<-> text ↔');
 });
 
-test('fuzzy search matches out-of-order terms, ranks exact titles first and centers fuzzy excerpts', () => {
+test('fuzzy search matches out-of-order terms and ranks exact titles first', () => {
   const ctx=vm.createContext({WeakMap,Map,Intl,wsLazy:new WeakSet()});
   vm.runInContext(section('function parseWorkspaceSearch(', 'function sidebarSearchFolderId(').replace(/const searchTermCache=new Map\(\);/,'var searchTermCache=new Map();'),ctx);
-  vm.runInContext(section('const searchPassages=new WeakMap();', 'let searchPreviewIndex='),ctx);
   ctx.plainText=html=>String(html).replace(/<[^>]*>/g,' ');
   const fuzzy={title:'Notes',html:'<p>Reading about quadratic equations</p>'},title={title:'Quadratic equations',html:'<p>Notes</p>'},both={title:'Quadratic review',html:'<p>Notes and equations</p>'};
   const get=(term,n,html=n.html)=>ctx.searchMatchScore(n,term,html);
@@ -1054,9 +1053,13 @@ test('fuzzy search matches out-of-order terms, ranks exact titles first and cent
   assert.equal(get('zzzz',fuzzy),null);
   assert.equal(get('tag:school qqqqqqqzz',fuzzy),null);
   assert.ok(get('quadratic equations',both).score<get('quadratic equations',title).score);
-  const match=get('equations quadratic',fuzzy);
-  ctx.rememberSearchPassage(fuzzy,match.html,match.needle,match.excerpt);
-  assert.match(ctx.searchPassage(fuzzy,'equations quadratic',60),/quadratic equations/i);
+});
+
+test('search results show plain rows with no excerpts or preview panel', () => {
+  assert.doesNotMatch(html, /search-excerpt|search-preview|searchPassage|rememberSearchPassage|searchPreview|Preview results/);
+  assert.doesNotMatch(html, /rowHeight=excerpts\?58:32/);
+  assert.match(html, /const searchResults=searchMode&&!!query\.trim\(\),rowHeight=32;/);
+  assert.match(html, /\$\('#search-input'\)\.addEventListener\('keydown'/);
 });
 
 test('exports offer Remove metadata and keep Workspace identifiers out of Markdown and HTML files', () => {
