@@ -8089,7 +8089,7 @@ function folderRow(f){
  const row=document.createElement('div');row.className='tree-row folder-row'+(activeFolder===f.id?' current':'')+(selectedFolders.has(f.id)?' selected':'');row.tabIndex=0;row.setAttribute('aria-selected',String(selectedFolders.has(f.id)));row.role='treeitem';row.dataset.folder=f.id;if(!f.deleted)row.setAttribute('aria-expanded',String(!sidebarFolderClosed(f)));row.draggable=!f.deleted||trashMode;
  row.innerHTML='<span class="chevron">'+(f.deleted?'':icon('chevron'))+'</span>'+(f.deleted?'<span class="row-icon">'+fileTreeIcon({...f,closed:true},true)+'</span>':fileIconButton(sidebarFolderClosed(f)===f.closed?f:{...f,closed:sidebarFolderClosed(f)},true))+'<span class="tree-label">'+esc(f.name)+'</span><button class="row-menu" aria-label="Folder options">'+icon('more')+'</button>';
  if(!f.deleted&&pinnedFolderIds().includes(f.id)){row.classList.add('pinned-folder');const pin=document.createElement('span');pin.className='tree-pin';pin.innerHTML=icon('pin');pin.title='Pinned to top';pin.setAttribute('aria-hidden','true');$('.tree-label',row).after(pin);}
- row.onclick=e=>{if(f.deleted){if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey)flash('Restore this folder to open it.');return;}if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([f]);}if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);};row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();selectWorkspaceFolder(f,e);if(f.deleted)flash('Restore this folder to open it.');}};row.ondblclick=e=>{if(f.deleted){flash('Restore this folder to open it.');return;}if(!e.target.closest('[data-file-icon]'))renameFolder(f);};row.oncontextmenu=e=>{e.preventDefault();};return row;
+ row.onclick=e=>{if(f.deleted){if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey)flash('Restore this folder to open it.');return;}if(e.target.closest('[data-file-icon]')){e.preventDefault();return fileIconDialog([f]);}if(e.target.closest('.row-menu'))return folderMenu(f,e);selectWorkspaceFolder(f,e);};row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();selectWorkspaceFolder(f,e);if(f.deleted)flash('Restore this folder to open it.');}};row.oncontextmenu=e=>{e.preventDefault();};return row;
 }
 const treeNameCollator=new Intl.Collator('en',{numeric:true,sensitivity:'variant',caseFirst:'upper'});
 function treeEntryCompare(a,b){
@@ -11083,6 +11083,7 @@ function canvasSelectionMenuItem(n){
  const count=view?.note===n?view.canvasSelectionCount?.()||0:0;
  return {text:'Export selected elements…',icon:'download',disabled:!count,run:()=>view.exportCanvasSelection()};
 }
+function printActiveNote(){const n=activeNote();if(!n){flash('Open a note to print it.');return;}openNote(n.id);setTimeout(()=>{flushPendingNoteHTML();window.print();},100);}
 function fileActionItems(n,ids=[n.id]){
  return [favoriteAction('note',n),{text:'Edit tags…',disabled:ids.length!==1,run:()=>editFileTags(n)},
   {text:inArchive(n.folder)?'Move out of Archive':'Archive',run:()=>moveArchiveItems(ids,[],!inArchive(n.folder))},
@@ -11092,7 +11093,7 @@ function fileActionItems(n,ids=[n.id]){
   {text:'Duplicate',icon:'copy',run:()=>{for(const id of ids){const src=noteBy(id);if(!src)continue;const copy={...structuredClone(src),id:uid(),title:src.title+' copy',created:Date.now(),updated:Date.now()};workspace().notes.push(copy);}changed();renderTree();}},
   {text:'Change icon…',icon:'image',run:()=>fileIconDialog(ids.map(noteBy).filter(Boolean))},'-',
   {text:'Export '+(ids.length>1?'selected files…':isCanvasFile(n)?'canvas…':n.type==='image'?'image…':isMediaFile(n)?'file…':'note…'),icon:'download',run:()=>exportDialog(ids)},
-  ...(!isCanvasFile(n)?[{text:'Print / Save as PDF',icon:'pdf',run:()=>{openNote(n.id);setTimeout(()=>{flushPendingNoteHTML();window.print();},100);}}]:[]),'-',
+  ...([{text:'Print / Save as PDF',icon:'pdf',shortcut:'Ctrl/⌘ P',run:()=>printActiveNote()}]),'-',
   {text:'Move to trash',icon:'trash',danger:true,run:()=>trashNotes(ids)}];
 }
 function noteMenu(n,e){
@@ -11182,7 +11183,7 @@ function unusedAttachmentsDialog(){
  d.addEventListener('close',()=>urls.forEach(url=>URL.revokeObjectURL(url)),{once:true});
 }
 function createMenu(e){menuAt([{text:'New note',icon:'edit',shortcut:'Ctrl/⌘ N',run:()=>newNote()},{text:'New folder',icon:'folderPlus',run:()=>createFolder()}],e);}
-function filesMenu(e){menuAt([{text:'Collapse all folders',icon:'folder',run:collapseSidebarFolders},'-',{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog},{text:'Saved layouts…',icon:'split',run:layoutDialog},'-',{text:'Open image or PDF…',icon:'image',run:()=>chooseMedia('viewer')},{text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},{text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},{text:'Export selected notes…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},{text:'Export all notes…',icon:'download',run:()=>exportDialog(visibleNotes().map(n=>n.id))},{text:'Export workspace',icon:'download',run:()=>exportWorkspace()},'-',{text:'Keyboard shortcuts',icon:'help',run:helpDialog}],e);}
+function filesMenu(e){menuAt([{text:'Collapse all folders',icon:'folder',run:collapseSidebarFolders},'-',{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog},{text:'Saved layouts…',icon:'split',run:layoutDialog},'-',{text:'Open image or PDF as note…',icon:'image',run:()=>chooseMedia('viewer')},{text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},{text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},{text:'Export selected notes…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},{text:'Export all notes…',icon:'download',run:()=>exportDialog(visibleNotes().map(n=>n.id))},{text:'Export workspace',icon:'download',run:()=>exportWorkspace()},'-',{text:'Keyboard shortcuts',icon:'help',run:helpDialog}],e);}
 function emptyFolderCandidates(w){
  const blocked=new Set(w.notes.map(n=>n.folder)),byId=new Map(w.folders.map(f=>[f.id,f]));
  for(const f of w.folders)if(f.deleted||f.id===w.archiveFolder)blocked.add(f.id);
@@ -11231,14 +11232,7 @@ function moveArchiveItems(noteIds,folderIds,into){const w=workspace(),target=int
  maintainWikiReferences(refs);clearSidebarFocus(w);clearSelections();changed();renderTree();}
 $('#archive-nav').onclick=()=>{if(!archiveMode)showArchiveTree(true);};
 $('#files-nav').onclick=()=>{if(archiveMode||trashMode)showArchiveTree(false);};
-let dragFromTrash=false,treeButtonSwitchTimer=0,treeButtonSwitchKind=null;
-function clearTreeButtonSwitch(kind=null){if(kind&&treeButtonSwitchKind!==kind)return;clearTimeout(treeButtonSwitchTimer);treeButtonSwitchTimer=0;treeButtonSwitchKind=null;}
-function scheduleTreeButtonSwitch(kind){
- const wanted=kind==='archive'?archiveMode&&!trashMode:!archiveMode&&!trashMode;
- if(wanted||treeButtonSwitchKind===kind)return;
- clearTreeButtonSwitch();treeButtonSwitchKind=kind;
- treeButtonSwitchTimer=setTimeout(()=>{treeButtonSwitchTimer=0;treeButtonSwitchKind=null;if(!dragFolder&&!dragIds.length)return;showArchiveTree(kind==='archive');},500);
-}
+let dragFromTrash=false;
 async function moveTreeDragPayload(payload,destination){
  const w=workspace();
  if(!payload)return false;
@@ -11279,24 +11273,6 @@ async function trashTreeDragPayload(payload){
  if(workspace()!==w)return;
  if(folderIds.length)trashWorkspaceFolders(folderIds,true,owners);
  else trashNotes(notes.map(n=>n.id),true,owners);
-}
-for(const [button,kind] of [[$('#files-nav'),'files'],[$('#trash-toggle'),'trash'],[$('#archive-nav'),'archive']]){
- button.addEventListener('dragover',e=>{
-  if(!e.dataTransfer.types.includes('text/workspace-notes'))return;
-  e.preventDefault();
-  const invalid=dragFolder&&dragFolder===archiveRoot();
-  e.dataTransfer.dropEffect=invalid||(kind==='trash'&&dragFromTrash)?'none':'move';
-  button.classList.add('drag-over');
-  if(kind!=='trash'&&!invalid)scheduleTreeButtonSwitch(kind);
- });
- button.addEventListener('dragleave',()=>{button.classList.remove('drag-over');clearTreeButtonSwitch(kind);});
- button.addEventListener('drop',e=>{
-  if(!e.dataTransfer.types.includes('text/workspace-notes'))return;
-  e.preventDefault();button.classList.remove('drag-over');clearTreeButtonSwitch();
-  let payload;try{payload=JSON.parse(e.dataTransfer.getData('text/workspace-notes'));}catch{return;}
-  if(kind==='trash'){if(!dragFromTrash)void trashTreeDragPayload(payload);dragFromTrash=false;return;}
-  void moveTreeDragPayload(payload,kind==='archive'?ensureArchive():null);dragFromTrash=false;
- });
 }
 function notesInFolder(id){const set=descendants(id);return visibleNotes().filter(n=>set.has(n.folder));}
 function duplicateFolderName(name,siblings){const used=new Set(siblings.map(wikiKey)),base=(name||'Folder').slice(0,480)+' copy';let next=base,index=2;while(used.has(wikiKey(next)))next=base+' '+index++;return next;}
@@ -11461,7 +11437,7 @@ async function clearRememberedStates(){
   else flash('Remembered states cleared, but the browser could not forget note positions on reload.',true);
  }else if(!wsConcurrent)flash('Remembered states cleared for this session, but could not be saved. Browser storage may be unavailable.',true);
 }
-function settingsDialog(){const w=workspace();showDialog('Settings','<h3 class="settings-group">Appearance</h3>'+quietSettingsHTML()+appearanceSettingsHTML()+'<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><div class="dialog-row"><label for="width-setting">Readable width</label><input id="width-setting" type="checkbox" '+(settings().narrow?'checked':'')+'></div><h3 class="settings-group">Workspace</h3><div class="dialog-row wallpaper-setting"><span>Home wallpaper</span><button type="button" id="remove-wallpaper"'+(workspaceWallpaper(w)?'':' disabled')+'>Remove wallpaper</button></div><div class="dialog-row"><button type="button" id="clear-remembered-states" title="Only clears your preferences, not your data">Clear remembered states</button></div><p>Notes save automatically in this browser. Export a workspace to back up your notes and attachments or move them to another browser.</p>'+storageHealthHTML()+'<div class="buttons settings-buttons"><button type="button" id="settings-calendar">Calendar</button><button type="button" id="settings-import">Import files…</button><button type="button" id="settings-export">Export workspace</button></div>');$('#settings-calendar').onclick=calendarSettingsDialog;wireQuietSettings();wireAppearanceSettings();mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#width-setting').onchange=e=>{settings().narrow=e.target.checked;$$('.document').forEach(d=>d.classList.toggle('narrow',e.target.checked));changed();};$('#remove-wallpaper').onclick=()=>setWorkspaceWallpaper(w);$('#clear-remembered-states').onclick=()=>void clearRememberedStates();$('#settings-import').onclick=()=>{$('#dialog').close();$('#import-input').click();};$('#settings-export').onclick=()=>{$('#dialog').close();exportWorkspace();};}
+function settingsDialog(){const w=workspace();showDialog('Settings','<h3 class="settings-group">Appearance</h3>'+quietSettingsHTML()+appearanceSettingsHTML()+'<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><h3 class="settings-group">Workspace</h3><div class="dialog-row wallpaper-setting"><span>Home wallpaper</span><button type="button" id="remove-wallpaper"'+(workspaceWallpaper(w)?'':' disabled')+'>Remove wallpaper</button></div><div class="dialog-row"><button type="button" id="clear-remembered-states" title="Only clears your preferences, not your data">Clear remembered states</button></div><p>Notes save automatically in this browser. Export a workspace to back up your notes and attachments or move them to another browser.</p>'+storageHealthHTML()+'<div class="buttons settings-buttons"><button type="button" id="settings-calendar">Calendar</button></div>');$('#settings-calendar').onclick=calendarSettingsDialog;wireQuietSettings();wireAppearanceSettings();mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#remove-wallpaper').onclick=()=>setWorkspaceWallpaper(w);$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
 function helpDialog(){showDialog('Keyboard & writing','<div class="help-grid">'+[['Focus writing / exit','Ctrl/⌘ Shift Enter · Esc'],['New note','Ctrl/⌘ N'],['Undo Canvas change','Ctrl/⌘ Z'],['Redo Canvas change','Ctrl/⌘ Shift Z'],['Pan Canvas','Space + drag'],['Bypass Canvas snapping','Alt + drag'],['Add to Canvas selection','Ctrl/⌘ + click or drag'],['Group Canvas selection','Ctrl/⌘ G'],['Ungroup Canvas selection','Ctrl/⌘ Shift G'],['New note in an empty pane','N'],['New canvas in an empty pane','C'],['New folder in an empty pane','F'],['Open a note in the current tab','Click in sidebar'],['Open Home in a new tab','+ in the tab bar'],['Create a note from Home','New note or Ctrl/⌘ N'],['Open a note in a new tab','Middle-click or right-click → Open in new tab'],['Search notes','Ctrl/⌘ K / Ctrl/⌘ Shift F'],['Find / replace in note','Ctrl/⌘ F'],['Next / previous match','Enter / Shift Enter'],['Bold / italic / underline','Ctrl/⌘ B / Ctrl/⌘ I / Ctrl/⌘ U'],['Undo / redo','Ctrl/⌘ Z / Ctrl/⌘ Shift Z'],['Link to a note','Ctrl/⌘ L'],['Insert into a note','/'],['Indent / outdent a calendar task','Alt + → / Alt + ← in the task field'],['Back / forward','Alt ← / Alt →'],['Toggle sidebar','Ctrl/⌘ \\'],['Export note','Ctrl/⌘ Shift E'],['Import files','Ctrl/⌘ O'],['Close current tab','Ctrl/⌘ Shift W'],['Leave code block','↓ from its closing fence'],['Insert four spaces','Tab'],['Indent / outdent list','Tab / Shift Tab'],['Select several files','Ctrl/⌘ click / Shift click']].map(([a,b])=>'<span>'+esc(a)+'</span><span class="ws-help-shortcut">'+(a==='Open Home in a new tab'?keyHintHTML('+',true)+' in the tab bar':keyHintHTML(b,true))+'</span>').join('')+'</div><p>Type <b>#</b>, <b>##</b>, <b>-</b>, <b>1.</b>, <b>&gt;</b>, <b>[]</b>, or <b>```</b> then '+keyHintHTML('Space',true)+' to format a block. Paste Markdown to format it. Click an equation to edit its source. Markdown markers appear at the caret, just as in Workspace. Type [[ to link notes; use [[Note|label]], [[Note#Heading]], or [[Note#^block-id]]. Click a wikilink to open it or create its missing note. Move the caret into a link with the arrow keys to edit its source; '+keyHintHTML('Ctrl/⌘ click')+' also opens a link while editing. Heading and block suggestions appear after # or #^. Drag images or PDFs into a note. '+keyHintHTML('Ctrl/⌘ click')+' opens a link while editing.</p>');}
 function base64Bytes(data){
  const comma=data.indexOf(',');let encoded=comma<0?data:data.slice(comma+1);
@@ -12516,7 +12492,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(todayAgenda.cont
  if($('#dialog').open)return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase(),editable=isEditableTarget(e.target)||!!e.target.closest('.note-reading .document,.embedded-file-reader,.embedded-file-back');if(!editable&&['Backspace','Delete'].includes(e.key)){if(selected.size||selectedFolders.size){e.preventDefault();deleteWorkspaceSelection();return;}if(pane()?.active===PASSWORD_TAB&&passwordView().selectedFolders.size){e.preventDefault();deletePasswordFolders([...passwordView().selectedFolders]);return;}}if(!e.defaultPrevented&&!editable&&mod&&(key==='z'||key==='y')&&!e.altKey){
  const redo=e.shiftKey||key==='y',canvas=paneViews.get(pane())?.undoCanvas;
  if((!e.target.closest('#sidebar')&&canvas?.(redo))||undoNoteDeletion(redo)){e.preventDefault();return;}
-}if(!editable&&!mod&&!e.altKey&&!e.repeat&&['n','c','f'].includes(key)&&!pane().active&&$('#menu').hidden){e.preventDefault();if(key==='n')newNote();else if(key==='c')newCanvas();else createFolder();return;}if(!editable&&!mod&&!e.altKey&&(e.key==='?'||(e.shiftKey&&e.code==='Slash'))){e.preventDefault();helpDialog();return;}if(mod&&key==='/'){e.preventDefault();helpDialog();return;}if(mod&&key==='n'){e.preventDefault();newNote();}else if(mod&&key==='o'){e.preventDefault();$('#import-input').click();}else if(mod&&e.shiftKey&&key==='f'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='\\'){e.preventDefault();toggleSidebar();}else if(mod&&e.shiftKey&&key==='e'){e.preventDefault();if(activeNote())exportDialog([activeNote().id]);}else if(mod&&e.shiftKey&&key==='w'){e.preventDefault();closeTab(currentPane,pane().active);}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);}else if(mod&&key==='s'){e.preventDefault();saveNow();}
+}if(!editable&&!mod&&!e.altKey&&!e.repeat&&['n','c','f'].includes(key)&&!pane().active&&$('#menu').hidden){e.preventDefault();if(key==='n')newNote();else if(key==='c')newCanvas();else createFolder();return;}if(!editable&&!mod&&!e.altKey&&(e.key==='?'||(e.shiftKey&&e.code==='Slash'))){e.preventDefault();helpDialog();return;}if(mod&&key==='/'){e.preventDefault();helpDialog();return;}if(mod&&key==='n'){e.preventDefault();newNote();}else if(mod&&key==='k'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='p'){e.preventDefault();printActiveNote();}else if(mod&&key==='o'){e.preventDefault();$('#import-input').click();}else if(mod&&e.shiftKey&&key==='f'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='\\'){e.preventDefault();toggleSidebar();}else if(mod&&e.shiftKey&&key==='e'){e.preventDefault();if(activeNote())exportDialog([activeNote().id]);}else if(mod&&e.shiftKey&&key==='w'){e.preventDefault();closeTab(currentPane,pane().active);}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);}else if(mod&&key==='s'){e.preventDefault();saveNow();}
 });
 async function pastePlainFromClipboard(engine,selection,source){
  try{

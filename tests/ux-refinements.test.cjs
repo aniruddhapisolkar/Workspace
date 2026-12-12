@@ -584,7 +584,7 @@ test('cross-tree drags route Files, Archive and Trash payloads to the drop desti
   const trashedNotes=[],trashedFolders=[];
   const folderInTrash=id=>{const byId=new Map(w.folders.map(f=>[f.id,f]));let cur=id;const seen=new Set();while(cur&&!seen.has(cur)){seen.add(cur);const f=byId.get(cur);if(!f)return false;if(f.deleted)return true;cur=f.parent;}return false;};
   const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(w.folders.map(f=>[f.id,f]))}),uid:()=> 'archive',invalidateWorkspaceIndex:()=>{},changed:()=>{},captureWikiReferences:()=>[],maintainWikiReferences:()=>{},folderInTrash,noteBy:id=>w.notes.find(n=>n.id===id),quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},render:()=>{},flash:()=>{},restoreTrashLinks:()=>{},deletionHistories:new Map(),confirmTrashRestore:(_w,_ids,commit)=>commit(),moveFilesWithConflicts:async (_w,files,dest)=>{for(const n of files)if(!n.deleted)n.folder=dest;return true;},trashNotes:ids=>trashedNotes.push([...ids]),trashWorkspaceFolders:ids=>trashedFolders.push([...ids]),quietIncomingLinks:async()=>({hits:[],incomplete:true}),wsLoadMany:async()=>{},wsLazy:new WeakSet(),isMediaFile:()=>false,isCanvasFile:()=>false,setTimeout,clearTimeout,dragFolder:null,dragIds:[],archiveMode:false,trashMode:false});
-  vm.runInContext(section('function descendants(', "$('#archive-nav').onclick")+section('function restoreWorkspaceFolders(', 'function restoreTrashedNotes(')+section('function restoreTrashedNotes(', 'function confirmTrashRestore(')+section('let dragFromTrash=false', 'for(const [button,kind]'),ctx);
+  vm.runInContext(section('function descendants(', "$('#archive-nav').onclick")+section('function restoreWorkspaceFolders(', 'function restoreTrashedNotes(')+section('function restoreTrashedNotes(', 'function confirmTrashRestore(')+section('let dragFromTrash=false', 'function notesInFolder('),ctx);
   await ctx.trashTreeDragPayload({ids:['a','t']});assert.deepEqual(trashedNotes,[['a']]);
   await ctx.trashTreeDragPayload({ids:[],folder:'filesFolder'});assert.deepEqual(trashedFolders,[['filesFolder']]);
   await ctx.moveTreeDragPayload({ids:[],folder:'archSub'},null);assert.equal(w.folders.find(f=>f.id==='archSub').parent,null);
@@ -595,6 +595,8 @@ test('cross-tree drags route Files, Archive and Trash payloads to the drop desti
   await ctx.moveTreeDragPayload({ids:[],folder:'trashFolder'},'archive');const old=w.folders.find(f=>f.id==='trashFolder');assert.equal(old.deleted,0);assert.equal(old.parent,'archive');assert.equal(w.folders.find(f=>f.id==='trashChild').deleted,0);assert.equal(w.notes.find(n=>n.id==='inside').deleted,0);
   assert.equal(await ctx.moveTreeDragPayload({ids:[],folder:'filesFolder'},'ffChild'),false);assert.equal(w.folders.find(f=>f.id==='filesFolder').parent,null);
   assert.equal(await ctx.moveTreeDragPayload({ids:[],folder:'archive'},null),false);
+  assert.doesNotMatch(html,/scheduleTreeButtonSwitch/);
+  assert.doesNotMatch(html,/for\(const \[button,kind\] of/);
 });
 
 test('Files, Trash and Archive select distinct trees without toggling off', () => {
@@ -780,12 +782,12 @@ test('second drag to a split pane shows one whole-pane drop window, never two ha
   assert.match(html,/for\(const other of \$\$\('\.tab-split-target',target\.el\)\)if\(other!==hint\)\{clearTimeout\(other\._splitHideTimer\);other\.remove\(\);\}/);
 });
 
-test('settings removes the Shortcuts button and aligns the three remaining actions', () => {
+test('settings removes the Shortcuts button and aligns the remaining action', () => {
   assert.doesNotMatch(html,/id="settings-shortcuts"/);
   assert.match(html,/settings-buttons/);
   assert.match(html,/id="settings-calendar"/);
-  assert.match(html,/id="settings-import"/);
-  assert.match(html,/id="settings-export"/);
+  assert.doesNotMatch(html,/id="settings-import"/);
+  assert.doesNotMatch(html,/id="settings-export"/);
 });
 
 test('split PDF views are independent and only single-pane PDF state is persisted', () => {
