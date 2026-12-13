@@ -11328,7 +11328,13 @@ async function trashTreeDragPayload(payload){
  }catch{}
  if(workspace()!==w)return;
  if(folderIds.length)trashWorkspaceFolders(folderIds,true,owners);
- else trashNotes(notes.map(n=>n.id),true,owners);
+ else{
+  try{flushPendingNoteHTML();await wsLoadMany(notes.filter(n=>!isMediaFile(n)&&wsLazy.has(n)),w);}catch{}
+  if(workspace()!==w)return;
+  const empty=notes.filter(isEmptyFileForPermanentDelete),rest=notes.filter(n=>!empty.includes(n));
+  if(empty.length){permanentDeleteFiles(w,empty,owners);flash(empty.length===1?'Empty file deleted permanently.':empty.length+' empty files deleted permanently.');}
+  if(rest.length)trashNotes(rest.map(n=>n.id),true,owners);
+ }
 }
 for(const [button,kind] of [[$('#files-nav'),'files'],[$('#trash-toggle'),'trash'],[$('#archive-nav'),'archive']]){
  button.addEventListener('dragover',e=>{
@@ -11428,7 +11434,39 @@ function moveDialog(ids,folderId=null){
  search.oninput=paint;search.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const buttons=$$('button:not(:disabled)',list);(e.key==='ArrowDown'?buttons[0]:buttons.at(-1))?.focus();}else if(e.key==='Enter'){e.preventDefault();if(!search.value.trim())return;const buttons=$$('button:not(:disabled)',list);if(buttons.length===1)buttons[0].click();else buttons[0]?.focus();}};
  list.onkeydown=e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const buttons=$$('button:not(:disabled)',list),index=buttons.indexOf(document.activeElement),next=index+(e.key==='ArrowDown'?1:-1);if(next<0)search.focus();else buttons[Math.min(buttons.length-1,next)]?.focus();};paint();
 }
-function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return checkNoteTrash(w,notes);let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id));detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterPanes=structuredClone(w.panes);frame.afterPane=currentPane;history.undo.push(frame);if(history.undo.length>50)history.undo.shift();history.redo=[];changed();render();$('#tree').focus({preventScroll:true});flash(notes.length===1?'File moved to trash. Ctrl/⌘ Z to undo.':notes.length+' files moved to trash. Ctrl/⌘ Z to undo.');}
+function isEmptyFileForPermanentDelete(n){
+ if(!n||n.deleted||isMediaFile(n))return false;
+ if(isCanvasFile(n))return Array.isArray(n.canvas?.items)&&n.canvas.items.length===0;
+ if(typeof n.html!=='string')return false;
+ if(/data-asset|class="media|<img|<video|<audio|<embed|<iframe/i.test(n.html))return false;
+ return !plainText(n.html).trim();
+}
+function permanentDeleteFiles(w,files,owners){
+ const removed=new Set(files.map(n=>n.id));
+ detachTrashLinks(w,removed,owners);
+ purgeFilesForever(w,removed,new Set());
+}
+async function trashNotesForUser(w,notes){
+ if(quietTrashChecks.has(w))return;
+ quietTrashChecks.add(w);
+ let rest=[];
+ try{
+  flushPendingNoteHTML();
+  await wsLoadMany(notes.filter(n=>!isMediaFile(n)&&typeof wsLazy!=='undefined'&&wsLazy.has(n)),w);
+  if(workspace()!==w)return;
+  const empty=notes.filter(isEmptyFileForPermanentDelete);
+  rest=notes.filter(n=>!empty.includes(n));
+  if(empty.length){
+   const owners=await prepareTrashLinkOwners(w,new Set(empty.map(n=>n.id)));
+   if(workspace()!==w)return;
+   permanentDeleteFiles(w,empty,owners);
+   flash(empty.length===1?'Empty file deleted permanently.':empty.length+' empty files deleted permanently.');
+  }
+ }catch(error){flash(error.message,true);return;}
+ finally{quietTrashChecks.delete(w);}
+ if(rest.length)void checkNoteTrash(w,rest);
+}
+function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return trashNotesForUser(w,notes);let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id));detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterPanes=structuredClone(w.panes);frame.afterPane=currentPane;history.undo.push(frame);if(history.undo.length>50)history.undo.shift();history.redo=[];changed();render();$('#tree').focus({preventScroll:true});flash(notes.length===1?'File moved to trash. Ctrl/⌘ Z to undo.':notes.length+' files moved to trash. Ctrl/⌘ Z to undo.');}
 function undoNoteDeletion(redo=false){
  const w=workspace(),history=deletionHistories.get(w.id),stack=redo?history?.redo:history?.undo;if(!stack?.length)return false;if(quietTrashChecks.has(w))return true;
  const frame=stack.at(-1),ids=new Set(frame.notes.map(row=>row.id));if(redo&&frame.kind==='folders')for(const root of frame.roots)for(const n of w.notes)if(!n.deleted&&descendants(root).has(n.folder))ids.add(n.id);
@@ -11452,15 +11490,19 @@ function undoNoteDeletionPrepared(redo=false,owners=[]){
 }
 function isEditableTarget(target){return !!target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');}
 
+function purgeFilesForever(w,removed,removedFolders){
+ purgeTrashLinks(w,removed);
+ w.favorites=favoriteItems(w).filter(ref=>!(ref.kind==='folder'?removedFolders:removed).has(ref.id));
+ if(w.pinnedFolders)w.pinnedFolders=w.pinnedFolders.filter(id=>!removedFolders.has(id));
+ for(const id of removed){sourceHistory.delete(w.id+':'+id);notePositions(w).delete(id);}
+ dirtyResumeWorkspaces.add(w);flushResumePositions();deletionHistories.delete(w.id);w.notes=w.notes.filter(note=>!removed.has(note.id));w.folders=w.folders.filter(folder=>!removedFolders.has(folder.id));clearSelections();if(removedFolders.has(activeFolder))activeFolder=null;
+ w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!removed.has(id));if(removed.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();
+ const used=new Set(w.wallpaper?[w.wallpaper]:[]);for(const note of w.notes)for(const id of noteAssetIds(note))used.add(id);for(const id of Object.keys(w.assets))if(!used.has(id)){delete w.assets[id];void pdfEngine.forget(id);}changed();render();
+}
 function deleteForever(ids,folderIds=[]){
  flushPendingNoteHTML();const w=workspace(),removedFolders=new Set();for(const id of folderIds)if(w.folders.some(folder=>folder.id===id&&folder.deleted))for(const child of descendants(id))removedFolders.add(child);const removed=new Set([...ids,...w.notes.filter(note=>removedFolders.has(note.folder)).map(note=>note.id)]);if(!removed.size&&!removedFolders.size)return;
  confirmAction('Delete permanently?',(removedFolders.size?removedFolders.size+' folder(s) and ':'')+removed.size+' file(s) and their removed links will be deleted permanently. This cannot be undone.',()=>{
-  purgeTrashLinks(w,removed);
-  w.favorites=favoriteItems(w).filter(ref=>!(ref.kind==='folder'?removedFolders:removed).has(ref.id));
-  if(w.pinnedFolders)w.pinnedFolders=w.pinnedFolders.filter(id=>!removedFolders.has(id));
-  for(const id of removed){sourceHistory.delete(w.id+':'+id);notePositions(w).delete(id);}
-  dirtyResumeWorkspaces.add(w);flushResumePositions();deletionHistories.delete(w.id);w.notes=w.notes.filter(note=>!removed.has(note.id));w.folders=w.folders.filter(folder=>!removedFolders.has(folder.id));clearSelections();if(removedFolders.has(activeFolder))activeFolder=null;
-  const used=new Set(w.wallpaper?[w.wallpaper]:[]);for(const note of w.notes)for(const id of noteAssetIds(note))used.add(id);for(const id of Object.keys(w.assets))if(!used.has(id)){delete w.assets[id];void pdfEngine.forget(id);}changed();render();
+  purgeFilesForever(w,removed,removedFolders);
  },'Delete permanently');
 }
 function workspaceDialog(){if(workspaceBatchDepth){flash('Wait for the import to finish before switching workspaces.');return;}const d=showDialog('Workspaces','<div class="workspace-list" id="workspace-list"></div><div class="buttons"><button type="button" id="rename-workspace">Rename</button><button type="button" id="delete-workspace" class="danger">Delete workspace…</button><button type="button" id="import-workspace">Import…</button><button type="button" class="primary" id="new-workspace">New workspace</button></div>');for(const w of storeState.workspaces){const row=document.createElement('div');row.className='workspace-row';const b=document.createElement('button');b.type='button';b.className='workspace-open'+(w.id===workspace().id?' current':'');b.innerHTML='<span>'+esc(w.name)+'</span><small>'+w.notes.filter(n=>!n.deleted).length+' files</small>';b.onclick=()=>{flushPendingNoteHTML();storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;query='';searchMode=false;trashMode=false;d.close();changed();render();};const remove=document.createElement('button');remove.type='button';remove.className='workspace-delete icon';remove.title='Delete workspace';remove.setAttribute('aria-label','Delete workspace '+w.name);remove.innerHTML=icon('trash');remove.onclick=()=>deleteWorkspaceDialog(w);row.append(b,remove);$('#workspace-list').append(row);}$('#rename-workspace').onclick=()=>askName('Rename workspace',workspace().name,name=>{workspace().name=name;changed();render();});$('#delete-workspace').onclick=()=>deleteWorkspaceDialog(workspace());$('#import-workspace').onclick=()=>{d.close();$('#import-input').click();};$('#new-workspace').onclick=()=>askName('New workspace','Untitled Workspace',name=>{flushPendingNoteHTML();const w=newWorkspace(name);storeState.workspaces.push(w);storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;changed();render();});}

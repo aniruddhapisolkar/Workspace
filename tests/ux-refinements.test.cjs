@@ -590,8 +590,8 @@ test('cross-tree drags route Files, Archive and Trash payloads to the drop desti
   ]};
   const trashedNotes=[],trashedFolders=[];
   const folderInTrash=id=>{const byId=new Map(w.folders.map(f=>[f.id,f]));let cur=id;const seen=new Set();while(cur&&!seen.has(cur)){seen.add(cur);const f=byId.get(cur);if(!f)return false;if(f.deleted)return true;cur=f.parent;}return false;};
-  const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(w.folders.map(f=>[f.id,f]))}),uid:()=> 'archive',invalidateWorkspaceIndex:()=>{},changed:()=>{},captureWikiReferences:()=>[],maintainWikiReferences:()=>{},folderInTrash,noteBy:id=>w.notes.find(n=>n.id===id),quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},render:()=>{},flash:()=>{},restoreTrashLinks:()=>{},deletionHistories:new Map(),confirmTrashRestore:(_w,_ids,commit)=>commit(),moveFilesWithConflicts:async (_w,files,dest)=>{for(const n of files)if(!n.deleted)n.folder=dest;return true;},trashNotes:ids=>trashedNotes.push([...ids]),trashWorkspaceFolders:ids=>trashedFolders.push([...ids]),quietIncomingLinks:async()=>({hits:[],incomplete:true}),wsLoadMany:async()=>{},wsLazy:new WeakSet(),isMediaFile:()=>false,isCanvasFile:()=>false,setTimeout,clearTimeout,dragFolder:null,dragIds:[],archiveMode:false,trashMode:false});
-  vm.runInContext(section('function descendants(', "$('#archive-nav').onclick")+section('function restoreWorkspaceFolders(', 'function restoreTrashedNotes(')+section('function restoreTrashedNotes(', 'function confirmTrashRestore(')+section('let dragFromTrash=false', 'for(const [button,kind]'),ctx);
+  const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(w.folders.map(f=>[f.id,f]))}),uid:()=> 'archive',invalidateWorkspaceIndex:()=>{},changed:()=>{},captureWikiReferences:()=>[],maintainWikiReferences:()=>{},folderInTrash,noteBy:id=>w.notes.find(n=>n.id===id),quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},render:()=>{},flash:()=>{},restoreTrashLinks:()=>{},deletionHistories:new Map(),confirmTrashRestore:(_w,_ids,commit)=>commit(),moveFilesWithConflicts:async (_w,files,dest)=>{for(const n of files)if(!n.deleted)n.folder=dest;return true;},trashNotes:ids=>trashedNotes.push([...ids]),trashWorkspaceFolders:ids=>trashedFolders.push([...ids]),quietIncomingLinks:async()=>({hits:[],incomplete:true}),wsLoadMany:async()=>{},wsLazy:new WeakSet(),isMediaFile:()=>false,isCanvasFile:()=>false,setTimeout,clearTimeout,dragFolder:null,dragIds:[],archiveMode:false,trashMode:false,flushPendingNoteHTML:()=>{},plainText:html=>String(html||'').replace(/<[^>]*>/g,' '),detachTrashLinks:()=>{},purgeTrashLinks:()=>{},favoriteItems:ww=>ww.favorites||[],sourceHistory:new Map(),notePositions:()=>new Map(),dirtyResumeWorkspaces:new Set(),flushResumePositions:()=>{},noteAssetIds:()=>new Set(),pdfEngine:{forget:async()=>{}},collapseEmptyPanes:()=>{}});
+  vm.runInContext(section('function descendants(', "$('#archive-nav').onclick")+section('function restoreWorkspaceFolders(', 'function restoreTrashedNotes(')+section('function restoreTrashedNotes(', 'function confirmTrashRestore(')+section('let dragFromTrash=false', 'for(const [button,kind]')+section('function isEmptyFileForPermanentDelete(', 'function trashNotes('),ctx);
   await ctx.trashTreeDragPayload({ids:['a','t']});assert.deepEqual(trashedNotes,[['a']]);
   await ctx.trashTreeDragPayload({ids:[],folder:'filesFolder'});assert.deepEqual(trashedFolders,[['filesFolder']]);
   await ctx.moveTreeDragPayload({ids:[],folder:'archSub'},null);assert.equal(w.folders.find(f=>f.id==='archSub').parent,null);
@@ -910,6 +910,36 @@ test('file deletion undo, redo and Trash recovery update source and persistent l
   assert.equal(ctx.undoNoteDeletionPrepared(true,[owner]),true);assert.ok(target.deleted);assert.equal(owner.source,'Before  and  after.');
   const before=owner.source;owner.source='New '+before;ctx.rebaseTrashLinkPositions(w.trashLinks,before,owner.source);w.trashLinks=JSON.parse(JSON.stringify(w.trashLinks));
   ctx.restoreTrashedNotes(['a'],true);assert.equal(target.deleted,0);assert.equal(owner.source,'New '+original);assert.equal(w.trashLinks.length,0);
+});
+
+test('deleting an empty note or canvas deletes it permanently, other files still trash', async () => {
+  const owner={id:'o1',title:'Owner',html:'<p>words</p>',source:'see [[e1]] end'};
+  const emptyNote={id:'e1',title:'Empty',html:'<p> </p>'},emptyCanvas={id:'e2',type:'canvas',title:'EmptyCanvas',html:'',canvas:{items:[]}};
+  const fullNote={id:'f1',title:'Full',html:'<p>words</p>'},fullCanvas={id:'f2',type:'canvas',title:'FullCanvas',html:'',canvas:{items:[{id:'c1'}]}},media={id:'m1',type:'image',asset:'a1',title:'Pic',html:''};
+  const w={id:'w',notes:[owner,emptyNote,emptyCanvas,fullNote,fullCanvas,media],folders:[],assets:{},panes:[{tabs:['e1','f1'],active:'e1'}],favorites:[{kind:'note',id:'e1'},{kind:'note',id:'f1'}],pinnedFolders:['keep-folder']};
+  let preparedIds=[],detachedIds=[],purgedIds=[],trashedRest=[],flashes=[];
+  const ctx=vm.createContext({workspace:()=>w,noteBy:id=>w.notes.find(n=>n.id===id),isMediaFile:n=>!!n?.asset,isCanvasFile:n=>n?.type==='canvas',plainText:html=>String(html||'').replace(/<[^>]*>/g,' '),wsLazy:new WeakSet(),wsLoadMany:async()=>{},quietTrashChecks:new WeakSet(),flushPendingNoteHTML:()=>{},prepareTrashLinkOwners:async(_w,ids)=>{preparedIds=[...ids];return [owner];},checkNoteTrash:async(_w,rest)=>{trashedRest=rest.map(n=>n.id);},detachTrashLinks:(_w,ids)=>{detachedIds=[...ids];owner.source='see  end';},purgeTrashLinks:(_w,ids)=>{purgedIds=[...ids];},favoriteItems:ww=>ww.favorites||[],sourceHistory:new Map(),notePositions:()=>new Map(),dirtyResumeWorkspaces:new Set(),flushResumePositions:()=>{},deletionHistories:new Map([['w',{undo:[1]}]]),noteAssetIds:()=>new Set(),pdfEngine:{forget:async()=>{}},clearSelections:()=>{},collapseEmptyPanes:()=>{},changed:()=>{},render:()=>{},structuredClone,flash:m=>flashes.push(m),currentPane:0,activeFolder:null});
+  vm.runInContext(section('function isEmptyFileForPermanentDelete(', 'function workspaceDialog('),ctx);
+  assert.equal(ctx.isEmptyFileForPermanentDelete(emptyNote),true);
+  assert.equal(ctx.isEmptyFileForPermanentDelete(emptyCanvas),true);
+  assert.equal(ctx.isEmptyFileForPermanentDelete(fullNote),false);
+  assert.equal(ctx.isEmptyFileForPermanentDelete(fullCanvas),false);
+  assert.equal(ctx.isEmptyFileForPermanentDelete(media),false);
+  assert.equal(ctx.isEmptyFileForPermanentDelete({id:'l1',type:'canvas',title:'Lazy'}),false);
+  assert.equal(ctx.isEmptyFileForPermanentDelete({id:'l2',title:'Lazy',html:undefined}),false);
+  assert.equal(ctx.isEmptyFileForPermanentDelete({id:'l3',title:'Embed',html:'<p><span class="media" data-asset="a"></span></p>'}),false);
+  await ctx.trashNotes(['e1','e2','f1','f2','m1']);
+  assert.deepEqual([...preparedIds].sort(),['e1','e2']);
+  assert.deepEqual([...detachedIds].sort(),['e1','e2']);
+  assert.deepEqual([...purgedIds].sort(),['e1','e2']);
+  assert.deepEqual(w.notes.map(n=>n.id),['o1','f1','f2','m1']);
+  assert.deepEqual(plain(trashedRest),['f1','f2','m1']);
+  assert.equal(owner.source,'see  end');
+  assert.deepEqual(w.favorites,[{kind:'note',id:'f1'}]);
+  assert.deepEqual(w.pinnedFolders,['keep-folder']);
+  assert.deepEqual(plain(w.panes[0].tabs),['f1']);assert.equal(w.panes[0].active,'f1');
+  assert.equal(ctx.deletionHistories.has('w'),false);
+  assert.ok(flashes.includes('2 empty files deleted permanently.'));
 });
 
 function editorHelpers() {
