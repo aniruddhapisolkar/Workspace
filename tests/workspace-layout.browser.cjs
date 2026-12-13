@@ -638,8 +638,8 @@ async function main() {
     const imageCard=page.locator('.pane').first().locator('.canvas-card[data-image-card=true]').first();
     const pdfCard=page.locator('.pane').first().locator('.canvas-card-pdf').first();
     await noteCard.click();
-    await imageCard.click({modifiers:['Control']});
-    await pdfCard.click({modifiers:['Control']});
+    await imageCard.click({modifiers:[process.platform==='darwin'?'Meta':'Control']});
+    await pdfCard.click({modifiers:[process.platform==='darwin'?'Meta':'Control']});
     assert.equal(await page.locator('.pane').first().locator('.canvas-card[data-selected=true]').count(),3,'modifier selection includes every clicked card');
     await pdfCard.click({button:'right'});
     assert.equal(await page.locator('.pane').first().locator('.canvas-card[data-selected=true]').count(),3,'right click preserves the selection');
