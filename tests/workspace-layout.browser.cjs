@@ -121,7 +121,8 @@ async function checkCanvasCodeFolds(browser) {
     await note.locator('.code-fold svg').click();
     await page.evaluate(()=>toggleNoteReading(true));
     assert.equal(await note.locator('.code-fold').getAttribute('aria-expanded'),'false','Standalone Reading mode preserves folds');
-    await page.getByRole('button',{name:'Exit reading mode and edit'}).click();
+    await page.getByRole('button',{name:'View options · Read'}).click();
+    await page.getByRole('menuitemcheckbox',{name:'Write',exact:true}).click();
     assert.equal(await note.locator('.code-fold').getAttribute('aria-expanded'),'false','Leaving Reading mode preserves folds');
     assert.deepEqual(errors,[]);
   } finally {
@@ -599,7 +600,8 @@ async function main() {
     await page.locator('.pane').first().locator('.note-title').click();
     assert.ok(!(await page.locator('#format-menu-panel').isVisible()),'clicking away closes the panel');
     await page.keyboard.press('Escape');
-    await page.locator('.pane').first().locator('.outline-trigger').click();
+    await page.locator('.pane').first().getByRole('button',{name:'Document options'}).click();
+    await page.getByRole('menuitem',{name:'Outline',exact:true}).click();
     await page.mouse.move(10,100);await page.waitForTimeout(300);
     assert.ok(await page.locator('.pane').first().locator('.document-outline').isVisible(),'outline stays open after leaving its button');
     await page.locator('.pane').first().locator('.document-scroll').evaluate(el=>{el.scrollTop=el.scrollHeight;});

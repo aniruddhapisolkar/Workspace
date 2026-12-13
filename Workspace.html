@@ -1415,7 +1415,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tab-list .tab-pin-icon svg{width:14px;height:14px}
 .tab-list .tab-group-label{max-width:100px;height:21px;padding:2px 6px;margin:0 2px;font-size:12px}
 .tabs>.icon{flex:0 0 25px;width:25px;height:25px;margin:0}
-.tabs>.pane-view-trigger{height:25px;margin:0;padding:2px 5px;flex:none}
+.pane-top>.pane-view-trigger{height:28px;margin:0;padding:2px 6px;flex:none}
 .tabs>.flex{min-width:0}
 .tab-list .tab.active,.tab-list .tab.active:not(.pinned),body.subtle-hierarchy .tab-list .tab.active,body.light.subtle-hierarchy .tab-list .tab.active{background:color-mix(in srgb,var(--ws-control-raised) 90%,black);border-color:var(--line);box-shadow:none}
 .tab-list .tab.grouped,.tab-list .tab.active.grouped{border-bottom-color:var(--group-color);box-shadow:none}
@@ -9165,8 +9165,6 @@ function canvasBoundsContain(outer,inner){return !!outer&&outer.left<=inner.left
 function canvasConnectionNear(a,b,bounds){const margin=32;return Math.max(a.x+a.w,b.x+b.w)+margin>=bounds.left&&Math.min(a.x,b.x)-margin<=bounds.right&&Math.max(a.y+a.h,b.y+b.h)+margin>=bounds.top&&Math.min(a.y,b.y)-margin<=bounds.bottom;}
 function mountCanvas(view){
  const {workspace:w,note:n,pane:p,el}=view,items=n.canvas.items;
- const settingsButton=$('[data-action=note-menu]',el);
- settingsButton.title='Canvas settings';settingsButton.setAttribute('aria-label','Canvas settings');
  const shell=document.createElement('section');shell.className='canvas-pane';shell.setAttribute('aria-label','Infinite canvas');
  shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false"><div class="canvas-selection-tools" hidden><output aria-live="polite"></output><button type="button" class="canvas-group-selection" title="Group selection · Ctrl/⌘ G">Group</button><button type="button" class="canvas-ungroup-selection" title="Ungroup selection · Ctrl/⌘ Shift G">Ungroup</button></div>'+canvasButton('upload','Upload images, PDFs, or Markdown notes','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
  const heading=$('.canvas-heading',shell),title=$('.canvas-title',shell),surface=$('.canvas-surface',shell),layer=$('.canvas-layer',shell),input=$('.canvas-input',shell);
@@ -9985,8 +9983,8 @@ function mountCanvas(view){
  }
  function closeTextView(restoreFocus=false){
   if(!textView)return;
-  const {panel,engine,item,outline,disposeOutline,disposeSticky}=textView;textView=null;
-  disposeOutline?.();disposeSticky?.();if(outline)outline.hidden=true;
+  const {panel,engine,item,disposeOutline,disposeSticky}=textView;textView=null;
+  disposeOutline();disposeSticky();
   engine.dispose();releasePdfs(panel);panel.remove();hideFloating();
   heading.hidden=surface.hidden=false;updateView();
   if(restoreFocus)$('.canvas-text-full',cards.get(item.id))?.focus({preventScroll:true});
@@ -9999,9 +9997,7 @@ function mountCanvas(view){
   panel.innerHTML='<div class="canvas-heading"><button type="button" class="canvas-back">'+icon('left')+' Back to canvas</button></div><div class="document-scroll"><article class="document'+(settings().narrow?' narrow':'')+'"><div class="editor" role="textbox" aria-label="Canvas text" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write anything, or type / for more…"></div></article></div><footer class="statusbar"></footer>';
   heading.hidden=surface.hidden=true;shell.append(panel);
   const root=$('.editor',panel),engine=mountCanvasTextEditor(root,item);
-  const outline=$('.outline-trigger',el);
-  if(outline)outline.hidden=false;
-  textView={panel,engine,item,outline,disposeOutline:outline?wireDocumentOutline(el,engine):null,disposeSticky:wireStickyNoteHeading({engine,scroll:$('.document-scroll',panel)})};
+  textView={panel,engine,item,disposeOutline:wireDocumentOutline(el,engine),disposeSticky:wireStickyNoteHeading({engine,scroll:$('.document-scroll',panel)})};
   $('.canvas-back',panel).onclick=()=>closeTextView(true);
   panel.onkeydown=event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeTextView(true);}};
   engine.focusVisibleEnd();rememberSelection();scheduleStatus();
@@ -10899,10 +10895,10 @@ function renderPanes(){
  }
  if(i){const divider=paneDivider();root.append(divider);}
  const el=document.createElement('section');el.className='pane'+(i===currentPane?' focused':'');el.dataset.pane=i;el.setAttribute('aria-label','Note pane '+(i+1));if(workspace().panes.length===2)el.style.flexBasis=(i?1-workspace().splitRatio:workspace().splitRatio)*100+'%';
- el.innerHTML='<div class="tabs"><div class="tab-list" role="tablist"></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"')+'<span class="flex"></span><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" title="View options">View'+icon('down')+'</button></div><div class="pane-top">'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"')+ib('left','Back · Alt Left','back','data-pane="'+i+'"')+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"')+'<span class="flex"></span><span class="save-label"></span>'+ib('note','Document outline','document-outline','data-pane="'+i+'"')+'<button type="button" class="note-insert-trigger" data-action="insert-content" data-pane="'+i+'" title="Insert into note">Insert</button>'+ib('more','File options','note-menu','data-pane="'+i+'"')+'</div>';
- $('.pane-top button[data-action=sidebar]',el).classList.add('show-sidebar');$('[data-action=document-outline]',el).classList.add('outline-trigger');
+ el.innerHTML='<div class="tabs"><div class="tab-list" role="tablist"></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"')+'</div><div class="pane-top">'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"')+ib('left','Back · Alt Left','back','data-pane="'+i+'"')+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"') +'<span class="flex"></span><span class="save-label"></span><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" title="View options">View'+icon('down')+'</button>'+ib('more','Document options','note-menu','data-pane="'+i+'"')+'</div>';
+ $('.pane-top button[data-action=sidebar]',el).classList.add('show-sidebar');
  const view={workspace:w,index:i,note:noteBy(p.active),active:p.active,pane:p,el,cleanups:[],tabs:null};paneViews.set(p,view);renderPaneTabs(el,p,i,view);
- wireTabDrop($('.tabs',el),i);const n=noteBy(p.active);$('.outline-trigger',el).hidden=!n||isMediaFile(n)||isCanvasFile(n);$('.note-insert-trigger',el).hidden=!n||isMediaFile(n)||isCanvasFile(n);if(isNewTab(p.active)){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===CALENDAR_TAB){view.updateCalendarTask=mountCalendar(el);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===PASSWORD_TAB){mountPasswordManager(el);$('[data-action=note-menu]',el).hidden=true;}else if(isCanvasFile(n)){view.cleanups.push(mountCanvas(view));}else if(n&&!isMediaFile(n)){const scroll=document.createElement('div');scroll.className='document-scroll';const doc=document.createElement('article');doc.className='document'+(settings().narrow?' narrow':'');doc.innerHTML='<div class="note-title" role="textbox" aria-label="Note title" contenteditable="plaintext-only" spellcheck="false"></div><div class="editor" role="textbox" aria-label="Note body" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write anything, or type / for more…"></div>';
+ wireTabDrop($('.tabs',el),i);const n=noteBy(p.active);if(isNewTab(p.active)){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===CALENDAR_TAB){view.updateCalendarTask=mountCalendar(el);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===PASSWORD_TAB){mountPasswordManager(el);$('[data-action=note-menu]',el).hidden=true;}else if(isCanvasFile(n)){view.cleanups.push(mountCanvas(view));}else if(n&&!isMediaFile(n)){const scroll=document.createElement('div');scroll.className='document-scroll';const doc=document.createElement('article');doc.className='document'+(settings().narrow?' narrow':'');doc.innerHTML='<div class="note-title" role="textbox" aria-label="Note title" contenteditable="plaintext-only" spellcheck="false"></div><div class="editor" role="textbox" aria-label="Note body" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write anything, or type / for more…"></div>';
  $('.note-title',doc).textContent=n.title;scroll.append(doc);el.append(scroll);const status=document.createElement('footer');status.className='statusbar';el.append(status);
  const title=$('.note-title',doc),editor=$('.editor',doc);bindDocumentName(title,n,()=>focusEditor(editor));editor.ondragover=e=>{if(editor.isContentEditable&&e.dataTransfer.types.includes('Files')){e.preventDefault();editor.classList.add('drag-over');}};editor.ondragleave=()=>editor.classList.remove('drag-over');editor.ondrop=async e=>{editor.classList.remove('drag-over');if(editor.isContentEditable&&e.dataTransfer.files.length){e.preventDefault();focusPane(i);setCaretAtPoint(e.clientX,e.clientY,editor);await insertMedia([...e.dataTransfer.files],editor);}};
 }
@@ -11448,7 +11444,7 @@ function noteInsertMenu(e){
 }
 function documentMenu(e){
  const n=activeNote();if(!n)return;flushPendingNoteHTML();const engine=activeSourceEditor(),reading=engine?.isReadOnly();
- const tools=isCanvasFile(n)?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind}]:[];
+ const tools=isCanvasFile(n)&&!engine?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:'Outline',icon:'note',run:()=>documentOutlineViews.get(engine.root)?.toggle()},...(!reading?[{text:'Insert…',icon:'plus',run:()=>noteInsertMenu(e)}]:[]),{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind}]:[];
  menuAt([{label:n.title},...tools,...(tools.length?['-']:[]),...fileActionItems(n,[n.id],'editor')],e);
 }
 function collapseSidebarFolders(){
@@ -12641,8 +12637,8 @@ function scheduleDocumentTools(root){
 }
 function disposeDocumentTools(root){if(noteFindSession?.engine.root===root)closeNoteFind();}
 function wireDocumentOutline(paneEl,engine){
- const button=$('.outline-trigger',paneEl),panel=document.createElement('nav');
- panel.className='document-outline';panel.hidden=true;panel.setAttribute('aria-label','Document outline');panel.id='outline-'+uid();button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');paneEl.append(panel);
+ const button=$('[data-action=note-menu]',paneEl),panel=document.createElement('nav');
+ panel.className='document-outline';panel.hidden=true;panel.setAttribute('aria-label','Document outline');panel.id='outline-'+uid();paneEl.append(panel);
  panel.innerHTML='<div class="document-outline-title"><span>Outline</span><span class="outline-count"></span><span class="flex"></span><button type="button" data-outline-step="-1" aria-label="Move heading up" title="Move heading up" hidden>↑</button><button type="button" data-outline-step="1" aria-label="Move heading down" title="Move heading down" hidden>↓</button><button type="button" data-outline-reorder aria-pressed="false">Reorder</button></div><div class="document-outline-list"></div>';
  const list=$('.document-outline-list',panel),toggle=$('[data-outline-reorder]',panel),steps=$$('[data-outline-step]',panel);
  let timer=0,last='',reordering=false,selected=null,dragged=null,dropTarget=null,sections=new Map();
@@ -12716,14 +12712,12 @@ function wireDocumentOutline(paneEl,engine){
   event.preventDefault();const from=dragged,to=+dropTarget.dataset.outlineFrom,after=dropTarget.dataset.outlineDrop==='after';clearDrag();move(from,to,after);
  };
  list.ondragend=clearDrag;
- function open(){clearTimeout(timer);panel.hidden=false;button.setAttribute('aria-expanded','true');refresh();queueReading();}
- function close(){clearTimeout(timer);clearDrag();reordering=false;selected=null;panel.hidden=true;button.setAttribute('aria-expanded','false');}
+ function open(){clearTimeout(timer);panel.hidden=false;refresh();queueReading();($('[data-outline-from]',panel)||toggle).focus({preventScroll:true});}
+ function close(){clearTimeout(timer);clearDrag();reordering=false;selected=null;panel.hidden=true;}
  function outside(event){if(!panel.hidden&&!panel.contains(event.target)&&!button.contains(event.target))close();}
  document.addEventListener('pointerdown',outside,true);
- button.onclick=event=>{event.preventDefault();panel.hidden?open():close();};
- button.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}};
  panel.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();button.focus({preventScroll:true});close();}};
- const view={panel,refresh,close};documentOutlineViews.set(engine.root,view);
+ const view={panel,refresh,close,toggle:()=>panel.hidden?open():close()};documentOutlineViews.set(engine.root,view);
  return ()=>{clearTimeout(timer);cancelAnimationFrame(readingFrame);document.removeEventListener('pointerdown',outside,true);scroller?.removeEventListener('scroll',queueReading);panel.remove();documentOutlineViews.delete(engine.root);};
 }
 document.addEventListener('keydown',event=>{
@@ -13142,14 +13136,6 @@ function applyNoteReading(view,enabled){
  title.contentEditable=enabled?'false':'plaintext-only';
  title.setAttribute('aria-readonly',String(enabled));
  el.classList.toggle('note-reading',enabled);engine.setReadOnly(enabled);
- const insert=$('.note-insert-trigger',el);if(insert)insert.hidden=enabled;
- let edit=$('.reading-edit',el);
- if(enabled&&!edit){
-  edit=document.createElement('button');edit.type='button';edit.className='reading-edit';edit.textContent='Edit';edit.setAttribute('aria-label','Exit reading mode and edit');
-  edit.onclick=()=>{focusPane(view.index);toggleNoteReading(false);};
-  $('.outline-trigger',el).before(edit);
- }
- if(edit)edit.hidden=!enabled;
  updatePaneViewButton(el,view.pane);
 }
 function toggleNoteReading(enabled=!readingPanes.has(pane())){
@@ -13160,7 +13146,7 @@ function toggleNoteReading(enabled=!readingPanes.has(pane())){
  }else readingPanes.delete(view.pane);
  closeMenu();hideFloating();closeNoteFind();documentOutlineViews.get(view.engine.root)?.close();
  applyNoteReading(view,enabled);
- (enabled?$('.reading-edit',view.el):view.engine.root)?.focus({preventScroll:true});
+ (enabled?$('.pane-view-trigger',view.el):view.engine.root)?.focus({preventScroll:true});
 }
 let writingFocusPane=null,focusExitControl=null;
 function paneViewMode(p){
@@ -13171,7 +13157,7 @@ function paneViewMode(p){
 }
 function updatePaneViewButton(el,p){
  const button=$('.pane-view-trigger',el);if(!button)return;
- const mode=paneViewMode(p),name=mode[0].toUpperCase()+mode.slice(1);button.title='View options · '+name;button.setAttribute('aria-label',button.title);
+ const mode=paneViewMode(p),name=mode[0].toUpperCase()+mode.slice(1);button.title='View options · '+name;button.setAttribute('aria-label',button.title);button.firstChild.textContent=mode==='standard'?'View':name;
 }
 function setPaneViewMode(mode){
  const p=pane(),view=paneViews.get(p);closeMenu();if(!view?.note)return;
@@ -16226,10 +16212,8 @@ const wsNavSelector=wsNavScopes.map(spec=>spec[0]).join(',');
 const wsAdaptiveConfigs=[
  {match:'.pane-top',label:'More pane controls',insertBefore:'[data-action="note-menu"]',minFlex:['.workspace-breadcrumb',72,false],items:[
   {selector:'.save-label',priority:1,info:true},
-  {selector:'[data-action="document-outline"]',priority:2,label:'Document outline',icon:'note'},
   {selector:'[data-action="forward"]',priority:3,label:'Forward',icon:'right'},
-  {selector:'[data-action="back"]',priority:4,label:'Back',icon:'left'},
-  {selector:'.note-insert-trigger',priority:5,label:'Insert…',icon:'plus'}
+  {selector:'[data-action="back"]',priority:4,label:'Back',icon:'left'}
  ]},
  {match:'.pdf-reader .file-toolbar',label:'More PDF controls',groups:['.pdf-toolbar-group'],items:[
   {selector:'[data-viewer="numbering"]',priority:1,label:'Page numbering',icon:'settings'},
