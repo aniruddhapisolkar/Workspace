@@ -166,7 +166,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .pane-home.wallpaper-dragging{cursor:grabbing}
 .home-wallpaper-tools{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:4px 8px 4px 12px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);color:var(--text);font-size:12px;cursor:default}
 .home-wallpaper-tools button{border:1px solid var(--line)}
-.home-wallpaper-upload{position:absolute;right:16px;bottom:16px;width:36px;height:36px;background:var(--side);border:1px solid var(--line);color:var(--muted)}
+.home-wallpaper-upload{width:36px;height:36px;background:var(--side);border:1px solid var(--line);color:var(--muted);flex:none;margin-left:auto}
 .home-wallpaper-upload:hover,.home-wallpaper-upload:focus-visible{background:var(--side);color:var(--text);border-color:var(--muted)}
 .wallpaper-setting span{flex:1;font-size:12px}
 .wallpaper-setting button{border:1px solid var(--line)}
@@ -827,7 +827,7 @@ body.subtle-hierarchy button:disabled{opacity:.45}
 .cal-move-undo{margin-left:8px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
 /* The tab + always opens Home; this is the root's separate create action. */
-.home-new-note{position:absolute;left:16px;bottom:16px;z-index:1;padding:8px 12px;background:var(--side);color:var(--text);border:1px solid var(--line);font-size:12px;border-radius:var(--radius-md)}
+.home-new-note{padding:8px 12px;background:var(--side);color:var(--text);border:1px solid var(--line);font-size:12px;border-radius:var(--radius-md)}
 .home-new-note:hover{background:var(--hover)}.pane-home.wallpaper-positioning .home-new-note{display:none}
 .note-insert-trigger{border:1px solid var(--line);font-size:12px;color:var(--muted);padding:4px 8px;white-space:nowrap}.note-insert-trigger:hover{color:var(--text)}
 .note-reading .note-insert-trigger,.pane:has(>.embedded-file-reader) .note-insert-trigger{display:none!important}
@@ -1206,15 +1206,15 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 #toast,#reminder-toast{border-radius:var(--radius-md);padding:12px 16px;bottom:32px;animation:toast-in 180ms var(--motion-ease)}
 #reminder-toast{right:16px}
 @keyframes toast-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
-.home-welcome,.pane-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;color:var(--muted)}
-.home-welcome{position:absolute;inset:0;pointer-events:none}
-.home-welcome svg,.pane-empty svg{width:32px;height:32px;opacity:.65}.home-welcome strong{font-weight:500;font-size:15px;color:var(--text)}.home-welcome small{font-size:12px}
-.home-welcome button{pointer-events:auto;color:var(--muted)}
-.home-welcome a{pointer-events:auto;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-.home-welcome a:hover{color:var(--text)}
-.pane-home:has(.home-wallpaper:not([hidden])) .home-welcome,.pane-home.wallpaper-positioning .home-welcome,.pane-home:has(.scratchpad) .home-welcome{display:none}
-.home-scratch-trigger{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:1;padding:8px 12px;background:var(--surface-raised);border:1px solid var(--border-elevated);border-radius:var(--radius-md);backdrop-filter:blur(12px);font-size:12px;display:flex;gap:8px;align-items:center}
-.pane-home:has(.scratchpad) .home-scratch-trigger,.pane-home.wallpaper-positioning .home-scratch-trigger{display:none}
+.pane-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;color:var(--muted)}
+.pane-empty svg{width:32px;height:32px;opacity:.65}
+.home-start{position:absolute;inset:40% 0 auto;text-align:center;font-size:14px;color:var(--muted)}
+.home-start:hover{color:var(--text)}
+.home-actions{position:absolute;inset:auto 16px 16px;display:flex;align-items:center;gap:8px;z-index:1}
+.pane-home:is(.wallpaper-positioning,:has(.scratchpad)) .home-start,.pane-home.wallpaper-positioning .home-actions{display:none}
+.home-scratch-trigger{padding:8px 12px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);font-size:12px;display:flex;gap:8px;align-items:center}
+.pane-home:has(.scratchpad) .home-scratch-trigger{display:none}
+@media(pointer:coarse){.home-actions>button{min-width:44px;min-height:44px}}
 .scratchpad{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 64px));height:min(480px,calc(100% - 112px));min-height:160px;display:flex;flex-direction:column;overflow:hidden;background:var(--surface-solid);border:1px solid var(--border-elevated);border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-soft);z-index:2;transition:border-color 120ms ease-out}
 .scratchpad-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .scratchpad-header{cursor:grab;touch-action:none;user-select:none}.scratchpad-header:active{cursor:grabbing}.scratchpad-header button{cursor:pointer}.scratchpad{min-height:min(160px,100%)}
@@ -8521,8 +8521,9 @@ function paintHomeWallpaper(home,w){
  image.hidden=!wallpaper;
  applyWallpaperPosition(image,wallpaperPosition(wallpaper));
  home.setAttribute('aria-label',wallpaper?'Home wallpaper. Press Enter to reposition.':'Home');
- const label=(wallpaper?'Change wallpaper':'Upload wallpaper')+' (images or animated GIFs)';
+ const label=wallpaper?'Wallpaper options':'Upload wallpaper';
  button.title=label;button.setAttribute('aria-label',label);
+ button.setAttribute('aria-haspopup',wallpaper?'menu':'false');
 }
 function refreshWorkspaceWallpaper(w){
  for(const view of paneViews.values())if(view.workspace===w)view.paintWallpaper?.();
@@ -8637,12 +8638,18 @@ function mountHome(paneEl,w){
 
  const home=document.createElement('section');home.className='pane-home';
  home.innerHTML='<img class="home-wallpaper" alt="" hidden><div class="home-wallpaper-tools" hidden><span>Drag to reposition</span><button type="button">Done</button></div><button type="button" class="icon home-wallpaper-upload">'+icon('upload')+'</button><input type="file" accept="image/*,.gif" hidden>';
- const input=$('input',home),image=$('.home-wallpaper',home),tools=$('.home-wallpaper-tools',home);
- const newButton=calButton('New note',()=>{focusPane(Number(paneEl.dataset.pane));newNote();},'home-new-note');home.append(newButton);
- const welcome=document.createElement('div');welcome.className='home-welcome';welcome.innerHTML=icon('note')+'<strong>Room for a thought.</strong><small>Press <kbd>S</kbd> for a temporary scratchpad.</small>';
+ const input=$('input',home),image=$('.home-wallpaper',home),tools=$('.home-wallpaper-tools',home),wallpaperButton=$('.home-wallpaper-upload',home);
+ const actions=document.createElement('div');actions.className='home-actions';home.append(actions);
+ const newButton=calButton('New note',()=>{focusPane(Number(paneEl.dataset.pane));newNote();},'home-new-note');
  const startNote=w.notes.find(n=>n.startHere&&!n.deleted);
- if(startNote)welcome.insertAdjacentHTML('beforeend','<small>New here? <a href="#note-'+startNote.id+'" data-note="'+startNote.id+'">Start here</a>.</small>');
- const scratch=calButton('',()=>{focusPane(+paneEl.dataset.pane);openScratchpad(home,w,paneEl);},'home-scratch-trigger');scratch.innerHTML='Scratchpad <kbd>S</kbd>';home.append(welcome,scratch);
+ const hasUserFiles=w.notes.some(n=>!n.startHere&&!n.deleted&&(n.title!=='New Note'||n.html||n.source||n.type||n.folder));
+ if(startNote&&!hasUserFiles){
+  const start=document.createElement('a');start.className='home-start';start.href='#note-'+startNote.id;start.textContent='Start here';
+  start.onclick=event=>{event.preventDefault();openNote(startNote.id,+paneEl.dataset.pane);};home.append(start);
+ }
+ const scratch=calButton('',()=>{focusPane(+paneEl.dataset.pane);openScratchpad(home,w,paneEl);},'home-scratch-trigger');
+ scratch.innerHTML='Scratchpad <kbd>S</kbd>';scratch.title='Temporary scratchpad · S';
+ actions.append(newButton,scratch,wallpaperButton);
 
  let draft=null,drag=null;
  function stopDragging(){
@@ -8708,7 +8715,10 @@ function mountHome(paneEl,w){
   }
  };
  $('button',tools).onclick=()=>finishPositioning(true);
- $('.home-wallpaper-upload',home).onclick=()=>input.click();
+ wallpaperButton.onclick=()=>{
+  if(!workspaceWallpaper(w)){input.click();return;}
+  menuAt([{text:'Reposition wallpaper',run:startPositioning},{text:'Replace wallpaper…',icon:'upload',run:()=>input.click()}],wallpaperButton);
+ };
  input.onchange=()=>{const file=input.files[0];input.value='';if(file)void uploadWorkspaceWallpaper(w,file);};
  paint();paneEl.append(home);if(scratchpads.has(w))openScratchpad(home,w,paneEl,false);
  return paint;
