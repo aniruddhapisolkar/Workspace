@@ -8650,7 +8650,9 @@ function mountHome(paneEl,w){
 }
 function newCanvas(){
  const w=workspace(),folder=defaultCreationFolder(w);
- const n={id:uid(),type:'canvas',title:'New Canvas',html:'',folder,created:Date.now(),updated:Date.now(),canvas:{items:[]}};
+ const used=new Set(w.notes.filter(note=>!note.deleted&&(note.folder||null)===folder).map(note=>wikiKey(note.title)));
+ const title=availableFileTitle('New Canvas',used,n=>' '+n);
+ const n={id:uid(),type:'canvas',title,html:'',folder,created:Date.now(),updated:Date.now(),canvas:{items:[]}};
  w.notes.push(n);openCreatedFile(n);return n;
 }
 function canvasButton(name,label,className=''){
@@ -11654,7 +11656,7 @@ async function duplicateWorkspaceFolder(folder){
  }catch(error){flash(error.message||'Could not duplicate the folder.');}finally{workspaceBatchDepth--;wsScheduleEvict();}
 }
 const recentMoveFolders=new WeakMap();
-function availableFileTitle(title,used){let name=title,index=2;while(used.has(wikiKey(name)))name=title+' ('+index+++')';return name;}
+function availableFileTitle(title,used,suffix=index=>' ('+index+')'){let name=title,index=2;while(used.has(wikiKey(name)))name=title+suffix(index++);return name;}
 function renameConflictFile(w,n,title){if(n.title===title)return;const asset=isMediaFile(n)&&w.assets[n.asset];if(asset){const extension=asset.name.match(/\.[^.]+$/)?.[0]||'',shared=w.notes.some(other=>other!==n&&noteAssetIds(other).has(n.asset))||w.wallpaper===n.asset,id=shared?uid():n.asset;w.assets[id]={...asset,id,name:title+extension};n.asset=id;}n.title=title;n.updated=Date.now();}
 function fileMoveConflicts(w,files,destination){const incoming=new Set(files.map(n=>n.id)),names=new Map(),rows=[];for(const n of w.notes)if(!n.deleted&&!incoming.has(n.id)&&(n.folder||null)===(destination||null))names.set(wikiKey(n.title),n);for(const n of files){const key=wikiKey(n.title),existing=names.get(key);if(existing)rows.push({file:n,existing:incoming.has(existing.id)?null:existing});else names.set(key,n);}return rows;}
 function fileConflictDialog(rows){return new Promise(resolve=>{const choices=new Map(rows.map(row=>[row.file.id,{action:'rename',existing:row.existing}]));let submitted=false;const d=showDialog('File name conflicts','<p class="quiet-context">Rename the incoming file, skip it, or replace the existing file (which moves to Trash).</p><div class="quiet-import-list"></div>',()=>{submitted=true;d.close();resolve(choices);},'Continue','quiet-action-dialog');const closed=()=>{if(d.open)return;d.removeEventListener('close',closed);if(!submitted)resolve(null);};d.addEventListener('close',closed);const list=$('.quiet-import-list',d);for(const row of rows){const line=calElement('div','quiet-import-row'),label=calElement('div','',row.file.title),select=document.createElement('select');select.setAttribute('aria-label','Action for '+row.file.title);select.append(new Option('Rename','rename'),new Option('Skip','skip'));if(row.existing)select.append(new Option('Replace','replace'));select.onchange=()=>choices.get(row.file.id).action=select.value;line.append(label,select);list.append(line);}});}
