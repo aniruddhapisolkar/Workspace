@@ -1110,7 +1110,7 @@ test('name search matches out-of-order terms, ranks exact titles first and ignor
 test('search results show plain rows with no excerpts or preview panel', () => {
   assert.doesNotMatch(html, /search-excerpt|search-preview|searchPassage|rememberSearchPassage|searchPreview|Preview results/);
   assert.doesNotMatch(html, /rowHeight=excerpts\?58:32/);
-  assert.match(html, /const searchResults=searchMode&&!!query\.trim\(\),rowHeight=32;/);
+  assert.match(html, /const searchResults=searchMode&&!!query\.trim\(\),rowHeight=coarseFileRows\.matches\?44:32;/);
   assert.match(html, /\$\('#search-input'\)\.addEventListener\('keydown'/);
 });
 
