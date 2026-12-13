@@ -7908,10 +7908,11 @@ function selectWorkspaceFolder(folder,event){
 function trashWorkspaceFolders(ids,reviewed=false,owners=[]){
  const w=workspace(),roots=ids.filter(id=>w.folders.some(folder=>folder.id===id&&!folder.deleted));if(!roots.length)return;
  const all=new Set();for(const id of roots)for(const child of descendants(id))all.add(child);const folders=w.folders.filter(folder=>all.has(folder.id)&&!folder.deleted),notes=w.notes.filter(note=>all.has(note.folder)&&!note.deleted),stamp=Date.now(),batch=uid();
- if(!reviewed)return checkNoteTrash(w,notes,{folder:true,commit:(_,owners)=>trashWorkspaceFolders(roots,true,owners)});
+ if(!reviewed)return moveToTrash(w,notes,(_,owners)=>trashWorkspaceFolders(roots,true,owners));
+ const nextFocus=trashFocusTarget(new Set([...all,...notes.map(note=>note.id)]));
  const frame={kind:'folders',roots,batch,stamp,folderRows:folders.map(folder=>({id:folder.id,deleted:folder.deleted||0,trashBatch:folder.trashBatch})),notes:notes.map(note=>({id:note.id,deleted:note.deleted||0,trashBatch:note.trashBatch})),panes:structuredClone(w.panes),currentPane};
  let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}detachTrashLinks(w,new Set(notes.map(note=>note.id)),owners);for(const folder of folders){folder.deleted=stamp;folder.trashBatch=batch;}for(const note of notes){note.deleted=stamp;note.trashBatch=batch;}
- const targets=new Set(notes.map(note=>note.id));for(const p of w.panes){normalizePaneTabs(p);p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;}collapseEmptyPanes();frame.afterPanes=structuredClone(w.panes);frame.afterPane=currentPane;history.undo.push(frame);if(history.undo.length>50)history.undo.shift();history.redo=[];if(all.has(activeFolder))activeFolder=null;clearSelections();changed();render();$('#tree').focus({preventScroll:true});flash(folders.length+' folder'+(folders.length===1?'':'s')+' moved to Trash. Ctrl/⌘ Z to undo.');
+ const targets=new Set(notes.map(note=>note.id));for(const p of w.panes){normalizePaneTabs(p);p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;}collapseEmptyPanes();frame.afterPanes=structuredClone(w.panes);frame.afterPane=currentPane;history.undo.push(frame);if(history.undo.length>50)history.undo.shift();history.redo=[];if(all.has(activeFolder))activeFolder=null;clearSelections();changed();render();focusAfterTrash(nextFocus);flashTrashUndo(folders.length+' folder'+(folders.length===1?'':'s')+' moved to Trash.',frame);
 }
 function deleteWorkspaceSelection(){if(trashMode){deleteForever([...selected],[...selectedFolders]);return;}if(selectedFolders.size)trashWorkspaceFolders([...selectedFolders]);else if(selected.size)trashNotes([...selected]);}
 function deletePasswordFolders(ids){
@@ -8225,7 +8226,7 @@ const coarseFileRows=matchMedia('(pointer: coarse)');
 coarseFileRows.addEventListener('change',()=>{if(storeState)renderTree(true);});
 let folderDraft=null;
 function folderDraftEntry(entries,w){
- const draft=folderDraft;if(!draft||draft.workspace!==w||trashMode)return;
+ const draft=folderDraft;if(!draft||draft.workspace!==w)return;
  const parent=entries.findIndex(entry=>entry.kind==='folder'&&entry.item.id===draft.item.parent);
  const at=parent>=0?parent+1:0,depth=parent>=0?entries[parent].depth+1:0;
  entries.splice(at,0,{kind:'folder-draft',item:draft.item,depth});
@@ -8366,7 +8367,7 @@ function displayTreeNotes(notes,searching=false,searchScores){
  tree.append(list);treeViewport={workspace:w,scope,searching,list,rowHeight,searchResults,nodes:new Map()};
  if(trashMode&&(workspace().notes.some(n=>n.deleted)||workspace().folders.some(f=>f.deleted))){const button=document.createElement('button');button.className='empty-trash';button.textContent='Empty trash…';button.onclick=()=>emptyTrash();tree.append(button);}
  if(!resultCount){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=searching?'Searching…':query.trim()?'No notes match “'+query.trim()+'”':trashMode?'Nothing in Trash':archiveMode?'Nothing archived':'No files';tree.append(empty);}
- const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes),notesCount=focusCounts?focusCounts.files:notes.length,itemsCount=focusCounts?focusCounts.items:resultCount;$('#search-count').textContent=searchMode?(trashMode?countLabel(treeEntries.length,'item','items'):countLabel(notesCount,'note','notes'))+(searching?' · searching…':''):countLabel(itemsCount,'item','items');tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
+ const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes),notesCount=focusCounts?focusCounts.files:notes.length,itemsCount=focusCounts?focusCounts.items:resultCount;$('#search-count').textContent=searchMode?(trashMode?countLabel(resultCount,'item','items'):countLabel(notesCount,'note','notes'))+(searching?' · searching…':''):countLabel(itemsCount,'item','items');tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
  if(draftFocused){
   const input=folderDraft.input,at=treeEntries.findIndex(entry=>entry.kind==='folder-draft');
   if(at>=0){focusTreeIndex(at);input.focus({preventScroll:true});input.setSelectionRange(...draftSelection);}
@@ -11359,7 +11360,10 @@ function wireDurationPresets(dialog){
   input.addEventListener('input',sync);sync();if(host.matches('fieldset'))host.append(row);else host.after(row);
  }
 }
-function showDialog(title,body,submit=null,label='Save',className=''){closeNoteFind();for(const view of documentOutlineViews.values())view.close();hideFloating();closeMenu();const d=$('#dialog');if(d.open)d.close();releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const values=new FormData(e.currentTarget);try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}}};wireDurationPresets(d);wireCustomTimePickers(d);d.showModal();setTimeout(()=>$('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary',d)?.focus(),0);return d;}
+function showDialog(title,body,submit=null,label='Save',className=''){const active=document.activeElement;closeNoteFind();for(const view of documentOutlineViews.values())view.close();hideFloating();closeMenu();const d=$('#dialog'),opener=d.contains(active)?d._opener:active;
+ if(d.open)d.close();d._opener=opener;releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const values=new FormData(e.currentTarget);try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}}};wireDurationPresets(d);wireCustomTimePickers(d);d.showModal();
+ const first=[...d.querySelectorAll('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary')].find(field=>!field.disabled&&field.getClientRects().length);
+ (first||$('.dialog-close',d))?.focus({preventScroll:true});return d;}
 function askName(title,value,callback,{blankExportName=''}={}){
  showDialog(title,'<label for="name-field">Name</label><input id="name-field" name="name" value="'+esc(value)+'"'+(blankExportName?' aria-describedby="name-field-help"':' required')+' maxlength="500">'+(blankExportName?'<p id="name-field-help">Leave blank to export as '+esc(blankExportName)+'.</p>':''),data=>{
   const name=data.get('name').trim();if(!name&&!blankExportName)return;$('#dialog').close();callback(name);
@@ -11433,7 +11437,9 @@ function renameImage(w,id,applyName=null){
   if(applyName)applyName(name);else renameAttachmentAsset(w,id,name);
  },{blankExportName:'image.'+imageExtension(asset)});
 }
-function confirmAction(title,text,callback,label='Continue'){const d=showDialog(title,'<p>'+esc(text)+'</p>',()=>{releasePdfs($('#dialog'));$('#dialog').close();callback();},label);if(/^(delete|remove|clear|erase|empty|discard)/i.test(label))$('button.primary',d)?.classList.add('destructive');}
+function confirmAction(title,text,callback,label='Continue'){const d=showDialog(title,'<p>'+esc(text)+'</p>',()=>{releasePdfs($('#dialog'));$('#dialog').close();callback();},label);if(/^(delete|remove|clear|erase|empty|discard)/i.test(label)){
+ $('button.primary',d)?.classList.add('destructive');$('[data-cancel]',d)?.focus({preventScroll:true});
+ }}
 function mathDialog(existing=null){rememberSelection();const tex=existing?.dataset.tex||getSelection().toString();showDialog(existing?'Edit equation':'Insert equation','<label for="math-source">LaTeX</label><textarea id="math-source" name="tex" placeholder="\\frac{a}{b} or E = mc^2">'+esc(tex)+'</textarea><label><input type="checkbox" name="display" '+(existing?.dataset.display==='1'?'checked':'')+'> Display on its own line</label><div id="math-preview" class="math-preview"></div>',data=>{const t=data.get('tex');if(!t.trim())return;const display=data.has('display');$('#dialog').close();if(existing?.isConnected){existing.dataset.tex=t;existing.dataset.display=display?'1':'0';existing.classList.toggle('block',display);renderMathWidgets(existing.parentElement);saveEditor(existing.closest('.editor'));}else insertHTML(mathHTML(t,display)+(display?'<p><br></p>':'\u00a0'));});const update=()=>{ensureMath();try{$('#math-preview').innerHTML=katex.renderToString($('#math-source').value,{throwOnError:false,displayMode:true,trust:false});}catch{}};$('#math-source').oninput=update;update();}
 function linkDialog(){rememberSelection();const text=getSelection().toString(),owner=activeSourceEditor()?.model||activeNote();showDialog('Insert link','<label for="link-label">Link text</label><input id="link-label" name="label" value="'+esc(text)+'" placeholder="Optional"><label for="link-url">URL or note</label><input id="link-url" name="url" type="text" list="note-links" placeholder="https://… or [[Note#Heading]]" required><datalist id="note-links">'+visibleNotes().map(n=>'<option value="'+esc(wikiLinkPath(n))+'"></option>').join('')+'</datalist>',data=>{const target=data.get('url').trim(),explicit=target.startsWith('[[')&&target.endsWith(']]'),raw=explicit?target.slice(2,-2):target,parsed=parseWikiLink(raw),label=data.get('label'),internal=explicit||wikiCandidates(raw,owner).length||target.startsWith('#')&&!target.startsWith('#note-');$('#dialog').close();if(internal){restoreSelection();activeSourceEditor()?.replace('[['+parsed.destination+(label?'|'+label:parsed.alias!==null?'|'+parsed.alias:'')+']]');rememberSelection();return;}let href=target;if(!/^(https?:|mailto:|tel:|#)/i.test(href))href='https://'+href;insertHTML('<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(label||target)+'</a>');},'Insert');}
 function tableDialog(){rememberSelection();showDialog('Insert table','<div class="dialog-row"><label for="table-rows">Rows</label><input id="table-rows" name="rows" type="number" value="3" min="1" max="100"></div><div class="dialog-row"><label for="table-cols">Columns</label><input id="table-cols" name="cols" type="number" value="3" min="1" max="20"></div><label><input type="checkbox" name="header" checked> Header row</label><p>Open Edit cells to tab between cells or paste a spreadsheet range.</p>',data=>{const rows=Math.max(1,Math.min(100,+data.get('rows'))),cols=Math.max(1,Math.min(20,+data.get('cols')));let html='<table><tbody>';for(let y=0;y<rows;y++){const tag=y===0&&data.has('header')?'th':'td';html+='<tr>'+Array.from({length:cols},()=>'<'+tag+'><br></'+tag+'>').join('')+'</tr>';}html+='</tbody></table><p><br></p>';$('#dialog').close();insertHTML(html);},'Insert');}
@@ -11444,14 +11450,35 @@ function menuButtonForAnchor(anchor){
  if(anchor.target?.closest){const button=anchor.target.closest('button');if(button)return button;}
  return anchor instanceof Element&&anchor.matches('button')?anchor:null;
 }
-function menuAt(items,anchor){const el=$('#menu'),checks=[],button=menuButtonForAnchor(anchor);if(button&&!el.hidden&&currentMenuButton===button){closeMenu();return;}hideFloating();el.innerHTML='';for(const item of items){if(item==='-'){el.append(document.createElement('hr'));continue;}if(item.label){const s=document.createElement('span');s.className='menu-label';s.textContent=item.label;el.append(s);continue;}const b=document.createElement('button'),checkable=typeof item.checked==='function';b.role=checkable?'menuitemcheckbox':'menuitem';b.className=item.danger?'danger':'';if(checkable){checks.push([b,item]);b.setAttribute('aria-checked',String(item.checked()));}b.innerHTML=(checkable?'<span class="menu-checkbox" aria-hidden="true"></span>':item.icon?icon(item.icon):'')+'<span>'+esc(item.text)+'</span>'+(item.shortcut?'<span class="ws-menu-shortcut">'+keyHintHTML(item.shortcut,true)+'</span>':'');b.disabled=!!item.disabled;b.onclick=()=>{if(checkable){item.run();for(const [button,option]of checks)button.setAttribute('aria-checked',String(option.checked()));}else{closeMenu();item.run();}};el.append(b);}el.hidden=false;const rawRect=button?.getBoundingClientRect?.()||anchor?.currentTarget?.getBoundingClientRect?.()||anchor?.getBoundingClientRect?.();const fallbackRect=(!rawRect||(!rawRect.width&&!rawRect.height))&&wsOverflowMenuAnchor?.isConnected?wsOverflowMenuAnchor.getBoundingClientRect():null;const r=fallbackRect||rawRect,anchorButton=fallbackRect?wsOverflowMenuAnchor:button;const pointer=!anchorButton&&Number.isFinite(anchor?.clientX)&&Number.isFinite(anchor?.clientY)&&(!r||anchor.type==='contextmenu'||anchor.button===2);currentMenuButton=anchorButton;currentMenuAnchor=pointer?{left:anchor.clientX,top:anchor.clientY,bottom:anchor.clientY}:r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,align:anchorButton&&(anchorButton.matches('.row-menu,.tab-overflow,.ws-toolbar-overflow,[data-action="note-menu"],[data-action="files-menu"],[data-action="pane-menu"]')||/options$/i.test(anchorButton.getAttribute('aria-label')||'')||r.left>innerWidth/2)?'right':'left'}:{left:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};positionWorkspaceMenu(el);setTimeout(()=>el.querySelector('button:not(:disabled)')?.focus({preventScroll:true}),0);}
+function menuAt(items,anchor,restored=null){
+ const el=$('#menu'),checks=[],button=menuButtonForAnchor(anchor);
+ if(button&&!el.hidden&&currentMenuButton===button){closeMenu({restore:true});return;}
+ const originating=anchor instanceof Element?anchor:(anchor?.target?.closest?.('button,.tree-row,.tab,[tabindex]')||anchor?.currentTarget);
+ const opener=restored?.opener||menuParentOnAction?.opener||originating||document.activeElement;
+ const model={items,anchor,opener,parent:restored?.parent??menuParentOnAction,index:restored?.index??0};currentMenuModel=model;
+hideFloating();el.innerHTML='';for(const item of items){if(item==='-'){el.append(document.createElement('hr'));continue;}if(item.label){const s=document.createElement('span');s.className='menu-label';s.textContent=item.label;el.append(s);continue;}const b=document.createElement('button'),checkable=typeof item.checked==='function';b.role=checkable?'menuitemcheckbox':'menuitem';b.className=item.danger?'danger':'';if(checkable){checks.push([b,item]);b.setAttribute('aria-checked',String(item.checked()));}b.innerHTML=(checkable?'<span class="menu-checkbox" aria-hidden="true"></span>':item.icon?icon(item.icon):'')+'<span>'+esc(item.text)+'</span>'+(item.shortcut?'<span class="ws-menu-shortcut">'+keyHintHTML(item.shortcut,true)+'</span>':'');b.disabled=!!item.disabled;b.onclick=()=>{if(checkable){item.run();for(const [button,option]of checks)button.setAttribute('aria-checked',String(option.checked()));}else{
+ const buttons=$$('button:not(:disabled)',el);model.index=Math.max(0,buttons.indexOf(b));
+ closeMenu({restore:true});
+ menuParentOnAction=model;try{item.run();}finally{menuParentOnAction=null;}
+ }};el.append(b);}el.hidden=false;const rawRect=button?.getBoundingClientRect?.()||anchor?.currentTarget?.getBoundingClientRect?.()||anchor?.getBoundingClientRect?.();const fallbackRect=(!rawRect||(!rawRect.width&&!rawRect.height))&&wsOverflowMenuAnchor?.isConnected?wsOverflowMenuAnchor.getBoundingClientRect():null;const r=fallbackRect||rawRect,anchorButton=fallbackRect?wsOverflowMenuAnchor:button;const pointer=!anchorButton&&Number.isFinite(anchor?.clientX)&&Number.isFinite(anchor?.clientY)&&(!r||anchor.type==='contextmenu'||anchor.button===2);currentMenuButton=anchorButton;currentMenuAnchor=pointer?{left:anchor.clientX,top:anchor.clientY,bottom:anchor.clientY}:r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,align:anchorButton&&(anchorButton.matches('.row-menu,.tab-overflow,.ws-toolbar-overflow,[data-action="note-menu"],[data-action="files-menu"],[data-action="pane-menu"]')||/options$/i.test(anchorButton.getAttribute('aria-label')||'')||r.left>innerWidth/2)?'right':'left'}:{left:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};positionWorkspaceMenu(el);setTimeout(()=>{
+ if(currentMenuModel===model&&!el.hidden)($$('button:not(:disabled)',el)[model.index]||el.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+ },0);}
 function menuViewportPosition(anchor,width,height,viewportWidth,viewportHeight,gap=4){
  const margin=6,below=anchor.bottom+gap,above=anchor.top-gap-height,left=anchor.align==='right'&&Number.isFinite(anchor.right)?anchor.right-width:anchor.left;
  return {left:Math.max(margin,Math.min(viewportWidth-width-margin,left)),top:Math.max(margin,Math.min(viewportHeight-height-margin,below+height<=viewportHeight-margin?below:above>=margin?above:below))};
 }
-let currentMenuAnchor=null,currentMenuButton=null;
+let currentMenuAnchor=null,currentMenuButton=null,currentMenuModel=null,menuParentOnAction=null;
 function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(el.querySelector('.ws-menu-shortcut')?270:230,innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';}
-function closeMenu(){const menu=$('#menu');if(currentMenuButton?.id==='create-options')currentMenuButton.setAttribute('aria-expanded','false');menu.hidden=true;menu.replaceChildren();currentMenuAnchor=null;currentMenuButton=null;}
+function closeMenu({restore=false,unwind=false}={}){
+ const menu=$('#menu'),prior=currentMenuModel;
+ if(currentMenuButton?.id==='create-options')currentMenuButton.setAttribute('aria-expanded','false');
+ menu.hidden=true;menu.replaceChildren();currentMenuAnchor=null;currentMenuButton=null;currentMenuModel=null;
+ if(unwind&&prior?.parent){menuAt(prior.parent.items,prior.parent.anchor,prior.parent);return;}
+ if(restore&&prior){
+  const target=prior.opener?.isConnected?prior.opener:$('#tree');
+  if(target!==document.body)target?.focus?.({preventScroll:true});
+ }
+}
 window.addEventListener('resize',()=>positionWorkspaceMenu($('#menu')));
 const creationOptions=$('#create-options');
 function showCreationOptions(){
@@ -11593,7 +11620,7 @@ function folderNameError(w,parent,name,except=null){
 }
 function createFolder(parent=defaultCreationFolder(),trigger=document.activeElement){
  const w=workspace(),folders=workspaceIndex(w).foldersById;
- if(trashMode)showArchiveTree(false);
+ if(trashMode&&!creationSearchActive(w))showArchiveTree(false);
  setSidebarHidden(false);
  if(parent&&(!folders.has(parent)||folderInTrash(parent,w)))parent=null;
  if(folderDraft?.workspace===w){focusFolderDraft();return;}
@@ -11814,22 +11841,8 @@ async function trashTreeDragPayload(payload){
  const folderIds=payload?.folder&&payload.folder!==archiveRoot(w)?[payload.folder]:[];
  const notes=folderIds.length?w.notes.filter(n=>!n.deleted&&folderIds.some(id=>descendants(id).has(n.folder))):(payload?.ids||[]).map(noteBy).filter(n=>n&&!n.deleted);
  if(!folderIds.length&&!notes.length)return;
- // A drop on Trash is a straight dump: detach incoming links best-effort, but never abort just because some unrelated note could not be scanned.
- let owners=[];
- try{
-  const found=await quietIncomingLinks(w,new Set(notes.map(n=>n.id)));
-  try{await wsLoadMany(found.hits||[],w);}catch{}
-  owners=w.notes.filter(n=>!wsLazy.has(n)&&!isMediaFile(n)&&!isCanvasFile(n));
- }catch{}
- if(workspace()!==w)return;
- if(folderIds.length)trashWorkspaceFolders(folderIds,true,owners);
- else{
-  try{flushPendingNoteHTML();await wsLoadMany(notes.filter(n=>!isMediaFile(n)&&wsLazy.has(n)),w);}catch{}
-  if(workspace()!==w)return;
-  const empty=notes.filter(isEmptyFileForPermanentDelete),rest=notes.filter(n=>!empty.includes(n));
-  if(empty.length){permanentDeleteFiles(w,empty,owners);flash(empty.length===1?'Empty file deleted permanently.':empty.length+' empty files deleted permanently.');}
-  if(rest.length)trashNotes(rest.map(n=>n.id),true,owners);
- }
+ if(folderIds.length)return trashWorkspaceFolders(folderIds);
+ return trashNotes(notes.map(note=>note.id));
 }
 for(const [button,kind] of [[$('#files-nav'),'files'],[$('#trash-toggle'),'trash'],[$('#archive-nav'),'archive']]){
  button.addEventListener('dragover',e=>{
@@ -11929,39 +11942,33 @@ function moveDialog(ids,folderId=null){
  search.oninput=paint;search.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const buttons=$$('button:not(:disabled)',list);(e.key==='ArrowDown'?buttons[0]:buttons.at(-1))?.focus();}else if(e.key==='Enter'){e.preventDefault();if(!search.value.trim())return;const buttons=$$('button:not(:disabled)',list);if(buttons.length===1)buttons[0].click();else buttons[0]?.focus();}};
  list.onkeydown=e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const buttons=$$('button:not(:disabled)',list),index=buttons.indexOf(document.activeElement),next=index+(e.key==='ArrowDown'?1:-1);if(next<0)search.focus();else buttons[Math.min(buttons.length-1,next)]?.focus();};paint();
 }
-function isEmptyFileForPermanentDelete(n){
- if(!n||n.deleted||isMediaFile(n))return false;
- if(isCanvasFile(n))return Array.isArray(n.canvas?.items)&&n.canvas.items.length===0;
- if(typeof n.html!=='string')return false;
- if(/data-asset|class="media|<img|<video|<audio|<embed|<iframe/i.test(n.html))return false;
- return !plainText(n.html).trim();
-}
-function permanentDeleteFiles(w,files,owners){
- const removed=new Set(files.map(n=>n.id));
- detachTrashLinks(w,removed,owners);
- purgeFilesForever(w,removed,new Set());
-}
-async function trashNotesForUser(w,notes){
+async function moveToTrash(w,notes,commit){
  if(quietTrashChecks.has(w))return;
- quietTrashChecks.add(w);
- let rest=[];
+ const ids=new Set(notes.map(note=>note.id));quietTrashChecks.add(w);
  try{
-  flushPendingNoteHTML();
-  await wsLoadMany(notes.filter(n=>!isMediaFile(n)&&typeof wsLazy!=='undefined'&&wsLazy.has(n)),w);
-  if(workspace()!==w)return;
-  const empty=notes.filter(isEmptyFileForPermanentDelete);
-  rest=notes.filter(n=>!empty.includes(n));
-  if(empty.length){
-   const owners=await prepareTrashLinkOwners(w,new Set(empty.map(n=>n.id)));
-   if(workspace()!==w)return;
-   permanentDeleteFiles(w,empty,owners);
-   flash(empty.length===1?'Empty file deleted permanently.':empty.length+' empty files deleted permanently.');
-  }
- }catch(error){flash(error.message,true);return;}
+  flushPendingNoteHTML();const owners=ids.size?await prepareTrashLinkOwners(w,ids):[];
+  if(workspace()===w&&notes.every(note=>w.notes.includes(note)&&!note.deleted))commit([...ids],owners);
+ }catch(error){flash(error.message||'Could not move these files to Trash.',true);}
  finally{quietTrashChecks.delete(w);}
- if(rest.length)void checkNoteTrash(w,rest);
 }
-function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return trashNotesForUser(w,notes);let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id));detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterPanes=structuredClone(w.panes);frame.afterPane=currentPane;history.undo.push(frame);if(history.undo.length>50)history.undo.shift();history.redo=[];changed();render();$('#tree').focus({preventScroll:true});flash(notes.length===1?'File moved to trash. Ctrl/⌘ Z to undo.':notes.length+' files moved to trash. Ctrl/⌘ Z to undo.');}
+function trashFocusTarget(removed){
+ const at=treeEntries.findIndex(entry=>removed.has(entry.item.id));
+ return treeEntries.slice(at+1).find(entry=>!removed.has(entry.item.id))?.item.id||
+  treeEntries.slice(0,Math.max(at,0)).reverse().find(entry=>!removed.has(entry.item.id))?.item.id;
+}
+function focusAfterTrash(id){
+ const row=treeEntries.findIndex(entry=>entry.item.id===id);
+ if(row>=0)focusTreeIndex(row);else $('#tree').focus({preventScroll:true});
+}
+function flashTrashUndo(message,frame){
+ const w=workspace();
+ flash(message);
+ $('#toast').append(calButton('Undo',()=>{
+  if(workspace()===w&&deletionHistories.get(w.id)?.undo.at(-1)===frame)undoNoteDeletion();
+ },'trash-restore-undo'));
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},10000);
+}
+function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return moveToTrash(w,notes,(ids,owners)=>trashNotes(ids,true,owners));let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id)),nextFocus=trashFocusTarget(targets);detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterPanes=structuredClone(w.panes);frame.afterPane=currentPane;history.undo.push(frame);if(history.undo.length>50)history.undo.shift();history.redo=[];changed();render();focusAfterTrash(nextFocus);flashTrashUndo(notes.length===1?'File moved to Trash.':notes.length+' files moved to Trash.',frame);}
 function undoNoteDeletion(redo=false){
  const w=workspace(),history=deletionHistories.get(w.id),stack=redo?history?.redo:history?.undo;if(!stack?.length)return false;if(quietTrashChecks.has(w))return true;
  const frame=stack.at(-1),ids=new Set(frame.notes.map(row=>row.id));if(redo&&frame.kind==='folders')for(const root of frame.roots)for(const n of w.notes)if(!n.deleted&&descendants(root).has(n.folder))ids.add(n.id);
@@ -11996,8 +12003,9 @@ function purgeFilesForever(w,removed,removedFolders){
 }
 function deleteForever(ids,folderIds=[]){
  flushPendingNoteHTML();const w=workspace(),removedFolders=new Set();for(const id of folderIds)if(w.folders.some(folder=>folder.id===id&&folder.deleted))for(const child of descendants(id))removedFolders.add(child);const removed=new Set([...ids,...w.notes.filter(note=>removedFolders.has(note.folder)).map(note=>note.id)]);if(!removed.size&&!removedFolders.size)return;
+ const nextFocus=trashFocusTarget(new Set([...removed,...removedFolders]));
  confirmAction('Delete permanently?',(removedFolders.size?removedFolders.size+' folder(s) and ':'')+removed.size+' file(s) and their removed links will be deleted permanently. This cannot be undone.',()=>{
-  purgeFilesForever(w,removed,removedFolders);
+  purgeFilesForever(w,removed,removedFolders);focusAfterTrash(nextFocus);
  },'Delete permanently');
 }
 function workspaceDialog(){if(workspaceBatchDepth){flash('Wait for the import to finish before switching workspaces.');return;}const d=showDialog('Workspaces','<div class="workspace-list" id="workspace-list"></div><div class="buttons"><button type="button" id="rename-workspace">Rename</button><button type="button" id="delete-workspace" class="danger">Delete workspace…</button><button type="button" id="import-workspace">Import…</button><button type="button" class="primary" id="new-workspace">New workspace</button></div>');for(const w of storeState.workspaces){const row=document.createElement('div');row.className='workspace-row';const b=document.createElement('button');b.type='button';b.className='workspace-open'+(w.id===workspace().id?' current':'');b.innerHTML='<span>'+esc(w.name)+'</span><small>'+w.notes.filter(n=>!n.deleted).length+' files</small>';b.onclick=()=>{flushPendingNoteHTML();storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;query='';searchMode=false;trashMode=false;d.close();changed();render();};const remove=document.createElement('button');remove.type='button';remove.className='workspace-delete icon';remove.title='Delete workspace';remove.setAttribute('aria-label','Delete workspace '+w.name);remove.innerHTML=icon('trash');remove.onclick=()=>deleteWorkspaceDialog(w);row.append(b,remove);$('#workspace-list').append(row);}$('#rename-workspace').onclick=()=>askName('Rename workspace',workspace().name,name=>{workspace().name=name;changed();render();});$('#delete-workspace').onclick=()=>deleteWorkspaceDialog(workspace());$('#import-workspace').onclick=()=>{d.close();$('#import-input').click();};$('#new-workspace').onclick=()=>askName('New workspace','Untitled Workspace',name=>{flushPendingNoteHTML();const w=newWorkspace(name);storeState.workspaces.push(w);storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;changed();render();});}
@@ -13098,9 +13106,69 @@ function updateSidebarClock(){
 updateSidebarClock();
 document.addEventListener('visibilitychange',updateSidebarClock);
 window.addEventListener('focus',updateSidebarClock);
-$('#dialog').addEventListener('close',()=>{const dialog=$('#dialog');if(dialog.open)return;releasePdfs(dialog);$('#dialog-content').replaceChildren();});$('#dialog').addEventListener('click',e=>{if(e.target===$('#dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(todayAgenda.contains(document.activeElement))sidebarClock.focus({preventScroll:true});hideTodayAgenda();closeMenu();hideFloating();if(selected.size||selectedFolders.size){clearSelections();renderTree();}if(pane()?.active===PASSWORD_TAB){const state=passwordView();state.selectedFolders.clear();state.folderAnchor=null;refreshPasswordManagers();}return;}if(!$('#menu').hidden){const buttons=$$('#menu button:not(:disabled)');const i=buttons.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();buttons[(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();return;}}
- if($('#dialog').open)return;const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase(),editable=isEditableTarget(e.target)||!!e.target.closest('.note-reading .document,.embedded-file-reader,.embedded-file-back');if(!editable&&['Backspace','Delete'].includes(e.key)){if(selected.size||selectedFolders.size){e.preventDefault();deleteWorkspaceSelection();return;}if(pane()?.active===PASSWORD_TAB&&passwordView().selectedFolders.size){e.preventDefault();deletePasswordFolders([...passwordView().selectedFolders]);return;}}if(!e.defaultPrevented&&!editable&&mod&&(key==='z'||key==='y')&&!e.altKey){
+$('#dialog').addEventListener('close',()=>{const dialog=$('#dialog');if(dialog.open)return;const opener=dialog._opener;dialog._opener=null;
+ releasePdfs(dialog);$('#dialog-content').replaceChildren();
+ if(document.activeElement!==document.body)return;
+ if(opener?.isConnected&&opener!==document.body&&!opener.closest('[hidden],[inert]'))opener.focus({preventScroll:true});
+ else($('.pane.focused .tab.active')||$('#tree'))?.focus({preventScroll:true});
+ });$('#dialog').addEventListener('click',e=>{if(e.target===$('#dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
+function closeWorkspaceLayer(event){
+ if(!$('#menu').hidden){closeMenu({restore:true,unwind:true});return true;}
+ if($('#dialog').open)return false;
+ if(!$('#slash-menu').hidden||!$('#selection-toolbar').hidden){hideFloating();return true;}
+ if(!todayAgenda.inert){const hasFocus=todayAgenda.contains(document.activeElement);hideTodayAgenda();if(hasFocus)sidebarClock.focus({preventScroll:true});return true;}
+ if(writingFocusPane&&!event.target.closest('.embedded-file-reader,.embedded-file-back')){toggleWritingFocus(false);return true;}
+ if(event.target.closest('#tree')&&(selected.size||selectedFolders.size)){clearSelections();renderTree();return true;}
+ if(event.target.closest('.vault-tree')&&pane()?.active===PASSWORD_TAB&&passwordView().selectedFolders.size){
+  const state=passwordView();state.selectedFolders.clear();state.folderAnchor=null;refreshPasswordManagers();return true;
+ }
+ return false;
+}
+function fileSurfaceShortcut(event){
+ const key=event.key,context=key==='ContextMenu'||key==='F10'&&event.shiftKey;
+ if(!context&&!['Backspace','Delete'].includes(key))return false;
+ const row=event.target.closest('.tree-row[data-note],.tree-row[data-folder],.tab[data-note]');
+ if(!row&&!event.target.closest('#tree'))return false;
+ if(context&&row){
+  const id=row.dataset.note,folder=row.dataset.folder&&workspaceIndex().foldersById.get(row.dataset.folder);
+  if(row.matches('.tab'))tabMenu(Number(row.closest('.pane').dataset.pane),id,row);
+  else if(folder)folderMenu(folder,row);
+  else if(noteBy(id))noteMenu(noteBy(id),row);
+  else return false;
+  return true;
+ }
+ if(context||row?.matches('.tab'))return false;
+ const id=row?.dataset.note,folder=row?.dataset.folder;
+ if(trashMode){
+  const files=id&&!selected.has(id)?[id]:[...selected],folders=folder&&!selectedFolders.has(folder)?[folder]:[...selectedFolders];
+  if(!files.length&&!folders.length)return false;
+  deleteForever(files,folders);return true;
+ }
+ if(folder&&!selectedFolders.has(folder))trashWorkspaceFolders([folder]);
+ else if(id&&!selected.has(id))trashNotes([id]);
+ else if(selected.size||selectedFolders.size)deleteWorkspaceSelection();
+ else return false;
+ return true;
+}
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing)return;
+ if(e.key==='Escape'){if(closeWorkspaceLayer(e))e.preventDefault();return;}
+ if(!$('#menu').hidden){
+  const buttons=$$('#menu button:not(:disabled)'),i=buttons.indexOf(document.activeElement);
+  if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+   e.preventDefault();const at=e.key==='Home'?0:e.key==='End'?buttons.length-1:i<0?0:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
+   buttons[at]?.focus();return;
+  }
+  if(e.key==='Tab')closeMenu({restore:true});
+  return;
+ }
+ if($('#dialog').open)return;
+ const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase(),editable=isEditableTarget(e.target)||!!e.target.closest('.note-reading .document,.embedded-file-reader,.embedded-file-back');
+ if(!editable&&fileSurfaceShortcut(e)){e.preventDefault();return;}
+ if(!editable&&['Backspace','Delete'].includes(e.key)&&e.target.closest('.vault-tree')&&pane()?.active===PASSWORD_TAB&&passwordView().selectedFolders.size){
+  e.preventDefault();deletePasswordFolders([...passwordView().selectedFolders]);return;
+ }
+ if(!e.defaultPrevented&&!editable&&mod&&(key==='z'||key==='y')&&!e.altKey){
  const redo=e.shiftKey||key==='y',canvas=paneViews.get(pane())?.undoCanvas;
  if((!e.target.closest('#sidebar')&&canvas?.(redo))||undoNoteDeletion(redo)){e.preventDefault();return;}
 }if(!editable&&!mod&&!e.altKey&&!e.repeat&&(!pane().active||isNewTab(pane().active))&&$('#menu').hidden){if(key==='n'){e.preventDefault();newNote();return;}if(key==='c'){e.preventDefault();newCanvas();return;}if(key==='f'){e.preventDefault();createFolder();return;}}if(!editable&&!mod&&!e.altKey&&(e.key==='?'||(e.shiftKey&&e.code==='Slash'))){e.preventDefault();helpDialog();return;}if(mod&&key==='/'){e.preventDefault();helpDialog();return;}if(mod&&key==='n'){e.preventDefault();newNote();}else if(mod&&key==='o'){e.preventDefault();$('#import-input').click();}else if(mod&&e.shiftKey&&key==='f'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='\\'){e.preventDefault();toggleSidebar();}else if(mod&&e.shiftKey&&key==='e'){e.preventDefault();if(activeNote())exportDialog([activeNote().id]);}else if(mod&&e.shiftKey&&key==='w'){e.preventDefault();closeTab(currentPane,pane().active);}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);}else if(mod&&key==='s'){e.preventDefault();saveNow();}
@@ -13316,7 +13384,6 @@ function toggleWritingFocus(enabled=!writingFocusPane){
 document.addEventListener('keydown',e=>{
  if($('#dialog').open)return;
  if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key==='Enter'){e.preventDefault();e.stopPropagation();toggleWritingFocus();}
- else if(e.key==='Escape'&&writingFocusPane&&!e.target.closest('.embedded-file-reader,.embedded-file-back')&&$('#menu').hidden&&!$('.note-find-bar')&&$('#slash-menu').hidden){toggleWritingFocus(false);}
 },true);
 
 // Task identity stays beside the existing Markdown; time allocations are optional.
@@ -14083,7 +14150,7 @@ openWikiNote=function(n,fragment){
  return wsLoadNote(n,w).then(()=>{if(workspace()===w&&token===wsNavRequest)return wsOriginalWikiOpen(n,fragment,target);})
   .catch(e=>{if(workspace()===w&&token===wsNavRequest)flash(e.message,true);});
 };
-const wsOriginalNoteMenu=noteMenu;noteMenu=function(n,e){const w=workspace(),targets=selected.has(n.id)?[...selected].map(noteBy).filter(Boolean):[n];if(targets.some(x=>wsLazy.has(x))){const anchor={clientX:e.clientX,clientY:e.clientY};void wsLoadMany(targets,w).then(()=>{if(workspace()===w)wsOriginalNoteMenu(n,anchor);}).catch(err=>flash(err.message));}else wsOriginalNoteMenu(n,e);};
+const wsOriginalNoteMenu=noteMenu;noteMenu=function(n,e){const w=workspace(),targets=selected.has(n.id)?[...selected].map(noteBy).filter(Boolean):[n];if(targets.some(x=>wsLazy.has(x))){const anchor=e instanceof Element?e:{clientX:e.clientX,clientY:e.clientY,type:e.type,target:e.target,currentTarget:e.currentTarget};void wsLoadMany(targets,w).then(()=>{if(workspace()===w)wsOriginalNoteMenu(n,anchor);}).catch(err=>flash(err.message));}else wsOriginalNoteMenu(n,e);};
 const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
 const wsOriginalExportWorkspace=exportWorkspace;exportWorkspace=async function(){const w=workspace();await wsLoadMany(w.notes,w);if(w!==workspace())return;try{return await wsOriginalExportWorkspace();}finally{wsScheduleEvict();}};
 /* Structural operations reconcile lightweight metadata; edits dirty a single record. */
@@ -15733,26 +15800,6 @@ async function quietIncomingLinks(w,ids){
  return {hits,incomplete};
 }
 async function prepareTrashLinkOwners(w,ids){const found=await quietIncomingLinks(w,ids);if(found.incomplete)throw Error('Some links could not be checked. Try again.');await wsLoadMany(found.hits,w);return w.notes.filter(n=>!wsLazy.has(n)&&!isMediaFile(n)&&!isCanvasFile(n));}
-async function checkNoteTrash(w,notes,{folder=false,commit=(ids,owners)=>trashNotes(ids,true,owners)}={}){
- if(quietTrashChecks.has(w))return;
- const ids=new Set(notes.map(n=>n.id));let found;
- quietTrashChecks.add(w);
- try{flushPendingNoteHTML();found=await quietIncomingLinks(w,ids);}catch{found={hits:[],incomplete:true};}finally{quietTrashChecks.delete(w);}
- if(workspace()!==w||notes.some(n=>!w.notes.includes(n)||!quietNoteAvailable(n,w)))return;
- if($('#dialog')?.open){flash('Close the open dialog and try moving to Trash again.');return;}
- const {incomplete}=found,hits=found.hits.filter(n=>!ids.has(n.id)&&quietNoteAvailable(n,w));
- if(incomplete){flash('Some links could not be checked. Try again.',true);return;}
- const apply=async()=>{if(quietTrashChecks.has(w))return;quietTrashChecks.add(w);try{flushPendingNoteHTML();const owners=await prepareTrashLinkOwners(w,ids);if(workspace()===w&&notes.every(n=>w.notes.includes(n)&&quietNoteAvailable(n,w)))commit([...ids],owners);}catch(error){flash(error.message,true);}finally{quietTrashChecks.delete(w);}};
- if(!hits.length&&!folder){void apply();return;}
- const prompt=hits.length?hits.length+' other note'+(hits.length===1?' links':'s link')+' to '+(folder?'files in these folders':notes.length===1?'this file':'these files')+'.':folder?'The selected folders and their contents will move to Trash.':'Some links could not be checked.';
- const d=showDialog('Move to Trash?', '<p>'+esc(prompt)+'</p>'+(hits.length?'<details class="quiet-trash-details"><summary>See linked notes</summary><div class="quiet-choice-list"></div></details>':'')+'<p class="quiet-context">Incoming links are removed too. '+keyHintHTML('Ctrl/⌘ Z')+' or Restore brings them back; permanent deletion removes them for good.</p>',()=>{
-  if(workspace()!==w)return;d.close();void apply();
- },'Move to Trash','quiet-action-dialog');
- const list=$('.quiet-choice-list',d);
- if(list)for(const n of hits){
-  const b=document.createElement('button');b.type='button';b.textContent=wikiNotePath(n);b.onclick=()=>{d.close();if(quietNoteAvailable(n,w))openNote(n.id);};list.append(b);
- }
-}
 function canvasCanReconnect(edges,edge,end,target){
  if(!['from','to'].includes(end)||!target||!edges?.includes(edge))return false;
  const peer=edge[end==='from'?'to':'from'];if(target===peer)return false;
