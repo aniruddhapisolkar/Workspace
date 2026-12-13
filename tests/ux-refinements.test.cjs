@@ -630,7 +630,7 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
     .filter(m => !html.slice(html.lastIndexOf('}', m.index), m.index).includes('.katex'))
     .map(m => parseFloat(m[1] ?? m[2])).filter(size => size < 12);
   assert.deepEqual(smallFonts, []);
-  assert.match(html, /--muted:#99978f;--faint:#8f8e85/);
+  assert.match(html, /--muted:#AAA8A0;--faint:#929089/);
   assert.match(html, /--muted:#625e56;--faint:#686358/);
   assert.match(html, /<h3 class="settings-group">Appearance<\/h3>/);
   assert.match(html, /\.section-toggle\{opacity:0\}/);
