@@ -1979,3 +1979,10 @@ test('name and rename fields share one toned-down focus ring, and nothing else c
   assert.ok(html.includes(':is(button,input,select,textarea,[tabindex]):focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--focus-glow)}'), 'the general focus glow is untouched');
   assert.ok(!html.includes('input:focus-visible{border-color:var(--muted)'), 'no blanket input rule was toned down');
 });
+
+test('the View menu no longer offers Hide sidebar', () => {
+  const view=section('function paneMenu(e){', 'function noteInsertMenu(');
+  assert.ok(!view.includes('Hide sidebar') && !view.includes('Show sidebar') && !view.includes('toggleSidebar'), 'Hide/Show sidebar is gone from the View dropdown');
+  assert.ok(view.includes("entries.push('-',{label:'Layout'});"), 'the Layout group still follows the view options');
+  assert.ok(html.includes('function toggleSidebar(){setSidebarHidden(!settings().sidebarHidden);}'), 'sidebar toggling itself still works from its button and shortcut');
+});

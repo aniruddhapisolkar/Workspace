@@ -11619,7 +11619,7 @@ function paneMenu(e){
  ]:[{text:'Standard',checked:()=>paneViewMode(p)==='standard',run:()=>setPaneViewMode('standard')}]),
  {text:'Focus',shortcut:'Ctrl/⌘ Shift Enter',checked:()=>paneViewMode(p)==='focus',run:()=>setPaneViewMode('focus')});
  if(editable)entries.push({text:'Readable width',checked:()=>!!settings().narrow,run:()=>{settings().narrow=!settings().narrow;renderPanes();changed();}});
- entries.push({text:settings().sidebarHidden?'Show sidebar':'Hide sidebar',icon:'sidebar',run:toggleSidebar},'-',{label:'Layout'});
+ entries.push('-',{label:'Layout'});
  if(workspace().panes.length<2)entries.push({text:'Split left',icon:'split',run:()=>splitPane(undefined,'left')},{text:'Split right',icon:'split',run:()=>splitPane(undefined,'right')});
  else entries.push({text:'Swap panes',icon:'split',run:swapPanes},{text:'Close this split',icon:'split',run:closeSplit});
  const anchor=e.target?.closest('.pane-view-trigger')||e,tabGroups=savedTabGroupMenuItems(currentPane,e);
