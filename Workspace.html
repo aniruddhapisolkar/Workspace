@@ -507,7 +507,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .today-agenda-today{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:12px}
 .today-progress{--today-dither:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%228%22%20height%3D%228%22%20viewBox%3D%220%200%208%208%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%220%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%220%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%222%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%224%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3C%2Fsvg%3E");position:sticky;top:2px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:68px;max-height:120px;margin-bottom:8px}
 .today-progress-track{position:relative;flex:1;width:16px;min-height:42px;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--muted) 6%,transparent)}
-.today-progress-fill{position:absolute;inset:auto 0 0;height:var(--today-progress,0%);overflow:hidden;transition:height 240ms var(--motion-ease)}
+.today-progress-fill{position:absolute;inset:auto 0 0;height:var(--today-progress,0%);overflow:hidden;transition:height var(--motion-view) var(--motion-ease)}
 .today-progress-fill::before{content:'';position:absolute;inset:0;background:var(--accent);-webkit-mask-image:var(--today-dither);mask-image:var(--today-dither);-webkit-mask-size:8px 8px;mask-size:8px 8px}
 .today-progress-fill::after{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--accent)}
 .today-progress-value{font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--muted)}
@@ -555,10 +555,10 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 @media(max-width:600px){.note-find-bar{right:10px;top:72px;width:calc(100% - 20px)}.note-find-row{gap:2px}.note-find-row button{padding:4px 4px}.note-find-count{font-size:12px;padding:0 2px}}
 @media print{.note-find-bar,.document-outline{display:none!important}}
 
-:root{--motion-fast:110ms;--motion-reveal:165ms;--motion-ease:cubic-bezier(.22,.7,.24,1)}
+:root{--motion-fast:100ms;--motion-reveal:140ms;--motion-sidebar:180ms;--motion-view:180ms;--motion-ease:cubic-bezier(.22,.7,.24,1)}
 .folder-row[aria-expanded=true]>.chevron svg{transform:rotate(90deg)}
 @media screen and (prefers-reduced-motion:no-preference){
- #sidebar,.pane>.document-scroll,.pane>.calendar-shell,.pane>.vault-shell,.pane>.pane-empty,.pane>.pane-home{animation:workspace-view-in var(--motion-reveal) var(--motion-ease)}
+ .pane>.document-scroll,.pane>.calendar-shell,.pane>.vault-shell,.pane>.pane-empty,.pane>.pane-home{animation:workspace-view-in var(--motion-view) var(--motion-ease)}
  .menu:not([hidden]),.floating-toolbar:not([hidden]),.document-outline:not([hidden]),.note-find-bar,dialog[open]:not(.pdf-focus){animation:workspace-pop-in var(--motion-reveal) var(--motion-ease)}
  .folder-row.folder-chevron-moving[aria-expanded=true]{--chevron-from:0deg}
  .folder-row.folder-chevron-moving[aria-expanded=false]{--chevron-from:90deg}
@@ -566,10 +566,10 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
  .nav-item,.tab,.cal-toolbar button{transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 }
 @keyframes workspace-view-in{from{opacity:.84}}
-@keyframes workspace-pop-in{from{opacity:.6;transform:translateY(3px)}}
+@keyframes workspace-pop-in{from{opacity:.75}}
 @keyframes workspace-chevron{from{transform:rotate(var(--chevron-from))}}
 @media(prefers-reduced-motion:reduce){
- :root{--motion-fast:0ms;--motion-reveal:0ms}
+ :root{--motion-fast:0ms;--motion-reveal:0ms;--motion-sidebar:0ms;--motion-view:0ms}
  .wiki-target{animation:none;background:var(--select)}
 }
 
@@ -586,7 +586,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .tab.pinned{width:46px;min-width:46px;max-width:46px;justify-content:center;padding:0 12px;flex:none}.tab.pinned .tab-label,.tab.pinned .tab-close{display:none}.tab-pin-icon{display:inline-flex}.tab-pin-icon svg{width:16px;height:16px}
 .workspace-breadcrumb{display:flex;align-items:center;gap:4px;min-width:0;max-width:55%;overflow:hidden;white-space:nowrap;font-size:12px;color:var(--faint)}.workspace-breadcrumb button{font-size:inherit;padding:4px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1;min-width:18px}.workspace-breadcrumb button:last-child{color:var(--muted)}.workspace-breadcrumb .crumb-separator{opacity:.45;flex:none}
 .tab-split-target{position:absolute;top:calc(45px + 38px);bottom:8px;width:47%;border:1px solid var(--muted);border-radius:var(--radius-md);background:color-mix(in srgb,var(--select) 45%,transparent);pointer-events:none;z-index:60;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}.tab-split-target[data-side=left]{left:8px}.tab-split-target[data-side=right]{right:8px}.tab-split-target[data-side=pane]{left:8px;right:8px;width:auto}
-.tab-split-target{opacity:0;transform:translate3d(var(--split-hint-offset,0px),0,0) scale(.94);transition:opacity 280ms cubic-bezier(.22,.61,.36,1),transform 340ms cubic-bezier(.22,.61,.36,1);will-change:opacity,transform}
+.tab-split-target{opacity:0;transform:translate3d(var(--split-hint-offset,0px),0,0) scale(.94);transition:opacity var(--motion-view) cubic-bezier(.22,.61,.36,1),transform var(--motion-view) cubic-bezier(.22,.61,.36,1);will-change:opacity,transform}
 .tab-split-target[data-side=left]{--split-hint-offset:-28px;transform-origin:left center}.tab-split-target[data-side=right]{--split-hint-offset:28px;transform-origin:right center}
 .tab-split-target.is-visible{opacity:1;transform:translateX(0) scale(1)}
 #panes.tab-split-animating{overflow:hidden}
@@ -988,7 +988,7 @@ body.light .file-page{box-shadow:0 2px 12px color-mix(in srgb,var(--shadow-ink) 
 @media print{.code-fold,.pdf-thumbnail-strip{display:none!important}.source-editor .md-code,.source-editor .md-code.code-folded{padding:20px;background:#eee;color:#111;border-color:#ccc}.source-editor .md-code.code-folded>.code-fold-content{display:inline!important}}
 
 /* Quiet refinements: a small spacing scale and stable, contextual controls. */
-:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--motion-reveal:140ms;--soft-line:color-mix(in srgb,var(--line) 62%,transparent)}
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--soft-line:color-mix(in srgb,var(--line) 62%,transparent)}
 .file-actions,.pane-top,.canvas-heading,.file-toolbar{gap:var(--space-1)}
 .pane-top,.canvas-heading,.file-toolbar,.cal-toolbar{padding-inline:var(--space-4)}
 .menu{padding:var(--space-1)}.menu button{gap:var(--space-2);padding:var(--space-2) var(--space-3);min-height:32px}.menu-label{padding:var(--space-2) var(--space-3) var(--space-1)}
@@ -1458,7 +1458,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .ws-toolbar-overflow svg{width:14px;height:14px;flex:none}
 :is(.file-toolbar,.cal-toolbar,.vault-heading,.canvas-heading,.canvas-nav,.pdf-toolbar,.content-tools) .ws-toolbar-overflow{height:28px;padding:4px 8px}
 .pdf-reader .file-toolbar .pdf-zoom-group[data-ws-overflow-group="empty"]~.ws-toolbar-overflow{margin-left:auto}
-.ws-nav-pill{top:0;left:0;background:var(--ws-nav-raised);box-shadow:none;opacity:0;transition:transform 250ms var(--ws-pill-ease),width 180ms var(--ws-pill-ease),height 180ms var(--ws-pill-ease),opacity 130ms ease}
+.ws-nav-pill{top:0;left:0;background:var(--ws-nav-raised);box-shadow:none;opacity:0;transition:transform var(--motion-view) var(--ws-pill-ease),width var(--motion-sidebar) var(--ws-pill-ease),height var(--motion-sidebar) var(--ws-pill-ease),opacity var(--motion-fast) ease}
 .ws-nav-pill.is-visible{opacity:1}
 .ws-nav-row{border-radius:5px}
 .ws-nav-row.ws-nav-overlay{position:relative;z-index:1}
@@ -1489,13 +1489,13 @@ body:not(.light) #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){ba
 @media print{.ws-control-track,.ws-nav-pill{display:none!important}}
 .search-folder-scope{padding:3px 8px;border:1px solid var(--line);color:var(--muted);font-size:12px}.search-filter-types button[aria-pressed=true]{background:var(--select);color:var(--text)}.search-folder-scope{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal-date-jump{font-size:12px;color:var(--muted);padding:4px 8px;white-space:nowrap}
 /* Sidebar collapse motion. */
-#sidebar{transition:width 220ms var(--motion-ease),min-width 220ms var(--motion-ease),max-width 220ms var(--motion-ease),opacity 170ms ease,transform 220ms var(--motion-ease),border-color 170ms ease,visibility 0s;overflow:hidden;contain:layout style}
-body.sidebar-hidden #sidebar{display:flex!important;width:0!important;min-width:0!important;max-width:0!important;opacity:0;transform:translateX(-10px);border-right-color:transparent;visibility:hidden;pointer-events:none;transition:width 220ms var(--motion-ease),min-width 220ms var(--motion-ease),max-width 220ms var(--motion-ease),opacity 150ms ease,transform 220ms var(--motion-ease),border-color 170ms ease,visibility 0s linear 220ms}
+#sidebar{transition:width var(--motion-sidebar) var(--motion-ease),min-width var(--motion-sidebar) var(--motion-ease),max-width var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) ease,transform var(--motion-sidebar) var(--motion-ease),border-color var(--motion-sidebar) ease,visibility 0s;overflow:hidden;contain:layout style}
+body.sidebar-hidden #sidebar{display:flex!important;width:0!important;min-width:0!important;max-width:0!important;opacity:0;transform:translateX(-10px);border-right-color:transparent;visibility:hidden;pointer-events:none;transition:width var(--motion-sidebar) var(--motion-ease),min-width var(--motion-sidebar) var(--motion-ease),max-width var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) ease,transform var(--motion-sidebar) var(--motion-ease),border-color var(--motion-sidebar) ease,visibility 0s linear var(--motion-sidebar)}
 body.sidebar-hidden #sidebar-resizer{display:none}#sidebar-resizer{right:0}
 body.sidebar-hidden .show-sidebar,body.sidebar-animating .show-sidebar{display:inline-flex!important}
-.ws-sidebar-toggle-panel{fill:currentColor;stroke:none;transform-box:fill-box;transform-origin:center;transition:transform 220ms var(--motion-ease),opacity 170ms ease}
+.ws-sidebar-toggle-panel{fill:currentColor;stroke:none;transform-box:fill-box;transform-origin:center;transition:transform var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) ease}
 body.sidebar-hidden .ws-sidebar-toggle-panel{transform:scaleX(.16);opacity:.55}
-.sidebar-toggle-fixed{position:absolute;z-index:30;top:16px;right:12px;width:30px;height:30px;padding:5px;display:grid;place-items:center;background:var(--side);border:1px solid var(--line);border-radius:8px;color:var(--muted);opacity:.72;box-shadow:var(--shadow-small);transition:opacity 160ms ease,color 160ms ease,background-color 160ms ease}
+.sidebar-toggle-fixed{position:absolute;z-index:30;top:16px;right:12px;width:30px;height:30px;padding:5px;display:grid;place-items:center;background:var(--side);border:1px solid var(--line);border-radius:8px;color:var(--muted);opacity:.72;box-shadow:var(--shadow-small);transition:opacity var(--motion-fast) ease,color var(--motion-fast) ease,background-color var(--motion-fast) ease}
 .sidebar-toggle-fixed:hover,.sidebar-toggle-fixed:focus-visible{opacity:1;color:var(--text)}
 body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 @media(max-width:560px){.sidebar-toggle-fixed{right:10px}}
@@ -1589,6 +1589,12 @@ dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[ty
  :is(.pane-top,.tabs,.file-actions,.sidebar-footer)>.icon,.pane-top>.pane-view-trigger{min-width:var(--touch-size);min-height:var(--touch-size)}
  .pane-top{height:auto;min-height:48px}
  .file-actions>.icon{width:var(--touch-size)}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(#app,#menu,#slash-menu,#selection-toolbar,#dialog,#today-agenda,#toast,#reminder-toast,#save-warning),
+ :is(#app,#menu,#slash-menu,#selection-toolbar,#dialog,#today-agenda,#toast,#reminder-toast,#save-warning) *{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important
+ }
 }
 </style></head><body>
 <div id="app">
@@ -7085,7 +7091,7 @@ const workspaceMotion=matchMedia('screen and (prefers-reduced-motion: no-prefere
 function fadeWorkspaceView(surface){
  if(!workspaceMotion.matches||!surface.animate)return;
  for(const animation of surface.getAnimations())animation.cancel();
- surface.animate([{opacity:.84},{opacity:1}],{duration:165,easing:'cubic-bezier(.22,.7,.24,1)'});
+ surface.animate([{opacity:.84},{opacity:1}],{duration:180,easing:'cubic-bezier(.22,.7,.24,1)'});
 }
 const editorForNode=node=>node?.nodeType===1?node.closest('.editor'):node?.parentElement?.closest('.editor');
 let sidebarSearchFolder=null;
@@ -7982,7 +7988,7 @@ function initStatic(){
  $('#selection-toolbar').innerHTML='<button data-format="bold" title="Bold · Ctrl/⌘ B"><b>B</b></button><button data-format="italic" title="Italic · Ctrl/⌘ I"><i>I</i></button><button data-format="strikeThrough" title="Strikethrough"><s>S</s></button><button data-format="inlineCode" title="Inline code">&lt;/&gt;</button><span class="divider"></span><button type="button" class="format-style-trigger" id="format-heading" aria-label="Text style" aria-haspopup="menu"><span>Text</span>'+icon('down')+'</button><button type="button" class="format-list-trigger" id="format-list" title="List style" aria-label="List style" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="18" r=".8"/></svg>'+icon('down')+'</button><button data-format="link" title="Link">'+icon('link')+'</button><button data-format="math" title="Equation">∑</button><button data-format="removeFormat" title="Clear formatting">Tx</button>';
  wireHighlightToolbar();
 }
-function applySettings(){settings().theme=settings().theme==='light'?'light':'dark';document.body.classList.toggle('light',settings().theme==='light');document.body.classList.toggle('subtle-hierarchy',settings().subtleHierarchy===true);document.body.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){const label=settings().sidebarHidden?'Show sidebar':'Hide sidebar';fixedSidebarToggle.title=label;fixedSidebarToggle.setAttribute('aria-label',label);}}
+function applySettings(){settings().theme=settings().theme==='light'?'light':'dark';document.body.classList.toggle('light',settings().theme==='light');document.body.classList.toggle('subtle-hierarchy',settings().subtleHierarchy===true);document.body.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);$('#sidebar').inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){const label=settings().sidebarHidden?'Show sidebar':'Hide sidebar';fixedSidebarToggle.title=label;fixedSidebarToggle.setAttribute('aria-label',label);}}
 // Note bodies are stored independently. A normal save rewrites only changed notes.
 const persistedNotes=new Map(),pendingJournalNotes=new Map();
 let changeGeneration=0,savedGeneration=-1,journalTimer=0,statusTimer=0;
@@ -9285,7 +9291,7 @@ function mountCanvas(view){
   if(drag||canvasDisposed)return;cancelCameraFlight();surface.focus({preventScroll:true});hideDimensions();
   const target={x:location.x,y:location.y,zoom:Math.max(.01,Math.min(3,location.zoom))},start={...camera};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){Object.assign(camera,target);updateView();changed(null,false);return;}
-  const began=performance.now(),duration=620;
+  const began=performance.now(),duration=180;
   function tick(now){
    if(canvasDisposed)return;
    const t=Math.max(0,Math.min(1,(now-began)/duration)),s=t*t*(3-2*t);
@@ -13747,7 +13753,7 @@ function animateCompletedTabSplit(w){
  // Lay out both panes once, then reveal the incoming pane without repeatedly
  // resizing document, canvas or PDF content during the animation.
  const left=pending.side==='left',offset=left?-22:22;
- const duration=360,easing='cubic-bezier(.22,.61,.36,1)',options={duration,easing};
+ const duration=180,easing='cubic-bezier(.22,.61,.36,1)',options={duration,easing};
  const animations=[from.animate([{transform:'translate3d('+(-offset/2)+'px,0,0)',opacity:.86},{transform:'translate3d(0,0,0)',opacity:1}],options),next.animate([{clipPath:left?'inset(0 100% 0 0)':'inset(0 0 0 100%)',transform:'translate3d('+offset+'px,0,0)',opacity:.45},{clipPath:'inset(0 0 0 0)',transform:'translate3d(0,0,0)',opacity:1}],options)];
  if(divider?.animate)animations.push(divider.animate([{opacity:0},{opacity:1}],options));
  const running={root,animations};currentTabSplitAnimation=running;
@@ -16369,29 +16375,30 @@ init=async function(){
  document.addEventListener('keydown',event=>{if(event.key==='Escape')hide();},true);window.addEventListener('resize',hide);window.addEventListener('blur',hide);
  // A tooltip should never survive removal of its triggering row, menu or dialog (handled in main observer).
 }
-let sidebarPendingHidden=null,sidebarMotionTimer=0,sidebarTransitionUntil=0;
+let sidebarMotionTimer=0,sidebarTransitionUntil=0;
 function setSidebarHidden(hidden){
- const target=!!hidden;
- if(settings().sidebarHidden===target&&sidebarPendingHidden===null)return;
- sidebarPendingHidden=target;
- // Only hold the reopen buttons visible while the sidebar is collapsing; once it expands
- // they must disappear in the same frame, not after the motion timer.
- document.body.classList.toggle('sidebar-animating',target);
- sidebarTransitionUntil=performance.now()+260;
+ const target=!!hidden;if(settings().sidebarHidden===target)return;
+ const sidebar=$('#sidebar'),hadFocus=sidebar.contains(document.activeElement);
+ if(target&&sidebar.contains(currentMenuModel?.opener))closeMenu();
  clearTimeout(sidebarMotionTimer);
- const commit=()=>{
-  if(sidebarPendingHidden!==target)return;
-  sidebarPendingHidden=null;
-  settings().sidebarHidden=target;
-  sidebarTransitionUntil=performance.now()+250;
-  applySettings();
-  changed(null,false);
-  sidebarMotionTimer=setTimeout(()=>{if(sidebarPendingHidden===null){sidebarTransitionUntil=0;document.body.classList.remove('sidebar-animating');window.dispatchEvent(new Event('resize'));}},250);
+ const duration=workspaceMotion.matches?180:0;
+ sidebarTransitionUntil=performance.now()+duration;
+ document.body.classList.toggle('sidebar-animating',target&&duration>0);
+ settings().sidebarHidden=target;applySettings();changed(null,false);
+ if(target&&hadFocus)$$('.pane.focused .show-sidebar').find(button=>button.getClientRects().length)?.focus({preventScroll:true});
+ const finish=()=>{
+  sidebarTransitionUntil=0;document.body.classList.remove('sidebar-animating');
+  window.dispatchEvent(new Event('resize'));
  };
- if(target)requestAnimationFrame(()=>requestAnimationFrame(commit));
- else commit();
+ if(duration)sidebarMotionTimer=setTimeout(finish,duration);else finish();
 }
-function toggleSidebar(){setSidebarHidden(sidebarPendingHidden??!settings().sidebarHidden);}
+function toggleSidebar(){setSidebarHidden(!settings().sidebarHidden);}
+workspaceMotion.addEventListener('change',()=>{
+ if(workspaceMotion.matches)return;
+ clearTimeout(sidebarMotionTimer);sidebarTransitionUntil=0;document.body.classList.remove('sidebar-animating');
+ for(const animation of document.getAnimations())animation.cancel();
+ window.dispatchEvent(new Event('resize'));
+});
 installQuietInterface();
 
 // Shared control presentation. Do not replace/reparent real controls: their

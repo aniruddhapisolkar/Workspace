@@ -173,7 +173,7 @@ test('fixed sidebar toggle preserves its frame while the inner panel contracts a
   assert.match(html,/body\.sidebar-hidden #sidebar\{display:flex!important;width:0!important/);
   assert.match(html,/body\.sidebar-animating \.show-sidebar/);
   // The reopen buttons are held visible only while collapsing, so they vanish on the same frame as expanding.
-  assert.match(html,/classList\.toggle\('sidebar-animating',target\)/);
+  assert.match(html,/classList\.toggle\('sidebar-animating',target&&duration>0\)/);
   assert.doesNotMatch(html,/music|YouTube|youtube/i);
 });
 
@@ -255,7 +255,7 @@ test('tab split animation opens from the dragged edge and releases layout on com
   ctx.animateCompletedTabSplit(w);
   assert.equal(classes.has('tab-split-animating'),true);
   assert.equal(calls[1].frames[0].clipPath,'inset(0 0 0 100%)');assert.equal(calls[1].frames[1].clipPath,'inset(0 0 0 0)');
-  assert.equal(calls[1].options.duration,360);assert.equal('flexBasis' in calls[1].frames[0],false);
+  assert.equal(calls[1].options.duration,180);assert.equal('flexBasis' in calls[1].frames[0],false);
   await new Promise(resolve=>setImmediate(resolve));assert.equal(classes.has('tab-split-animating'),false);
   vm.runInContext("pendingTabSplitAnimation={w,from,next,side:'left'}",ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls[4].frames[0].clipPath,'inset(0 100% 0 0)');
   await new Promise(resolve=>setImmediate(resolve));
@@ -1629,7 +1629,7 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   assert.ok(html.includes('.workspace-tooltip.is-visible{opacity:1}'), 'tooltips should fade in to full opacity when shown');
   assert.ok(html.includes('.workspace-tooltip{transition:opacity 120ms var(--motion-ease)}'), 'tooltip fade should be quick');
   assert.ok(!html.includes('.workspace-tooltip:not([hidden]){animation:workspace-view-in'), 'the old one-way fade-in animation should be gone');
-  const quiet = section('function installQuietInterface(){', 'let sidebarPendingHidden');
+  const quiet = section('function installQuietInterface(){', 'let sidebarMotionTimer');
   assert.ok(!quiet.includes('setTimeout(show'), 'tooltips should show with no hover delay');
   assert.ok(!quiet.includes('480') && !quiet.includes('keyboard?250'), 'the old tooltip delays should be gone');
   assert.ok(quiet.includes("tooltip.classList.remove('is-visible')") && quiet.includes('hideTimer=setTimeout(finish,120)'), 'tooltips should fade out quickly when the hover stops');
