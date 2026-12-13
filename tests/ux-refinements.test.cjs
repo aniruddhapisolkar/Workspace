@@ -907,7 +907,8 @@ test('file deletion undo, redo and Trash recovery update source and persistent l
   const deletionHistories=new Map(),selected=new Set(),selectedFolders=new Set();
   Object.assign(ctx,{trashFocusTarget:()=>null,focusAfterTrash:()=>{},flashTrashUndo:()=>{}});
   Object.assign(ctx,{workspace:()=>w,noteBy:id=>w.notes.find(n=>n.id===id),sourceForNote:n=>n.source,setSourceNote:(n,s)=>n.source=s,sourceHistory:new Map(),sourceEditors:new WeakMap(),$$:()=>[],$:()=>({focus(){}}),changed:()=>{},render:()=>{},flash:()=>{},invalidateWorkspaceIndex:()=>{},folderInTrash:()=>false,clearSelections:()=>{selected.clear();selectedFolders.clear();},collapseEmptyPanes:()=>{},structuredClone,deletionHistories,selected,selectedFolders,currentPane:0,activeFolder:null,anchorId:null,confirmTrashRestore:(_w,_ids,commit)=>commit()});
-  vm.runInContext(section('function trashNotes(', 'function isEditableTarget(')+section('function restoreTrashedNotes(', 'function confirmTrashRestore('),ctx);
+  ctx.workspaceFileTimelines=new WeakMap();
+  vm.runInContext(section('let fileHistoryOrder=', 'function recordFileImports(')+section('function trashNotes(', 'function isEditableTarget(')+section('function restoreTrashedNotes(', 'function confirmTrashRestore('),ctx);
   ctx.trashNotes(['a'],true,[owner]);assert.ok(target.deleted);assert.equal(owner.source,'Before  and  after.');assert.equal(w.trashLinks.length,2);
   assert.equal(ctx.undoNoteDeletionPrepared(false),true);assert.equal(target.deleted,0);assert.equal(owner.source,original);assert.equal(w.trashLinks.length,0);
   assert.equal(ctx.undoNoteDeletionPrepared(true,[owner]),true);assert.ok(target.deleted);assert.equal(owner.source,'Before  and  after.');
@@ -924,7 +925,8 @@ test('empty notes and canvases move to Trash and undo together with other files'
     clearSelections(){},collapseEmptyPanes(){},changed(){},render(){},flash(){},invalidateWorkspaceIndex(){},restoreTrashLinks(){},
     structuredClone,toastTimer:0,clearTimeout(){},setTimeout(){return 0;},calButton:(text,run)=>({text,run}),$:()=>({append:button=>toasts.push(button),focus(){}})
   });
-  vm.runInContext(section('async function moveToTrash(', 'function isEditableTarget('),ctx);
+  ctx.workspaceFileTimelines=new WeakMap();
+  vm.runInContext(section('let fileHistoryOrder=', 'function recordFileImports(')+section('async function moveToTrash(', 'function isEditableTarget('),ctx);
   const ids=w.notes.map(note=>note.id);
   await ctx.trashNotes(ids);
   assert.deepEqual(prepared,ids);assert.deepEqual(detached,ids);
@@ -1783,7 +1785,8 @@ test('restoring a trashed file is one action: fitting links return, unsafe links
     $:selector=>selector==='#toast'?toastEl:{focus(){},append(){},close(){},hidden:true}
   });
   Object.assign(ctx,{treeEntries:[],clearTimeout});ctx.$$=()=>[];
-  vm.runInContext(section('async function moveToTrash(', 'function isEditableTarget(')+section('function restoreWorkspaceFolders(', 'function confirmTrashRestore(')+section('function confirmTrashRestore(', 'function restoreTrashSelection('),ctx);
+  ctx.workspaceFileTimelines=new WeakMap();
+  vm.runInContext(section('let fileHistoryOrder=', 'function recordFileImports(')+section('async function moveToTrash(', 'function isEditableTarget(')+section('function restoreWorkspaceFolders(', 'function confirmTrashRestore(')+section('function confirmTrashRestore(', 'function restoreTrashSelection('),ctx);
 
   // Safe case: the owner was edited at the front and its link position rebased along.
   ctx.trashNotes(['a'],true,[owner]);

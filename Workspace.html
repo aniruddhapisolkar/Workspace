@@ -4679,7 +4679,7 @@ function undoEditor(e = !1) {
     for (const [o, n] of Object.entries(t.changes)) note(editing)[o] = clone(e ? n.after : n.before);
     s = e ? t.afterCursor : t.beforeCursor;
   }
-  o.push(n), editorLastKind = "", renderEditor(s,n.steps.some(step=>Object.keys(step.changes).length)?undefined:a), syncEditor(), hideSlash(), hideWikiComplete(!0);
+  o.push(n), editorLastKind = "", renderEditor(s,model.foldedSections?.length||n.steps.some(step=>Object.keys(step.changes).length)?undefined:a), syncEditor({group:n,redo:e}), hideSlash(), hideWikiComplete(!0);
 }
 
 function markdownTableLine(line) {
@@ -4884,7 +4884,7 @@ function growMarkdownTable(block, axis) {
  let htmlRenderTimer=0,lastRenderedSource=null,lastRenderedStamp='';
  function flushHTML(){clearTimeout(htmlRenderTimer);htmlRenderTimer=0;if(pendingSourceHTML.get(model)!==flushHTML)return;pendingSourceHTML.delete(model);if(model.source!==editorSource)return;const stamp=mediaStamp();if(lastRenderedSource===editorSource&&lastRenderedStamp===stamp)return;model.html=renderSourceHTML(editorSource,model);model.sourceHtmlHash=sourceHash(model.html);rememberSourceNote(model);lastRenderedSource=editorSource;lastRenderedStamp=stamp;scheduleStatus();}
  function scheduleHTML(){clearTimeout(htmlRenderTimer);pendingSourceHTML.set(model,flushHTML);htmlRenderTimer=setTimeout(flushHTML,editorSource.length>150000?450:300);}
- function syncEditor(){if(disposed)return;rebaseTrashLinks(model,model.source,editorSource);model.source=editorSource;model.updated=Date.now();rememberSourceNote(model);lastMediaStamp=mediaStamp();sourceHistoryPush();scheduleHTML();saveModel(model);for(const other of $$('.editor')){const engine=sourceEditors.get(other);if(other!==root&&engine?.model===model)engine.receive(editorSource);}sourceEditors.get(root)?.refreshMarginalia?.();if(typeof scheduleDocumentTools==='function')scheduleDocumentTools(root); }
+ function syncEditor(historyAction=null){if(disposed)return;rebaseTrashLinks(model,model.source,editorSource);model.source=editorSource;model.updated=Date.now();rememberSourceNote(model);lastMediaStamp=mediaStamp();sourceHistoryPush();scheduleHTML();if(historyAction&&saveModel!==changed)saveModel(model,historyAction);else saveModel(model);for(const other of $$('.editor')){const engine=sourceEditors.get(other);if(other!==root&&engine?.model===model)engine.receive(editorSource);}sourceEditors.get(root)?.refreshMarginalia?.();if(typeof scheduleDocumentTools==='function')scheduleDocumentTools(root); }
  let caretFrame=0;
  function revealCaret(){if(caretFrame)return;caretFrame=requestAnimationFrame(()=>{caretFrame=0;if(disposed||suppressCaretReveal||document.activeElement!==root)return;const s=getSelection();if(!s.rangeCount||!root.contains(s.focusNode))return;const range=document.createRange();range.setStart(s.focusNode,s.focusOffset);range.collapse(true);let r=range.getBoundingClientRect();if(!r.height){const node=range.startContainer,offset=range.startOffset,block=(node.nodeType===1?node:node.parentElement)?.closest('[data-md-block]');if(node.nodeType===3&&node.length){range.setStart(node,offset===node.length?offset-1:offset);range.setEnd(node,offset===node.length?offset:offset+1);r=range.getBoundingClientRect();}if(!r.height&&!block?.classList.contains('md-code'))r=block?.getBoundingClientRect()||r;}const viewport=root.closest('.document-scroll,.scratchpad-scroll,.canvas-inline-editor');if(!viewport||!r.height||r.height>=viewport.clientHeight)return;const bounds=viewport.getBoundingClientRect();if(r.bottom>bounds.bottom-28)viewport.scrollTop+=r.bottom-bounds.bottom+28;else if(r.top<bounds.top+12)viewport.scrollTop-=bounds.top+12-r.top;});}
  function rememberRange(){const s=getSelection();if(editorComposition||document.activeElement?.matches('input[data-task-pos],.checklist-filter-toggle')||!root.contains(s.anchorNode)||!root.contains(s.focusNode))return {...editorCursor};const next=editorSelection(),moved=next.from!==editorCursor.from||next.to!==editorCursor.to;if(moved){editorLastKind='';historyState.kind='';}editorCursor=next;sourceSavedRange={...next};if(moved||!activeEditorElements.size)activateEditorBlocks(next);return {...next};}
@@ -5754,20 +5754,33 @@ function offlineBundle(name){
   script.onload=()=>{URL.revokeObjectURL(url);script.remove();resolve();};script.onerror=()=>{URL.revokeObjectURL(url);script.remove();offlineLoads.delete(name);reject(Error('Could not load the offline viewer.'));};document.head.append(script);
  }));return offlineLoads.get(name);
 }
+let fileHistoryOrder=0;
+function recordFileHistory(w,history,frame,limit){
+ frame.order=++fileHistoryOrder;history.undo.push(frame);if(history.undo.length>limit)history.undo.shift();
+ history.redo.length=0;
+ const other=history===workspaceFileTimelines.get(w)?deletionHistories.get(w.id):workspaceFileTimelines.get(w);
+ if(other)other.redo.length=0;
+}
+function undoFileOperation(w,redo){
+ const deck=redo?'redo':'undo',imported=workspaceFileTimelines.get(w)?.[deck].at(-1),trashed=deletionHistories.get(w.id)?.[deck].at(-1);
+ if(!trashed)return imported?undoFileImport(w,redo):false;
+ if(!imported||trashed.order>=imported.order)return undoNoteDeletion(redo);
+ return undoFileImport(w,redo);
+}
 function recordFileImports(w,notes,folders,assets,replacements=[]){
  if(!notes.length)return;let h=workspaceFileTimelines.get(w);if(!h){h={undo:[],redo:[]};workspaceFileTimelines.set(w,h);}
- h.undo.push({notes,folders,assets,replacements});if(h.undo.length>30)h.undo.shift();h.redo=[];
+ recordFileHistory(w,h,{notes,folders,assets,replacements},30);
 }
 function undoFileImport(w,redo=false){
  const h=workspaceFileTimelines.get(w),from=redo?h?.redo:h?.undo,to=redo?h?.undo:h?.redo,step=from?.pop();if(!step)return false;
  if(redo){for(const old of step.replacements||[])w.notes=w.notes.filter(n=>n!==old);for(const [id,a]of step.assets)if(!w.assets[id])w.assets[id]=a;for(const f of step.folders)if(!w.folders.includes(f))w.folders.push(f);for(const n of step.notes)if(!w.notes.includes(n))w.notes.push(n);}
  else{const ids=new Set(step.notes.map(n=>n.id));w.notes=w.notes.filter(n=>!ids.has(n.id));for(const p of w.panes){normalizePaneTabs(p);p.tabs=p.tabs.filter(id=>!ids.has(id));if(ids.has(p.active))p.active=p.tabs[0]||null;}w.folders=w.folders.filter(f=>!step.folders.includes(f)||w.notes.some(n=>n.folder===f.id)||w.folders.some(c=>c.parent===f.id&&!step.folders.includes(c)));}
  if(!redo){for(const old of step.replacements||[]){if(!w.notes.includes(old))w.notes.push(old);wsTrackNote(w,old);}const used=new Set(w.notes.flatMap(n=>[...noteAssetIds(n)]));if(w.wallpaper)used.add(w.wallpaper);for(const [id]of step.assets)if(!used.has(id))delete w.assets[id];}
- if(redo)for(const n of step.notes)wsTrackNote(w,n);to.push(step);invalidateWorkspaceIndex();changed();render();return true;
+ if(redo)for(const n of step.notes)wsTrackNote(w,n);step.order=++fileHistoryOrder;to.push(step);invalidateWorkspaceIndex();changed();render();return true;
 }
 function bindFileUndo(root){
  root.addEventListener('keydown',event=>{
-  if(!(event.ctrlKey||event.metaKey)||event.altKey||event.isComposing)return;
+  if(!(event.ctrlKey||event.metaKey)||event.altKey||event.isComposing||isEditableTarget(event.target))return;
   const key=event.key.toLowerCase();if(!['z','y'].includes(key))return;
   if(undoFileImport(workspace(),event.shiftKey||key==='y')){event.preventDefault();event.stopPropagation();}
  },true);
@@ -7919,9 +7932,9 @@ function trashWorkspaceFolders(ids,reviewed=false,owners=[]){
  const all=new Set();for(const id of roots)for(const child of descendants(id))all.add(child);const folders=w.folders.filter(folder=>all.has(folder.id)&&!folder.deleted),notes=w.notes.filter(note=>all.has(note.folder)&&!note.deleted),stamp=Date.now(),batch=uid();
  if(!reviewed)return moveToTrash(w,notes,(_,owners)=>trashWorkspaceFolders(roots,true,owners));
  const nextFocus=trashFocusTarget(new Set([...all,...notes.map(note=>note.id)]));
- const frame={kind:'folders',roots,batch,stamp,folderRows:folders.map(folder=>({id:folder.id,deleted:folder.deleted||0,trashBatch:folder.trashBatch})),notes:notes.map(note=>({id:note.id,deleted:note.deleted||0,trashBatch:note.trashBatch})),panes:structuredClone(w.panes),currentPane};
+ const frame={kind:'folders',roots,batch,stamp,paneRefs:w.panes.slice(),folderRows:folders.map(folder=>({id:folder.id,deleted:folder.deleted||0,trashBatch:folder.trashBatch})),notes:notes.map(note=>({id:note.id,deleted:note.deleted||0,trashBatch:note.trashBatch})),panes:structuredClone(w.panes),currentPane};
  let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}detachTrashLinks(w,new Set(notes.map(note=>note.id)),owners);for(const folder of folders){folder.deleted=stamp;folder.trashBatch=batch;}for(const note of notes){note.deleted=stamp;note.trashBatch=batch;}
- const targets=new Set(notes.map(note=>note.id));for(const p of w.panes){normalizePaneTabs(p);p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;}collapseEmptyPanes();frame.afterPanes=structuredClone(w.panes);frame.afterPane=currentPane;history.undo.push(frame);if(history.undo.length>50)history.undo.shift();history.redo=[];if(all.has(activeFolder))activeFolder=null;clearSelections();changed();render();focusAfterTrash(nextFocus);flashTrashUndo(folders.length+' folder'+(folders.length===1?'':'s')+' moved to Trash.',frame);
+ const targets=new Set(notes.map(note=>note.id));for(const p of w.panes){normalizePaneTabs(p);p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;}collapseEmptyPanes();frame.afterActive=new Map(w.panes.map(p=>[p,p.active]));recordFileHistory(w,history,frame,50);if(all.has(activeFolder))activeFolder=null;clearSelections();changed();render();focusAfterTrash(nextFocus);flashTrashUndo(folders.length+' folder'+(folders.length===1?'':'s')+' moved to Trash.',frame);
 }
 function deleteWorkspaceSelection(){if(trashMode){deleteForever([...selected],[...selectedFolders]);return;}if(selectedFolders.size)trashWorkspaceFolders([...selectedFolders]);else if(selected.size)trashNotes([...selected]);}
 function deletePasswordFolders(ids){
@@ -8941,13 +8954,13 @@ function insertCanvasCopies(w,n,copies){
  };
  recordCanvasChange(n,apply,false,true);apply(true);
 }
-function recordCanvasChange(n,apply,before,after,group=null){
+function recordCanvasChange(n,apply,before,after,group=null,textHistory=null){
  let history=canvasHistories.get(n);
  if(!history){history={undo:[],redo:[]};canvasHistories.set(n,history);}
  const last=history.undo.at(-1);
  if(group&&last?.group===group&&!history.redo.length)last.after=after;
  else{
-  history.undo.push({apply,before,after,group});
+  history.undo.push({apply,before,after,group,textHistory});
   if(history.undo.length>60)history.undo.shift();
  }
  history.redo.length=0;
@@ -8958,10 +8971,18 @@ function undoCanvasChange(n,redo=false){
  while(from.length){
   const frame=from.pop();
   if(!frame.apply(redo?frame.after:frame.before,redo?frame.before:frame.after))continue;
+  if(frame.textHistory)moveHistoryFrame(sourceHistory.get(frame.textHistory.key),frame.textHistory.group,redo);
   frame.group=null;if(history.undo.length)history.undo.at(-1).group=null;
   to.push(frame);return true;
  }
  return false;
+}
+function moveHistoryFrame(history,group,redo){
+ if(!history)return;
+ const undo=history.undo||history.history,from=redo?history.redo:undo,to=redo?undo:history.redo;
+ const index=from.findLastIndex(frame=>frame===group||frame.textHistory?.group===group);
+ if(index>=0){const [frame]=from.splice(index,1);to.push(frame);}
+ history.kind='';
 }
 function commitCanvas(w,n,item=null){
  n.updated=Date.now();changed(workspace()===w?n:null,false);
@@ -10063,7 +10084,7 @@ function mountCanvas(view){
   }
   queueCanvasChrome();
  }
- function saveCanvasTextModel(item,model,historyKey){
+ function saveCanvasTextModel(item,model,historyKey,historyAction=null){
   const formatting=remapSourceMetadata({...model,source:undefined});
   const nextFormatting=Object.keys(formatting).length?formatting:undefined;
   const textChanged=item.text!==model.source;
@@ -10071,13 +10092,15 @@ function mountCanvas(view){
   const before=canvasTextState(w,item);
   item.text=model.source;
   if(nextFormatting)item.formatting=nextFormatting;else delete item.formatting;
-  const group=textChanged?sourceHistory.get(historyKey)?.history.at(-1):null;
-  recordCanvasChange(n,state=>restoreCanvasText(w,n,item,state),before,canvasTextState(w,item),group);
+  if(historyAction)moveHistoryFrame(canvasHistories.get(n),historyAction.group,historyAction.redo);
+  else{
+   const group=textChanged?sourceHistory.get(historyKey)?.history.at(-1):null;
+   recordCanvasChange(n,(state,expected)=>item.text===expected.text&&restoreCanvasText(w,n,item,state),before,canvasTextState(w,item),group,group?{key:historyKey,group}:null);
+  }
   commit(item);
  }
  function mountCanvasTextEditor(root,item){
-  const engine=mountSourceEditor(root,canvasTextModel(n,item),view.index,model=>saveCanvasTextModel(item,model,engine.historyKey));
-  engine.undo=redo=>view.undoCanvas(redo);
+  const engine=mountSourceEditor(root,canvasTextModel(n,item),view.index,(model,action)=>saveCanvasTextModel(item,model,engine.historyKey,action));
   return engine;
  }
  const textPositions=canvasTextPositions.get(p)||new WeakMap();canvasTextPositions.set(p,textPositions);
@@ -10923,14 +10946,14 @@ function mountCanvas(view){
   else if(!focused?.isConnected||focused!==document.body&&document.activeElement===document.body)paneViews.get(p)?.focusCanvas?.();
   return true;
  };
- // Use the Canvas timeline even when a card's Markdown or caption field has focus.
+ // Canvas history owns the scene while embedded text editors keep their own history.
  shell.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!$('#menu').hidden)return;
   if(event.key==='Escape'&&drag){event.preventDefault();event.stopPropagation();endDrag({pointerId:drag.pointer},true);return;}
   const key=event.key.toLowerCase();
   const mod=isAdditive(event);
-  if(event.target===title||event.isComposing||event.altKey)return;
-  if(mod&&['z','y'].includes(key)){
+  if(event.isComposing||event.altKey)return;
+  if(mod&&['z','y'].includes(key)&&!isEditableTarget(event.target)){
    event.preventDefault();event.stopPropagation();view.undoCanvas(event.shiftKey||key==='y');return;
   }
   if(textView||isEditableTarget(event.target))return;
@@ -10963,7 +10986,7 @@ function mountCanvas(view){
  window.addEventListener('blur',resetSpace);
  window.addEventListener('blur',hideGridPointer);
  shell.addEventListener('beforeinput',event=>{
-  if(event.target===title||!['historyUndo','historyRedo'].includes(event.inputType))return;
+  if(isEditableTarget(event.target)||!['historyUndo','historyRedo'].includes(event.inputType))return;
   event.preventDefault();event.stopPropagation();view.undoCanvas(event.inputType==='historyRedo');
  },true);
  renderItems();updateView();
@@ -11994,11 +12017,45 @@ function flashTrashUndo(message,frame){
  },'trash-restore-undo'));
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},10000);
 }
-function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return moveToTrash(w,notes,(ids,owners)=>trashNotes(ids,true,owners));let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id)),nextFocus=trashFocusTarget(targets);detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterPanes=structuredClone(w.panes);frame.afterPane=currentPane;history.undo.push(frame);if(history.undo.length>50)history.undo.shift();history.redo=[];changed();render();focusAfterTrash(nextFocus);flashTrashUndo(notes.length===1?'File moved to Trash.':notes.length+' files moved to Trash.',frame);}
+function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return moveToTrash(w,notes,(ids,owners)=>trashNotes(ids,true,owners));let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={paneRefs:w.panes.slice(),notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id)),nextFocus=trashFocusTarget(targets);detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterActive=new Map(w.panes.map(p=>[p,p.active]));recordFileHistory(w,history,frame,50);changed();render();focusAfterTrash(nextFocus);flashTrashUndo(notes.length===1?'File moved to Trash.':notes.length+' files moved to Trash.',frame);}
 function undoNoteDeletion(redo=false){
  const w=workspace(),history=deletionHistories.get(w.id),stack=redo?history?.redo:history?.undo;if(!stack?.length)return false;if(quietTrashChecks.has(w))return true;
  const frame=stack.at(-1),ids=new Set(frame.notes.map(row=>row.id));if(redo&&frame.kind==='folders')for(const root of frame.roots)for(const n of w.notes)if(!n.deleted&&descendants(root).has(n.folder))ids.add(n.id);
  quietTrashChecks.add(w);void (async()=>{try{flushPendingNoteHTML();const owners=redo?await prepareTrashLinkOwners(w,ids):(await loadTrashLinkOwners(w,ids),[]);if(workspace()===w&&deletionHistories.get(w.id)===history&&stack.at(-1)===frame)undoNoteDeletionPrepared(redo,owners);}catch(error){flash(error.message,true);}finally{quietTrashChecks.delete(w);}})();return true;
+}
+function updateTrashPanes(w,frame,ids,redo){
+ if(redo){
+  for(const p of w.panes){p.tabs=p.tabs.filter(id=>!ids.has(id));if(ids.has(p.active))p.active=p.tabs[0]||null;}
+  collapseEmptyPanes();return;
+ }
+ const focused=w.panes[currentPane];
+ frame.panes.forEach((saved,index)=>{
+  const returning=saved.tabs.filter(id=>ids.has(id)&&noteBy(id)&&!noteBy(id).deleted);
+  if(!returning.length)return;
+  const previous=frame.paneRefs?.[index];
+  let target=w.panes.includes(previous)?previous:null;
+  if(!target&&previous&&w.panes.length<2&&!frame.afterActive?.has(previous)){
+   target=previous;w.panes.splice(index,0,target);
+  }
+  target??=w.panes[index]||focused;if(!target)return;
+  for(const id of returning){
+   if(target.tabs.includes(id))continue;
+   const next=saved.tabs.slice(saved.tabs.indexOf(id)+1).find(tab=>target.tabs.includes(tab));
+   target.tabs.splice(next?target.tabs.indexOf(next):target.tabs.length,0,id);
+  }
+  const keepPinned=returning.filter(id=>saved.pinned?.includes(id));
+  if(keepPinned.length)target.pinned=[...new Set([...(target.pinned||[]),...keepPinned])];
+  for(const savedGroup of saved.tabGroups||[]){
+   const tabs=returning.filter(id=>savedGroup.tabs.includes(id)&&!keepPinned.includes(id));
+   if(!tabs.length)continue;
+   target.tabGroups??=[];
+   const group=target.tabGroups.find(item=>item.id===savedGroup.id);
+   if(group)group.tabs=[...new Set([...group.tabs,...tabs])];
+   else target.tabGroups.push({...savedGroup,tabs});
+  }
+  if(!target.active||returning.includes(saved.active)&&target.active===frame.afterActive?.get(target))target.active=returning.includes(saved.active)?saved.active:returning[0];
+ });
+ if(w.panes.includes(focused))currentPane=w.panes.indexOf(focused);
 }
 function undoNoteDeletionPrepared(redo=false,owners=[]){
  const w=workspace(),history=deletionHistories.get(w.id);if(!history)return false;const from=redo?history.redo:history.undo,to=redo?history.undo:history.redo;let frame,notes,folders;
@@ -12012,9 +12069,10 @@ function undoNoteDeletionPrepared(redo=false,owners=[]){
  if(redo)detachTrashLinks(w,new Set(notes.map(row=>row.id)),owners);
  for(const row of notes){const note=noteBy(row.id);note.deleted=redo?(frame.stamp||Date.now()):row.deleted;const batch=redo&&frame.kind==='folders'?frame.batch:redo?null:row.trashBatch;if(batch)note.trashBatch=batch;else delete note.trashBatch;}
  for(const row of folders){const folder=w.folders.find(folder=>folder.id===row.id);folder.deleted=redo?frame.stamp:row.deleted;const batch=redo?frame.batch:row.trashBatch;if(batch)folder.trashBatch=batch;else delete folder.trashBatch;}
- if(!redo){invalidateWorkspaceIndex(w);restoreTrashLinks(w,new Set(notes.filter(row=>!row.deleted).map(row=>row.id)));}w.panes=structuredClone(redo?frame.afterPanes:frame.panes);currentPane=redo?frame.afterPane:frame.currentPane;clearSelections();
+ if(!redo){invalidateWorkspaceIndex(w);restoreTrashLinks(w,new Set(notes.filter(row=>!row.deleted).map(row=>row.id)));}
+ updateTrashPanes(w,frame,new Set(notes.map(row=>row.id)),redo);clearSelections();
  if(!redo){if(frame.kind==='folders')for(const row of folders)selectedFolders.add(row.id);else notes.filter(row=>!noteBy(row.id).deleted).forEach(row=>selected.add(row.id));}
- if(activeFolder&&folderInTrash(activeFolder))activeFolder=null;anchorId=redo?null:notes[0]?.id||null;to.push(frame);changed();render();flash(frame.kind==='folders'?'Folders '+(redo?'moved to Trash.':'restored.'):notes.length+' file'+(notes.length===1?'':'s')+(redo?' moved to Trash.':' restored.'));return true;
+ if(activeFolder&&folderInTrash(activeFolder))activeFolder=null;anchorId=redo?null:notes[0]?.id||null;frame.order=++fileHistoryOrder;to.push(frame);changed();render();flash(frame.kind==='folders'?'Folders '+(redo?'moved to Trash.':'restored.'):notes.length+' file'+(notes.length===1?'':'s')+(redo?' moved to Trash.':' restored.'));return true;
 }
 function isEditableTarget(target){return !!target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');}
 
@@ -13194,9 +13252,9 @@ document.addEventListener('keydown',e=>{
  if(!editable&&['Backspace','Delete'].includes(e.key)&&e.target.closest('.vault-tree')&&pane()?.active===PASSWORD_TAB&&passwordView().selectedFolders.size){
   e.preventDefault();deletePasswordFolders([...passwordView().selectedFolders]);return;
  }
- if(!e.defaultPrevented&&!editable&&mod&&(key==='z'||key==='y')&&!e.altKey){
- const redo=e.shiftKey||key==='y',canvas=paneViews.get(pane())?.undoCanvas;
- if((!e.target.closest('#sidebar')&&canvas?.(redo))||undoNoteDeletion(redo)){e.preventDefault();return;}
+ if(!editable&&mod&&(key==='z'||key==='y')&&!e.altKey&&e.target.closest('#tree,#favorites,.file-actions')){
+ if(undoFileOperation(workspace(),e.shiftKey||key==='y'))e.preventDefault();
+ return;
 }if(!editable&&!mod&&!e.altKey&&!e.repeat&&(!pane().active||isNewTab(pane().active))&&$('#menu').hidden){if(key==='n'){e.preventDefault();newNote();return;}if(key==='c'){e.preventDefault();newCanvas();return;}if(key==='f'){e.preventDefault();createFolder();return;}}if(!editable&&!mod&&!e.altKey&&(e.key==='?'||(e.shiftKey&&e.code==='Slash'))){e.preventDefault();helpDialog();return;}if(mod&&key==='/'){e.preventDefault();helpDialog();return;}if(mod&&key==='n'){e.preventDefault();newNote();}else if(mod&&key==='o'){e.preventDefault();$('#import-input').click();}else if(mod&&e.shiftKey&&key==='f'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='\\'){e.preventDefault();toggleSidebar();}else if(mod&&e.shiftKey&&key==='e'){e.preventDefault();if(activeNote())exportDialog([activeNote().id]);}else if(mod&&e.shiftKey&&key==='w'){e.preventDefault();closeTab(currentPane,pane().active);}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);}else if(mod&&key==='s'){e.preventDefault();saveNow();}
 });
 async function pastePlainFromClipboard(engine,selection,source){
