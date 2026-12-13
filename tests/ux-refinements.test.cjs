@@ -185,7 +185,7 @@ test('today agenda popup sits outside the sidebar so its fixed panel is not clip
 });
 
 test('calendar month and year views scroll vertically with titles following the visible period', () => {
-  assert.match(html,/\.cal-now-line\{background:var\(--muted\);height:2px;opacity:\.6/);
+  assert.match(html,/\.cal-now-line\{[^}]*border-top:1px dashed var\(--accent\)/);
   assert.doesNotMatch(html,/\.cal-now-line\{background:var\(--now\)/);
   assert.match(html,/for\(let offset=-24;offset<=24;offset\+\+\)/);
   assert.match(html,/for\(let offset=-10;offset<=10;offset\+\+\)/);

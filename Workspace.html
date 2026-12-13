@@ -1252,9 +1252,21 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .cal-mini-day>span:first-child,.cal-mini-day.cal-today>span:first-child{width:20px;height:20px;margin:0}.cal-mini-day{height:28px}
 .cal-month-day.weekend,.cal-time-column.weekend,.cal-time-heading.weekend{background-color:color-mix(in srgb,var(--panel) 48%,transparent)}
 .cal-month-day.weekend:hover{background-color:var(--hover)}
-.cal-now-line{background:var(--muted);height:2px;opacity:.6;z-index:5}.cal-now-line::before{content:'';position:absolute;width:6px;height:6px;left:0;top:-2px;background:var(--muted);border-radius:50%}
+.calendar-shell{--cal-grid:color-mix(in srgb,var(--line) 58%,var(--bg))}
+.cal-time-heading,.cal-unscheduled-day,.cal-time-column{border-color:var(--cal-grid)}
+.cal-time-column{background-image:linear-gradient(to bottom,var(--cal-grid) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--cal-grid) 60%,var(--bg)) 1px,transparent 1px)}
+.cal-time-tick.full-hour{border-color:var(--cal-grid)}
+.cal-month-day.cal-outside,.cal-time-axis,.cal-weekdays,.cal-mini-weekdays{color:var(--muted)}
+.cal-time-heading.today .cal-week-open-day,.cal-today>span:first-child{outline:1px solid var(--muted);outline-offset:1px;border-radius:4px}
+.cal-now-line{height:0;background:none;border-top:1px dashed var(--accent);opacity:1;z-index:5}
+.cal-now-line::before{content:'';position:absolute;width:7px;height:7px;left:0;top:-4px;background:var(--accent);border-radius:50%}
+.cal-now-line span{position:absolute;left:8px;top:-8px;padding:0 3px;background:var(--bg);color:var(--accent);font-size:12px;line-height:16px}
+.cal-day :is(.cal-task-row,.cal-repeat-row):focus-within{outline:1px solid var(--muted);outline-offset:-1px;border-radius:4px}
 .cal-time-block{--task-color:var(--muted);background:color-mix(in srgb,var(--task-color) 15%,var(--side));border:1px solid color-mix(in srgb,var(--task-color) 45%,var(--line));border-left:3px solid var(--task-color);border-radius:var(--radius-md);padding:4px 8px}
 .cal-time-block:is(:hover,:focus-visible){border-color:var(--task-color);box-shadow:var(--shadow-small);z-index:4}
+.cal-time-block[data-selected=true]:not(.dragging){z-index:6;outline:2px solid var(--accent);outline-offset:-2px;opacity:1}
+.cal-time-block:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+
 .cal-time-block.conflict{border-left:3px dashed var(--warning)}.cal-time-block.compact{font-size:12px;padding:0 4px}
 body.light .cal-time-block[data-colored=true]:not(.conflict){border-left-color:color-mix(in srgb,var(--task-color) 74%,var(--text))}
 .cal-block-edit{display:grid;place-content:center;width:20px;height:20px;padding:2px}
@@ -13362,7 +13374,7 @@ function mountCalendarTimeline(w,state,body,paneEl,redraw){
  const editBlock=(key,task=null,at=null)=>calendarTaskEditor(w,key,task,task?{focusTime:true}:{creationStart:at});
  add.onclick=()=>editBlock(state.date);
  function drawColumn(key,index){
-  const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{state.mode='day';state.date=key;refreshCalendarViews(w,key);},'cal-week-open-day');dateButton.title='Open day';heading.append(dateButton);appendCalendarCapacity(heading,w,key);if(!capacitySettings().enabled)appendWorkloadWarning(heading,w,key);
+  const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{state.mode='day';state.date=key;refreshCalendarViews(w,key);},'cal-week-open-day');dateButton.title='Open day';if(key===calendarKey())dateButton.setAttribute('aria-current','date');heading.append(dateButton);appendCalendarCapacity(heading,w,key);if(!capacitySettings().enabled)appendWorkloadWarning(heading,w,key);
   if(dayHeads[index])dayHeads[index].replaceWith(heading);else headings.append(heading);dayHeads[index]=heading;
   const tasks=tasksByDay.get(key),unscheduled=document.createElement('div');unscheduled.className='cal-unscheduled-day';
   for(const task of tasks.filter(item=>!(item.depth>0)&&!validCalendarTimeBlock(item.timeBlock))){const button=document.createElement('button');button.type='button';button.textContent=task.text+(task.rule?' ↻':'');button.classList.toggle('done',task.done);button.title='Task actions: '+task.text;button.dataset.calendarTaskId=calendarBlockId(task);paintTaskColor(button,task);button.onclick=e=>calendarTaskActions(w,key,task,e);unscheduled.append(button);}
@@ -13379,7 +13391,15 @@ function mountCalendarTimeline(w,state,body,paneEl,redraw){
   column.oncontextmenu=event=>{if(event.target.closest('.cal-time-block,button'))return;event.preventDefault();createInSlot(event);};
   const lanes=calendarBlockLanes(tasks.filter(item=>!(item.depth>0)));
   for(const task of tasks.filter(item=>!(item.depth>0)&&validCalendarTimeBlock(item.timeBlock))){
-   const range=task.timeBlock,locked=range.locked===true,placement=lanes.get(calendarBlockId(task)),block=document.createElement('div');block.className='cal-time-block'+(task.done?' done':'');block.tabIndex=0;block.role='button';block.dataset.blockId=calendarBlockId(task);paintTaskColor(block,task);if(locked)block.dataset.locked='true';block.style.left='calc('+placement.lane/placement.count*100+'% + 3px)';block.style.width='calc('+100/placement.count+'% - 6px)';
+   const range=task.timeBlock,locked=range.locked===true,placement=lanes.get(calendarBlockId(task)),block=document.createElement('div');block.className='cal-time-block'+(task.done?' done':'');block.tabIndex=0;block.role='button';block.dataset.blockId=calendarBlockId(task);paintTaskColor(block,task);
+   const selectionKey=key+':'+calendarBlockId(task);
+   const paintChosen=chosen=>{block.dataset.selected=String(chosen);block.setAttribute('aria-pressed',String(chosen));};
+   paintChosen(state.selectedBlock===selectionKey);
+   const selectBlock=()=>{
+    for(const prior of $$('.cal-time-block[data-selected=true]',timeline)){prior.dataset.selected='false';prior.setAttribute('aria-pressed','false');}
+    state.selectedBlock=selectionKey;paintChosen(true);
+   };
+   block.addEventListener('focusin',selectBlock);if(locked)block.dataset.locked='true';block.style.left='calc('+placement.lane/placement.count*100+'% + 3px)';block.style.width='calc('+100/placement.count+'% - 6px)';
    const title=document.createElement('span');title.className='cal-block-title';title.textContent=task.text+(task.rule?' ↻':'');if(locked){const mark=document.createElement('span');mark.className='cal-block-lock';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="3.5" y="7" width="9" height="6" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 1 1 5 0v2"/></svg>';title.prepend(mark);}const time=document.createElement('span');time.className='cal-block-time';const edit=document.createElement('button');edit.type='button';edit.className='cal-block-edit';edit.innerHTML=icon('more');edit.setAttribute('aria-label','Edit time allocation: '+task.text);edit.onclick=event=>calendarTaskActions(w,key,task,event);
    block.append(title,time,edit);
    const stepRows=(()=>{const index=tasks.indexOf(task);return index>=0?calendarStepChildren(tasks,index).rows.filter(step=>step.text.trim()):[];})();
@@ -13396,7 +13416,7 @@ function mountCalendarTimeline(w,state,body,paneEl,redraw){
    function position(next,dayKey=key){const conflicts=calendarConflicts(tasksByDay.get(dayKey),calendarBlockId(task),next);block.classList.toggle('conflict',conflicts.length>0);const conflictText=conflicts.length?' Overlaps: '+conflicts.map(item=>item.text).slice(0,3).join('; ')+(conflicts.length>3?'…':'')+'.':'';block.style.top=scale.top(next.start)+'px';block.style.height=(scale.top(next.end)-scale.top(next.start))+'px';block.classList.toggle('compact',next.end-next.start<45);time.textContent=calendarTimeSpan(next);const stepHint=stepRows.length?' · '+stepRows.length+' step'+(stepRows.length===1?'':'s'):'';block.title=task.text+stepHint+' · '+calendarTimeSpan(next)+conflictText+(conflicts.length?' Click to highlight overlaps.':'')+(locked?'\nLocked against dragging. Enter to edit.':'\nDrag to move. Drag an edge to resize. Enter to edit. Arrow keys move; Alt + arrows resize.');block.setAttribute('aria-label',task.text+stepHint+', '+calendarTimeSpan(next)+'.'+conflictText+(locked?' Locked against dragging. Enter to edit.':' Enter to edit; arrow keys to move; Alt plus arrows to resize.'));}
    position(range);column.append(block);block.oncontextmenu=event=>{event.preventDefault();calendarTaskActions(w,key,task,event);};block.ondblclick=e=>{e.stopPropagation();if(!e.target.closest('button,.cal-block-steps'))editBlock(key,task);};
     let draggedBlock=false,conflictTimer=0;
-    block.onclick=event=>{if(draggedBlock||event.target.closest('button,.cal-block-steps'))return;const conflicts=calendarConflicts(tasksByDay.get(key),calendarBlockId(task),range);if(!conflicts.length)return;clearTimeout(conflictTimer);for(const peer of $$('.cal-time-block.conflict-peer',body))peer.classList.remove('conflict-peer');for(const conflict of conflicts)body.querySelector('.cal-time-block[data-block-id="'+CSS.escape(calendarBlockId(conflict))+'"]')?.classList.add('conflict-peer');conflictTimer=setTimeout(()=>{for(const peer of $$('.cal-time-block.conflict-peer',body))peer.classList.remove('conflict-peer');},1800);};
+    block.onclick=event=>{if(draggedBlock||event.target.closest('button,.cal-block-steps'))return;selectBlock();const conflicts=calendarConflicts(tasksByDay.get(key),calendarBlockId(task),range);if(!conflicts.length)return;clearTimeout(conflictTimer);for(const peer of $$('.cal-time-block.conflict-peer',body))peer.classList.remove('conflict-peer');for(const conflict of conflicts)body.querySelector('.cal-time-block[data-block-id="'+CSS.escape(calendarBlockId(conflict))+'"]')?.classList.add('conflict-peer');conflictTimer=setTimeout(()=>{for(const peer of $$('.cal-time-block.conflict-peer',body))peer.classList.remove('conflict-peer');},1800);};
    block.onkeydown=e=>{if(e.target!==block)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();editBlock(key,task);}else if(!locked&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const delta=(e.key==='ArrowUp'?-1:1)*(e.shiftKey?60:15);let next;if(e.altKey)next={start:range.start,end:Math.max(range.start+1,Math.min(1440,range.end+delta))};else{const from=Math.max(0,Math.min(1440-(range.end-range.start),range.start+delta));next={start:from,end:from+range.end-range.start};}saveBlock(key,task,key,next);$('.cal-time-block[data-block-id="'+CSS.escape(calendarBlockId(task))+'"]',body)?.focus({preventScroll:true});}};
    block.onpointerdown=e=>{
     if(locked||e.button!==0||e.target.closest('button,.cal-block-steps'))return;
@@ -13421,7 +13441,9 @@ function mountCalendarTimeline(w,state,body,paneEl,redraw){
     cancelGesture=cancel;block.addEventListener('pointermove',move);block.addEventListener('pointerup',up);block.addEventListener('pointercancel',cancel);block.addEventListener('lostpointercapture',cancel);document.addEventListener('keydown',escape,true);
    };
   }
-  if(key===calendarKey()){const now=new Date(),line=document.createElement('div');line.className='cal-now-line';line.style.top=scale.top(now.getHours()*60+now.getMinutes())+'px';column.append(line);}
+  if(key===calendarKey()){const now=new Date(),line=document.createElement('div');line.className='cal-now-line';const minute=now.getHours()*60+now.getMinutes();
+  line.style.top=scale.top(minute)+'px';line.setAttribute('role','img');line.setAttribute('aria-label','Current time '+calendarTimeLabel(minute));
+  line.append(calElement('span','','Now'));column.append(line);}
  }
  keys.forEach(drawColumn);
  timeline.append(headings,tray,grid);const hint=document.createElement('div');hint.className='cal-time-footer';hint.textContent='Drag to move · Drag either edge to resize · Double-click empty space to add'+(workingHours().enabled?' · Shaded hours: outside working hours':'');timeline.append(hint);body.append(timeline);
@@ -14854,7 +14876,7 @@ function mountCalendar(paneEl){
  shell.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes(INBOX_DRAG)&&e.target.closest('[data-cal-date],[data-time-date],.cal-day')){e.preventDefault();e.dataTransfer.dropEffect='move';}});shell.addEventListener('drop',e=>{const id=e.dataTransfer.getData(INBOX_DRAG),target=e.target.closest('[data-cal-date],[data-time-date],.cal-day');if(id&&target){e.preventDefault();placeInboxTask(w,id,target.dataset.calDate||target.dataset.timeDate||state.date);}});
  const label=key=>calendarDate(key).toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
  function openDate(key){if(!validCalendarKey(key))return;state.mode='day';state.date=key;paint(true);}
- function updateDate(button,key){if(button.classList.contains('cal-month-day')){const load=calendarWorkload(w,key),over=load.planned>load.available;button.dataset.load=load.planned?(over?'3':load.available&&load.planned/load.available>=.75?'2':'1'):'0';button.title=label(key)+' · '+planningMinutes(load.planned)+' planned / '+planningMinutes(load.available)+' capacity'+(over?' · over capacity':'')+'. Scheduled blocks count, including overlaps; unscheduled tasks are excluded.';}const n=calendarTaskCount(key,w);button.classList.toggle('cal-has-tasks',n>0);button.classList.toggle('cal-today',key===calendarKey());button.setAttribute('aria-label',(button.classList.contains('cal-month-day')?button.title:label(key))+(n?', '+n+' task'+(n===1?'':'s'):''));$('.cal-dot',button).hidden=!n;}
+ function updateDate(button,key){if(button.classList.contains('cal-month-day')){const load=calendarWorkload(w,key),over=load.planned>load.available;button.dataset.load=load.planned?(over?'3':load.available&&load.planned/load.available>=.75?'2':'1'):'0';button.title=label(key)+' · '+planningMinutes(load.planned)+' planned / '+planningMinutes(load.available)+' capacity'+(over?' · over capacity':'')+'. Scheduled blocks count, including overlaps; unscheduled tasks are excluded.';}const n=calendarTaskCount(key,w);button.classList.toggle('cal-has-tasks',n>0);button.classList.toggle('cal-today',key===calendarKey());if(key===calendarKey())button.setAttribute('aria-current','date');else button.removeAttribute('aria-current');button.setAttribute('aria-label',(button.classList.contains('cal-month-day')?button.title:label(key))+(n?', '+n+' task'+(n===1?'':'s'):''));$('.cal-dot',button).hidden=!n;}
  function dateButton(key,mini=false,outside=false){const button=calButton('',()=>openDate(key),(mini?'cal-mini-day':'cal-month-day')+(outside?' cal-outside':''));button.dataset.calDate=key;button.classList.toggle('weekend',[0,6].includes(calendarDate(key).getDay()));button.title=label(key);const dot=calElement('span','cal-dot');dot.setAttribute('aria-hidden','true');button.append(calElement('span','',String(calendarDate(key).getDate())),dot);if(!dates.has(key))dates.set(key,new Set());dates.get(key).add(button);updateDate(button,key);return button;}
  function dayLabels(root,mini=false){const row=calElement('div',mini?'cal-mini-weekdays':'cal-weekdays');for(const name of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])row.append(calElement('span','',mini?name[0]:name));root.append(row);}
  function paintMonth(centerKey=state.date){
@@ -14894,7 +14916,7 @@ function mountCalendar(paneEl){
   const windowDate=navigate||!scrollWindowDate?state.date:scrollWindowDate;if(navigate||!scrollWindowDate)scrollWindowDate=state.date;
    cleanup?.();cleanup=null;updateDay=null;dates.clear();body.replaceChildren();body.dataset.calView=state.mode;legend.hidden=state.mode!=='month';lastMode=state.mode;lastDate=state.date;
   for(const button of $$('[data-cal-mode]',shell))button.setAttribute('aria-pressed',String(button.dataset.calMode===state.mode&&(state.mode!=='day'||state.date===calendarKey())));
-  const date=calendarDate(state.date);let title=state.mode==='day'?label(state.date):state.mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const date=calendarDate(state.date);let title=state.mode==='day'?(state.date===calendarKey()?'Today · ':'')+label(state.date):state.mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   if(state.mode==='week'){const start=calendarWeekStart(state.date),end=new Date(start);end.setDate(end.getDate()+6);title=start.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+end.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
   $('.cal-period',shell).textContent=title;
   let centered=null;
