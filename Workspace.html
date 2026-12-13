@@ -560,6 +560,8 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 @media screen and (prefers-reduced-motion:no-preference){
  .pane>.document-scroll,.pane>.calendar-shell,.pane>.vault-shell,.pane>.pane-empty,.pane>.pane-home{animation:workspace-view-in var(--motion-view) var(--motion-ease)}
  .menu:not([hidden]),.floating-toolbar:not([hidden]),.document-outline:not([hidden]),.note-find-bar,dialog[open]:not(.pdf-focus){animation:workspace-pop-in var(--motion-reveal) var(--motion-ease)}
+ #menu.creation-menu:not([hidden]){animation:workspace-creation-in var(--motion-reveal) var(--motion-ease);transform-origin:top left}
+ #menu.creation-menu.is-closing{opacity:0;transform:translateY(-2px) scale(.99);transition:opacity 120ms var(--motion-ease),transform 120ms var(--motion-ease);pointer-events:none}
  .folder-row.folder-chevron-moving[aria-expanded=true]{--chevron-from:0deg}
  .folder-row.folder-chevron-moving[aria-expanded=false]{--chevron-from:90deg}
  .folder-row.folder-chevron-moving>.chevron svg{animation:workspace-chevron var(--motion-reveal) var(--motion-ease)}
@@ -567,6 +569,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 }
 @keyframes workspace-view-in{from{opacity:.84}}
 @keyframes workspace-pop-in{from{opacity:.75}}
+@keyframes workspace-creation-in{from{opacity:.55;transform:translateY(-3px) scale(.98)}}
 @keyframes workspace-chevron{from{transform:rotate(var(--chevron-from))}}
 @media(prefers-reduced-motion:reduce){
  :root{--motion-fast:0ms;--motion-reveal:0ms;--motion-sidebar:0ms;--motion-view:0ms}
@@ -1433,12 +1436,11 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .pane-top.ws-compact-toolbar .save-label{display:none}
 .creation-split{display:flex;flex:none;border:1px solid var(--line);border-radius:8px}
 .creation-split .icon{width:32px;height:32px;min-width:0;padding:0}
-.creation-split #create-options{width:28px;border-left:1px solid var(--line);border-radius:0 7px 7px 0}
-.creation-split #new-note-btn{border-radius:7px 0 0 7px}
+.creation-split #new-note-btn{border-radius:7px}
 .creation-split #new-note-btn svg{width:18px;height:18px}
 @media(pointer:coarse){
  .file-actions{padding-inline:6px}
- .creation-split .icon,.creation-split #create-options,.file-actions>.icon{width:44px;height:44px;min-width:44px;flex:none}
+ .creation-split .icon,.file-actions>.icon{width:44px;height:44px;min-width:44px;flex:none}
 }
 #save-warning:not([hidden]){position:fixed;z-index:60;right:12px;bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid var(--danger);border-radius:8px;background:var(--panel);color:var(--text)}
 #save-warning span{color:var(--danger)}
@@ -1601,7 +1603,7 @@ dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[ty
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
 <div id="search-box"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
-<div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" data-action="new-note" title="New note · N" aria-label="New note" id="new-note-btn"></button><button type="button" class="icon" title="Creation options" aria-label="Creation options" id="create-options" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn"></button></div>
+<div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" title="New note · N" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn"></button></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
 <div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"></div>
@@ -7950,7 +7952,7 @@ const startHereNoteSource=[
 '',
 '- **Files** — the notes and folders in the sidebar.',
 '- **Home** — the blank page. Press `+` in the tab bar, or `N` for a new note.',
-'- **Canvas** — images, PDFs and notes together. Choose New canvas from Creation options.',
+'- **Canvas** — images, PDFs and notes together. Hover `+` in the sidebar and choose New canvas.',
 '- **Calendar** — click the clock at the bottom of the sidebar.',
 '- **Passwords** — the key in the sidebar.',
 '- **Trash** and **Archive** — above the file tree.',
@@ -7998,7 +8000,7 @@ function initStatic(){
  const tree=$('#tree');
  createScrollRuler(tree.parentElement,tree,{label:'File tree scroll position',content:null});
 
- for(const [id,name]of [['new-note-btn','plus'],['create-options','down'],['passwords-btn','key'],['files-menu-btn','more'],['settings-btn','settings'],['sidebar-toggle-fixed','sidebar']])$('#'+id).innerHTML=icon(name);
+ for(const [id,name]of [['new-note-btn','plus'],['passwords-btn','key'],['files-menu-btn','more'],['settings-btn','settings'],['sidebar-toggle-fixed','sidebar']])$('#'+id).innerHTML=icon(name);
  $('#selection-toolbar').innerHTML='<button data-format="bold" title="Bold · Ctrl/⌘ B"><b>B</b></button><button data-format="italic" title="Italic · Ctrl/⌘ I"><i>I</i></button><button data-format="strikeThrough" title="Strikethrough"><s>S</s></button><button data-format="inlineCode" title="Inline code">&lt;/&gt;</button><span class="divider"></span><button type="button" class="format-style-trigger" id="format-heading" aria-label="Text style" aria-haspopup="menu"><span>Text</span>'+icon('down')+'</button><button type="button" class="format-list-trigger" id="format-list" title="List style" aria-label="List style" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="18" r=".8"/></svg>'+icon('down')+'</button><button data-format="link" title="Link">'+icon('link')+'</button><button data-format="math" title="Equation">∑</button><button data-format="removeFormat" title="Clear formatting">Tx</button>';
  wireHighlightToolbar();
 }
@@ -11479,7 +11481,7 @@ function menuButtonForAnchor(anchor){
  if(anchor.target?.closest){const button=anchor.target.closest('button');if(button)return button;}
  return anchor instanceof Element&&anchor.matches('button')?anchor:null;
 }
-function menuAt(items,anchor,restored=null){
+function menuAt(items,anchor,restored=null,options={}){
  const el=$('#menu'),checks=[],button=menuButtonForAnchor(anchor);
  if(button&&!el.hidden&&currentMenuButton===button){closeMenu({restore:true});return;}
  const originating=anchor instanceof Element?anchor:(anchor?.target?.closest?.('button,.tree-row,.tab,[tabindex]')||anchor?.currentTarget);
@@ -11490,7 +11492,7 @@ hideFloating();el.innerHTML='';for(const item of items){if(item==='-'){el.append
  closeMenu({restore:true});
  menuParentOnAction=model;try{item.run();}finally{menuParentOnAction=null;}
  }};el.append(b);}el.hidden=false;const rawRect=button?.getBoundingClientRect?.()||anchor?.currentTarget?.getBoundingClientRect?.()||anchor?.getBoundingClientRect?.();const fallbackRect=(!rawRect||(!rawRect.width&&!rawRect.height))&&wsOverflowMenuAnchor?.isConnected?wsOverflowMenuAnchor.getBoundingClientRect():null;const r=fallbackRect||rawRect,anchorButton=fallbackRect?wsOverflowMenuAnchor:button;const pointer=!anchorButton&&Number.isFinite(anchor?.clientX)&&Number.isFinite(anchor?.clientY)&&(!r||anchor.type==='contextmenu'||anchor.button===2);currentMenuButton=anchorButton;currentMenuAnchor=pointer?{left:anchor.clientX,top:anchor.clientY,bottom:anchor.clientY}:r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,align:anchorButton&&(anchorButton.matches('.row-menu,.tab-overflow,.ws-toolbar-overflow,[data-action="note-menu"],[data-action="files-menu"],[data-action="pane-menu"]')||/options$/i.test(anchorButton.getAttribute('aria-label')||'')||r.left>innerWidth/2)?'right':'left'}:{left:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};positionWorkspaceMenu(el);setTimeout(()=>{
- if(currentMenuModel===model&&!el.hidden)($$('button:not(:disabled)',el)[model.index]||el.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+ if(options.focus!==false&&currentMenuModel===model&&!el.hidden)($$('button:not(:disabled)',el)[model.index]||el.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
  },0);}
 function menuViewportPosition(anchor,width,height,viewportWidth,viewportHeight,gap=4){
  const margin=6,below=anchor.bottom+gap,above=anchor.top-gap-height,left=anchor.align==='right'&&Number.isFinite(anchor.right)?anchor.right-width:anchor.left;
@@ -11498,9 +11500,12 @@ function menuViewportPosition(anchor,width,height,viewportWidth,viewportHeight,g
 }
 let currentMenuAnchor=null,currentMenuButton=null,currentMenuModel=null,menuParentOnAction=null;
 function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(el.querySelector('.ws-menu-shortcut')?270:230,innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';}
+let creationCloseTimer=0,creationFadeTimer=0;
+function cancelCreationClose(){clearTimeout(creationCloseTimer);clearTimeout(creationFadeTimer);creationCloseTimer=0;creationFadeTimer=0;$('#menu').classList.remove('is-closing');}
 function closeMenu({restore=false,unwind=false}={}){
  const menu=$('#menu'),prior=currentMenuModel;
- if(currentMenuButton?.id==='create-options')currentMenuButton.setAttribute('aria-expanded','false');
+ if(currentMenuButton?.id==='new-note-btn'){currentMenuButton.setAttribute('aria-expanded','false');cancelCreationClose();}
+ menu.classList.remove('creation-menu','is-closing');
  menu.hidden=true;menu.replaceChildren();currentMenuAnchor=null;currentMenuButton=null;currentMenuModel=null;
  if(unwind&&prior?.parent){menuAt(prior.parent.items,prior.parent.anchor,prior.parent);return;}
  if(restore&&prior){
@@ -11509,21 +11514,49 @@ function closeMenu({restore=false,unwind=false}={}){
  }
 }
 window.addEventListener('resize',()=>positionWorkspaceMenu($('#menu')));
-const creationOptions=$('#create-options');
-function showCreationOptions(){
- menuAt([{text:'New note',icon:'plus',shortcut:'N',run:()=>newNote()},{text:'New folder',icon:'folderPlus',shortcut:'F',run:()=>createFolder(undefined,creationOptions)},{text:'New canvas',icon:'graph',shortcut:'C',run:newCanvas}],creationOptions);
- creationOptions.setAttribute('aria-expanded',String(!$('#menu').hidden));
+const creationButton=$('#new-note-btn');
+function creationMenuIsOpen(){return currentMenuButton===creationButton&&!$('#menu').hidden;}
+function closeCreationMenuSoon(){
+ if(!creationMenuIsOpen())return;
+ clearTimeout(creationCloseTimer);clearTimeout(creationFadeTimer);creationFadeTimer=0;
+ creationCloseTimer=setTimeout(()=>{
+  creationCloseTimer=0;
+  if(!creationMenuIsOpen()||$('#menu').contains(document.activeElement))return;
+  if(!workspaceMotion.matches){closeMenu();return;}
+  $('#menu').classList.add('is-closing');
+  creationFadeTimer=setTimeout(()=>{creationFadeTimer=0;if(creationMenuIsOpen()&&!$('#menu').contains(document.activeElement))closeMenu();},120);
+ },140);
 }
-creationOptions.onclick=showCreationOptions;
-creationOptions.onkeydown=event=>{
+function showCreationOptions({focusItem=true}={}){
+ cancelCreationClose();
+ if(creationMenuIsOpen()){creationButton.setAttribute('aria-expanded','true');return;}
+ $('#menu').classList.add('creation-menu');
+ menuAt([{text:'New note',icon:'plus',shortcut:'N',run:()=>newNote()},{text:'New folder',icon:'folderPlus',shortcut:'F',run:()=>createFolder(undefined,creationButton)},{text:'New canvas',icon:'graph',shortcut:'C',run:newCanvas}],creationButton,null,{focus:focusItem});
+ creationButton.setAttribute('aria-expanded',String(!$('#menu').hidden));
+}
+creationButton.onclick=()=>{
+ if(creationMenuIsOpen()){cancelCreationClose();closeMenu();}
+ else showCreationOptions();
+};
+creationButton.onkeydown=event=>{
  if(!['ArrowDown','ArrowUp'].includes(event.key))return;
- event.preventDefault();if($('#menu').hidden||currentMenuButton!==creationOptions)showCreationOptions();
+ event.preventDefault();if($('#menu').hidden||currentMenuButton!==creationButton)showCreationOptions();
  if(event.key==='ArrowUp')setTimeout(()=>$$('#menu button').at(-1)?.focus({preventScroll:true}),0);
 };
+creationButton.addEventListener('pointerenter',event=>{
+ if(event.pointerType==='touch')return;
+ cancelCreationClose();if(!creationMenuIsOpen())showCreationOptions({focusItem:false});
+});
+creationButton.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')closeCreationMenuSoon();});
+creationButton.addEventListener('focusout',event=>{
+ if(creationMenuIsOpen()&&!$('#menu').contains(event.relatedTarget))closeCreationMenuSoon();
+});
+$('#menu').addEventListener('pointerenter',event=>{if(event.pointerType!=='touch'&&creationMenuIsOpen())cancelCreationClose();});
+$('#menu').addEventListener('pointerleave',event=>{if(event.pointerType!=='touch'&&creationMenuIsOpen())closeCreationMenuSoon();});
 $('#menu').addEventListener('keydown',event=>{
- if(currentMenuButton!==creationOptions||!['Escape','Tab'].includes(event.key))return;
+ if(currentMenuButton!==creationButton||!['Escape','Tab'].includes(event.key))return;
  if(event.key==='Escape')event.preventDefault();
- event.stopPropagation();closeMenu();creationOptions.focus({preventScroll:true});
+ event.stopPropagation();closeMenu();creationButton.focus({preventScroll:true});
 });
 function canvasGuidesMenuItem(n){
  return canvasOptionMenuItem(n,'guides','alignment & spacing guides');
@@ -11675,7 +11708,7 @@ function createFolder(parent=defaultCreationFolder(),trigger=document.activeElem
  const item={id:uid(),parent,closed:false},tree=$('#tree'),startTop=tree.scrollTop;
  const restoreFocus=id=>{
   const at=treeEntries.findIndex(entry=>entry.item.id===id);
-  if(at>=0)focusTreeIndex(at);else (trigger?.isConnected&&trigger!==document.body?trigger:$('#create-options')).focus({preventScroll:true});
+  if(at>=0)focusTreeIndex(at);else (trigger?.isConnected&&trigger!==document.body?trigger:$('#new-note-btn')).focus({preventScroll:true});
  };
  const finish=(name,keyboard)=>{
   folderDraft=null;input.onblur=null;input.closest('.tree-virtual-item')?.remove();

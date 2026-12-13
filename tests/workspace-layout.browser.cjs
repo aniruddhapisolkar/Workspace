@@ -47,7 +47,7 @@ async function checkCanvasCodeFolds(browser) {
   page.on('pageerror',error=>errors.push(error.message));
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
-    await page.getByRole('button',{name:'Creation options'}).click();
+    await page.locator('#new-note-btn').hover();
     await page.getByRole('menuitem',{name:'New canvas'}).click();
     const canvas=page.locator('.pane.focused .canvas-surface');
     await canvas.focus();
@@ -115,7 +115,7 @@ async function checkCanvasCodeFolds(browser) {
     assert.equal(await codeButtons.first().getAttribute('aria-expanded'),'false','A code-only card can reopen for editing without expanding');
     await codeButtons.first().press('Escape');
 
-    await page.locator('#new-note-btn').click();
+    await page.locator('#new-note-btn').hover(); await page.getByRole('menuitem',{name:'New note'}).click();
     const note=page.locator('.pane.focused .document>.editor');
     await setSource(note,repeated);
     await note.locator('.code-fold svg').click();
@@ -134,7 +134,7 @@ async function checkCollapsedListDeletion(browser) {
   const page = await browser.newPage();
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
-    await page.locator('#new-note-btn').click();
+    await page.locator('#new-note-btn').hover(); await page.getByRole('menuitem',{name:'New note'}).click();
     const editor = page.locator('.pane.focused .editor');
     const load = async source => {
       await editor.evaluate((root, markdown) => {
@@ -482,7 +482,7 @@ async function main() {
     const titles = ['Inbox', 'Reading', 'Project plan', 'Ideas', 'A very long note title to verify truncation', 'Today'];
     for (let i = 0; i < titles.length; i++) {
       if (i) await page.locator('.pane.focused [data-action=new-tab]').click();
-      await page.locator('#new-note-btn').click();
+      await page.locator('#new-note-btn').hover(); await page.getByRole('menuitem',{name:'New note'}).click();
       await page.locator('.pane.focused .note-title').fill(titles[i]);
     }
     await page.locator('.tab').first().waitFor();

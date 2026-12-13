@@ -1642,7 +1642,7 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   assert.ok(!quiet.includes('[data-wiki-name]'), 'wiki link hints should use the same fading tooltip instead of the slow native one');
   assert.ok(quiet.includes('#tree .tree-row') && quiet.includes('.vault-tree .tree-row') && quiet.includes('.favorite-row') && quiet.includes('.tree-sticky-path'), 'file tree rows, their 3-dot menus and folder jump buttons should have no tooltips');
   assert.ok(quiet.includes('#files-menu-btn') && !html.includes('data-action="files-menu" title="File options"'), 'the sidebar main 3-dot File options button should have no tooltip');
-  assert.ok(html.includes('data-action="new-note" title="New note · N"'), 'the New note pen tooltip should say N');
+  assert.ok(html.includes('title="New note · N" aria-label="New note" id="new-note-btn"') && !html.includes('data-action="new-note" title='), 'the New note pen tooltip should say N');
   assert.ok(!html.includes('⌘ N') && !html.includes('Ctrl/⌘ N'), 'no New note shortcut label should claim Cmd/Ctrl N');
   assert.ok(!html.includes('\'" title="Change icon">') && !html.includes("pin.title='Pinned to top'") && !html.includes("button.title='Jump to '"), 'file and folder rows should carry no built-in tooltip titles');
   assert.ok(!html.includes("open.title=name+' · Drag to reorder'") && !html.includes("remove.title='Remove from Favorites'"), 'favorite files should carry no built-in tooltip titles');
@@ -1965,11 +1965,11 @@ test('Home has no New note button and Scratchpad takes its place', () => {
 });
 
 test('creation menu shows the actual N, F and C keys, and the + tooltip renders N as a key', () => {
-  const creation=section('function showCreationOptions(){', 'creationOptions.onclick');
+  const creation=section('function showCreationOptions({focusItem=true}={}){', 'creationButton.onclick');
   assert.ok(creation.includes("{text:'New note',icon:'plus',shortcut:'N'"), 'New note shows its N key');
   assert.ok(creation.includes("{text:'New folder',icon:'folderPlus',shortcut:'F'"), 'New folder shows its F key');
   assert.ok(creation.includes("{text:'New canvas',icon:'graph',shortcut:'C'"), 'New canvas shows its C key');
-  assert.ok(html.includes('data-action="new-note" title="New note · N"'), 'the + tooltip keeps the plain N key name');
+  assert.ok(html.includes('title="New note · N" aria-label="New note" id="new-note-btn"') && !html.includes('data-action="new-note" title='), 'the + tooltip keeps the plain N key name');
   assert.ok(html.includes("named+'|(?<=·\\\\s)[A-Z0-9]'"), 'the tooltip renderer turns the separator key into a key chip like Keyboard shortcuts');
 });
 
@@ -1998,4 +1998,21 @@ test('.pass export and import treat the password as optional, like workspaces', 
   assert.ok(importFn.includes("if(data.format==='workspace-passwords'){passwordCount+=importPasswordFile(data);continue;}"), 'a plain .pass file imports directly with no password prompt');
   assert.ok(importFn.includes("if(data.format==='workspace-encrypted'){data=await unlockImport(data,f.name);"), 'only an encrypted .pass file asks for its password, like an encrypted workspace');
   assert.ok(html.includes("'Saved locally · export password optional'") && !html.includes('exports encrypted'), 'the vault note no longer claims exports are always encrypted');
+});
+
+test('the + button opens its menu on hover, creates nothing itself, and has no chevron', () => {
+  assert.ok(!html.includes('id="create-options"') && !html.includes('Creation options'), 'the chevron button is gone');
+  assert.ok(html.includes('id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"'), 'the + button carries the menu semantics instead');
+  const creation=section('const creationButton=', 'function canvasGuidesMenuItem(');
+  assert.ok(creation.includes("creationButton.addEventListener('pointerenter'"), 'hovering + opens the menu');
+  assert.ok(creation.includes('showCreationOptions({focusItem:false})'), 'a hover opening does not steal keyboard focus into the menu');
+  assert.ok(creation.includes("$('#menu').addEventListener('pointerenter'") && creation.includes('cancelCreationClose()'), 'moving into the dropdown keeps it open');
+  assert.ok(creation.includes("$('#menu').addEventListener('pointerleave'") && creation.includes('closeCreationMenuSoon()'), 'leaving the dropdown closes it');
+  assert.ok(creation.includes("if(event.pointerType==='touch')return;"), 'touch taps still use the click toggle instead of hover');
+  assert.ok(creation.includes("if(creationMenuIsOpen()){cancelCreationClose();closeMenu();}"), 'clicking + toggles the menu rather than creating a note');
+  assert.ok(!creation.includes('creationButton.onclick=showCreationOptions'), 'the old click-to-open wiring is replaced');
+  assert.ok(html.includes('function menuAt(items,anchor,restored=null,options={})') && html.includes('options.focus!==false&&currentMenuModel===model'), 'menus can open without auto-focusing, for hover');
+  assert.match(html,/#menu\.creation-menu:not\(\[hidden\]\)\{animation:workspace-creation-in/);
+  assert.match(html,/@keyframes workspace-creation-in\{from\{opacity:\.55;transform:translateY\(-3px\) scale\(\.98\)\}\}/);
+  assert.match(html,/#menu\.creation-menu\.is-closing\{opacity:0;transform:translateY\(-2px\) scale\(\.99\);transition:opacity 120ms/);
 });
