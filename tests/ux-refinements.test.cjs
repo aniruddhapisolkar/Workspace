@@ -1983,7 +1983,8 @@ test('name and rename fields share one toned-down focus ring, and nothing else c
 test('the View menu no longer offers Hide sidebar', () => {
   const view=section('function paneMenu(e){', 'function noteInsertMenu(');
   assert.ok(!view.includes('Hide sidebar') && !view.includes('Show sidebar') && !view.includes('toggleSidebar'), 'Hide/Show sidebar is gone from the View dropdown');
-  assert.ok(view.includes("entries.push('-',{label:'Layout'});"), 'the Layout group still follows the view options');
+  assert.ok(!view.includes("{label:'View'}") && view.includes('const entries=[];'), 'the View heading is gone from the dropdown');
+  assert.ok(!view.includes("entries.push('-',{label:'Layout'})") && view.includes("entries.push({label:'Layout'});"), 'no horizontal rule sits before Layout; the Layout heading follows the view options directly');
   assert.ok(html.includes('function toggleSidebar(){setSidebarHidden(!settings().sidebarHidden);}'), 'sidebar toggling itself still works from its button and shortcut');
 });
 
