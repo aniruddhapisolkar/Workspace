@@ -1936,3 +1936,22 @@ test('every time input gets the custom app-styled picker and keeps its value for
   assert.match(html,/\.ws-time-panel\{[^}]*background:var\(--side\)/,'the picker panel should use the app surface colour');
   assert.match(html,/\.ws-time-value\{[^}]*opacity:0/,'the native picker surface should be hidden');
 });
+
+test('Canvas card previews show working heading and list toggles with the editor fold keys', () => {
+  const decorate=section('function decorateCanvasTextSections(', 'function syncCard(');
+  assert.match(decorate,/content\.querySelectorAll\('h1,h2,h3,h4,h5,h6,p,li'\)/);
+  assert.match(decorate,/add\(el,targets,'heading',depth,canvasSectionLabel\(el\)\)/,'a heading folds following siblings until a heading of the same or higher level');
+  assert.match(decorate,/add\(el,\[\.\.\.el\.children\]\.filter\(child=>\/\^\(UL\|OL\)\$\/\.test\(child\.tagName\)\)/,'a list item with a nested list folds that nested list');
+  assert.match(decorate,/el\.parentElement\?\.tagName!=='LI'/,'a loose-list paragraph is covered by its item, not double counted');
+  assert.match(decorate,/const next=el\.nextElementSibling;\s*if\(next&&\/\^\(UL\|OL\)\$\/\.test\(next\.tagName\)\)add\(el,\[next\],'list',0/,'a paragraph before a list folds that list');
+  assert.ok(decorate.indexOf("for(const list of content.querySelectorAll('ul,ol'))")>decorate.indexOf("add(el,[next],'list',0"),'first-item list toggles are counted after the main pass, like the editor extra pass');
+  assert.match(decorate,/list\.parentElement\?\.tagName==='LI'\)continue/,'only top-level lists get a first-item toggle hiding the remaining rows');
+  assert.match(decorate,/JSON\.stringify\(\[kind,depth,label\]\)/,'keys use the same [kind, depth, label] shape as editor foldedSections');
+  assert.match(decorate,/new Set\(item\.formatting\?\.\s*foldedSections\|\|\[\]\)/,'saved folds are applied to the preview');
+  assert.match(decorate,/section\.targets\.forEach\(target=>target\.classList\.add\('section-hidden'\)\)/);
+  assert.match(decorate,/model\.foldedSections=\[\.\.\.next\];saveCanvasTextModel\(item,model\);/,'clicking a preview toggle persists through the canvas text model');
+  assert.ok(section('function syncCard(', 'function renderItems(').includes('decorateCanvasTextSections(content,item);'),'the detailed preview decorates after rendering');
+  assert.match(html,/\.canvas-text-preview h3\{font-size:1\.12em\}/);
+  assert.match(html,/\.canvas-text-preview h4,\.canvas-text-preview h5,\.canvas-text-preview h6\{font-size:1em\}/);
+  assert.match(html,/\.canvas-markdown-content\.canvas-has-sections\{padding-left:20px\}/,'toggles get a gutter inside the card');
+});
