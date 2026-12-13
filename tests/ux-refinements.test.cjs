@@ -1972,3 +1972,10 @@ test('creation menu shows the actual N, F and C keys, and the + tooltip renders 
   assert.ok(html.includes('data-action="new-note" title="New note · N"'), 'the + tooltip keeps the plain N key name');
   assert.ok(html.includes("named+'|(?<=·\\\\s)[A-Z0-9]'"), 'the tooltip renderer turns the separator key into a key chip like Keyboard shortcuts');
 });
+
+test('name and rename fields share one toned-down focus ring, and nothing else changes', () => {
+  const ring='.inline-name:focus-visible,#name-field:focus-visible,.canvas-title:focus-visible,#bulk-rename-input:focus-visible,#bulk-rename-replacement:focus-visible{border-color:var(--muted);box-shadow:0 0 0 1px color-mix(in srgb,var(--muted) 45%,transparent)}';
+  assert.ok(html.includes(ring), 'every naming/renaming field gets the same quiet 1px muted ring instead of the 3px accent glow');
+  assert.ok(html.includes(':is(button,input,select,textarea,[tabindex]):focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--focus-glow)}'), 'the general focus glow is untouched');
+  assert.ok(!html.includes('input:focus-visible{border-color:var(--muted)'), 'no blanket input rule was toned down');
+});
