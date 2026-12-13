@@ -2030,3 +2030,18 @@ test('file tree hover and selection highlights are darkened, scoped to the tree'
   assert.ok(html.includes('--hover:#292927') && html.includes('--select:#34332F') && html.includes('--file-row-selection:#35332e'), 'the global hover and selection colours are unchanged outside the tree');
   assert.ok(html.includes('.tree-row:hover{background:var(--hover);color:var(--text)}'), 'the shared tree-row hover rule is unchanged; only the #tree-scoped rules darken it');
 });
+
+test('View menu checkboxes keep the menu open; only clicking away dismisses it', () => {
+  const menu=section('function paneMenu(e){', 'function noteInsertMenu(');
+  for(const mode of ['write','read','standard','focus'])
+    assert.ok(menu.includes("setPaneViewMode('"+mode+"',true)"), mode+' keeps the View menu open from its checkbox');
+  const setMode=section('function setPaneViewMode(', 'function syncWritingFocus(');
+  assert.ok(setMode.includes('function setPaneViewMode(mode,keepMenu=false)') && setMode.includes('if(!keepMenu)closeMenu()'), 'view mode changes only close the menu when not asked to keep it');
+  assert.ok(setMode.includes("toggleNoteReading(mode==='read',keepMenu)"), 'reading changes inherit the keep-open choice');
+  const focus=section('function toggleWritingFocus(', 'document.addEventListener(\'keydown\',e=>{\n if($(\'#dialog\').open)return;');
+  assert.ok(focus.includes('function toggleWritingFocus(enabled=!writingFocusPane,keepMenu=false)') && focus.includes('if(!keepMenu)closeMenu()'), 'focus mode changes only close the menu when not asked to keep it');
+  const reading=section('function toggleNoteReading(', 'let writingFocusPane');
+  assert.ok(reading.includes('keepMenu=false') && reading.includes('if(!keepMenu)closeMenu()') && reading.includes('toggleWritingFocus(false,keepMenu)'), 'read/write toggles only close the menu when not asked to keep it');
+  assert.ok(html.includes("if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key==='Enter'){e.preventDefault();e.stopPropagation();toggleWritingFocus();}"), 'the keyboard focus shortcut still uses the default closing behaviour');
+  assert.ok(html.includes("if(!e.target.closest('#menu')&&!(currentMenuButton&&e.target.closest('button')===currentMenuButton))closeMenu()"), 'clicking away from the menu and its button still dismisses it');
+});

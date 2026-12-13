@@ -11656,10 +11656,10 @@ function paneMenu(e){
  const p=pane(),view=paneViews.get(p),note=noteBy(p.active),editable=!!view?.engine&&!view.embeddedViewer;
  const entries=[{label:'View'}];
  if(note)entries.push(...(editable?[
-  {text:'Write',icon:'edit',checked:()=>paneViewMode(p)==='write',run:()=>setPaneViewMode('write')},
-  {text:'Read',icon:'book',checked:()=>paneViewMode(p)==='read',run:()=>setPaneViewMode('read')}
- ]:[{text:'Standard',checked:()=>paneViewMode(p)==='standard',run:()=>setPaneViewMode('standard')}]),
- {text:'Focus',shortcut:'Ctrl/⌘ Shift Enter',checked:()=>paneViewMode(p)==='focus',run:()=>setPaneViewMode('focus')});
+  {text:'Write',icon:'edit',checked:()=>paneViewMode(p)==='write',run:()=>setPaneViewMode('write',true)},
+  {text:'Read',icon:'book',checked:()=>paneViewMode(p)==='read',run:()=>setPaneViewMode('read',true)}
+ ]:[{text:'Standard',checked:()=>paneViewMode(p)==='standard',run:()=>setPaneViewMode('standard',true)}]),
+ {text:'Focus',shortcut:'Ctrl/⌘ Shift Enter',checked:()=>paneViewMode(p)==='focus',run:()=>setPaneViewMode('focus',true)});
  if(editable)entries.push({text:'Readable width',checked:()=>!!settings().narrow,run:()=>{settings().narrow=!settings().narrow;renderPanes();changed();}});
  entries.push('-',{label:'Layout'});
  if(workspace().panes.length<2)entries.push({text:'Split left',icon:'split',run:()=>splitPane(undefined,'left')},{text:'Split right',icon:'split',run:()=>splitPane(undefined,'right')});
@@ -13453,14 +13453,14 @@ function applyNoteReading(view,enabled){
  el.classList.toggle('note-reading',enabled);engine.setReadOnly(enabled);
  updatePaneViewButton(el,view.pane);
 }
-function toggleNoteReading(enabled=!noteReading(pane())){
+function toggleNoteReading(enabled=!noteReading(pane()),keepMenu=false){
  const view=paneViews.get(pane());if(!view?.engine)return;
  const modes=readingPanes.get(view.pane)||new Set();readingPanes.set(view.pane,modes);
  if(enabled){
-  if(writingFocusPane)toggleWritingFocus(false);
+  if(writingFocusPane)toggleWritingFocus(false,keepMenu);
   capturePanePosition(view);modes.add(view.note.id);
  }else modes.delete(view.note.id);
- closeMenu();hideFloating();closeNoteFind();documentOutlineViews.get(view.engine.root)?.close();
+ if(!keepMenu)closeMenu();hideFloating();closeNoteFind();documentOutlineViews.get(view.engine.root)?.close();
  applyNoteReading(view,enabled);
  if(enabled)$('.pane-view-trigger',view.el)?.focus({preventScroll:true});
  else if(!view.engine.restorePosition(view.position,true))view.engine.root.focus({preventScroll:true});
@@ -13476,11 +13476,11 @@ function updatePaneViewButton(el,p){
  const button=$('.pane-view-trigger',el);if(!button)return;
  const mode=paneViewMode(p),name=mode[0].toUpperCase()+mode.slice(1);button.title='View options · '+name;button.setAttribute('aria-label',button.title);button.firstChild.textContent=mode==='standard'?'View':name;
 }
-function setPaneViewMode(mode){
- const p=pane(),view=paneViews.get(p);closeMenu();if(!view?.note)return;
- if(mode==='focus'){if(writingFocusPane!==p)toggleWritingFocus(true);return;}
- if(writingFocusPane)toggleWritingFocus(false);
- if(view.engine&&!view.embeddedViewer&&['write','read'].includes(mode)&&noteReading(p)!==(mode==='read'))toggleNoteReading(mode==='read');
+function setPaneViewMode(mode,keepMenu=false){
+ const p=pane(),view=paneViews.get(p);if(!keepMenu)closeMenu();if(!view?.note)return;
+ if(mode==='focus'){if(writingFocusPane!==p)toggleWritingFocus(true,keepMenu);return;}
+ if(writingFocusPane)toggleWritingFocus(false,keepMenu);
+ if(view.engine&&!view.embeddedViewer&&['write','read'].includes(mode)&&noteReading(p)!==(mode==='read'))toggleNoteReading(mode==='read',keepMenu);
 }
 function syncWritingFocus(){
  const current=pane(),note=noteBy(current?.active),view=paneViews.get(current);
@@ -13495,9 +13495,9 @@ function syncWritingFocus(){
  }
  for(const candidate of paneViews.values())updatePaneViewButton(candidate.el,candidate.pane);
 }
-function toggleWritingFocus(enabled=!writingFocusPane){
+function toggleWritingFocus(enabled=!writingFocusPane,keepMenu=false){
  const n=activeNote(),view=paneViews.get(pane());if(enabled&&!n)return;
- closeMenu();hideFloating();hideTodayAgenda();closeNoteFind();
+ if(!keepMenu)closeMenu();hideFloating();hideTodayAgenda();closeNoteFind();
  for(const outline of documentOutlineViews.values())outline.close();writingFocusPane=enabled?pane():null;syncWritingFocus();
  if(!view)return;
  if(view.engine&&!view.embeddedViewer){const editor=view.engine.root;editor.focus({preventScroll:true});if(!view.engine.isReadOnly())requestAnimationFrame(()=>{const anchor=getSelection()?.anchorNode;if(anchor&&editor.contains(anchor))anchor.parentElement?.closest('.editor-block')?.scrollIntoView({block:'nearest'});});}
