@@ -16400,7 +16400,7 @@ init=async function(){
  document.addEventListener('scroll',event=>{const region=event.target;if(!(region instanceof Element)||!region.matches(scrollRegions))return;if(!region.classList.contains('is-scrolling'))region.classList.add('is-scrolling');clearTimeout(scrollTimers.get(region));scrollTimers.set(region,setTimeout(()=>{region.classList.remove('is-scrolling');scrollTimers.delete(region);},850));},true);
  const tooltip=document.createElement('div');tooltip.className='workspace-tooltip';tooltip.hidden=true;tooltip.setAttribute('role','tooltip');tooltip.setAttribute('aria-hidden','true');
  const popover=typeof tooltip.showPopover==='function';if(popover)tooltip.setAttribute('popover','manual');document.body.append(tooltip);
- let target=null,oldTitle=null,hideTimer=0,tipText='';
+ let target=null,oldTitle=null,hideTimer=0,tipText='',silentTitles=[];
  new MutationObserver(records=>{
   if(target&&!target.isConnected)hide();
   const seen=new Set();
@@ -16421,6 +16421,8 @@ init=async function(){
   }
  }).observe(document.body,{childList:true,subtree:true,characterData:true});
  function hide(){
+  for(const {el,title} of silentTitles){if(el.getAttribute('title')==='')el.setAttribute('title',title);}
+  silentTitles=[];
   if(target&&target.getAttribute('title')===''){if(oldTitle===null)target.removeAttribute('title');else target.setAttribute('title',oldTitle);}
   target=null;oldTitle=null;tipText='';tooltip.classList.remove('is-visible');clearTimeout(hideTimer);hideTimer=0;
   const finish=()=>{hideTimer=0;if(popover&&tooltip.matches(':popover-open'))tooltip.hidePopover();tooltip.hidden=true;};
@@ -16428,6 +16430,7 @@ init=async function(){
  }
  function candidate(node){
   if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn'))return null;
+  if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
   const action=node.closest('button,[role=button]');if(action){const title=action.getAttribute('title')?.trim(),aria=action.getAttribute('aria-label')?.trim();if(title)return {node:action,content:title};if(aria&&action.textContent.trim().length<=2)return {node:action,content:aria};}
   const control=node.closest('[title]'),content=control?.getAttribute('title')?.trim();if(!content)return null;
@@ -16444,7 +16447,7 @@ init=async function(){
   tooltip.style.left=left+'px';tooltip.style.top=Math.max(8,below+size.height<=innerHeight-8?below:anchor.top-size.height-gap)+'px';
   requestAnimationFrame(()=>{if(target)tooltip.classList.add('is-visible');});
  }
- function start(node){if(target?.contains(node))return;const next=candidate(node);if(!next){hide();return;}if(next.node===target)return;hide();target=next.node;tipText=next.content;oldTitle=target.getAttribute('title');target.setAttribute('title','');show();}
+ function start(node){if(target?.contains(node))return;const next=candidate(node);if(!next){if(node instanceof Element&&node.closest('.note-reading .editor,.note-reading .note-title')){const chain=[];for(let el=node.closest('[title]');el;el=el.parentElement?.closest?.('[title]')){chain.push(el);if(el.classList.contains('editor')||el.classList.contains('note-title'))break;}if(chain.length){hide();target=chain[0];oldTitle=chain[0].getAttribute('title');tipText='';silentTitles=chain.map(el=>({el,title:el.getAttribute('title')}));for(const el of chain)el.setAttribute('title','');return;}}hide();return;}if(next.node===target)return;hide();target=next.node;tipText=next.content;oldTitle=target.getAttribute('title');target.setAttribute('title','');show();}
  document.addEventListener('pointerover',event=>{if(event.pointerType==='touch'||event.buttons)return;if(target?.contains(event.target))return;start(event.target);},true);
  document.addEventListener('pointerout',event=>{if(target&&target.contains(event.target)&&!target.contains(event.relatedTarget))hide();},true);
  document.addEventListener('focusin',event=>{if(event.target.matches(':focus-visible'))start(event.target,true);},true);

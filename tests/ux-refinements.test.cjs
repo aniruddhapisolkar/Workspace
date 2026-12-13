@@ -1647,6 +1647,9 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   const trashCss = html.match(/\.trash-deadline-tooltip\{[^}]+\}/)?.[0] || '';
   assert.ok(trashCss.includes('opacity:0') && html.includes('.trash-deadline-tooltip{transition:opacity 120ms var(--motion-ease)}'), 'the Trash warning tooltip should fade like every other tooltip');
   assert.ok(html.includes('function hideTrashTooltip()') && html.includes('},120);else trashTooltip.hidden=true'), 'the Trash warning tooltip should fade out when the hover stops');
+  assert.ok(quiet.includes("node.closest('.note-reading .editor,.note-reading .note-title')"), 'Read Mode content never gets the app tooltip');
+  assert.ok(quiet.includes('silentTitles=chain.map') && quiet.includes("for(const el of chain)el.setAttribute('title','')"), 'Read Mode hover also strips the native title (including nested titles) so no delayed browser tooltip can appear');
+  assert.ok(quiet.includes("for(const {el,title} of silentTitles)"), 'stripped Read Mode titles are restored when the hover ends');
 });
 
 test('routine imports skip review, while conflicts, encrypted files and backups keep it', async () => {
