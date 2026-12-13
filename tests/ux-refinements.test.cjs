@@ -1986,3 +1986,16 @@ test('the View menu no longer offers Hide sidebar', () => {
   assert.ok(view.includes("entries.push('-',{label:'Layout'});"), 'the Layout group still follows the view options');
   assert.ok(html.includes('function toggleSidebar(){setSidebarHidden(!settings().sidebarHidden);}'), 'sidebar toggling itself still works from its button and shortcut');
 });
+
+test('.pass export and import treat the password as optional, like workspaces', () => {
+  const exportFn=section('function protectedExport(', 'function unlockImport(');
+  assert.ok(exportFn.includes("const optional=['workspace','passwords'].includes(kind)"), 'both export kinds share the optional-password path');
+  assert.ok(exportFn.includes("kind==='workspace'?'Export workspace':'Export passwords'"), 'the dialog is titled for passwords too');
+  assert.ok(exportFn.includes('or choose a password to encrypt this passwords file. You will need the password to import an encrypted .pass file.'), 'the .pass dialog explains the blank-password choice');
+  assert.ok(exportFn.includes("const unencrypted=optional&&!password&&!confirm;"), 'a blank password exports plainly for both kinds');
+  assert.ok(exportFn.includes("if(password.length<8){error.textContent='Use at least 8 characters.';return;}"), 'a chosen password still needs 8 characters and matching confirmation');
+  const importFn=section('async function importFiles(', '/* In-note find/replace');
+  assert.ok(importFn.includes("if(data.format==='workspace-passwords'){passwordCount+=importPasswordFile(data);continue;}"), 'a plain .pass file imports directly with no password prompt');
+  assert.ok(importFn.includes("if(data.format==='workspace-encrypted'){data=await unlockImport(data,f.name);"), 'only an encrypted .pass file asks for its password, like an encrypted workspace');
+  assert.ok(html.includes("'Saved locally · export password optional'") && !html.includes('exports encrypted'), 'the vault note no longer claims exports are always encrypted');
+});
