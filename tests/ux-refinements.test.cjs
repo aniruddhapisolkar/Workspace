@@ -1986,6 +1986,8 @@ test('the View menu no longer offers Hide sidebar', () => {
   assert.ok(!view.includes("{label:'View'}") && view.includes('const entries=[];'), 'the View heading is gone from the dropdown');
   assert.ok(!view.includes("entries.push('-',{label:'Layout'})") && view.includes("entries.push({label:'Layout'});"), 'no horizontal rule sits before Layout; the Layout heading follows the view options directly');
   assert.ok(html.includes('function toggleSidebar(){setSidebarHidden(!settings().sidebarHidden);}'), 'sidebar toggling itself still works from its button and shortcut');
+  assert.ok(!html.includes(">View'+icon('down')") && html.includes("title=\"View options\">'+icon('down')+'</button>"), 'the pane button keeps only its chevron, with no View text');
+  assert.ok(!html.includes("button.firstChild.textContent=mode==='standard'") && html.includes("button.title='View options · '+name;button.setAttribute('aria-label',button.title);"), 'no mode or View text is written into the chevron-only button; the mode stays in its title and label');
 });
 
 test('.pass export and import treat the password as optional, like workspaces', () => {
