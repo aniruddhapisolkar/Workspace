@@ -105,7 +105,7 @@ test('unused attachment review ignores referenced notes, canvases and wallpaper'
   const noteAssetIds=note=>note.asset?new Set([note.asset]):note.canvas?new Set(note.canvas.items.map(item=>item.asset).filter(Boolean)):new Set([...String(note.html||'').matchAll(/data-asset="([^"]+)"/g)].map(match=>match[1]));
   const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function unusedAttachmentAssets(', 'function attachmentSizeLabel('),ctx);
   assert.deepEqual(plain(ctx.unusedAttachmentAssets(w).map(asset=>asset.id)),['orphan']);
-  assert.match(html,/\{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog\}/);
+  assert.match(html,/\$\('#cleanup-workspace'\)\.onclick=\(\)=>void cleanUpWorkspaceDialog\(\)/);
 });
 
 test('offline code highlighting escapes source and does not read comments inside strings', () => {
@@ -807,12 +807,12 @@ test('second drag to a split pane shows one whole-pane drop window, never two ha
   assert.match(html,/for\(const other of \$\$\('\.tab-split-target',target\.el\)\)if\(other!==hint\)\{clearTimeout\(other\._splitHideTimer\);other\.remove\(\);\}/);
 });
 
-test('settings removes the Shortcuts button and aligns the three remaining actions', () => {
+test('settings keeps preferences while import and workspace export live at their own anchors', () => {
   assert.doesNotMatch(html,/id="settings-shortcuts"/);
   assert.match(html,/settings-buttons/);
   assert.match(html,/id="settings-calendar"/);
-  assert.match(html,/id="settings-import"/);
-  assert.match(html,/id="settings-export"/);
+  assert.doesNotMatch(html,/id="settings-import"/);
+  assert.doesNotMatch(html,/id="settings-export"/);
 });
 
 test('split PDF views are independent and only single-pane PDF state is persisted', () => {
@@ -1607,7 +1607,7 @@ test('the sidebar File options menu no longer offers Open image or PDF', () => {
   assert.ok(!menu.includes('Open image or PDF'), 'Open image or PDF should be removed from the sidebar menu');
   assert.ok(!menu.includes("chooseMedia('viewer')"), 'the sidebar menu should no longer open the media viewer picker');
   assert.ok(menu.includes('Import files…') && menu.includes('Import folder…'), 'import options should stay in the sidebar menu');
-  assert.ok(menu.includes('Export workspace'), 'workspace export should stay in the sidebar menu');
+  assert.ok(section('function workspaceDialog(', 'function resetRememberedPane(').includes('Export workspace'), 'workspace export belongs at the workspace switcher');
   assert.ok(html.includes('insertMedia(files,editor)'), 'inserting an image or PDF into a note should keep working');
 });
 
