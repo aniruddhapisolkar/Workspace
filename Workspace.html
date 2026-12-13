@@ -7930,6 +7930,7 @@ let saveFailure=false,pendingSince=0,pendingStatusTimer=0;
 const savePendingDelay=2500;
 function scheduleStatus(){if(!statusTimer)statusTimer=setTimeout(()=>{statusTimer=0;updateStatus();},150);}
 function changed(journalNote=null,structure=true){
+ if(journalNote)untouchedNewNotes.delete(journalNote);
  clearTimeout(checkTaskReminders._change);checkTaskReminders._change=setTimeout(checkTaskReminders,100);
  if(journalNote)for(const p of workspace().panes)if(p.preview===journalNote.id){promotePreview(p,journalNote.id);const view=paneViews.get(p);if(view)renderPaneTabs(view.el,p,view.index,view);}
  trackPendingSave();dirty=true;changeGeneration++;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,900);
@@ -11001,6 +11002,7 @@ function openNote(id,targetPane=currentPane,options={}){
  if(options.history!==false&&p.history[p.pos]!==id){p.history=p.history.slice(0,p.pos+1);p.history.push(id);p.pos=p.history.length-1;}
  if(!options.preserveFiles){clearSelections();if(innerWidth<560)setSidebarHidden(true);}
  hideFloating();render(true,!!options.preserveFiles);paneViews.get(p)?.focusCanvas?.();changed(null,false);
+ if(previous&&!p.tabs.includes(previous))void cleanClosedNewNotes(workspace(),[previous]);
 }
 function preferredOpenPane(panes,id,requested,reuse){
  const has=p=>p?.tabs?.includes(id);
@@ -11012,7 +11014,42 @@ function preferredOpenPane(panes,id,requested,reuse){
 function openNewTab(targetPane=currentPane){
  const index=Math.max(0,Math.min(targetPane,workspace().panes.length-1));openNote('workspace:new-tab:'+uid(),index,{newTab:true});
 }
-function newNote(folder=defaultCreationFolder()){readingPanes.delete(pane());if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;const n={id:uid(),title:'New Note',html:'',folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);openCreatedFile(n);setTimeout(()=>focusEditor($('.pane.focused .editor')),0);return n;}
+const untouchedNewNotes=new WeakMap();
+function mayCleanNewNote(w,n){
+ const initial=untouchedNewNotes.get(n);
+ return !!initial&&w.notes.includes(n)&&!wsLazy.has(n)&&sameNoteStamp(initial,noteStorageStamp(n))
+  &&!w.panes.some(p=>p.tabs.includes(n.id)||p.active===n.id)
+  &&!favoriteItems(w).some(entry=>entry.kind==='note'&&entry.id===n.id)
+  &&!w.layouts?.some(layout=>layout.panes.some(p=>p.tabs.includes(n.id)));
+}
+async function cleanClosedNewNotes(w,ids){
+ flushPendingNoteHTML();
+ for(const id of new Set(ids)){
+  if(workspace()!==w)return;
+  const n=noteBy(id);if(!mayCleanNewNote(w,n))continue;
+  try{
+   const generation=changeGeneration,canvases=w.notes.filter(isCanvasFile);
+   if(canvases.some(canvas=>wsLazy.has(canvas)))await wsLoadMany(canvases,w);
+   if(workspace()!==w)continue;
+   const incoming=await quietIncomingLinks(w,new Set([id]));
+   flushPendingNoteHTML();
+   if(workspace()!==w||generation!==changeGeneration||incoming.incomplete||incoming.hits.length||!mayCleanNewNote(w,n))continue;
+   if(canvases.some(canvas=>canvas.canvas?.items.some(item=>item.type==='text'&&(
+    quietDirectLinks(item.text).includes(id)||wikiScan(item.text).spans.some(span=>resolveWikiLink(span.raw,canvas).note===n)
+   ))))continue;
+   untouchedNewNotes.delete(n);
+   for(const p of w.panes){
+    let before=0;
+    p.history=p.history.filter((entry,index)=>{if(entry!==id)return true;if(index<=p.pos)before++;return false;});
+    p.pos=Math.max(0,p.pos-before);
+   }
+   selected.delete(id);if(anchorId===id)anchorId=null;
+   notePositions(w).delete(id);dirtyResumeWorkspaces.add(w);
+   w.notes=w.notes.filter(note=>note!==n);changed();renderTree();
+  }catch{/* Keep the note when references cannot be checked. */}
+ }
+}
+function newNote(folder=defaultCreationFolder()){readingPanes.delete(pane());if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;const n={id:uid(),title:'New Note',html:'',source:'',sourceHtmlHash:sourceHash(''),folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);untouchedNewNotes.set(n,noteStorageStamp(n));openCreatedFile(n);setTimeout(()=>focusEditor($('.pane.focused .editor')),0);return n;}
 function closeTabs(i,ids){
  const p=workspace().panes[i];if(!p||!ids.length)return;
  if(ids.includes(p.active)){const view=paneViews.get(p);if(view){capturePanePosition(view,true);flushResumePositions();}}
@@ -11021,7 +11058,7 @@ function closeTabs(i,ids){
  if(closing.has(p.preview))delete p.preview;
  p.pinned=(p.pinned||[]).filter(tab=>!closing.has(tab));p.tabs=previous.filter(tab=>!closing.has(tab));
  if(closing.has(p.active)){const visible=tab=>!closing.has(tab)&&!tabGroupFor(p,tab)?.collapsed;p.active=previous.slice(0,index).reverse().find(visible)||p.tabs.find(visible)||p.tabs[0]||null;}
- currentPane=i;collapseEmptyPanes();render(true);const positions=paneResumePositions.get(p);for(const id of closing)positions?.delete(id);changed(null,false);
+ currentPane=i;collapseEmptyPanes();render(true);const positions=paneResumePositions.get(p);for(const id of closing)positions?.delete(id);changed(null,false);void cleanClosedNewNotes(workspace(),closing);
 }
 function closeTab(i,id){closeTabs(i,[id]);}
 function splitPane(id=activeNote()?.id,side=null){
@@ -11041,7 +11078,12 @@ function openSplitMenuItems(id,sourceIndex=currentPane){
  const action=side=>()=>{focusPane(sourceIndex);splitPane(id,side);};
  return workspace().panes.length<2?[{text:'Open in split left',icon:'split',run:action('left')},{text:'Open in split right',icon:'split',run:action('right')}]:[{text:'Open in other split',icon:'split',run:action(null)}];
 }
-function closeSplit(){if(workspace().panes.length<2)return;workspace().panes.splice(currentPane,1);currentPane=Math.min(currentPane,workspace().panes.length-1);render();changed();}
+function closeSplit(){
+ const w=workspace();if(w.panes.length<2)return;
+ flushPendingNoteHTML();
+ const [closed]=w.panes.splice(currentPane,1);currentPane=Math.min(currentPane,w.panes.length-1);
+ render();changed();void cleanClosedNewNotes(w,closed.tabs);
+}
 function swapPanes(){const w=workspace();if(w.panes.length<2)return;cancelTabSplitAnimation();pendingTabSplitAnimation=null;const focused=currentPane;[w.panes[0],w.panes[1]]=[w.panes[1],w.panes[0]];currentPane=w.panes.length-1-focused;render();changed();}
 function collapseEmptyPanes(){const w=workspace(),focused=w.panes[currentPane];if(w.panes.length>1){const occupied=w.panes.filter(p=>p.tabs.length);w.panes=occupied.length?occupied:[focused||w.panes[0]];}currentPane=Math.max(0,w.panes.indexOf(focused));}
 function paneHistoryDestination(p,dir){for(let next=p.pos+dir;next>=0&&next<p.history.length;next+=dir){const id=p.history[next],n=noteBy(id);if(isNewTab(id)||n&&!n.deleted&&!folderInTrash(n.folder))return {id,next,title:isNewTab(id)?'Home':n.title};}return null;}
@@ -11336,8 +11378,8 @@ function restoreLayout(layout){
  const w=workspace(),panes=layout.panes.map(p=>layoutPane(p,w));
  if(!panes.some(p=>p.tabs.length)){flash('The files in this layout are unavailable.');return;}
  flushPendingNoteHTML();clearSelections();
- w.panes=panes;w.splitRatio=layout.ratio;currentPane=layout.focused;
- $('#dialog').close();render(true);changed(null,false);
+ const previous=w.panes.flatMap(p=>p.tabs);w.panes=panes;w.splitRatio=layout.ratio;currentPane=layout.focused;
+ $('#dialog').close();render(true);changed(null,false);void cleanClosedNewNotes(w,previous);
 }
 function layoutDialog(){
  const w=workspace(),layouts=w.layouts??=[];
@@ -13415,7 +13457,7 @@ function tabMenu(index,id,event){
   ...(targets.length?[{text:'Add tab to group…',run:()=>menuAt(targets.map(g=>({text:tabGroupDescription(g),run:()=>addTabToGroup(index,id,g.id)})),event)}]:[]),
   ...(group?[{text:'Remove from group',run:()=>{const g=tabGroupFor(p,id);if(!g)return;reorderTab(index,id,index,p.tabs.indexOf(g.tabs.at(-1))+1,null);updateTabGroups();}}]:[]),'-'];
  menuAt([{label:note?.title||(isNewTab(id)?'Home':id===CALENDAR_TAB?'Calendar':'Passwords')},
-  ...(note?[{text:pinned?'Unpin tab':'Pin tab',run:()=>{promotePreview(p,id);p.pinned=pinned?p.pinned.filter(tab=>tab!==id):[...p.pinned,id];normalizePaneTabs(p);renderPanes();changed(null,false);}},
+  ...(note?[{text:pinned?'Unpin tab':'Pin tab',run:()=>{untouchedNewNotes.delete(note);promotePreview(p,id);p.pinned=pinned?p.pinned.filter(tab=>tab!==id):[...p.pinned,id];normalizePaneTabs(p);renderPanes();changed(null,false);}},
   ...openSplitMenuItems(id,index),
   {text:'File options…',icon:'more',run:()=>noteMenu(note,event)},'-']:[]),
   ...groupItems,...savedTabGroupMenuItems(index,event),...(savedGroups().length?['-']:[]),
@@ -13837,7 +13879,7 @@ changed=function(n=null,structure=true){
  if(w.wallpaper){const a=w.assets[w.wallpaper];if(a&&!sameAssetStamp(persistedAssets.get(w.id+':'+a.id),assetStorageStamp(a))){t.assets[a.id]=attachmentMetadata(a);wsMarkAsset(w,a.id);}}
 };
 const wsOriginalSetSource=setSourceNote;
-setSourceNote=function(n,source){wsOriginalSetSource(n,source);if(storeState&&workspace().notes.includes(n))wsTrackNote(workspace(),n);};
+setSourceNote=function(n,source){untouchedNewNotes.delete(n);wsOriginalSetSource(n,source);if(storeState&&workspace().notes.includes(n))wsTrackNote(workspace(),n);};
 const wsOriginalAssetIds=noteAssetIds;
 noteAssetIds=function(n){return wsLazy.has(n)?new Set(wsRef.get(n)?.assets||[]):wsOriginalAssetIds(n);};
 const wsOriginalWikiContent=wikiContent;
