@@ -2016,3 +2016,17 @@ test('the + button opens its menu on hover, creates nothing itself, and has no c
   assert.match(html,/@keyframes workspace-creation-in\{from\{opacity:\.55;transform:translateY\(-3px\) scale\(\.98\)\}\}/);
   assert.match(html,/#menu\.creation-menu\.is-closing\{opacity:0;transform:translateY\(-2px\) scale\(\.99\);transition:opacity 120ms/);
 });
+
+test('file tree hover and selection highlights are darkened, scoped to the tree', () => {
+  const quiet=[
+    '#tree .tree-row:hover{background:color-mix(in srgb,var(--hover) 78%,#000)}',
+    '#tree .tree-row.selected,#tree .tree-row.drag-over{background:color-mix(in srgb,var(--select) 78%,#000)}',
+    '#tree .ws-nav-pill{background:color-mix(in srgb,var(--ws-nav-raised) 78%,#000)}',
+    'body:not(.light) #tree .ws-nav-pill{background:color-mix(in srgb,var(--file-row-selection) 78%,#000)}',
+    '#tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:color-mix(in srgb,var(--select) 78%,#000)!important}',
+    'body:not(.light) #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:color-mix(in srgb,var(--file-row-multiselection) 78%,#000)!important}'
+  ];
+  for(const rule of quiet)assert.ok(html.includes(rule), 'tree highlight should use the darkened mix: '+rule);
+  assert.ok(html.includes('--hover:#292927') && html.includes('--select:#34332F') && html.includes('--file-row-selection:#35332e'), 'the global hover and selection colours are unchanged outside the tree');
+  assert.ok(html.includes('.tree-row:hover{background:var(--hover);color:var(--text)}'), 'the shared tree-row hover rule is unchanged; only the #tree-scoped rules darken it');
+});

@@ -1469,6 +1469,15 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 body:not(.light) #tree .ws-nav-pill{background:var(--file-row-selection)}
 body:not(.light) #tree .note-row:is(.current,.selected){color:var(--file-row-selected-text)}
 body:not(.light) #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--file-row-multiselection)!important}
+/* File tree highlights stay quieter than the global hover and selection colours. */
+#tree .tree-row:hover{background:color-mix(in srgb,var(--hover) 78%,#000)}
+#tree .tree-row.selected,#tree .tree-row.drag-over{background:color-mix(in srgb,var(--select) 78%,#000)}
+#tree .tree-row .row-menu:hover{background:color-mix(in srgb,var(--hover) 78%,#000)}
+#tree .file-icon-button:hover{background:color-mix(in srgb,var(--select) 78%,#000)}
+#tree .ws-nav-pill{background:color-mix(in srgb,var(--ws-nav-raised) 78%,#000)}
+body:not(.light) #tree .ws-nav-pill{background:color-mix(in srgb,var(--file-row-selection) 78%,#000)}
+#tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:color-mix(in srgb,var(--select) 78%,#000)!important}
+body:not(.light) #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:color-mix(in srgb,var(--file-row-multiselection) 78%,#000)!important}
 .ws-nav-row.danger{color:var(--danger)}
 .menu-label,.move-destination-group{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:none;letter-spacing:0;color:var(--muted)}
 .menu{background:var(--surface-solid);box-shadow:var(--shadow-soft);backdrop-filter:none}
