@@ -1612,7 +1612,7 @@ dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[ty
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
 <div id="search-box"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
-<div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" title="New note · N" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn"></button></div>
+<div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn"></button></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
 <div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"></div>
@@ -16468,7 +16468,7 @@ init=async function(){
   if(workspaceMotion.matches&&!tooltip.hidden)hideTimer=setTimeout(finish,120);else finish();
  }
  function candidate(node){
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn'))return null;
   if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
   const action=node.closest('button,[role=button]');if(action){const title=action.getAttribute('title')?.trim(),aria=action.getAttribute('aria-label')?.trim();if(title)return {node:action,content:title};if(aria&&action.textContent.trim().length<=2)return {node:action,content:aria};}

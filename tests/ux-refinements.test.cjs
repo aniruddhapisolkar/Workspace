@@ -1642,7 +1642,7 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   assert.ok(!quiet.includes('[data-wiki-name]'), 'wiki link hints should use the same fading tooltip instead of the slow native one');
   assert.ok(quiet.includes('#tree .tree-row') && quiet.includes('.vault-tree .tree-row') && quiet.includes('.favorite-row') && quiet.includes('.tree-sticky-path'), 'file tree rows, their 3-dot menus and folder jump buttons should have no tooltips');
   assert.ok(quiet.includes('#files-menu-btn') && !html.includes('data-action="files-menu" title="File options"'), 'the sidebar main 3-dot File options button should have no tooltip');
-  assert.ok(html.includes('title="New note · N" aria-label="New note" id="new-note-btn"') && !html.includes('data-action="new-note" title='), 'the New note pen tooltip should say N');
+  assert.ok(!html.includes('title="New note · N"') && html.includes('aria-label="New note" id="new-note-btn"') && !html.includes('id="new-note-btn" title=') && !html.includes('data-action="new-note" title=') && quiet.includes('#new-note-btn'), 'the + button should have no tooltip (including the aria-label fallback for icon-only buttons), but keeps its screen-reader label');
   assert.ok(!html.includes('⌘ N') && !html.includes('Ctrl/⌘ N'), 'no New note shortcut label should claim Cmd/Ctrl N');
   assert.ok(!html.includes('\'" title="Change icon">') && !html.includes("pin.title='Pinned to top'") && !html.includes("button.title='Jump to '"), 'file and folder rows should carry no built-in tooltip titles');
   assert.ok(!html.includes("open.title=name+' · Drag to reorder'") && !html.includes("remove.title='Remove from Favorites'"), 'favorite files should carry no built-in tooltip titles');
@@ -1964,12 +1964,12 @@ test('Home has no New note button and Scratchpad takes its place', () => {
   assert.ok(html.includes("['Create a note from Home','N']"), 'shortcut help no longer points at the removed button');
 });
 
-test('creation menu shows the actual N, F and C keys, and the + tooltip renders N as a key', () => {
+test('creation menu shows the actual N, F and C keys, and the + button has no tooltip', () => {
   const creation=section('function showCreationOptions({focusItem=true}={}){', 'creationButton.onclick');
   assert.ok(creation.includes("{text:'New note',icon:'plus',shortcut:'N'"), 'New note shows its N key');
   assert.ok(creation.includes("{text:'New folder',icon:'folderPlus',shortcut:'F'"), 'New folder shows its F key');
   assert.ok(creation.includes("{text:'New canvas',icon:'graph',shortcut:'C'"), 'New canvas shows its C key');
-  assert.ok(html.includes('title="New note · N" aria-label="New note" id="new-note-btn"') && !html.includes('data-action="new-note" title='), 'the + tooltip keeps the plain N key name');
+  assert.ok(!html.includes('id="new-note-btn" title=') && html.includes('aria-label="New note" id="new-note-btn"'), 'the + button carries no title tooltip');
   assert.ok(html.includes("named+'|(?<=·\\\\s)[A-Z0-9]'"), 'the tooltip renderer turns the separator key into a key chip like Keyboard shortcuts');
 });
 
