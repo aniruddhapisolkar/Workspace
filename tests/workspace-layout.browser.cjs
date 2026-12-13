@@ -47,7 +47,8 @@ async function checkCanvasCodeFolds(browser) {
   page.on('pageerror',error=>errors.push(error.message));
   try {
     await page.goto(pathToFileURL(path.resolve(__dirname, '../Workspace.html')).href);
-    await page.locator('#new-canvas-btn').click();
+    await page.getByRole('button',{name:'Creation options'}).click();
+    await page.getByRole('menuitem',{name:'New canvas'}).click();
     const canvas=page.locator('.pane.focused .canvas-surface');
     await canvas.focus();
     await page.keyboard.press('Enter');
