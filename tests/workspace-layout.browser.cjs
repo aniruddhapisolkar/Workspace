@@ -223,7 +223,7 @@ async function checkCalendarTaskEditor(browser) {
     await page.waitForFunction(() => typeof workspace === 'function' && !!workspace());
     await page.evaluate(() => openCalendar());
     const dialog = page.locator('#dialog');
-    const openNew = () => page.getByRole('button', { name: 'New task with details' }).click();
+    const openNew = () => page.locator('.cal-day-actions').getByRole('button', { name: '+ Add task',exact:true }).click();
     const save = () => dialog.locator('button[type=submit]').click();
     const rows = () => page.evaluate(() => calendarTasks(calendarState().date, workspace()));
 
@@ -235,6 +235,7 @@ async function checkCalendarTaskEditor(browser) {
     assert.equal(await dialog.locator('.cal-editor-time > .duration-presets').isVisible(), true);
     await dialog.locator('[name=start]').fill('08:00');
     await dialog.locator('[name=duration]').fill('90');
+    await dialog.locator('summary').filter({ hasText: /^Task details$/ }).click();
     await dialog.locator('summary').filter({ hasText: /^Steps/ }).click();
     await dialog.getByRole('button', { name: '+ Add step' }).click();
     await dialog.getByLabel('New step').fill('Solve problems');
@@ -264,8 +265,9 @@ async function checkCalendarTaskEditor(browser) {
     await dialog.locator('[name=timeMode]').selectOption('flexible');
     await save();
     assert.equal((await rows())[0].timeBlock, undefined);
-    assert.equal(await page.getByRole('button', { name: 'Schedule Study physics' }).textContent(), 'Any time');
-    await page.getByRole('button', { name: 'Schedule Study physics' }).click();
+    assert.equal(await page.getByRole('button', { name: 'Schedule Study physics' }).count(), 0);
+    await page.getByRole('button', { name: 'Task actions for Study physics' }).click();
+    await page.getByRole('menuitem', { name: 'Schedule…', exact:true }).click();
     assert.equal(await dialog.locator('[name=timeMode]').inputValue(), 'scheduled');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
 
