@@ -53,6 +53,9 @@ test('key chips split shortcuts into physical keys, retain prose and escape arbi
   assert.equal(ctx.keyHintHTML('<img src=x onerror=alert(1)>'),'&lt;img src=x onerror=alert(1)&gt;');
   assert.deepEqual(keys(ctx.keyHintHTML('/',true)),['/']);
   assert.deepEqual(keys(ctx.keyHintHTML('+',true)),['+']);
+  assert.deepEqual(keys(ctx.keyHintHTML('New note · N')),['N'],'a single-letter shortcut after the separator renders as a key chip, like in Keyboard shortcuts');
+  assert.deepEqual(keys(ctx.keyHintHTML('Temporary scratchpad · S')),['S']);
+  assert.equal(ctx.keyHintHTML('A note about B topics'),'A note about B topics','ordinary capital letters in prose stay plain');
 });
 
 test('horizontal arrows use unscaled native system glyphs instead of Obel Mono', () => {
@@ -1959,4 +1962,13 @@ test('Home has no New note button and Scratchpad takes its place', () => {
   assert.ok(home.includes('actions.append(scratch,wallpaperButton);'), 'Scratchpad is the first Home action where New note used to be');
   assert.ok(!html.includes('home-new-note'), 'no dead Home New note styles or hooks remain');
   assert.ok(html.includes("['Create a note from Home','N']"), 'shortcut help no longer points at the removed button');
+});
+
+test('creation menu shows the actual N, F and C keys, and the + tooltip renders N as a key', () => {
+  const creation=section('function showCreationOptions(){', 'creationOptions.onclick');
+  assert.ok(creation.includes("{text:'New note',icon:'plus',shortcut:'N'"), 'New note shows its N key');
+  assert.ok(creation.includes("{text:'New folder',icon:'folderPlus',shortcut:'F'"), 'New folder shows its F key');
+  assert.ok(creation.includes("{text:'New canvas',icon:'graph',shortcut:'C'"), 'New canvas shows its C key');
+  assert.ok(html.includes('data-action="new-note" title="New note · N"'), 'the + tooltip keeps the plain N key name');
+  assert.ok(html.includes("named+'|(?<=·\\\\s)[A-Z0-9]'"), 'the tooltip renderer turns the separator key into a key chip like Keyboard shortcuts');
 });

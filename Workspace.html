@@ -6859,7 +6859,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function keyHintHTML(value,explicit=false,mac=typeof navigator!=='undefined'&&/Mac|iPhone|iPad/i.test(navigator.userAgentData?.platform||navigator.platform||'')){
  const text=String(value??''),named='Ctrl/⌘|Ctrl|Control|Cmd|Command|⌘|Alt|Shift|Space|Tab|Enter|Escape|Esc|Backspace|Delete|Left|Right|Up|Down|ArrowLeft|ArrowRight|ArrowUp|ArrowDown|[←→↑↓]';
  const key=named+'|[A-Z0-9]|\\\\';
- const first=explicit?key:named;
+ const first=explicit?key:named+'|(?<=·\\s)[A-Z0-9]';
  const pattern=new RegExp('(?<![\\p{L}\\p{N}_])(?:'+first+')(?![\\p{L}\\p{N}_])(?:(?:[ \\t]*\\+[ \\t]*|[ \\t]+)(?:'+key+')(?![\\p{L}\\p{N}_]))*','gu');
  const label=token=>({'Ctrl/⌘':mac?'⌘':'Ctrl',Control:'Ctrl',Command:'⌘',Cmd:'⌘',Escape:'Esc',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Left:'←',Right:'→',Up:'↑',Down:'↓'}[token]||token);
  if(explicit&&(text==='/'||text==='+'))return '<span class="ws-key-chips"><kbd class="ws-key-chip">'+esc(text)+'</kbd></span>';
@@ -11510,7 +11510,7 @@ function closeMenu({restore=false,unwind=false}={}){
 window.addEventListener('resize',()=>positionWorkspaceMenu($('#menu')));
 const creationOptions=$('#create-options');
 function showCreationOptions(){
- menuAt([{text:'New note',icon:'plus',run:()=>newNote()},{text:'New folder',icon:'folderPlus',run:()=>createFolder(undefined,creationOptions)},{text:'New canvas',icon:'graph',run:newCanvas}],creationOptions);
+ menuAt([{text:'New note',icon:'plus',shortcut:'N',run:()=>newNote()},{text:'New folder',icon:'folderPlus',shortcut:'F',run:()=>createFolder(undefined,creationOptions)},{text:'New canvas',icon:'graph',shortcut:'C',run:newCanvas}],creationOptions);
  creationOptions.setAttribute('aria-expanded',String(!$('#menu').hidden));
 }
 creationOptions.onclick=showCreationOptions;
