@@ -1616,6 +1616,8 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   assert.ok(!quiet.includes('[data-wiki-name]'), 'wiki link hints should use the same fading tooltip instead of the slow native one');
   assert.ok(quiet.includes('#tree .tree-row') && quiet.includes('.vault-tree .tree-row') && quiet.includes('.favorite-row') && quiet.includes('.tree-sticky-path'), 'file tree rows, their 3-dot menus and folder jump buttons should have no tooltips');
   assert.ok(quiet.includes('#files-menu-btn') && !html.includes('data-action="files-menu" title="File options"'), 'the sidebar main 3-dot File options button should have no tooltip');
+  assert.ok(html.includes('data-action="new-note" title="New note · N"'), 'the New note pen tooltip should say N');
+  assert.ok(!html.includes('⌘ N') && !html.includes('Ctrl/⌘ N'), 'no New note shortcut label should claim Cmd/Ctrl N');
   assert.ok(!html.includes('\'" title="Change icon">') && !html.includes("pin.title='Pinned to top'") && !html.includes("button.title='Jump to '"), 'file and folder rows should carry no built-in tooltip titles');
   assert.ok(!html.includes("open.title=name+' · Drag to reorder'") && !html.includes("remove.title='Remove from Favorites'"), 'favorite files should carry no built-in tooltip titles');
   assert.ok(!html.includes('title="Folder options"') && !html.includes('title="Password options"') && !html.includes('title="Copy a field"'), 'password tree rows should carry no built-in tooltip titles');
