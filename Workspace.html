@@ -1424,6 +1424,11 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .pane-top .workspace-breadcrumb,.pane-top .save-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pane-top .save-label{flex:0 1 auto}
 .pane-top.ws-compact-toolbar .save-label{display:none}
+#save-warning:not([hidden]){position:fixed;z-index:60;right:12px;bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid var(--danger);border-radius:8px;background:var(--panel);color:var(--text)}
+#save-warning span{color:var(--danger)}
+#save-warning button{padding:4px 8px;border:1px solid var(--line)}
+@media(pointer:coarse){#save-warning button{min-height:44px}}
+@media print{#save-warning{display:none!important}}
 .pane-top .note-insert-trigger{flex:none;padding:3px 5px}
 .file-toolbar,.vault-actions,.cal-modes{min-width:0}
 .vault-heading{flex-wrap:nowrap;overflow:hidden;gap:6px}.vault-count{min-width:0;overflow:hidden;text-overflow:ellipsis}.vault-actions{flex-wrap:nowrap;justify-content:flex-end}
@@ -1452,8 +1457,6 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tab[data-unsaved] .tab-label{position:relative;padding-left:9px}
 .tab[data-unsaved] .tab-label::before,.tab.pinned[data-unsaved] .tab-pin-icon::after{content:'';position:absolute;top:50%;left:1px;transform:translateY(-50%);width:4px;height:4px;border-radius:50%;background:var(--faint)}
 .tab.pinned[data-unsaved] .tab-pin-icon::after{left:auto;right:3px;margin:0}
-.tab[data-just-saved] .tab-label::before{content:'✓';margin-right:4px;font-size:12px;color:var(--muted)}
-.tab.pinned[data-just-saved] .tab-pin-icon::after{content:'✓';position:absolute;top:1px;right:2px;font-size:12px;color:var(--muted)}
 #tree .tree-row:focus-visible{outline:1px solid var(--muted);outline-offset:-2px}
 .tree-sticky-path{position:absolute;top:0;left:0;right:14px;z-index:4;display:flex;gap:3px;overflow:hidden;padding:4px 6px;background:var(--side);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 .tree-sticky-path[hidden]{display:none}
@@ -1558,6 +1561,9 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 <div id="menu" class="menu" hidden role="menu"></div>
 <div id="slash-menu" class="menu slash-menu" hidden role="listbox" aria-label="Insert content"></div>
 <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+<div id="save-warning" hidden>
+ <span role="alert"></span><button type="button" data-save-retry>Retry save</button><button type="button" data-save-export>Export workspace</button>
+</div>
 <div id="toast" role="status" hidden></div>
 <input id="import-input" type="file" multiple hidden>
 <input id="folder-input" type="file" multiple webkitdirectory hidden>
@@ -7920,11 +7926,13 @@ function writeRecoveryJournal(){
  if(trashLinkJournalBlocked.has(n))return;
  try{if((n.html?.length||0)+(n.source?.length||0)<700000)localStorage.setItem('workspace-notes-journal',JSON.stringify({...n,workspace:wid}));}catch{}
 }
+let saveFailure=false,pendingSince=0,pendingStatusTimer=0;
+const savePendingDelay=2500;
 function scheduleStatus(){if(!statusTimer)statusTimer=setTimeout(()=>{statusTimer=0;updateStatus();},150);}
 function changed(journalNote=null,structure=true){
  clearTimeout(checkTaskReminders._change);checkTaskReminders._change=setTimeout(checkTaskReminders,100);
  if(journalNote)for(const p of workspace().panes)if(p.preview===journalNote.id){promotePreview(p,journalNote.id);const view=paneViews.get(p);if(view)renderPaneTabs(view.el,p,view.index,view);}
- dirty=true;changeGeneration++;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,900);
+ trackPendingSave();dirty=true;changeGeneration++;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,900);
  if(journalNote){noteIdentityChanged(journalNote);pendingJournalNotes.set(journalNote,workspace().id);if(!journalTimer)journalTimer=setTimeout(writeRecoveryJournal,300);}
  else if(structure)invalidateWorkspaceIndex();scheduleStatus();
 }
@@ -7943,7 +7951,6 @@ async function saveBinaryState(){
   for(const a of Object.values(w.assets)){const key=w.id+':'+a.id;assetKeys.add(key);assetSnapshots.push({key,workspace:w.id,asset:{...a},source:a,stamp:assetStorageStamp(a)});}
  }
  const metadata=structuredClone(snapshot),[blobKeys,storedAssetKeys]=await Promise.all([request(db.transaction('attachment-blobs').objectStore('attachment-blobs').getAllKeys()),request(db.transaction('assets').objectStore('assets').getAllKeys())]),known=new Set(blobKeys),assets=[];
- updateSaveLabels('Saving…');
  for(const row of assetSnapshots){
   const previousHash=persistedAssetRefs.get(row.key),unchanged=sameAssetStamp(persistedAssets.get(row.key),row.stamp);
   if(unchanged&&previousHash&&known.has(previousHash)){usedHashes.add(previousHash);continue;}
@@ -7967,8 +7974,8 @@ async function saveBinaryState(){
    for(const key of assetRemovals){persistedAssets.delete(key);persistedAssetRefs.delete(key);}
    persistedBlobKeys.clear();for(const hash of usedHashes)persistedBlobKeys.add(hash);
    for(const hash of verifiedStoredAttachments)if(!usedHashes.has(hash))verifiedStoredAttachments.delete(hash);for(const hash of payloads.keys())verifiedStoredAttachments.add(hash);
-   storeState.storageVersion=4;savedGeneration=generation;
-   if(generation===changeGeneration){dirty=false;pendingJournalNotes.clear();clearTimeout(journalTimer);journalTimer=0;try{localStorage.removeItem('workspace-notes-journal');}catch{}}
+   storeState.storageVersion=4;savedGeneration=generation;setSaveFailure(false);
+   if(generation===changeGeneration){dirty=false;pendingSince=0;clearTimeout(pendingStatusTimer);pendingJournalNotes.clear();clearTimeout(journalTimer);journalTimer=0;try{localStorage.removeItem('workspace-notes-journal');}catch{}}
    scheduleStatus();resolve();
   };
   tx.onerror=()=>reject(missingBlob?Object.assign(Error('Attachment storage changed in another tab. Retrying the save.'),{retryAttachmentSave:true}):tx.error||Error('Attachment storage could not be updated.'));
@@ -7976,16 +7983,53 @@ async function saveBinaryState(){
  });
 }
 async function saveNow(){
- clearTimeout(saveTimer);flushPendingNoteHTML();writeRecoveryJournal();if(!db)return false;
- const save=saveInFlight.catch(()=>{}).then(async()=>{try{await saveBinaryState();}catch(error){if(!error.retryAttachmentSave)throw error;await saveBinaryState();}});saveInFlight=save;
- try{await save;return true;}catch(error){dirty=true;updateSaveLabels('Save failed');flash('Changes could not be saved. Export your workspace to keep a copy.',true);return false;}
+ clearTimeout(saveTimer);flushPendingNoteHTML();writeRecoveryJournal();
+ if(!db){setSaveFailure(true);return false;}
+ const save=saveInFlight.then(async()=>{
+  try{
+   try{await saveBinaryState();}catch(error){if(!error.retryAttachmentSave)throw error;await saveBinaryState();}
+   return true;
+  }catch{
+   trackPendingSave();dirty=true;setSaveFailure(true);return false;
+  }
+ });
+ saveInFlight=save;return save;
 }
-
-
-function updateSaveLabels(label){for(const el of $$('.save-label'))if(el.textContent!==label)el.textContent=label;refreshTabSaveDots();}
-function refreshTabSaveDots(){
+function trackPendingSave(){
+ if(pendingSince)return;
+ pendingSince=Date.now();pendingStatusTimer=setTimeout(updateStatus,savePendingDelay);
+}
+function setSaveFailure(failed){
+ if(failed===saveFailure)return;
+ saveFailure=failed;
+ const warning=$('#save-warning'),label=$('span',warning),restore=warning.contains(document.activeElement);
+ warning.hidden=!failed;label.textContent=failed?'Changes could not be saved.':'';
+ if(!failed&&restore){
+  const target=$('.pane.focused .tab.active')||$('.pane.focused .pane-view-trigger')||$('#new-note-btn');
+  target?.focus({preventScroll:true});
+ }
+ updateSaveLabels();
+}
+$('[data-save-retry]').onclick=async event=>{
+ const button=event.currentTarget;if(button.getAttribute('aria-busy')==='true')return;
+ button.setAttribute('aria-busy','true');
+ await saveNow();button.removeAttribute('aria-busy');
+};
+$('[data-save-export]').onclick=()=>void exportWorkspace();
+function updateSaveLabels(){
+ const pending=!saveFailure&&dirty&&pendingSince&&Date.now()-pendingSince>=savePendingDelay;
+ const label=pending?'Changes pending':'';
+ for(const el of $$('.save-label'))if(el.textContent!==label)el.textContent=label;
+ refreshTabSaveDots(pending);
+}
+function refreshTabSaveDots(pending=!saveFailure&&dirty&&pendingSince&&Date.now()-pendingSince>=savePendingDelay){
  if(!storeState)return;const w=workspace();
- for(const tab of $$('.tab[data-note]')){const pending=wsDirtyNotes.has(w.id+':'+tab.dataset.note),was=tab.hasAttribute('data-unsaved');tab.toggleAttribute('data-unsaved',pending);if(pending){tab.removeAttribute('data-just-saved');tab.setAttribute('aria-description','Changes waiting to save');}else{tab.removeAttribute('aria-description');if(was){tab.setAttribute('data-just-saved','');setTimeout(()=>tab.removeAttribute('data-just-saved'),850);}}}
+ for(const tab of $$('.tab[data-note]')){
+  const unsaved=!!pending&&wsDirtyNotes.has(w.id+':'+tab.dataset.note);
+  tab.toggleAttribute('data-unsaved',unsaved);
+  if(unsaved)tab.setAttribute('aria-description','Changes waiting to save');
+  else tab.removeAttribute('aria-description');
+ }
 }
 
 const noteCountCache=new WeakMap();
@@ -8002,8 +8046,8 @@ function selectionCounts(editor,selection=getSelection()){
  if(!editor||!selection?.rangeCount||selection.isCollapsed||!editor.contains(selection.anchorNode)||!editor.contains(selection.focusNode))return null;
  const text=selection.toString().replace(/\u200b/g,'');return text.length?textCounts(text):null;
 }
-function updateStatus(label){
- updateSaveLabels(label||(dirty?'Saving…':'Saved locally'));const selection=getSelection();
+function updateStatus(){
+ updateSaveLabels();const selection=getSelection();
  $$('.pane').forEach((el,i)=>{
   const status=$('.statusbar',el);if(!status)return;
   const editor=$('.editor',el),n=sourceEditors.get(editor)?.model||noteBy(workspace().panes[i]?.active);
@@ -13869,7 +13913,7 @@ saveBinaryState=async function(){
  const assetsChanged=full||assetRemovals.length||assetRows.length;let usedHashes=persistedBlobKeys;
  if(assetsChanged){const refs=new Map(persistedAssetRefs);for(const k of assetRemovals)refs.delete(k);for(const a of assetRows)refs.set(a.key,a.hash);usedHashes=new Set(refs.values());}
  const snapshot={...storeState,storageVersion:4,wsRevision:wsDiskRevision+1,workspaces:storeState.workspaces.map(w=>{const t=wsSetup(w);return {...w,panes:w.panes.map(p=>persistentPane(p,w)),notes:t.refs,assets:t.assets};})};
- const metadata=structuredClone(snapshot);updateSaveLabels('Saving…');
+ const metadata=structuredClone(snapshot);
  try{await new Promise((resolve,reject)=>{
   const tx=db.transaction(['state','notes','assets','attachment-blobs'],'readwrite'),notes=tx.objectStore('notes'),assets=tx.objectStore('assets'),blobs=tx.objectStore('attachment-blobs');
   const stateStore=tx.objectStore('state'),check=stateStore.get('main');let stale=false;
@@ -13885,8 +13929,8 @@ saveBinaryState=async function(){
  for(const row of assetRows){persistedAssets.set(row.key,row.stamp);persistedAssetRefs.set(row.key,row.hash);}for(const k of assetRemovals){persistedAssets.delete(k);persistedAssetRefs.delete(k);}if(assetsChanged){persistedBlobKeys.clear();for(const h of usedHashes)persistedBlobKeys.add(h);for(const h of verifiedStoredAttachments)if(!usedHashes.has(h))verifiedStoredAttachments.delete(h);}
  for(const h of payloads.keys())verifiedStoredAttachments.add(h);
  for(const [key,e] of pendingNotes)if(wsDirtyNotes.get(key)===e)wsDirtyNotes.delete(key);for(const [key,e] of pendingAssets)if(wsDirtyAssets.get(key)===e)wsDirtyAssets.delete(key);
- wsDiskRevision=metadata.wsRevision;storeState.wsRevision=wsDiskRevision;storeState.storageVersion=4;savedGeneration=generation;if(generation===changeGeneration){dirty=false;trashLinkJournalBlocked=new WeakSet();pendingJournalNotes.clear();clearTimeout(journalTimer);journalTimer=0;try{localStorage.removeItem('workspace-notes-journal');}catch{}}
- scheduleStatus();wsScheduleEvict();
+ wsDiskRevision=metadata.wsRevision;storeState.wsRevision=wsDiskRevision;storeState.storageVersion=4;savedGeneration=generation;if(generation===changeGeneration){dirty=false;pendingSince=0;clearTimeout(pendingStatusTimer);trashLinkJournalBlocked=new WeakSet();pendingJournalNotes.clear();clearTimeout(journalTimer);journalTimer=0;try{localStorage.removeItem('workspace-notes-journal');}catch{}}
+ setSaveFailure(false);scheduleStatus();wsScheduleEvict();
 };
 const wsOriginalSaveNow=saveNow;saveNow=async function(){const result=await wsOriginalSaveNow();if(!result){wsStructural=true;if(wsConcurrent)flash('Workspace changed in another tab. Close the other tab and reload before editing.',true);}return result;};
 const wsOriginalInitStatic=initStatic;
