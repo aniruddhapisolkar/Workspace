@@ -1525,6 +1525,8 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 .scratchpad:has(.scratchpad-resize-top:hover),.scratchpad:has(.scratchpad-resize-top:focus-visible),.scratchpad:has(.scratchpad-resize-top.is-resizing){border-top-color:var(--muted)}
 .scratchpad:has(.scratchpad-resize-bottom:hover),.scratchpad:has(.scratchpad-resize-bottom:focus-visible),.scratchpad:has(.scratchpad-resize-bottom.is-resizing){border-bottom-color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.scratchpad{transition:none}}
+.tree-row .inline-name {min-width:0;flex:1;height:26px;padding:0 4px;font:inherit}
+.inline-name[aria-invalid="true"] {outline:1px solid var(--danger)}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -8105,6 +8107,46 @@ function matchesSidebarScope(n,w){
  return !!n.deleted===trashMode&&(trashMode||!folderInTrash(n.folder,w)&&(archiveMode?inArchive(n.folder,w):!inArchive(n.folder,w)))&&noteInSidebarSearchFolder(n,w,sidebarSearchScopeFolderId(w));
 }
 let treeEntries=[],treeViewport=null,treeFrame=0,treeSearchGeneration=0,treeResizeObserver=null;
+let folderDraft=null;
+function folderDraftEntry(entries,w){
+ const draft=folderDraft;if(!draft||draft.workspace!==w||trashMode)return;
+ const parent=entries.findIndex(entry=>entry.kind==='folder'&&entry.item.id===draft.item.parent);
+ const at=parent>=0?parent+1:0,depth=parent>=0?entries[parent].depth+1:0;
+ entries.splice(at,0,{kind:'folder-draft',item:draft.item,depth});
+}
+function inlineNameInput(value,label,accept,cancel){
+ const input=document.createElement('input');
+ input.className='inline-name';input.value=value;input.maxLength=500;input.spellcheck=false;
+ input.setAttribute('aria-label',label);
+ const commit=fromKeyboard=>{
+  const error=accept(input.value.trim(),fromKeyboard);
+  if(error){input.setAttribute('aria-invalid','true');flash(error);return false;}
+  return true;
+ };
+ input.oninput=()=>input.removeAttribute('aria-invalid');
+ input.onkeydown=event=>{
+  if(event.isComposing||!['Enter','Escape'].includes(event.key))return;
+  event.preventDefault();event.stopPropagation();
+  if(event.key==='Enter')commit(true);else cancel();
+ };
+ input.onblur=()=>{if(input.isConnected)commit(false);};
+ input.onclick=event=>event.stopPropagation();
+ input.ondblclick=event=>event.stopPropagation();
+ return input;
+}
+function focusFolderDraft(){
+ const at=treeEntries.findIndex(entry=>entry.kind==='folder-draft');
+ if(at<0)return;
+ focusTreeIndex(at);
+ folderDraft.input.focus({preventScroll:true});folderDraft.input.select();
+}
+function folderDraftRow(){
+ const {item,input,workspace:w}=folderDraft;
+ const row=document.createElement('div');row.className='tree-row folder-draft-row';row.role='treeitem';
+ row.title='New folder in '+(indexedFolderPath(item.parent,w)||'Workspace root');
+ row.innerHTML='<span class="chevron"></span><span class="row-icon">'+icon('folder')+'</span>';
+ row.append(input);return row;
+}
 function folderRow(f){
  const row=document.createElement('div');row.className='tree-row folder-row'+(activeFolder===f.id?' current':'')+(selectedFolders.has(f.id)?' selected':'');row.tabIndex=0;row.setAttribute('aria-selected',String(selectedFolders.has(f.id)));row.role='treeitem';row.dataset.folder=f.id;if(!f.deleted)row.setAttribute('aria-expanded',String(!sidebarFolderClosed(f)));row.draggable=!f.deleted||trashMode;
  row.innerHTML='<span class="chevron">'+(f.deleted?'':icon('chevron'))+'</span>'+(f.deleted?'<span class="row-icon">'+fileTreeIcon({...f,closed:true},true)+'</span>':fileIconButton(sidebarFolderClosed(f)===f.closed?f:{...f,closed:sidebarFolderClosed(f)},true))+'<span class="tree-label">'+esc(f.name)+'</span><button class="row-menu" aria-label="Folder options">'+icon('more')+'</button>';
@@ -8164,9 +8206,9 @@ function updateTreeStickyPath(){
 function paintTreeWindow(){
  treeFrame=0;const view=treeViewport;if(!view||!view.list.isConnected)return;
  const tree=$('#tree'),bounds=treeWindowBounds(treeEntries.length,Math.max(0,tree.scrollTop-view.list.offsetTop),tree.clientHeight||600,view.rowHeight);
- for(const [i,element]of view.nodes){if(i>=bounds.start&&i<bounds.end)continue;const entry=treeEntries[i],dragged=entry&&(dragFolder===entry.item.id||dragIds.includes(entry.item.id));if(!dragged){element.remove();view.nodes.delete(i);}}
+ for(const [i,element]of view.nodes){if(i>=bounds.start&&i<bounds.end)continue;const entry=treeEntries[i],dragged=entry&&(dragFolder===entry.item.id||dragIds.includes(entry.item.id));if(!dragged&&!element.contains(document.activeElement)){element.remove();view.nodes.delete(i);}}
  const fragment=document.createDocumentFragment();
- for(let i=bounds.start;i<bounds.end;i++){if(view.nodes.has(i))continue;const entry=treeEntries[i],wrapper=document.createElement('div');wrapper.className='tree-virtual-item';wrapper.style.top=i*view.rowHeight+'px';wrapper.style.height=view.rowHeight+'px';const row=entry.kind==='folder'?folderRow(entry.item):noteRow(entry.item);if(trashMode&&entry.kind==='folder'){const closed=trashFolds(view.workspace).has(entry.item.id);row.setAttribute('aria-expanded',String(!closed));$('.chevron',row).innerHTML=icon('chevron');$('.chevron',row).onclick=event=>{event.stopPropagation();changeTreeFolderFold(entry.item,!closed);};}row.style.paddingLeft=entry.depth*19+'px';row.setAttribute('aria-level',String(entry.depth+1));row.setAttribute('aria-posinset',String(i+1));row.setAttribute('aria-setsize',String(treeEntries.length));wrapper.append(row);view.nodes.set(i,wrapper);fragment.append(wrapper);}
+ for(let i=bounds.start;i<bounds.end;i++){if(view.nodes.has(i))continue;const entry=treeEntries[i],wrapper=document.createElement('div');wrapper.className='tree-virtual-item';wrapper.style.top=i*view.rowHeight+'px';wrapper.style.height=view.rowHeight+'px';const row=entry.kind==='folder-draft'?folderDraftRow():entry.kind==='folder'?folderRow(entry.item):noteRow(entry.item);if(trashMode&&entry.kind==='folder'){const closed=trashFolds(view.workspace).has(entry.item.id);row.setAttribute('aria-expanded',String(!closed));$('.chevron',row).innerHTML=icon('chevron');$('.chevron',row).onclick=event=>{event.stopPropagation();changeTreeFolderFold(entry.item,!closed);};}row.style.paddingLeft=entry.depth*19+'px';row.setAttribute('aria-level',String(entry.depth+1));row.setAttribute('aria-posinset',String(i+1));row.setAttribute('aria-setsize',String(treeEntries.length));wrapper.append(row);view.nodes.set(i,wrapper);fragment.append(wrapper);}
  view.list.append(fragment);updateTreeStickyPath();
 }
 function scheduleTreeWindow(){if(!treeFrame)treeFrame=requestAnimationFrame(paintTreeWindow);}
@@ -8192,13 +8234,20 @@ function displayTreeNotes(notes,searching=false,searchScores){
  if(old&&!old.searchResults&&!old.searching)treePositions(old.workspace).set(old.scope,tree.scrollTop);
  const top=old?.workspace===w&&old.scope===scope?tree.scrollTop:treePositions(w).get(scope)||0;
  if(!searching&&!notes.length&&old?.searching)tree.scrollTop=0;
- tree.replaceChildren();treeEntries=flattenedTreeEntries(notes,w,undefined,searchScores);const list=document.createElement('div');list.className='tree-virtual-list';const searchResults=searchMode&&!!query.trim(),rowHeight=32;list.style.height=treeEntries.length*rowHeight+'px';
+ const draftFocused=folderDraft?.input===document.activeElement;
+ if(draftFocused)folderDraft.input.onblur=null;
+ tree.replaceChildren();treeEntries=flattenedTreeEntries(notes,w,undefined,searchScores);const resultCount=treeEntries.length;folderDraftEntry(treeEntries,w);const list=document.createElement('div');list.className='tree-virtual-list';const searchResults=searchMode&&!!query.trim(),rowHeight=32;list.style.height=treeEntries.length*rowHeight+'px';
  addSidebarFocusHeader(tree);
  if(selected.size){const bar=document.createElement('div');bar.className='batch-bar';bar.innerHTML='<span>'+selected.size+' notes selected</span><span class="flex"></span>'+(trashMode?'<button data-action="restore-selection" title="Restore selection" aria-label="Restore selection">'+icon('left')+'</button>':'<button data-action="export-selected" title="Export selected notes">↓</button><button data-action="move-selected" title="Move selected notes">'+icon('folder')+'</button>')+'<button data-action="delete-selection" title="Delete selection · Backspace" aria-label="Delete selection">'+icon('trash')+'</button><button data-action="clear-selection" title="Clear selection">×</button>';tree.append(bar);}
  tree.append(list);treeViewport={workspace:w,scope,searching,list,rowHeight,searchResults,nodes:new Map()};
  if(trashMode&&(workspace().notes.some(n=>n.deleted)||workspace().folders.some(f=>f.deleted))){const button=document.createElement('button');button.className='empty-trash';button.textContent='Empty trash…';button.onclick=()=>emptyTrash();tree.append(button);}
- if(!treeEntries.length){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=searching?'Searching…':query.trim()?'No notes match “'+query.trim()+'”':trashMode?'Nothing in Trash':archiveMode?'Nothing archived':'No files';tree.append(empty);}
- const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes),notesCount=focusCounts?focusCounts.files:notes.length,itemsCount=focusCounts?focusCounts.items:treeEntries.length;$('#search-count').textContent=searchMode?(trashMode?countLabel(treeEntries.length,'item','items'):countLabel(notesCount,'note','notes'))+(searching?' · searching…':''):countLabel(itemsCount,'item','items');tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
+ if(!resultCount){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=searching?'Searching…':query.trim()?'No notes match “'+query.trim()+'”':trashMode?'Nothing in Trash':archiveMode?'Nothing archived':'No files';tree.append(empty);}
+ const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes),notesCount=focusCounts?focusCounts.files:notes.length,itemsCount=focusCounts?focusCounts.items:resultCount;$('#search-count').textContent=searchMode?(trashMode?countLabel(treeEntries.length,'item','items'):countLabel(notesCount,'note','notes'))+(searching?' · searching…':''):countLabel(itemsCount,'item','items');tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
+ if(draftFocused){
+  const input=folderDraft.input,at=treeEntries.findIndex(entry=>entry.kind==='folder-draft');
+  if(at>=0){focusTreeIndex(at);input.focus({preventScroll:true});}
+  input.onblur=folderDraft.blur;
+ }
  if(focused&&!searching){const at=treeEntries.findIndex(e=>e.item.id===focused);if(at>=0)focusTreeIndex(at,false);else tree.focus({preventScroll:true});}
  tree.onscroll=scheduleTreeWindow;if(!treeResizeObserver){treeResizeObserver=new ResizeObserver(scheduleTreeWindow);treeResizeObserver.observe(tree);}
 }
@@ -11293,7 +11342,45 @@ function emptyFolderCandidates(w){
  return w.folders.filter(f=>!blocked.has(f.id));
 }
 function emptyFolderRoots(w,chosen){const safe=new Set(emptyFolderCandidates(w).map(f=>f.id)),children=new Map();for(const f of w.folders){if(!children.has(f.parent))children.set(f.parent,[]);children.get(f.parent).push(f.id);}const memo=new Map();function valid(id,seen=new Set()){if(memo.has(id))return memo.get(id);if(!safe.has(id)||!chosen.has(id)||seen.has(id))return false;const next=new Set(seen).add(id),ok=(children.get(id)||[]).every(child=>valid(child,next));memo.set(id,ok);return ok;}return w.folders.filter(f=>valid(f.id)&&!valid(f.parent)).map(f=>f.id);}
-function createFolder(parent=defaultCreationFolder()){askName('New folder','Untitled folder',name=>{workspace().folders.push({id:uid(),name,parent:parent&&!folderInTrash(parent)?parent:null,closed:false});changed();renderTree();});}
+function folderNameError(w,parent,name,except=null){
+ if(!name)return 'Enter a folder name.';
+ if(w.folders.some(f=>f!==except&&!f.deleted&&(f.parent||null)===parent&&wikiKey(f.name)===wikiKey(name)))return 'A folder with that name already exists here.';
+ return '';
+}
+function createFolder(parent=defaultCreationFolder(),trigger=document.activeElement){
+ const w=workspace(),folders=workspaceIndex(w).foldersById;
+ if(trashMode)showArchiveTree(false);
+ setSidebarHidden(false);
+ if(parent&&(!folders.has(parent)||folderInTrash(parent,w)))parent=null;
+ if(folderDraft?.workspace===w){focusFolderDraft();return;}
+ const parents=new Set();
+ for(let id=parent;id&&!parents.has(id);id=folders.get(id)?.parent)parents.add(id);
+ const item={id:uid(),parent,closed:false};
+ const restoreFocus=id=>{
+  const at=treeEntries.findIndex(entry=>entry.item.id===id);
+  if(at>=0)focusTreeIndex(at);else (trigger?.isConnected&&trigger!==document.body?trigger:$('#new-folder-btn')).focus({preventScroll:true});
+ };
+ const finish=(name,keyboard)=>{
+  folderDraft=null;
+  if(name){
+   item.name=name;
+   for(const id of parents)setSidebarFolderClosed(folders.get(id),false);
+   w.folders.push(item);changed();
+  }
+  renderTree();
+  if(keyboard)restoreFocus(name?item.id:parent);
+ };
+ let name='Untitled folder',suffix=2;
+ while(folderNameError(w,parent,name))name='Untitled folder '+suffix++;
+ const input=inlineNameInput(name,'New folder in '+(indexedFolderPath(parent,w)||'Workspace root'),(name,keyboard)=>{
+  if(folderDraft?.input!==input)return;
+  if(workspace()!==w||parent&&(!workspaceIndex(w).foldersById.has(parent)||folderInTrash(parent,w))){finish(null,false);return;}
+  const error=folderNameError(w,parent,name);if(error)return error;
+  finish(name,keyboard);
+ },()=>finish(null,true));
+ folderDraft={workspace:w,parents,item,input,blur:input.onblur};
+ renderTree();focusFolderDraft();
+}
 function renameFolder(f){if(f.deleted){flash('Restore this folder before renaming it.');return;}askName('Rename folder',f.name,name=>{const refs=captureWikiReferences();f.name=name;maintainWikiReferences(refs);changed();renderTree();});}
 function renameNote(n){
  if(n.type==='image'&&n.asset){renameImage(workspace(),n.asset);return;}
@@ -15065,7 +15152,7 @@ function sidebarCounts(notes,w=workspace()){
  const subtree=descendants(focus.id),files=notes.filter(n=>subtree.has(n.folder)).length;
  return {files,items:files+w.folders.filter(f=>!f.deleted&&f.id!==focus.id&&subtree.has(f.id)).length};
 }
-function sidebarFolderClosed(folder,w=workspace()){if(dragPreviewWorkspace===w&&dragPreviewFolders.has(folder.id))return false;return activeSidebarFocus(w)?.closed.get(folder.id)??folder.closed;}
+function sidebarFolderClosed(folder,w=workspace()){if(folderDraft?.workspace===w&&folderDraft.parents.has(folder.id))return false;if(dragPreviewWorkspace===w&&dragPreviewFolders.has(folder.id))return false;return activeSidebarFocus(w)?.closed.get(folder.id)??folder.closed;}
 function setSidebarFolderClosed(folder,closed){const state=activeSidebarFocus();if(state){state.closed.set(folder.id,closed);saveSidebarFocus(workspace(),state);}else folder.closed=closed;}
 function focusSidebarFolder(folder){
  const w=workspace(),prior=activeSidebarFocus(w),tree=$('#tree');
