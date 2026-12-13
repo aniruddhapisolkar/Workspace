@@ -1555,6 +1555,25 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 .folder-draft-outside-results{border:1px dashed var(--line)}
 .folder-draft-label{font-size:12px;color:var(--muted);white-space:nowrap}
 .inline-name[aria-invalid="true"] {outline:1px solid var(--danger)}
+:root{
+ --type-title:32px;--type-heading-1:calc(var(--note-size) * 1.625);
+ --type-heading-2:calc(var(--note-size) * 1.375);--type-heading-3:calc(var(--note-size) * 1.125);
+ --type-sidebar:14px;--type-control:13px;--type-metadata:12px;--type-code:calc(var(--note-size) * .875);
+}
+.document .note-title{font-size:var(--type-title);font-weight:600;line-height:1.25}
+:is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview){
+ font-size:var(--note-size);font-weight:400;line-height:var(--reading-line,1.65)
+}
+:is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) :is(h1,h2,h3,h4,h5,h6){font-weight:600}
+:is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) h1{font-size:var(--type-heading-1);line-height:1.30}
+:is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) h2{font-size:var(--type-heading-2);line-height:1.35}
+:is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) h3{font-size:var(--type-heading-3);line-height:1.40}
+:is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) :is(pre,.md-code code,.code-fold-content){font-size:var(--type-code);font-weight:400;line-height:1.55}
+:is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) pre code{font-size:inherit;line-height:inherit}
+#tree .tree-label{font-size:var(--type-sidebar);font-weight:450;line-height:1.40}
+:is(.tab-label,.tab-group-label,.menu button,.file-actions button,.pane-view-trigger){font-size:var(--type-control);font-weight:500;line-height:1.40}
+:is(.menu-label,.statusbar,.save-label,.tree-empty,.cal-block-time,.file-page-count,.scratchpad-heading small){font-size:var(--type-metadata);font-weight:400;line-height:1.40}
+@media(max-width:560px){.document .note-title{font-size:28px}}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
