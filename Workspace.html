@@ -3803,15 +3803,15 @@ function editorDOMPoint(e) {
   return r;
 }
 
-function setEditorSelection(e) {
+function setEditorSelection(e,quiet=false) {
   if(readOnly)return;
   editorCursor = {
     from: Math.max(0, Math.min(e.from, editorSource.length)),
     to: Math.max(0, Math.min(e.to, editorSource.length))
   };
   if(!mayFocus){deactivate();return;}
-  revealFilteredChecklist(editorCursor);
-  revealEditorSections(editorCursor);activateEditorBlocks(editorCursor);
+  if(!quiet){revealFilteredChecklist(editorCursor);revealEditorSections(editorCursor);}
+  activateEditorBlocks(editorCursor);
   const t = editorDOMPoint(editorCursor.from),
     o = editorCursor.to === editorCursor.from ? t : editorDOMPoint(editorCursor.to),
     el = bodyEl(editing),
@@ -5495,11 +5495,23 @@ function growMarkdownTable(block, axis) {
  root.addEventListener('click',e=>{const fold=e.target.closest('.code-fold');if(fold){e.preventDefault();e.stopImmediatePropagation();if(e.target.closest('span'))codeLanguageMenu(fold);else toggleCodeFold(fold);return;}const button=e.target.closest('[data-code-copy]');if(button){e.preventDefault();e.stopImmediatePropagation();const block=editorBlocks[+button.closest('[data-md-block]').dataset.mdBlock];if(block?.token.type==='code')copyCodeText(block.token.text,button);return;}const section=e.target.closest('[data-section-toggle]'),grow=e.target.closest('[data-table-grow]');if(!section&&!grow)return;e.preventDefault();e.stopImmediatePropagation();if(section)toggleSection(section);else growTable(grow);},true);
 
  mayFocus=false;renderEditor({from:0,to:0});mayFocus=true;model.source=editorSource;rememberSourceNote(model);scheduleHTML();
- const api={root,model,historyKey:key,remember:rememberRange,setSelection:selection=>{mayFocus=true;setEditorSelection(selection);},selection:editorSelection,source:()=>editorSource,replace:(text,selection)=>replaceEditorText(text,selection||sourceSavedRange||editorSelection()),insertHTML:html=>replaceEditorText(htmlToSource(html,model),sourceSavedRange||editorSelection()),command,onKey,onPaste,quietLinkRange,save:snapshotMedia,undo:redo=>undoEditor(redo),editEquation,removeMedia,setCaption,sourceRange,revealMatch,replaceMatches,documentHeadings,jumpToHeading,reorderSection,setReadOnly,isReadOnly:()=>readOnly,blockIndex:editorBlockAt,imageItem,placeImages,imageDropBoundary,separateImage,alignRowImage,equalImages,resizeImageRow,contextTable,editTableCells,chooseMenu,showMenu:updateSlash,focus:end=>setEditorSelection({from:end?editorSource.length:0,to:end?editorSource.length:0}),checkTask,receive:(source,record=false)=>{const metadataChanged=lastMediaStamp!==mediaStamp();if(source===editorSource&&!metadataChanged)return;if(record&&source!==editorSource){sourceHistoryPull();const before=editorFrame();recordEditorFrame(before,{...before,source});editorLastKind='';sourceHistoryPush();}const previous=editorSource;editorSource=source;mayFocus=false;renderEditor(editorCursor,metadataChanged?undefined:previous);mayFocus=true;api.refreshMarginalia?.();},dispose:()=>{if(pendingSourceHTML.get(model)===flushHTML)flushHTML();clearTimeout(htmlRenderTimer);cancelAnimationFrame(caretFrame);disposed=true;api.disposeImageRows?.();api.disposeMarginalia?.();if(typeof disposeDocumentTools==='function')disposeDocumentTools(root);
+ const api={root,model,historyKey:key,remember:rememberRange,setSelection:selection=>{mayFocus=true;setEditorSelection(selection);},selection:editorSelection,source:()=>editorSource,replace:(text,selection)=>replaceEditorText(text,selection||sourceSavedRange||editorSelection()),insertHTML:html=>replaceEditorText(htmlToSource(html,model),sourceSavedRange||editorSelection()),command,onKey,onPaste,quietLinkRange,save:snapshotMedia,undo:redo=>undoEditor(redo),editEquation,removeMedia,setCaption,sourceRange,revealMatch,replaceMatches,documentHeadings,jumpToHeading,reorderSection,setReadOnly,isReadOnly:()=>readOnly,blockIndex:editorBlockAt,imageItem,placeImages,imageDropBoundary,separateImage,alignRowImage,equalImages,resizeImageRow,contextTable,editTableCells,chooseMenu,showMenu:updateSlash,focus:end=>setEditorSelection({from:end?editorSource.length:0,to:end?editorSource.length:0}),checkTask,receive:(source,record=false)=>{const metadataChanged=lastMediaStamp!==mediaStamp();if(source===editorSource&&!metadataChanged)return;if(record&&source!==editorSource){sourceHistoryPull();const before=editorFrame();recordEditorFrame(before,{...before,source});editorLastKind='';sourceHistoryPush();}const previous=editorSource,ownsFocus=document.activeElement===root;
+ const position={selection:{...editorCursor}};
+ editorSource=source;mayFocus=false;renderEditor(editorCursor,metadataChanged?undefined:previous);mayFocus=true;
+ if(ownsFocus&&source===previous)api.restorePosition(position,true);
+ api.refreshMarginalia?.();},dispose:()=>{if(pendingSourceHTML.get(model)===flushHTML)flushHTML();clearTimeout(htmlRenderTimer);cancelAnimationFrame(caretFrame);disposed=true;api.disposeImageRows?.();api.disposeMarginalia?.();if(typeof disposeDocumentTools==='function')disposeDocumentTools(root);
  if(savedEditorAnchor?.engine===api)savedEditorAnchor=null;
  for(const name of ['savedRange','mediaRange','slashRange']){const range=name==='savedRange'?savedRange:name==='mediaRange'?mediaRange:slashRange;if(range&&root.contains(range.startContainer)){if(name==='savedRange')savedRange=null;else if(name==='mediaRange')mediaRange=null;else slashRange=null;}}
  clearPasteChoice();sourceEditors.delete(root);delete root._sourceModel;
  }};
+ api.restorePosition=(position,focus=false)=>{
+  if(!position||position.sourceKey&&position.sourceKey!==sourceHash(editorSource))return false;
+  const from=position.selection?.from??position.caret,to=position.selection?.to??from;
+  const visible=at=>Number.isSafeInteger(at)&&at>=0&&at<=editorSource.length&&!root.children[editorBlockAt(at)]?.matches('.section-hidden,.code-folded,.checklist-task-hidden');
+  if(!visible(from)||!visible(to))return false;
+  const oldFocus=mayFocus;mayFocus=focus;
+  setEditorSelection({from,to},true);sourceSavedRange={from,to};mayFocus=oldFocus;return true;
+ };
  api.focusVisibleEnd=()=>{
   for(let index=editorBlocks.length-1;index>=0;index--){
    const el=root.children[index];
@@ -7007,17 +7019,16 @@ function capturePanePosition(view,force=false){
  view.flushCanvasCamera?.();
  if(!view.scroll||!view.engine||view.embeddedViewer)return;
  const change={top:view.scroll.scrollTop,left:view.scroll.scrollLeft};
- if(!view.engine.isReadOnly())change.caret=view.engine.selection().to;
+ if(!view.engine.isReadOnly()){
+  change.selection=view.engine.selection();change.caret=change.selection.to;change.sourceKey=sourceHash(view.engine.source());
+ }
  updateResumePosition(view,change,force);
 }
 function restorePanePosition(view){
  const position=paneResumePositions.get(view.pane)?.get(view.note.id)||notePositions(view.workspace).get(view.note.id);
  if(!position)return;
  view.position=position;
- if(view.index===currentPane&&Number.isSafeInteger(position.caret)&&!$('#dialog').open&&!matchMedia('(pointer: coarse)').matches){
-  const caret=Math.max(0,Math.min(position.caret,view.engine.source().length));
-  if(!view.engine.root.children[view.engine.blockIndex(caret)]?.matches('.section-hidden,.code-folded'))view.engine.setSelection({from:caret,to:caret});
- }
+ view.engine.restorePosition(position,view.restoreEditorFocus&&view.index===currentPane&&document.activeElement===document.body&&!$('#dialog').open&&!matchMedia('(pointer: coarse)').matches);
  if(Number.isFinite(position.top))view.scroll.scrollTop=position.top;
  if(Number.isFinite(position.left))view.scroll.scrollLeft=position.left;
 }
@@ -9163,6 +9174,7 @@ function canvasChecklistOffsets(source){
 function canvasViewportBounds(camera,width,height,padding=0){const x=(width/2+padding)/camera.zoom,y=(height/2+padding)/camera.zoom;return {left:camera.x-x,right:camera.x+x,top:camera.y-y,bottom:camera.y+y};}
 function canvasBoundsContain(outer,inner){return !!outer&&outer.left<=inner.left&&outer.right>=inner.right&&outer.top<=inner.top&&outer.bottom>=inner.bottom;}
 function canvasConnectionNear(a,b,bounds){const margin=32;return Math.max(a.x+a.w,b.x+b.w)+margin>=bounds.left&&Math.min(a.x,b.x)-margin<=bounds.right&&Math.max(a.y+a.h,b.y+b.h)+margin>=bounds.top&&Math.min(a.y,b.y)-margin<=bounds.bottom;}
+const canvasTextPositions=new WeakMap();
 function mountCanvas(view){
  const {workspace:w,note:n,pane:p,el}=view,items=n.canvas.items;
  const shell=document.createElement('section');shell.className='canvas-pane';shell.setAttribute('aria-label','Infinite canvas');
@@ -9974,9 +9986,20 @@ function mountCanvas(view){
   engine.undo=redo=>view.undoCanvas(redo);
   return engine;
  }
+ const textPositions=canvasTextPositions.get(p)||new WeakMap();canvasTextPositions.set(p,textPositions);
+ function saveTextPosition(item,engine,scroller,kind){
+  const position={...textPositions.get(item),sourceKey:sourceHash(engine.source()),selection:engine.selection(),[kind]:{top:scroller.scrollTop,left:scroller.scrollLeft}};
+  textPositions.set(item,position);
+ }
+ function restoreTextPosition(item,engine,scroller,kind){
+  const position=textPositions.get(item);
+  if(!engine.restorePosition(position,true))engine.focusVisibleEnd();
+  if(position?.[kind]){scroller.scrollTop=position[kind].top;scroller.scrollLeft=position[kind].left;}
+ }
  function closeInlineText(restoreFocus=false){
   if(!inlineText)return;
   const {card,preview,engine,item}=inlineText;inlineText=null;
+  saveTextPosition(item,engine,engine.root,'inline');
   engine.dispose();releasePdfs(engine.root);engine.root.remove();hideFloating();
   preview.hidden=false;syncCard(card,item);
   if(restoreFocus)card.focus({preventScroll:true});
@@ -9984,6 +10007,7 @@ function mountCanvas(view){
  function closeTextView(restoreFocus=false){
   if(!textView)return;
   const {panel,engine,item,disposeOutline,disposeSticky}=textView;textView=null;
+  saveTextPosition(item,engine,$('.document-scroll',panel),'full');
   disposeOutline();disposeSticky();
   engine.dispose();releasePdfs(panel);panel.remove();hideFloating();
   heading.hidden=surface.hidden=false;updateView();
@@ -10000,7 +10024,7 @@ function mountCanvas(view){
   textView={panel,engine,item,disposeOutline:wireDocumentOutline(el,engine),disposeSticky:wireStickyNoteHeading({engine,scroll:$('.document-scroll',panel)})};
   $('.canvas-back',panel).onclick=()=>closeTextView(true);
   panel.onkeydown=event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeTextView(true);}};
-  engine.focusVisibleEnd();rememberSelection();scheduleStatus();
+  restoreTextPosition(item,engine,$('.document-scroll',panel),'full');rememberSelection();scheduleStatus();
  }
  function previewRasterScale(){
   return Math.min(1,Math.max(.125,2**Math.ceil(Math.log2(camera.zoom))));
@@ -10409,7 +10433,7 @@ function mountCanvas(view){
   root.addEventListener('keydown',event=>{
    if(event.key==='Escape'&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeInlineText(true);}
   });
-  engine.focusVisibleEnd();rememberSelection();
+  restoreTextPosition(item,engine,root,'inline');rememberSelection();
  }
  function canvasSectionLabel(el){
   let out='';
@@ -10500,7 +10524,7 @@ function mountCanvas(view){
   const detailed=nearCards.has(card)&&(detailZoom||card.contains(document.activeElement));
   if(preview&&!preview.hidden&&!detailed){if(preview._source===undefined){$('.canvas-markdown-content',preview).style.minHeight=Math.min(300,Math.max(60,Math.ceil(item.text.length/36)*20))+'px';}deferCanvasText(card);}
   if(preview&&!preview.hidden&&detailed&&(preview._source!==item.text||preview._formattingStamp!==formattingStamp)){
-   preview._source=item.text;preview._formattingStamp=formattingStamp;
+   const scroll=preview.scrollTop;preview._source=item.text;preview._formattingStamp=formattingStamp;
    const content=$('.canvas-markdown-content',preview);
    updateCardImages(card,false);
    content.style.minHeight='';
@@ -10509,7 +10533,7 @@ function mountCanvas(view){
     $('summary',block).onclick=event=>{
      event.preventDefault();
      const model=canvasTextModel(n,item);
-     setCodeFoldState(model,block.dataset.canvasCodeKey,block.open);
+     const key=block.dataset.canvasCodeKey;setCodeFoldState(model,key,!foldedCodeKeys(model).has(key));
      saveCanvasTextModel(item,model);
     };
    }
@@ -10539,7 +10563,7 @@ function mountCanvas(view){
    }
    renderMathWidgets(content);
    decorateCanvasTextSections(content,item);
-   if(Number.isFinite(preview._savedScroll)){preview.scrollTop=preview._savedScroll;delete preview._savedScroll;}
+   preview.scrollTop=Number.isFinite(preview._savedScroll)?preview._savedScroll:scroll;delete preview._savedScroll;
   }
   if(preview&&!preview.hidden&&detailed){
    const folded=foldedCodeKeys({foldedCode}),unwrapped=new Set(Array.isArray(codeNoWrap)?codeNoWrap:[]);
@@ -10874,11 +10898,12 @@ function paneDivider(){
  return divider;
 }
 function renderPanes(){
- const root=$('#panes'),w=workspace();
+ const root=$('#panes'),w=workspace(),restoreEditorFocus=new Set();
  if(w.panes.length!==2)cancelTabSplitAnimation();
  for(const p of w.panes){p.tabs=(p.tabs||[]).filter(id=>isSpecialTab(id)||(noteBy(id)&&!noteBy(id).deleted));if(!p.tabs.includes(p.active))p.active=p.tabs[0]||null;normalizePaneTabs(p);}
  for(const [p,view]of paneViews){
   if(view.workspace===w&&w.panes[view.index]===p&&view.note===noteBy(p.active)&&view.active===p.active)continue;
+  if(view.engine?.root===document.activeElement)restoreEditorFocus.add(view.pane);
   capturePanePosition(view);
   view.embeddedViewer?.close(false);
   view.cleanups.forEach(cleanup=>cleanup());const editor=$('.editor',view.el);sourceEditors.get(editor)?.dispose();releasePdfs(view.el);view.el.remove();paneViews.delete(p);
@@ -10897,7 +10922,7 @@ function renderPanes(){
  const el=document.createElement('section');el.className='pane'+(i===currentPane?' focused':'');el.dataset.pane=i;el.setAttribute('aria-label','Note pane '+(i+1));if(workspace().panes.length===2)el.style.flexBasis=(i?1-workspace().splitRatio:workspace().splitRatio)*100+'%';
  el.innerHTML='<div class="tabs"><div class="tab-list" role="tablist"></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"')+'</div><div class="pane-top">'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"')+ib('left','Back · Alt Left','back','data-pane="'+i+'"')+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"') +'<span class="flex"></span><span class="save-label"></span><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" title="View options">View'+icon('down')+'</button>'+ib('more','Document options','note-menu','data-pane="'+i+'"')+'</div>';
  $('.pane-top button[data-action=sidebar]',el).classList.add('show-sidebar');
- const view={workspace:w,index:i,note:noteBy(p.active),active:p.active,pane:p,el,cleanups:[],tabs:null};paneViews.set(p,view);renderPaneTabs(el,p,i,view);
+ const view={workspace:w,index:i,note:noteBy(p.active),active:p.active,pane:p,el,cleanups:[],tabs:null,restoreEditorFocus:restoreEditorFocus.has(p)};paneViews.set(p,view);renderPaneTabs(el,p,i,view);
  wireTabDrop($('.tabs',el),i);const n=noteBy(p.active);if(isNewTab(p.active)){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===CALENDAR_TAB){view.updateCalendarTask=mountCalendar(el);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===PASSWORD_TAB){mountPasswordManager(el);$('[data-action=note-menu]',el).hidden=true;}else if(isCanvasFile(n)){view.cleanups.push(mountCanvas(view));}else if(n&&!isMediaFile(n)){const scroll=document.createElement('div');scroll.className='document-scroll';const doc=document.createElement('article');doc.className='document'+(settings().narrow?' narrow':'');doc.innerHTML='<div class="note-title" role="textbox" aria-label="Note title" contenteditable="plaintext-only" spellcheck="false"></div><div class="editor" role="textbox" aria-label="Note body" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write anything, or type / for more…"></div>';
  $('.note-title',doc).textContent=n.title;scroll.append(doc);el.append(scroll);const status=document.createElement('footer');status.className='statusbar';el.append(status);
  const title=$('.note-title',doc),editor=$('.editor',doc);bindDocumentName(title,n,()=>focusEditor(editor));editor.ondragover=e=>{if(editor.isContentEditable&&e.dataTransfer.types.includes('Files')){e.preventDefault();editor.classList.add('drag-over');}};editor.ondragleave=()=>editor.classList.remove('drag-over');editor.ondrop=async e=>{editor.classList.remove('drag-over');if(editor.isContentEditable&&e.dataTransfer.files.length){e.preventDefault();focusPane(i);setCaretAtPoint(e.clientX,e.clientY,editor);await insertMedia([...e.dataTransfer.files],editor);}};
@@ -10907,7 +10932,7 @@ function renderPanes(){
  if(body){
   view.engine=mountSourceEditor(body,n,i);view.scroll=$('.document-scroll',el);
   view.cleanups.push(wireDocumentOutline(el,view.engine),createScrollRuler(el,view.scroll),wireStickyNoteHeading(view),wireScrollFade(view.scroll));
-  if(readingPanes.has(p))applyNoteReading(view,true);
+  if(noteReading(p,n.id))applyNoteReading(view,true);
   restorePanePosition(view);
   view.scroll.addEventListener('scroll',()=>{
    if(!view.embeddedViewer)updateResumePosition(view,{top:view.scroll.scrollTop,left:view.scroll.scrollLeft});
@@ -11054,7 +11079,7 @@ async function cleanClosedNewNotes(w,ids){
   }catch{/* Keep the note when references cannot be checked. */}
  }
 }
-function newNote(folder=defaultCreationFolder()){readingPanes.delete(pane());if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;const n={id:uid(),title:'New Note',html:'',source:'',sourceHtmlHash:sourceHash(''),folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);untouchedNewNotes.set(n,noteStorageStamp(n));openCreatedFile(n);setTimeout(()=>focusEditor($('.pane.focused .editor')),0);return n;}
+function newNote(folder=defaultCreationFolder()){if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;const n={id:uid(),title:'New Note',html:'',source:'',sourceHtmlHash:sourceHash(''),folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);untouchedNewNotes.set(n,noteStorageStamp(n));openCreatedFile(n);setTimeout(()=>focusEditor($('.pane.focused .editor')),0);return n;}
 function closeTabs(i,ids){
  const p=workspace().panes[i];if(!p||!ids.length)return;
  if(ids.includes(p.active)){const view=paneViews.get(p);if(view){capturePanePosition(view,true);flushResumePositions();}}
@@ -13129,7 +13154,8 @@ window.addEventListener('pagehide',()=>{for(const view of paneViews.values())cap
 window.addEventListener('resize',()=>{hideFloating();for(const media of $$('.media[data-kind=image]:is(:hover,:focus-within)'))positionMediaTools(media);for(const field of $$('.cal-task-text')){field.style.height='auto';field.style.height=Math.max(32,field.scrollHeight)+'px';}clearTimeout(window._mediaResize);window._mediaResize=setTimeout(()=>$$('.media[data-kind=pdf]').forEach(renderPdf),250);});
 // View modes share one control; focus is temporary and preserves the file's
 // specialized tools, layout and underlying read/write state.
-const readingPanes=new WeakSet();
+const readingPanes=new WeakMap();
+function noteReading(p,id=p?.active){return readingPanes.get(p)?.has(id)??false;}
 function applyNoteReading(view,enabled){
  const {el,engine}=view,title=$('.note-title',el);
  if(enabled)title.blur();
@@ -13138,22 +13164,24 @@ function applyNoteReading(view,enabled){
  el.classList.toggle('note-reading',enabled);engine.setReadOnly(enabled);
  updatePaneViewButton(el,view.pane);
 }
-function toggleNoteReading(enabled=!readingPanes.has(pane())){
+function toggleNoteReading(enabled=!noteReading(pane())){
  const view=paneViews.get(pane());if(!view?.engine)return;
+ const modes=readingPanes.get(view.pane)||new Set();readingPanes.set(view.pane,modes);
  if(enabled){
   if(writingFocusPane)toggleWritingFocus(false);
-  readingPanes.add(view.pane);
- }else readingPanes.delete(view.pane);
+  capturePanePosition(view);modes.add(view.note.id);
+ }else modes.delete(view.note.id);
  closeMenu();hideFloating();closeNoteFind();documentOutlineViews.get(view.engine.root)?.close();
  applyNoteReading(view,enabled);
- (enabled?$('.pane-view-trigger',view.el):view.engine.root)?.focus({preventScroll:true});
+ if(enabled)$('.pane-view-trigger',view.el)?.focus({preventScroll:true});
+ else if(!view.engine.restorePosition(view.position,true))view.engine.root.focus({preventScroll:true});
 }
 let writingFocusPane=null,focusExitControl=null;
 function paneViewMode(p){
  const note=noteBy(p?.active);if(!note)return 'standard';
  if(writingFocusPane===p)return 'focus';
  if(isMediaFile(note)||isCanvasFile(note)||paneViews.get(p)?.embeddedViewer)return 'standard';
- return readingPanes.has(p)?'read':'write';
+ return noteReading(p)?'read':'write';
 }
 function updatePaneViewButton(el,p){
  const button=$('.pane-view-trigger',el);if(!button)return;
@@ -13163,7 +13191,7 @@ function setPaneViewMode(mode){
  const p=pane(),view=paneViews.get(p);closeMenu();if(!view?.note)return;
  if(mode==='focus'){if(writingFocusPane!==p)toggleWritingFocus(true);return;}
  if(writingFocusPane)toggleWritingFocus(false);
- if(view.engine&&!view.embeddedViewer&&['write','read'].includes(mode)&&readingPanes.has(p)!==(mode==='read'))toggleNoteReading(mode==='read');
+ if(view.engine&&!view.embeddedViewer&&['write','read'].includes(mode)&&noteReading(p)!==(mode==='read'))toggleNoteReading(mode==='read');
 }
 function syncWritingFocus(){
  const current=pane(),note=noteBy(current?.active),view=paneViews.get(current);

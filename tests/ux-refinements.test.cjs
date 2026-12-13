@@ -412,10 +412,10 @@ test('move conflicts skip, rename and replace without losing incoming file ident
   assert.equal(await ctx.moveFilesWithConflicts(w,[a,b,c],'to'),true);assert.equal(old.deleted,1);assert.equal(a.folder,'to');assert.equal(a.title,'Replace');assert.equal(b.title,'Rename (2)');assert.equal(b.folder,'to');assert.equal(c.folder,'from');
 });
 
-test('closing a tab captures the current caret even when focus is on its close button', () => {
-  let saved;const ctx=vm.createContext({updateResumePosition:(_view,change)=>saved=change});vm.runInContext(section('function capturePanePosition(', 'function restorePanePosition('),ctx);
-  ctx.capturePanePosition({engine:{isReadOnly:()=>false,selection:()=>({from:122,to:122})},scroll:{scrollTop:812,scrollLeft:17}});
-  assert.deepEqual(plain(saved),{top:812,left:17,caret:122});
+test('closing a tab captures the current selection even when focus is on its close button', () => {
+  let saved;const ctx=vm.createContext({sourceHash:source=>source,updateResumePosition:(_view,change)=>saved=change});vm.runInContext(section('function capturePanePosition(', 'function restorePanePosition('),ctx);
+  ctx.capturePanePosition({engine:{isReadOnly:()=>false,source:()=>'source',selection:()=>({from:112,to:122})},scroll:{scrollTop:812,scrollLeft:17}});
+  assert.deepEqual(plain(saved),{top:812,left:17,selection:{from:112,to:122},caret:122,sourceKey:'source'});
   assert.match(html,/if\(ids.includes\(p.active\)\)\{const view=paneViews.get\(p\);if\(view\)\{capturePanePosition\(view,true\);flushResumePositions\(\);\}\}/);
 });
 
