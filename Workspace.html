@@ -1526,6 +1526,8 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 .scratchpad:has(.scratchpad-resize-bottom:hover),.scratchpad:has(.scratchpad-resize-bottom:focus-visible),.scratchpad:has(.scratchpad-resize-bottom.is-resizing){border-bottom-color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.scratchpad{transition:none}}
 .file-viewer-title .inline-name,.tab .inline-name,.tree-row .inline-name {min-width:0;flex:1;height:26px;padding:0 4px;font:inherit}
+.folder-draft-outside-results{border:1px dashed var(--line)}
+.folder-draft-label{font-size:12px;color:var(--muted);white-space:nowrap}
 .inline-name[aria-invalid="true"] {outline:1px solid var(--danger)}
 </style></head><body>
 <div id="app">
@@ -2352,9 +2354,7 @@ function followWikiLink(raw,owner){const result=resolveWikiLink(raw,owner);if(re
  const relative=/^\.{1,2}\//.test(result.link.file),path=wikiPathParts((relative?wikiFolderPath(owner?.folder)+'/':'')+result.link.file).replace(/\.md$/i,''),parts=path.split('/'),title=parts.pop();if(!title||/[#|\[\]]/.test(title)){flash('Enter a valid note name.');return;}
  const w=workspace(),archiveCreation=!parts.length&&!relative&&(inArchive(owner?.folder,w)||(archiveWorkspace===w&&archiveMode&&!trashMode));
  const folder=parts.length?ensureFolderPath(parts.join('/')):owner?.folder||(archiveCreation?ensureArchive(w):null),n={id:uid(),title,html:'',folder,created:Date.now(),updated:Date.now()};
- w.notes.push(n);invalidateWorkspaceIndex(w);
- revealCreatedFile(n);
- openNote(n.id);changed(n);refreshWikiViews();
+ w.notes.push(n);openCreatedFile(n);changed(n);refreshWikiViews();
 }
 function wikiSuggestions(query,owner){
  const link=parseWikiLink(query),alias=link.alias===null?'':'|'+link.alias,hash=query.includes('#'),globalHead=query.startsWith('##'),globalBlock=query.startsWith('^^'),localBlock=query.startsWith('^')&&!globalBlock;
@@ -8023,7 +8023,7 @@ function extractPlainText(html){
  return (el.textContent||'').replace(/\n{3,}/g,'\n\n');
 }
 function refreshTreeSelection(){for(const row of $$('.note-row',$('#tree'))){row.classList.toggle('current',row.dataset.note===pane().active);row.classList.toggle('selected',selected.has(row.dataset.note));row.setAttribute('aria-selected',String(selected.has(row.dataset.note)));}}
-function render(navigation=false){if(activeTaskReminder&&activeTaskReminder.workspace!==workspace().id)closeTaskReminder();if(navigation&&!searchMode&&treeViewport?.workspace===workspace()&&!$('.batch-bar',$('#tree'))&&treeEntries.some(entry=>entry.kind==='note'&&entry.item.id===pane().active))refreshTreeSelection();else renderTree();renderPanes();renderFavorites();$('#workspace-name').textContent=workspace().name;document.title='Workspace';$('#passwords-btn').setAttribute('aria-pressed',String(pane()?.active===PASSWORD_TAB));$('#sidebar-clock').setAttribute('aria-pressed',String(pane()?.active===CALENDAR_TAB));refreshTodayAgenda();}
+function render(navigation=false,preserveSearch=false){if(activeTaskReminder&&activeTaskReminder.workspace!==workspace().id)closeTaskReminder();if(navigation&&!searchMode&&treeViewport?.workspace===workspace()&&!$('.batch-bar',$('#tree'))&&treeEntries.some(entry=>entry.kind==='note'&&entry.item.id===pane().active))refreshTreeSelection();else renderTree(preserveSearch);renderPanes();renderFavorites();$('#workspace-name').textContent=workspace().name;document.title='Workspace';$('#passwords-btn').setAttribute('aria-pressed',String(pane()?.active===PASSWORD_TAB));$('#sidebar-clock').setAttribute('aria-pressed',String(pane()?.active===CALENDAR_TAB));refreshTodayAgenda();}
 function parseWorkspaceSearch(value){
  const filters={type:[],folder:[]};const text=String(value||'').replace(/(?:^|\s)(type|folder):(?:"([^"]+)"|'([^']+)'|(\S+))/gi,(_,kind,a,b,c)=>{filters[kind.toLowerCase()].push((a||b||c).trim().toLocaleLowerCase());return ' ';}).trim().replace(/\s+/g,' ').toLocaleLowerCase();return {text,filters};
 }
@@ -8148,8 +8148,11 @@ function folderDraftRow(){
  const {item,input,workspace:w}=folderDraft;
  const row=document.createElement('div');row.className='tree-row folder-draft-row';row.role='treeitem';
  row.title='New folder in '+(indexedFolderPath(item.parent,w)||'Workspace root');
+ if(creationSearchActive(w)){row.classList.add('folder-draft-outside-results');row.setAttribute('aria-description','Draft outside search results');}
  row.innerHTML='<span class="chevron"></span><span class="row-icon">'+icon('folder')+'</span>';
- row.append(input);return row;
+ row.append(input);
+ if(creationSearchActive(w)){const badge=document.createElement('span');badge.className='folder-draft-label';badge.textContent='New folder';row.append(badge);}
+ return row;
 }
 function folderRow(f){
  const row=document.createElement('div');row.className='tree-row folder-row'+(activeFolder===f.id?' current':'')+(selectedFolders.has(f.id)?' selected':'');row.tabIndex=0;row.setAttribute('aria-selected',String(selectedFolders.has(f.id)));row.role='treeitem';row.dataset.folder=f.id;if(!f.deleted)row.setAttribute('aria-expanded',String(!sidebarFolderClosed(f)));row.draggable=!f.deleted||trashMode;
@@ -8239,6 +8242,7 @@ function displayTreeNotes(notes,searching=false,searchScores){
  const top=old?.workspace===w&&old.scope===scope?tree.scrollTop:treePositions(w).get(scope)||0;
  if(!searching&&!notes.length&&old?.searching)tree.scrollTop=0;
  const draftFocused=folderDraft?.input===document.activeElement;
+ const draftSelection=draftFocused?[folderDraft.input.selectionStart,folderDraft.input.selectionEnd]:null;
  if(draftFocused)folderDraft.input.onblur=null;
  tree.replaceChildren();treeEntries=flattenedTreeEntries(notes,w,undefined,searchScores);const resultCount=treeEntries.length;folderDraftEntry(treeEntries,w);const list=document.createElement('div');list.className='tree-virtual-list';const searchResults=searchMode&&!!query.trim(),rowHeight=32;list.style.height=treeEntries.length*rowHeight+'px';
  addSidebarFocusHeader(tree);
@@ -8249,7 +8253,7 @@ function displayTreeNotes(notes,searching=false,searchScores){
  const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes),notesCount=focusCounts?focusCounts.files:notes.length,itemsCount=focusCounts?focusCounts.items:resultCount;$('#search-count').textContent=searchMode?(trashMode?countLabel(treeEntries.length,'item','items'):countLabel(notesCount,'note','notes'))+(searching?' · searching…':''):countLabel(itemsCount,'item','items');tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
  if(draftFocused){
   const input=folderDraft.input,at=treeEntries.findIndex(entry=>entry.kind==='folder-draft');
-  if(at>=0){focusTreeIndex(at);input.focus({preventScroll:true});}
+  if(at>=0){focusTreeIndex(at);input.focus({preventScroll:true});input.setSelectionRange(...draftSelection);}
   input.onblur=folderDraft.blur;
  }
  if(focused&&!searching){const at=treeEntries.findIndex(e=>e.item.id===focused);if(at>=0)focusTreeIndex(at,false);else tree.focus({preventScroll:true});}
@@ -8335,7 +8339,7 @@ function renderFavorites(){
   row.append(open,remove);root.append(row);
  }
 }
-function renderTree(){
+function renderTree(preserveSearch=false){
  syncArchiveMode();
  updateSidebarSearchControls();
  for(const view of paneViews.values())renderBreadcrumbs(view.el,view.note);
@@ -8343,7 +8347,11 @@ function renderTree(){
  $('#archive-nav').classList.toggle('active',archiveMode);$('#trash-toggle').classList.toggle('active',trashMode);
  const generation=++treeSearchGeneration,w=workspace(),searchSpec=parseWorkspaceSearch(query),notes=w.notes.filter(n=>matchesSidebarScope(n,w)&&matchesWorkspaceFilters(n,w,searchSpec)),needle=searchSpec.text;
  if(!needle){displayTreeNotes(notes);return;}flushPendingNoteHTML();
- const matches=[],scores=new Map();let index=0,lastPaint=0;displayTreeNotes([],true);
+ const matches=[],scores=new Map();let index=0,lastPaint=0;if(!preserveSearch)displayTreeNotes([],true);
+ else if(folderDraft?.workspace===w&&treeViewport?.workspace===w){
+  const visible=treeEntries.filter(entry=>entry.kind==='note').map(entry=>entry.item);
+  displayTreeNotes(visible,false,new Map(visible.map((item,i)=>[item,-i])));
+ }
  const search=()=>{
   if(generation!==treeSearchGeneration||w!==workspace())return;
   const start=performance.now();
@@ -8352,7 +8360,7 @@ function renderTree(){
    if(match){scores.set(n,match.score);matches.push(n);}
   }
   const done=index===notes.length;
-  if(done||performance.now()-lastPaint>80){displayTreeNotes(matches,!done,scores);lastPaint=performance.now();}
+  if(done||!preserveSearch&&performance.now()-lastPaint>80){displayTreeNotes(matches,!done,scores);lastPaint=performance.now();}
   if(!done)setTimeout(search,0);
  };setTimeout(search,0);
 }
@@ -8643,7 +8651,7 @@ function mountHome(paneEl,w){
 function newCanvas(){
  const w=workspace(),folder=defaultCreationFolder(w);
  const n={id:uid(),type:'canvas',title:'New Canvas',html:'',folder,created:Date.now(),updated:Date.now(),canvas:{items:[]}};
- w.notes.push(n);revealCreatedFile(n);openNote(n.id);return n;
+ w.notes.push(n);openCreatedFile(n);return n;
 }
 function canvasButton(name,label,className=''){
  return '<button type="button" class="icon '+className+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+icon(name)+'</button>';
@@ -10945,7 +10953,8 @@ function openNote(id,targetPane=currentPane,options={}){
  else p.tabs.push(id);
  p.active=id;normalizePaneTabs(p);
  if(options.history!==false&&p.history[p.pos]!==id){p.history=p.history.slice(0,p.pos+1);p.history.push(id);p.pos=p.history.length-1;}
- clearSelections();if(innerWidth<560)setSidebarHidden(true);hideFloating();render(true);paneViews.get(p)?.focusCanvas?.();changed(null,false);
+ if(!options.preserveFiles){clearSelections();if(innerWidth<560)setSidebarHidden(true);}
+ hideFloating();render(true,!!options.preserveFiles);paneViews.get(p)?.focusCanvas?.();changed(null,false);
 }
 function preferredOpenPane(panes,id,requested,reuse){
  const has=p=>p?.tabs?.includes(id);
@@ -10957,7 +10966,7 @@ function preferredOpenPane(panes,id,requested,reuse){
 function openNewTab(targetPane=currentPane){
  const index=Math.max(0,Math.min(targetPane,workspace().panes.length-1));openNote('workspace:new-tab:'+uid(),index,{newTab:true});
 }
-function newNote(folder=defaultCreationFolder()){readingPanes.delete(pane());if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;const n={id:uid(),title:'New Note',html:'',folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);revealCreatedFile(n);openNote(n.id);setTimeout(()=>focusEditor($('.pane.focused .editor')),0);return n;}
+function newNote(folder=defaultCreationFolder()){readingPanes.delete(pane());if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;const n={id:uid(),title:'New Note',html:'',folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);openCreatedFile(n);setTimeout(()=>focusEditor($('.pane.focused .editor')),0);return n;}
 function closeTabs(i,ids){
  const p=workspace().panes[i];if(!p||!ids.length)return;
  if(ids.includes(p.active)){const view=paneViews.get(p);if(view){capturePanePosition(view,true);flushResumePositions();}}
@@ -11358,19 +11367,20 @@ function createFolder(parent=defaultCreationFolder(),trigger=document.activeElem
  if(folderDraft?.workspace===w){focusFolderDraft();return;}
  const parents=new Set();
  for(let id=parent;id&&!parents.has(id);id=folders.get(id)?.parent)parents.add(id);
- const item={id:uid(),parent,closed:false};
+ const item={id:uid(),parent,closed:false},tree=$('#tree'),startTop=tree.scrollTop;
  const restoreFocus=id=>{
   const at=treeEntries.findIndex(entry=>entry.item.id===id);
   if(at>=0)focusTreeIndex(at);else (trigger?.isConnected&&trigger!==document.body?trigger:$('#new-folder-btn')).focus({preventScroll:true});
  };
  const finish=(name,keyboard)=>{
-  folderDraft=null;
+  folderDraft=null;input.onblur=null;input.closest('.tree-virtual-item')?.remove();
   if(name){
    item.name=name;
    for(const id of parents)setSidebarFolderClosed(folders.get(id),false);
    w.folders.push(item);changed();
   }
-  renderTree();
+  if(creationSearchActive(w))tree.scrollTop=startTop;
+  renderTree(creationSearchActive(w));
   if(keyboard)restoreFocus(name?item.id:parent);
  };
  let name='Untitled folder',suffix=2;
@@ -11382,7 +11392,7 @@ function createFolder(parent=defaultCreationFolder(),trigger=document.activeElem
   finish(name,keyboard);
  },()=>finish(null,true));
  folderDraft={workspace:w,parents,item,input,blur:input.onblur};
- renderTree();focusFolderDraft();
+ renderTree(creationSearchActive(w));focusFolderDraft();
 }
 function fileNameError(w,n,name){
  if(!name)return 'Enter a file name.';
@@ -11496,6 +11506,26 @@ function toggleTrashTree(){
  const w=workspace();if(trashMode)return;
  archiveWorkspace=w;trashMode=true;archiveMode=false;activeFolder=null;trashReturnArchive=false;trashReturnFolder=null;clearSidebarFocus(w);
  clearSidebarQuery();clearSelections();renderTree();
+}
+function creationSearchActive(w=workspace()){
+ return !!query.trim()||!!sidebarSearchFolderId(w);
+}
+function openCreatedFile(n){
+ const w=workspace(),filtered=creationSearchActive(w),spec=filtered?parseWorkspaceSearch(query):null;
+ const outside=filtered&&(!matchesSidebarScope(n,w)||!matchesWorkspaceFilters(n,w,spec)||spec.text&&!searchMatchScore(n,query));
+ invalidateWorkspaceIndex(w);
+ if(!filtered)revealCreatedFile(n);
+ openNote(n.id,currentPane,{preserveFiles:filtered});
+ if(outside){
+  flash('Created '+n.title+'.');
+  $('#toast').append(calButton('Reveal in Files',()=>{
+   if(workspace()!==w||!w.notes.includes(n)||n.deleted)return;
+   setSidebarHidden(false);revealCreatedFile(n);
+   const at=treeEntries.findIndex(entry=>entry.item.id===n.id);if(at>=0)focusTreeIndex(at);
+   $('#toast').hidden=true;
+  },'creation-reveal'));
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},10000);
+ }
 }
 function revealCreatedFile(n){
  const w=workspace(),wasFiltered=!!query.trim()||!!sidebarSearchFolderId(w),wasTrash=trashMode,archive=inArchive(n.folder,w);

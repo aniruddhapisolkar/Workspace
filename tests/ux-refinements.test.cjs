@@ -651,7 +651,7 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
 
 test('unqualified wikilinks create notes beside their source notes', () => {
   const w={archiveFolder:'archive',folders:[{id:'archive',name:'Archive',parent:null},{id:'nested-archive',name:'Nested',parent:'archive'}],notes:[{id:'owner',folder:'nested-archive',title:'Source'}]},controls=new Map();
-  const ctx=vm.createContext({workspace:()=>w,searchMode:false,trashMode:false,query:'',sidebarSearchFolderId:()=>null,activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
+  const ctx=vm.createContext({workspace:()=>w,currentPane:0,parseWorkspaceSearch:value=>({text:value}),matchesSidebarScope:()=>false,flash:()=>{},calButton:(label,run)=>run,setSidebarHidden:()=>{},toastTimer:0,clearTimeout:()=>{},setTimeout:()=>0,treeEntries:[],searchMode:false,trashMode:false,query:'',sidebarSearchFolderId:()=>null,activeFolder:null,ensureFolderPath:path=>path,resolveWikiLink:file=>({link:{file},candidates:[]}),wikiPathParts:path=>path,uid:()=>String(w.notes.length),openNote:()=>{},changed:()=>{},refreshWikiViews:()=>{},quietSidebarFolders:new WeakMap(),clearSelections:()=>{},renderTree:()=>{},workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),activeSidebarFocus:()=>null,sidebarFolderClosed:()=>false,$:selector=>{if(!controls.has(selector))controls.set(selector,{value:'',append(action){this.action=action;},setAttribute(key,value){this[key]=value;}});return controls.get(selector);}});
   ctx.setSidebarFolderClosed=(folder,closed)=>{folder.closed=closed;};
   vm.runInContext(section('function sidebarFocusStorageKey(', 'function activeSidebarFocus(')+section('const workspaceIndexCache=', 'const plainTextCache=')+section('let archiveMode=false,archiveWorkspace=null,', "$('#archive-nav').onclick")+section('const treeNameCollator=', 'function treeWindowBounds('),ctx);
   vm.runInContext(section('function followWikiLink(', 'function wikiSuggestions('),ctx);
@@ -660,6 +660,8 @@ test('unqualified wikilinks create notes beside their source notes', () => {
   assert.equal(ctx.activeFolder,'nested-archive');
   ctx.query='filter excluding new note';
   ctx.followWikiLink('From archive view',null);
+  assert.equal(ctx.query,'filter excluding new note');
+  controls.get('#toast').action();
   assert.equal(ctx.query,'');
   const rootNotes=ctx.flattenedTreeEntries(w.notes).filter(entry=>entry.kind==='note'&&entry.depth===0);
   assert.deepEqual(plain(rootNotes.map(entry=>entry.item.title)),['From archive view']);
@@ -669,7 +671,7 @@ test('unqualified wikilinks create notes beside their source notes', () => {
   assert.deepEqual(w.notes.slice(1).map(note=>note.folder),['nested-archive','archive','Specific folder',null]);
 });
 
-test('workspace search stays in the current tree and new files clear the filtering query', () => {
+test('workspace search stays in the current tree until a file is explicitly revealed', () => {
   const w={archiveFolder:'archive',folders:[{id:'archive',parent:null},{id:'nested',parent:'archive',closed:true}],notes:[]};
   const input={value:'unrelated',setAttribute(){}};
   const ctx=vm.createContext({workspace:()=>w,query:'unrelated',trashMode:false,searchMode:true,activeFolder:null,quietSidebarFolders:new WeakMap(),workspaceBatchDepth:0,wikiNavigationIndexes:new WeakMap(),folderInTrash:()=>false,clearSelections:()=>{},renderTree:()=>{},$:()=>input,activeSidebarFocus:()=>null,setSidebarFolderClosed:(f,closed)=>{f.closed=closed;}});
