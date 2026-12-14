@@ -4182,6 +4182,14 @@ function deleteHorizontalRule(selection, backward) {
   return true;
 }
 
+function deleteEmptyFirstLine(selection) {
+  if (selection.from !== 0 || selection.to !== 0) return false;
+  const block = editorBlocks[0];
+  if (!block || block.token.type !== "paragraph" || block.source.trim() || !block.after) return false;
+  replaceEditorText("", {from: 0, to: block.source.length + block.after.length});
+  return true;
+}
+
 function handleEditorInput(e) {
   if (!editing || !e.target.closest(".note-body") || editorComposition || e.isComposing) return;
   justIndented = false;
@@ -4189,6 +4197,10 @@ function handleEditorInput(e) {
   const highlightDelete=highlightCaretDeletion(t,e.inputType);
   if(highlightDelete){e.preventDefault();if(highlightDelete.from!==highlightDelete.to)replaceEditorText('',highlightDelete);return;}
   if ((e.inputType === "deleteContentBackward" || e.inputType === "deleteContentForward") && deleteHorizontalRule(t, e.inputType === "deleteContentBackward")) {
+    e.preventDefault();
+    return;
+  }
+  if (e.inputType === "deleteContentBackward" && deleteEmptyFirstLine(t)) {
     e.preventDefault();
     return;
   }
@@ -4394,6 +4406,10 @@ function editorKey(e, t, o) {
   justIndented = false;
   const n = editorSelection();
   if (!t && !e.altKey && (e.key === "Backspace" || e.key === "Delete") && deleteHorizontalRule(n, e.key === "Backspace")) {
+    e.preventDefault();
+    return true;
+  }
+  if (!t && !e.altKey && e.key === "Backspace" && deleteEmptyFirstLine(n)) {
     e.preventDefault();
     return true;
   }

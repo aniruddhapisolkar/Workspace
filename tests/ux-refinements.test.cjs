@@ -2072,3 +2072,25 @@ test('dragging from a divider, equation or preview at the end of a note extends 
   assert.ok(pointer.includes('dragSelectFrom(start,e);'), 'pressing a live preview reveals its start caret and keeps the drag alive from there');
   assert.ok(pointer.includes('dragSelectFrom(position,e);'), 'pressing an untitled callout head keeps the drag alive from the revealed caret');
 });
+
+test('Backspace on an empty first line removes that line and moves the rest up', () => {
+  const calls=[];
+  const ctx=vm.createContext({editorBlocks:[],editorBlockAt:()=>0,replaceEditorText:(text,range)=>calls.push({text,range})});
+  vm.runInContext(section('function deleteHorizontalRule(', 'function handleEditorInput('),ctx);
+  const blank=(source,after,type='paragraph')=>{ctx.editorBlocks=[{start:0,source,after,token:{type}}];calls.length=0;return ctx.deleteEmptyFirstLine({from:0,to:0});};
+  assert.equal(blank('','\n'),true,'an empty first line is deleted');
+  assert.deepEqual(plain(calls),[{text:'',range:{from:0,to:1}}],'deleting the first line removes its newline so the line below moves up');
+  assert.equal(blank('   ','\n'),true,'a whitespace-only first line is deleted as a whole line');
+  assert.deepEqual(plain(calls),[{text:'',range:{from:0,to:4}}],'the whitespace and its newline are removed together');
+  assert.equal(blank('abc','\n'),false,'a first line with text is not deleted by this rule');
+  assert.equal(blank('',''),false,'the only line of an empty note has nothing below to move up');
+  assert.equal(blank('','\n','heading'),false,'only a blank paragraph line counts as an empty first line');
+  ctx.editorBlocks=[{start:0,source:'',after:'\n',token:{type:'paragraph'}}];calls.length=0;
+  assert.equal(ctx.deleteEmptyFirstLine({from:1,to:1}),false,'the caret must be at the very start of the empty line');
+  assert.equal(ctx.deleteEmptyFirstLine({from:0,to:1}),false,'a selection is not a caret on the empty line');
+  assert.deepEqual(calls,[],'no deletion happens outside the empty-first-line case');
+  const input=section('function handleEditorInput(', 'function captureNativeEditorInput(');
+  assert.ok(input.includes('if (e.inputType === "deleteContentBackward" && deleteEmptyFirstLine(t))'), 'the editor input path deletes an empty first line on Backspace');
+  const key=section('function editorKey(', 'function selectionTouchesMath(');
+  assert.ok(key.includes('if (!t && !e.altKey && e.key === "Backspace" && deleteEmptyFirstLine(n))'), 'the key path deletes an empty first line on a plain Backspace');
+});
