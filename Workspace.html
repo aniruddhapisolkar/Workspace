@@ -8311,12 +8311,13 @@ function folderRow(f){
 const treeNameCollator=new Intl.Collator('en',{numeric:true,sensitivity:'variant',caseFirst:'upper'});
 function treeEntryCompare(a,b){
  const name=entry=>String(entry.kind==='folder'?entry.item.name||'':entry.item.title||'New Note');
+ const group=entry=>entry.kind==='folder'?0:entry.item.type==='canvas'?1:entry.item.type==='pdf'?2:entry.item.type==='image'?3:4;
  const x=name(a),y=name(b),rank=s=>/^\p{N}/u.test(s)?0:/^\p{L}/u.test(s)?1:2;
  if(typeof searchMode!=='undefined'&&searchMode&&typeof query!=='undefined'&&query.trim()&&a.kind==='note'&&b.kind==='note'){
   const score=entry=>searchMatchScore(entry.item,query)?.score??0;
   const diff=score(b)-score(a);if(diff)return diff;
  }
- return rank(x)-rank(y)||treeNameCollator.compare(x,y);
+ return group(a)-group(b)||rank(x)-rank(y)||treeNameCollator.compare(x,y);
 }
 function flattenedTreeEntries(notes,w=workspace(),flat=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w)),searchScores){
  if(trashMode)return visibleTrashTreeEntries(trashTreeEntries(notes,w),w);

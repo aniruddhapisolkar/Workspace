@@ -22,12 +22,12 @@ test('all executable scripts parse', () => {
   }
 });
 
-test('file tree sorts mixed folders and notes naturally, with numbers and uppercase first', () => {
+test('file tree sorts folders first, then canvases, PDFs, images and notes, alphabetically within each group', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('const treeNameCollator=', 'function flattenedTreeEntries('),ctx);
-  const items=[{kind:'note',item:{title:'zebra'}},{kind:'folder',item:{name:'alpha'}},{kind:'note',item:{title:'10 things'}},{kind:'folder',item:{name:'Alpha'}},{kind:'note',item:{title:'2 things'}},{kind:'folder',item:{name:'Beta'}},{kind:'note',item:{title:'!symbol'}}];
+  const items=[{kind:'note',item:{title:'zebra'}},{kind:'folder',item:{name:'alpha'}},{kind:'note',item:{title:'10 things'}},{kind:'folder',item:{name:'Alpha'}},{kind:'note',item:{title:'2 things'}},{kind:'folder',item:{name:'Beta'}},{kind:'note',item:{title:'!symbol'}},{kind:'note',item:{title:'zzz canvas',type:'canvas'}},{kind:'note',item:{title:'aaa pdf',type:'pdf'}},{kind:'note',item:{title:'aaa image',type:'image'}},{kind:'note',item:{title:'mid canvas',type:'canvas'}}];
   items.sort(ctx.treeEntryCompare);
-  assert.deepEqual(items.map(x=>x.item.name||x.item.title),['2 things','10 things','Alpha','alpha','Beta','zebra','!symbol']);
+  assert.deepEqual(items.map(x=>x.item.name||x.item.title),['Alpha','alpha','Beta','mid canvas','zzz canvas','aaa pdf','aaa image','2 things','10 things','zebra','!symbol'],'folders first, then canvases, PDFs, images and notes, each alphabetical (numbers first within a group)');
 });
 
 test('Trash orders files and folders together at every level', () => {
@@ -36,7 +36,7 @@ test('Trash orders files and folders together at every level', () => {
   const w={folders,notes};
   const ctx=vm.createContext({workspace:()=>w,workspaceIndex:()=>({foldersById:new Map(folders.map(f=>[f.id,f]))}),query:''});
   vm.runInContext(section('const treeNameCollator=', 'function flattenedTreeEntries(')+'var trashTreeEntries;'+section('trashTreeEntries=function(notes,w=workspace())', '/* Permanently remove only expired'),ctx);
-  assert.deepEqual(plain(ctx.trashTreeEntries(notes,w).map(e=>[e.item.name||e.item.title,e.depth])),[['1 Note',0],['Alpha',0],['1 Note',1],['2 Folder',1],['10 Note',1],['Beta',0]]);
+  assert.deepEqual(plain(ctx.trashTreeEntries(notes,w).map(e=>[e.item.name||e.item.title,e.depth])),[['Alpha',0],['2 Folder',1],['1 Note',1],['10 Note',1],['Beta',0],['1 Note',0]],'folders come before notes at every level, alphabetical within each kind');
 });
 
 test('key chips split shortcuts into physical keys, retain prose and escape arbitrary labels', () => {
