@@ -13963,7 +13963,8 @@ function mountStorageBreakdown(w){
  const rows=storageBreakdown(w),total=rows.reduce((sum,row)=>sum+row.bytes,0);
  if(!total){bar.append(calElement('span','storage-empty',''));detail.textContent='No workspace content yet.';return;}
  const show=row=>{detail.textContent=row.name+': '+formatStorageBytes(row.bytes)+' · '+row.count+' '+(row.count===1?'item':'items')+' · '+(total?Math.round(row.bytes/total*100):0)+'%';};
- for(const row of rows){if(!row.bytes)continue;const button=document.createElement('button');button.type='button';button.className='storage-segment';button.dataset.category=row.name;button.style.flex=String(row.bytes);button.title=row.name;button.setAttribute('aria-label',row.name+', '+formatStorageBytes(row.bytes)+', '+row.count+' items');const reset=()=>{detail.textContent='Hover or focus a segment for exact sizes and counts.';};button.onmouseenter=button.onfocus=()=>show(row);button.onmouseleave=button.onblur=reset;bar.append(button);}
+ const minVisibleBytes=total*2/Math.max(bar.clientWidth||450,100);
+ for(const row of rows){if(!row.bytes||row.bytes<minVisibleBytes)continue;const button=document.createElement('button');button.type='button';button.className='storage-segment';button.dataset.category=row.name;button.style.flex=String(row.bytes);button.title=row.name;button.setAttribute('aria-label',row.name+', '+formatStorageBytes(row.bytes)+', '+row.count+' items');const reset=()=>{detail.textContent='Hover or focus a segment for exact sizes and counts.';};button.onmouseenter=button.onfocus=()=>show(row);button.onmouseleave=button.onblur=reset;bar.append(button);}
 }
 async function showStorageHealth(w){
  const estimate=$('#storage-estimate'),last=$('#storage-last-export'),risk=$('#storage-risk');if(!estimate)return;

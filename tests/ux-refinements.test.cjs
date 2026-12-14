@@ -2050,3 +2050,11 @@ test('View menu checkboxes keep the menu open; only clicking away dismisses it',
   assert.ok(html.includes("if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key==='Enter'){e.preventDefault();e.stopPropagation();toggleWritingFocus();}"), 'the keyboard focus shortcut still uses the default closing behaviour');
   assert.ok(html.includes("if(!e.target.closest('#menu')&&!(currentMenuButton&&e.target.closest('button')===currentMenuButton))closeMenu()"), 'clicking away from the menu and its button still dismisses it');
 });
+
+test('the storage bar ends match: sub-visible segments are not rendered after the last visible one', () => {
+  const mount=section('function mountStorageBreakdown(', 'async function showStorageHealth(');
+  assert.ok(mount.includes('const minVisibleBytes=total*2/Math.max(bar.clientWidth||450,100);'), 'segments under about 2px wide at the bar width are skipped');
+  assert.ok(mount.includes('if(!row.bytes||row.bytes<minVisibleBytes)continue;'), 'a zero-width trailing segment cannot leave the visible end square');
+  assert.ok(html.includes('.storage-segment:first-child{border-top-left-radius:inherit;border-bottom-left-radius:inherit}') && html.includes('.storage-segment:last-child{border-top-right-radius:inherit;border-bottom-right-radius:inherit}'), 'the first and last visible segments mirror each other with inherited end radii');
+  assert.ok(html.includes('.storage-segment:last-child{border-right:0}'), 'the last visible segment carries no divider line at the right end');
+});
