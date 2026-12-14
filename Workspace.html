@@ -5527,29 +5527,49 @@ function growMarkdownTable(block, axis) {
   e.preventDefault();
   setEditorSelection({from:start+opening,to:start+opening});
  }
+ // The reveal clicks above replace the native caret, which would also
+ // start a text drag. Keep a drag begun on the preview itself alive
+ // from the revealed caret instead of dropping it on pointerdown.
+ function dragSelectFrom(anchor,e){
+  if(e.button!==0||e.pointerType==='touch')return;
+  const startX=e.clientX,startY=e.clientY;
+  const move=event=>{
+   if(Math.hypot(event.clientX-startX,event.clientY-startY)<=4)return;
+   const range=document.caretRangeFromPoint?.(event.clientX,event.clientY)||null;
+   const position=range?null:document.caretPositionFromPoint?.(event.clientX,event.clientY);
+   const node=range?.startContainer||position?.offsetNode,offset=range?range.startOffset:position?.offset;
+   if(!node||!root.contains(node))return;
+   const pos=editorOffset(node,offset);
+   if(pos!==anchor)setEditorSelection({from:anchor,to:pos});
+  };
+  const stop=()=>{document.removeEventListener('pointermove',move,true);document.removeEventListener('pointerup',stop,true);document.removeEventListener('pointercancel',stop,true);};
+  document.addEventListener('pointermove',move,true);
+  document.addEventListener('pointerup',stop,true);
+  document.addEventListener('pointercancel',stop,true);
+ }
  root.onpointerdown=e=>{
   const resize=e.target.closest('.table-column-resize');if(resize){resizeTableColumn(resize,e);return;}
   if(readOnly)return;
   if(e.target.closest('.media[data-kind="image"],.md-image-inline img'))return;
   if(e.target.closest('a,[data-note-link],[data-note],[data-wiki-name]'))return;
   if(e.target.closest('.section-toggle,[data-table-grow],[data-table-edit],[data-table-equal],[data-code-copy],.code-fold')){e.preventDefault();return;}
-  const emptyTitle=e.target.closest('[data-callout=head].callout-untitled');if(e.button===0&&emptyTitle&&!emptyTitle.classList.contains('md-active')){e.preventDefault();const block=editorBlocks[+emptyTitle.dataset.mdBlock],position=block.start+block.source.length;setEditorSelection({from:position,to:position});return;}
+  const emptyTitle=e.target.closest('[data-callout=head].callout-untitled');if(e.button===0&&emptyTitle&&!emptyTitle.classList.contains('md-active')){e.preventDefault();const block=editorBlocks[+emptyTitle.dataset.mdBlock],position=block.start+block.source.length;setEditorSelection({from:position,to:position});dragSelectFrom(position,e);return;}
   justIndented=false;
   if(e.target.closest('button,input,textarea,.resize-handle'))return;
   const equation=e.target.closest('.md-math,.md-displayMath');
   if(e.button===0&&equation&&!equation.classList.contains('md-inline-active')&&!equation.classList.contains('md-math-editing')){
-   openEquationAtPoint(e,equation);return;
+   openEquationAtPoint(e,equation);dragSelectFrom(editorCursor.from,e);return;
   }
   const rule=e.target.closest('.md-hr');
   if(rule&&!e.target.closest('.md-marker')){
    e.preventDefault();const block=editorBlocks[+rule.dataset.mdBlock];
-   if(block){const end=block.start+block.source.length;setEditorSelection({from:end,to:end});}
+   if(block){const end=block.start+block.source.length;setEditorSelection({from:end,to:end});dragSelectFrom(end,e);}
    return;
   }
   const previewEl=e.target.closest('[data-md-preview]');
   if(previewEl){
    const inline=previewEl.closest('.md-inline')||previewEl.closest('[data-md-block]');
-   if(inline){e.preventDefault();const start=editorOffset(inline,0);setEditorSelection({from:start,to:start});}
+   if(inline){e.preventDefault();const start=editorOffset(inline,0);setEditorSelection({from:start,to:start});dragSelectFrom(start,e);}
   }
  };
  root.onblur=()=>{deactivate();};root.onfocus=()=>{focusPane(paneIndex);if(!readOnly)rememberRange();};

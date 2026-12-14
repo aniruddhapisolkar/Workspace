@@ -2058,3 +2058,17 @@ test('the storage bar ends match: sub-visible segments are not rendered after th
   assert.ok(html.includes('.storage-segment:first-child{border-top-left-radius:inherit;border-bottom-left-radius:inherit}') && html.includes('.storage-segment:last-child{border-top-right-radius:inherit;border-bottom-right-radius:inherit}'), 'the first and last visible segments mirror each other with inherited end radii');
   assert.ok(html.includes('.storage-segment:last-child{border-right:0}'), 'the last visible segment carries no divider line at the right end');
 });
+
+test('dragging from a divider, equation or preview at the end of a note extends the selection', () => {
+  const drag=section('function dragSelectFrom(', 'root.onpointerdown=e=>{');
+  assert.ok(drag.includes("if(e.button!==0||e.pointerType==='touch')return;"), 'only a primary mouse or pen press starts a kept-alive drag');
+  assert.ok(drag.includes('document.caretRangeFromPoint?.(event.clientX,event.clientY)') && drag.includes('document.caretPositionFromPoint?.(event.clientX,event.clientY)'), 'the drag target is resolved from the pointer position');
+  assert.ok(drag.includes('if(!node||!root.contains(node))return;'), 'pointer positions outside the note do not move the selection');
+  assert.ok(drag.includes('const pos=editorOffset(node,offset);') && drag.includes('if(pos!==anchor)setEditorSelection({from:anchor,to:pos});'), 'moving extends the selection from the revealed caret to the pointer position');
+  assert.ok(drag.includes("document.addEventListener('pointermove',move,true);") && drag.includes("document.removeEventListener('pointermove',move,true);") && drag.includes("document.addEventListener('pointerup',stop,true);"), 'the drag listeners are removed on pointer up');
+  const pointer=section('root.onpointerdown=e=>{', 'root.onblur=');
+  assert.ok(pointer.includes('dragSelectFrom(end,e);'), 'pressing a divider reveals its end caret and keeps the drag alive from there');
+  assert.ok(pointer.includes('dragSelectFrom(editorCursor.from,e);'), 'pressing an equation reveals its source caret and keeps the drag alive from there');
+  assert.ok(pointer.includes('dragSelectFrom(start,e);'), 'pressing a live preview reveals its start caret and keeps the drag alive from there');
+  assert.ok(pointer.includes('dragSelectFrom(position,e);'), 'pressing an untitled callout head keeps the drag alive from the revealed caret');
+});
