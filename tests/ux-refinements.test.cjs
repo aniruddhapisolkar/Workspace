@@ -2095,14 +2095,16 @@ test('Backspace on an empty first line removes that line and moves the rest up',
   assert.ok(key.includes('if (!t && !e.altKey && e.key === "Backspace" && deleteEmptyFirstLine(n))'), 'the key path deletes an empty first line on a plain Backspace');
 });
 
-test('PDF toolbar controls carry visible short labels beside their icons', () => {
+test('PDF toolbar icon buttons are icon-only; Fit and Export keep their text', () => {
   const controls=section('const pdfControl=', 'const download=asset?');
-  assert.ok(controls.includes("short?'<span class=\"pdf-control-label\" aria-hidden=\"true\">'"), 'pdfControl renders an optional visible short label');
+  assert.ok(controls.includes("const pdfControl=(action,label,graphic,toggle=false,more='')=>"), 'pdfControl renders its icon with no visible short label');
   for(const short of ['Facing','Scroll','Thumbnails','Rotate','Bookmark','Bookmarks','Page №','Compare'])
-    assert.ok(controls.includes(",'"+short+"')"), short+' is shown on its toolbar button');
+    assert.ok(!controls.includes(",'"+short+"')"), short+' is not shown beside its toolbar icon');
+  assert.ok(!html.includes('pdf-control-label'), 'the toolbar label styling is gone');
   assert.ok(controls.includes('aria-label="Bookmarks and page options"'), 'the bookmark controls are grouped under their own heading');
-  assert.ok(html.includes('.pdf-reader .file-toolbar .pdf-control-label{display:inline-block;font-size:12px;line-height:1;white-space:nowrap}'), 'toolbar labels stay on one readable line');
-  assert.ok(controls.includes("pdfControl('compare','Compare PDF in split'"), 'the full tooltip and screen-reader labels are unchanged');
+  assert.ok(controls.includes("pdfControl('compare','Compare PDF in split',icon('compare'))"), 'the full tooltip and screen-reader labels are unchanged');
+  assert.ok(html.includes('data-viewer="fit" title="Fit to pane" aria-label="Fit to pane">Fit</button>'), 'the Fit button keeps its text');
+  assert.ok(html.includes('data-viewer="export-pages" title="Export selected pages as PDF" aria-label="Export selected pages as PDF" disabled>Export…</button>'), 'the Export button keeps its text');
 });
 
 test('PDF toolbar icons show their action instead of cryptic glyphs', () => {
