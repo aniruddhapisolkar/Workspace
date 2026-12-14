@@ -871,8 +871,7 @@ body.subtle-hierarchy button:disabled{opacity:.45}
 .pdf-reader .file-toolbar .pdf-control:hover,.pdf-reader .file-toolbar .pdf-control[aria-pressed=true]{color:var(--text);background:var(--hover)}
 .pdf-reader .file-toolbar .pdf-control[aria-pressed=true]{background:var(--select)}
 .pdf-reader .file-toolbar [data-viewer=bookmark][aria-pressed=true] svg{fill:currentColor}
-.pdf-reader .file-toolbar [data-viewer=bookmarks]{min-width:20px;padding:4px}
-.pdf-reader .file-toolbar [data-viewer=bookmarks] svg{width:14px;height:14px}
+.pdf-reader .file-toolbar [data-viewer=bookmarks] svg{width:16px;height:16px}
 @media(max-width:560px){.pdf-reader .file-toolbar{gap:4px 4px}.pdf-toolbar-group+.pdf-toolbar-group{padding-left:4px}.pdf-reader .file-toolbar .pdf-control{padding:4px 4px}}
 @media(max-width:560px){.quiet-paste-choice{right:12px;bottom:34px}.file-reader .file-page-input{width:44px}}
 @media print{.quiet-paste-choice{display:none!important}}
@@ -6647,8 +6646,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   ?'<button type="button" class="file-viewer-name" data-viewer="rename" title="'+esc(label+' · Rename image')+'" aria-label="'+esc('Rename image: '+label)+'">'+esc(label)+'</button>'
   :'<span class="file-viewer-name">'+esc(label)+'</span>';
  const pdfControl=(action,label,graphic,toggle=false,more='',short='')=>'<button type="button" class="pdf-control" data-viewer="'+action+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"'+(toggle?' aria-pressed="false"':'')+more+'>'+graphic+(short?'<span class="pdf-control-label" aria-hidden="true">'+esc(short)+'</span>':'')+'</button>';
- const scrollIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="9" rx="1"/><rect x="5" y="13" width="14" height="9" rx="1"/></svg>';
- const pdfControls='<div class="pdf-toolbar-group" role="group" aria-label="Page navigation"><button type="button" data-viewer="prev" title="Previous page" aria-label="Previous page">‹</button><label class="file-page-label"><input class="file-page-input" aria-label="PDF page number or printed label" title="Printed page label or # followed by the physical page" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="'+state.page+'"><span class="file-page-count">/ …</span></label><button type="button" data-viewer="next" title="Next page" aria-label="Next page">›</button></div><div class="pdf-toolbar-group" role="group" aria-label="PDF layout">'+pdfControl('facing','Facing pages · click again for single page',icon('book'),true,'','Facing')+pdfControl('scroll','Continuous scroll · click again for single page',scrollIcon,true,'','Scroll')+pdfControl('thumbnails','Page thumbnails','▦',true,'','Thumbnails')+pdfControl('rotate','Rotate clockwise','↻',false,'','Rotate')+'</div><div class="pdf-toolbar-group" role="group" aria-label="Bookmarks and page options">'+pdfControl('bookmark','Bookmark current page',icon('star'),true,' disabled','Bookmark')+pdfControl('bookmarks','Open saved bookmarks',icon('down'),false,' aria-haspopup="menu" disabled','Bookmarks')+pdfControl('numbering','PDF page numbering',icon('settings'),false,' disabled','Page №')+pdfControl('compare','Compare PDF in split',icon('split'),false,'','Compare')+'</div>';
+ const pdfControls='<div class="pdf-toolbar-group" role="group" aria-label="Page navigation"><button type="button" data-viewer="prev" title="Previous page" aria-label="Previous page">‹</button><label class="file-page-label"><input class="file-page-input" aria-label="PDF page number or printed label" title="Printed page label or # followed by the physical page" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="'+state.page+'"><span class="file-page-count">/ …</span></label><button type="button" data-viewer="next" title="Next page" aria-label="Next page">›</button></div><div class="pdf-toolbar-group" role="group" aria-label="PDF layout">'+pdfControl('facing','Facing pages · click again for single page',icon('facing'),true,'','Facing')+pdfControl('scroll','Continuous scroll · click again for single page',icon('pdfScroll'),true,'','Scroll')+pdfControl('thumbnails','Page thumbnails',icon('grid'),true,'','Thumbnails')+pdfControl('rotate','Rotate clockwise',icon('rotateCw'),false,'','Rotate')+'</div><div class="pdf-toolbar-group" role="group" aria-label="Bookmarks and page options">'+pdfControl('bookmark','Bookmark current page',icon('bookmark'),true,' disabled','Bookmark')+pdfControl('bookmarks','Open saved bookmarks',icon('bookmark')+icon('down'),false,' aria-haspopup="menu" disabled','Bookmarks')+pdfControl('numbering','PDF page numbering',icon('numbering'),false,' disabled','Page №')+pdfControl('compare','Compare PDF in split',icon('compare'),false,'','Compare')+'</div>';
  const download=asset?'<button type="button" data-viewer="download" title="Download original" aria-label="Download original">'+icon('download')+'</button>':'';
  const exportPages=isPdf&&asset?'<button type="button" data-viewer="export-pages" title="Export selected pages as PDF" aria-label="Export selected pages as PDF" disabled>Export…</button>':'';
  const crop=asset&&!isPdf&&asset.mime?.startsWith('image/')?'<button type="button" data-viewer="crop" title="Crop image">Crop</button>':'';
@@ -6722,7 +6720,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  function bookmarkMenu(button){
   if(!documentPdf||!asset)return;
   const bookmarks=validPdfBookmarks(asset,pageCount).sort((a,b)=>a.page-b.page);
-  const entries=bookmarks.map(b=>({text:b.label.slice(0,56)+' · '+pdfDisplayedPage(b.page,printedLabels,state.labelStart),icon:'star',run:()=>goTo(b.page)}));
+  const entries=bookmarks.map(b=>({text:b.label.slice(0,56)+' · '+pdfDisplayedPage(b.page,printedLabels,state.labelStart),icon:'bookmark',run:()=>goTo(b.page)}));
   menuAt([{label:bookmarks.length?'Saved bookmarks':'No bookmarks yet'},...entries,'-',{text:'Manage bookmarks…',icon:'edit',run:()=>pdfBookmarksDialog(asset,state.page,pageCount,goTo,printedLabels,state.labelStart)}],button);
  }
  function toggleBookmark(button){
@@ -6931,6 +6929,12 @@ paths.bell='<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'
 paths.minus='<path d="M5 12h14"/>';
 paths.grid='<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>';
 paths.refresh='<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-3l2 3M19 15a8 8 0 0 1-13 3l-2-3"/>';
+paths.bookmark='<path d="M6 3h12v18l-6-4.2L6 21Z"/>';
+paths.numbering='<path d="M10 3.5 8 20.5M16.5 3.5l-2 17M4 8.5h17M3 15.5h17"/>';
+paths.facing='<rect x="3" y="4" width="8.5" height="16" rx="1"/><rect x="12.5" y="4" width="8.5" height="16" rx="1"/><path d="M5.8 8.5h2.9M5.8 12h2.9M15.3 8.5h2.9M15.3 12h2.9"/>';
+paths.pdfScroll='<rect x="5" y="2.5" width="14" height="8" rx="1"/><rect x="5" y="13.5" width="14" height="8" rx="1"/><path d="m9.5 5.8 2.5 2 2.5-2M9.5 16.8l2.5 2 2.5-2"/>';
+paths.rotateCw='<path d="M20 12a8 8 0 1 1-2.34-5.66M18.5 3v4h-4"/>';
+paths.compare='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M6 8.5h3M6 12h3M15 8.5h3M15 12h3"/>';
 paths.grip='<path d="M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1" stroke-width="3"/>';
 paths.pin='<path d="m8 3 8 0-1 6 4 4-6 1-1 7-1-7-6-1 4-4Z"/>';
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[n]||paths.note)+'</svg>';
@@ -16583,18 +16587,18 @@ const wsAdaptiveConfigs=[
   {selector:'[data-action="back"]',priority:4,label:'Back',icon:'left'}
  ]},
  {match:'.pdf-reader .file-toolbar',label:'More PDF controls',groups:['.pdf-toolbar-group'],items:[
-  {selector:'[data-viewer="numbering"]',priority:1,label:'Page numbering',icon:'settings'},
-  {selector:'[data-viewer="bookmarks"]',priority:2,label:'Saved bookmarks',icon:'down'},
-  {selector:'[data-viewer="bookmark"]',priority:3,label:'Bookmark current page',icon:'star'},
-  {selector:'[data-viewer="compare"]',priority:4,label:'Compare PDF in split',icon:'split'},
-  {selector:'[data-viewer="export-pages"]',priority:4,label:'Export selected pages…',icon:'download'},
+  {selector:'[data-viewer="numbering"]',priority:1,label:'Page numbering',icon:'numbering'},
+  {selector:'[data-viewer="bookmarks"]',priority:2,label:'Saved bookmarks',icon:'bookmark'},
+  {selector:'[data-viewer="bookmark"]',priority:3,label:'Bookmark current page',icon:'bookmark'},
+  {selector:'[data-viewer="compare"]',priority:4,label:'Compare PDF in split',icon:'compare'},
+  {selector:'[data-viewer="export-pages"]',priority:4,label:'Export selected pages…',icon:'pdf'},
   {selector:'[data-viewer="download"]',priority:5,label:'Download original',icon:'download'},
   {selector:'.file-zoom-label',priority:6,info:true,prefix:'Zoom: '},
   {selector:'[data-viewer="actual"]',priority:7,label:'Actual size (1:1)'},
-  {selector:'[data-viewer="rotate"]',priority:8,label:'Rotate clockwise'},
-  {selector:'[data-viewer="facing"]',priority:9,label:'Facing pages',icon:'book'},
-  {selector:'[data-viewer="scroll"]',priority:10,label:'Continuous scroll'},
-  {selector:'[data-viewer="thumbnails"]',priority:11,label:'Page thumbnails'},
+  {selector:'[data-viewer="rotate"]',priority:8,label:'Rotate clockwise',icon:'rotateCw'},
+  {selector:'[data-viewer="facing"]',priority:9,label:'Facing pages',icon:'facing'},
+  {selector:'[data-viewer="scroll"]',priority:10,label:'Continuous scroll',icon:'pdfScroll'},
+  {selector:'[data-viewer="thumbnails"]',priority:11,label:'Page thumbnails',icon:'grid'},
   {selector:'[data-viewer="out"]',priority:12,label:'Zoom out'},
   {selector:'[data-viewer="in"]',priority:13,label:'Zoom in'},
   {selector:'[data-viewer="fit"]',priority:14,label:'Fit to pane'}

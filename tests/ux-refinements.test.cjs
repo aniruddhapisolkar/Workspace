@@ -2104,3 +2104,22 @@ test('PDF toolbar controls carry visible short labels beside their icons', () =>
   assert.ok(html.includes('.pdf-reader .file-toolbar .pdf-control-label{display:inline-block;font-size:12px;line-height:1;white-space:nowrap}'), 'toolbar labels stay on one readable line');
   assert.ok(controls.includes("pdfControl('compare','Compare PDF in split'"), 'the full tooltip and screen-reader labels are unchanged');
 });
+
+test('PDF toolbar icons show their action instead of cryptic glyphs', () => {
+  for(const name of ['bookmark','numbering','facing','pdfScroll','rotateCw','compare'])
+    assert.match(html,new RegExp("paths\\."+name+"='"), name+' has its own contextual icon');
+  const controls=section('const pdfControl=', 'const download=asset?');
+  assert.ok(controls.includes("icon('facing')"), 'facing pages shows two pages side by side');
+  assert.ok(controls.includes("icon('pdfScroll')") && !controls.includes('scrollIcon'), 'continuous scroll shows stacked pages with scroll chevrons');
+  assert.ok(controls.includes("icon('grid')") && !controls.includes("'▦'"), 'thumbnails uses the shared page-grid icon');
+  assert.ok(controls.includes("icon('rotateCw')") && !controls.includes("'↻'"), 'rotate uses a clockwise arrow icon');
+  assert.ok(controls.includes("icon('bookmark')"), 'bookmarking uses a bookmark ribbon');
+  assert.ok(controls.includes("icon('bookmark')+icon('down')"), 'saved bookmarks shows a ribbon with a dropdown chevron');
+  assert.ok(!controls.includes("icon('star')"), 'the star is no longer used for PDF bookmarks');
+  assert.ok(controls.includes("icon('numbering')"), 'page numbering uses a number sign instead of a gear');
+  assert.ok(controls.includes("icon('compare')"), 'compare shows two pages in split panes');
+  assert.ok(html.includes("{selector:'[data-viewer=\"numbering\"]',priority:1,label:'Page numbering',icon:'numbering'}"), 'the overflow menu uses the same numbering icon');
+  assert.ok(html.includes("{selector:'[data-viewer=\"facing\"]',priority:9,label:'Facing pages',icon:'facing'}"), 'the overflow menu uses the same facing icon');
+  assert.ok(html.includes("{selector:'[data-viewer=\"scroll\"]',priority:10,label:'Continuous scroll',icon:'pdfScroll'}"), 'the overflow menu uses the same scroll icon');
+  assert.ok(html.includes("icon:'bookmark',run:()=>goTo(b.page)"), 'saved bookmark entries use the ribbon icon');
+});
