@@ -2094,3 +2094,13 @@ test('Backspace on an empty first line removes that line and moves the rest up',
   const key=section('function editorKey(', 'function selectionTouchesMath(');
   assert.ok(key.includes('if (!t && !e.altKey && e.key === "Backspace" && deleteEmptyFirstLine(n))'), 'the key path deletes an empty first line on a plain Backspace');
 });
+
+test('PDF toolbar controls carry visible short labels beside their icons', () => {
+  const controls=section('const pdfControl=', 'const download=asset?');
+  assert.ok(controls.includes("short?'<span class=\"pdf-control-label\" aria-hidden=\"true\">'"), 'pdfControl renders an optional visible short label');
+  for(const short of ['Facing','Scroll','Thumbnails','Rotate','Bookmark','Bookmarks','Page №','Compare'])
+    assert.ok(controls.includes(",'"+short+"')"), short+' is shown on its toolbar button');
+  assert.ok(controls.includes('aria-label="Bookmarks and page options"'), 'the bookmark controls are grouped under their own heading');
+  assert.ok(html.includes('.pdf-reader .file-toolbar .pdf-control-label{display:inline-block;font-size:12px;line-height:1;white-space:nowrap}'), 'toolbar labels stay on one readable line');
+  assert.ok(controls.includes("pdfControl('compare','Compare PDF in split'"), 'the full tooltip and screen-reader labels are unchanged');
+});
