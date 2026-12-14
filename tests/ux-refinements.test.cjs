@@ -2140,3 +2140,12 @@ test('rapid PDF zooms coalesce into one scheduled draw with instant page resizin
   const resizeSegment=continuousSection.slice(continuousSection.indexOf('resize(nextWidth)'));
   assert.ok(!resizeSegment.includes('release(p);if(p.near)pending.add(p)'), 'continuous zoom no longer releases and recreates every nearby canvas');
 });
+
+test('PDF wheel and pinch zoom are proportional to the movement instead of fixed per tick', () => {
+  const wheel=section("stage.addEventListener('wheel',", "stage.addEventListener('keydown',");
+  assert.ok(wheel.includes('Math.exp(-delta*.0016)'), 'PDF zoom grows with the wheel delta instead of jumping by a fixed step per event');
+  assert.ok(wheel.includes('Math.max(.8,Math.min(1.25,'), 'a single wheel event cannot spike the zoom');
+  assert.ok(!wheel.includes('1.12'), 'the old fixed 1.12x-per-tick step is gone');
+  assert.ok(html.includes("if(action==='in')return zoom(1.2);if(action==='out')return zoom(1/1.2);"), 'the zoom buttons step by 1.2x instead of 1.25x');
+  assert.ok(html.includes("zoom(e.key==='-'?1/1.2:1.2)"), 'the keyboard zoom shortcuts step by 1.2x instead of 1.25x');
+});

@@ -6813,7 +6813,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  reader.addEventListener('click',e=>{
   if(e.target.closest('[data-pdf-selection-clear]')){selectedPdfPages.clear();thumbnails?.updateSelection();syncPdfControls();return;}
   if(e.target.closest('[data-pdf-selection-export]')){if(documentPdf&&asset)exportPdfPagesDialog(asset,documentPdf,selectedPdfPages,state.page,state.rotation);return;}
-  const b=e.target.closest('[data-viewer]');if(!b)return;const action=b.dataset.viewer;if(action==='crop'){void cropImageDialog(workspace(),asset);return;}if(action==='compare'){splitPane(n.id);return;}if(action==='download'){void downloadAttachment(asset);return;}if(action==='export-pages'){if(documentPdf&&asset)exportPdfPagesDialog(asset,documentPdf,selectedPdfPages,state.page,state.rotation);return;}if(action==='rename'){if(rename)rename(asset.id);else if(noteBy(n.id)===n)renameNote(n,b.parentElement);else renameImage(workspace(),asset.id);return;}if(action==='in')return zoom(1.25);if(action==='out')return zoom(.8);if(action==='prev')return goTo(adjacent(-1));if(action==='next')return goTo(adjacent(1));if(action==='thumbnails'){
+  const b=e.target.closest('[data-viewer]');if(!b)return;const action=b.dataset.viewer;if(action==='crop'){void cropImageDialog(workspace(),asset);return;}if(action==='compare'){splitPane(n.id);return;}if(action==='download'){void downloadAttachment(asset);return;}if(action==='export-pages'){if(documentPdf&&asset)exportPdfPagesDialog(asset,documentPdf,selectedPdfPages,state.page,state.rotation);return;}if(action==='rename'){if(rename)rename(asset.id);else if(noteBy(n.id)===n)renameNote(n,b.parentElement);else renameImage(workspace(),asset.id);return;}if(action==='in')return zoom(1.2);if(action==='out')return zoom(1/1.2);if(action==='prev')return goTo(adjacent(-1));if(action==='next')return goTo(adjacent(1));if(action==='thumbnails'){
    if(!documentPdf)return;
    if(thumbnails){thumbnails.destroy();thumbnails=null;}else thumbnails=mountPdfThumbnails(reader,documentPdf,state.rotation,state.page,goTo,null,{selectedPages:selectedPdfPages,onSelectionChange:syncPdfControls});
    b.setAttribute('aria-pressed',String(!!thumbnails));syncPdfControls();return;
@@ -6841,10 +6841,10 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   e.preventDefault();
   const bounds=stage.getBoundingClientRect(),unit=e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1;
   const delta=Math.max(-160,Math.min(160,e.deltaY*unit));
-  const factor=isPdf?(delta<0?1.12:1/1.12):Math.exp(-delta*.0033);
+  const factor=isPdf?Math.max(.8,Math.min(1.25,Math.exp(-delta*.0016))):Math.exp(-delta*.0033);
   zoom(factor,e.clientX-bounds.left,e.clientY-bounds.top);
  },{passive:false});
- stage.addEventListener('keydown',e=>{if(['+','=','-','0'].includes(e.key)){e.preventDefault();if(e.key==='0'){state.mode='fit';state.zoom=1;draw();saveView();}else zoom(e.key==='-'?.8:1.25);}else if(isPdf&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();goTo(adjacent(e.key==='ArrowLeft'?-1:1));}});
+ stage.addEventListener('keydown',e=>{if(['+','=','-','0'].includes(e.key)){e.preventDefault();if(e.key==='0'){state.mode='fit';state.zoom=1;draw();saveView();}else zoom(e.key==='-'?1/1.2:1.2);}else if(isPdf&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();goTo(adjacent(e.key==='ArrowLeft'?-1:1));}});
  stage.addEventListener('pointerdown',e=>{if(e.button!==0||e.pointerType==='touch')return;e.preventDefault();stage.focus({preventScroll:true});pan={x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop};stage.setPointerCapture(e.pointerId);stage.classList.add('panning');});stage.addEventListener('pointermove',e=>{if(!pan)return;stage.scrollLeft=pan.left-(e.clientX-pan.x);stage.scrollTop=pan.top-(e.clientY-pan.y);});const endPan=()=>{pan=null;stage.classList.remove('panning');};stage.addEventListener('pointerup',endPan);stage.addEventListener('pointercancel',endPan);
  if(!isPdf){
   if(asset)stage.addEventListener('contextmenu',event=>{if(!event.target.closest('.file-page'))return;event.preventDefault();menuAt([{text:'Crop image…',run:()=>cropImageDialog(workspace(),asset)},{text:'Download original',icon:'download',run:()=>downloadAttachment(asset)}],event);});
