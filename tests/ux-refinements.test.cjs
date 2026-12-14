@@ -2116,7 +2116,10 @@ test('PDF toolbar icons show their action instead of cryptic glyphs', () => {
   assert.ok(controls.includes("icon('grid')") && !controls.includes("'▦'"), 'thumbnails uses the shared page-grid icon');
   assert.ok(controls.includes("icon('rotateCw')") && !controls.includes("'↻'"), 'rotate uses a clockwise arrow icon');
   assert.ok(controls.includes("icon('bookmark')"), 'bookmarking uses a bookmark ribbon');
-  assert.ok(controls.includes("icon('bookmark')+icon('down')"), 'saved bookmarks shows a ribbon with a dropdown chevron');
+  assert.ok(controls.includes("pdfControl('bookmarks','Open saved bookmarks',icon('down')"), 'saved bookmarks is a lone down chevron attached to the bookmark button');
+  assert.ok(!controls.includes("icon('bookmark')+icon('down')"), 'the chevron button carries no second ribbon');
+  assert.ok(html.includes('.pdf-reader .file-toolbar [data-viewer=bookmark]{border-radius:4px 0 0 4px}'), 'the bookmark button is squared off where the chevron attaches');
+  assert.ok(html.includes('.pdf-reader .file-toolbar [data-viewer=bookmarks]{border-radius:0 4px 4px 0;margin-left:-2px;padding:4px 4px;min-width:20px}'), 'the chevron button sits directly against the bookmark button with no gap');
   assert.ok(!controls.includes("icon('star')"), 'the star is no longer used for PDF bookmarks');
   assert.ok(controls.includes("icon('numbering')"), 'page numbering uses a number sign instead of a gear');
   assert.ok(controls.includes("icon('compare')"), 'compare shows two pages in split panes');
@@ -2124,6 +2127,16 @@ test('PDF toolbar icons show their action instead of cryptic glyphs', () => {
   assert.ok(html.includes("{selector:'[data-viewer=\"facing\"]',priority:9,label:'Facing pages',icon:'facing'}"), 'the overflow menu uses the same facing icon');
   assert.ok(html.includes("{selector:'[data-viewer=\"scroll\"]',priority:10,label:'Continuous scroll',icon:'pdfScroll'}"), 'the overflow menu uses the same scroll icon');
   assert.ok(html.includes("icon:'bookmark',run:()=>goTo(b.page)"), 'saved bookmark entries use the ribbon icon');
+});
+
+test('PDF bookmarks can be deleted from the current page and from Manage bookmarks', () => {
+  const toggle=section('function toggleBookmark(', 'function openPageNumbering(');
+  assert.ok(toggle.includes('savePdfBookmarks(w,asset,bookmarks.filter(b=>b!==removed))'), 'clicking the filled bookmark button removes the current page bookmark');
+  assert.ok(toggle.includes("calButton('Undo'"), 'removing it offers Undo');
+  const dialog=section('function pdfBookmarksDialog(', '// Routine imports skip review.');
+  assert.ok(dialog.includes("calButton('×',()=>{save(bookmarks().filter(x=>x.id!==b.id));draw();})"), 'the Manage bookmarks dialog deletes a bookmark with its × button');
+  const menu=section('function bookmarkMenu(', 'function toggleBookmark(');
+  assert.ok(menu.includes("text:'Manage bookmarks…'"), 'the chevron dropdown reaches the dialog that deletes bookmarks');
 });
 
 test('rapid PDF zooms coalesce into one scheduled draw with instant page resizing', () => {
