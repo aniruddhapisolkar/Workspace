@@ -11686,12 +11686,12 @@ function unusedAttachmentAssets(w=workspace()){
 }
 function attachmentSizeLabel(bytes){if(!Number.isFinite(bytes)||bytes<=0)return 'Size unavailable';if(bytes>=1048576)return (bytes/1048576).toFixed(1)+' MB';if(bytes>=1024)return Math.round(bytes/1024)+' KB';return bytes+' B';}
 function filesMenu(e){
- menuAt([{label:'Files'},
+ menuAt([
   {text:'Collapse all folders',icon:'folder',run:collapseSidebarFolders},
   {text:'Import files…',icon:'upload',run:()=>$('#import-input').click()},
   {text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},
   {text:'Export selected files…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},
-  '-',{label:'Help'},{text:'Keyboard shortcuts',icon:'help',run:helpDialog}
+  {text:'Keyboard shortcuts',icon:'help',run:helpDialog}
  ],e);
 }
 function emptyFolderCandidates(w){

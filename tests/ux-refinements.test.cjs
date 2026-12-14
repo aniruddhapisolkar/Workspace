@@ -1612,6 +1612,8 @@ test('the sidebar File options menu no longer offers Open image or PDF', () => {
   assert.ok(!menu.includes('Open image or PDF'), 'Open image or PDF should be removed from the sidebar menu');
   assert.ok(!menu.includes("chooseMedia('viewer')"), 'the sidebar menu should no longer open the media viewer picker');
   assert.ok(menu.includes('Import files…') && menu.includes('Import folder…'), 'import options should stay in the sidebar menu');
+  assert.ok(!menu.includes("{label:'Files'}") && !menu.includes("{label:'Help'}") && !menu.includes("'-'"), 'the Files and Help headings and the rule between the sections should be gone');
+  assert.ok(menu.includes("run:()=>exportDialog([...selected])},\n  {text:'Keyboard shortcuts'"), 'Keyboard shortcuts sits directly below Export selected files, with nothing between them');
   assert.ok(section('function workspaceDialog(', 'function resetRememberedPane(').includes('Export workspace'), 'workspace export belongs at the workspace switcher');
   assert.ok(html.includes('insertMedia(files,editor)'), 'inserting an image or PDF into a note should keep working');
 });
