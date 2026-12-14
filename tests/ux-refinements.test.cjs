@@ -2123,3 +2123,20 @@ test('PDF toolbar icons show their action instead of cryptic glyphs', () => {
   assert.ok(html.includes("{selector:'[data-viewer=\"scroll\"]',priority:10,label:'Continuous scroll',icon:'pdfScroll'}"), 'the overflow menu uses the same scroll icon');
   assert.ok(html.includes("icon:'bookmark',run:()=>goTo(b.page)"), 'saved bookmark entries use the ribbon icon');
 });
+
+test('rapid PDF zooms coalesce into one scheduled draw with instant page resizing', () => {
+  const scheduled=section('function scheduleDraw(', 'function zoom(factor,');
+  assert.ok(scheduled.includes('drawFrame=requestAnimationFrame(runScheduledDraw)'), 'scheduled draws run at most once per frame');
+  assert.ok(scheduled.includes('if(drawInFlight)drawAgain=true;'), 'requests during a render queue one follow-up draw instead of stacking renders');
+  assert.ok(scheduled.includes('drawInFlight=draw();'), 'the scheduled draw runs the normal viewer draw');
+  const zoomSection=section('function zoom(factor,', 'function goTo(page)');
+  assert.ok(zoomSection.includes('void scheduleDraw();'), 'PDF zoom schedules a coalesced draw');
+  assert.ok(!zoomSection.includes('draw().then'), 'PDF zoom no longer starts a full render per wheel tick');
+  assert.ok(zoomSection.includes("pageEl.style.width=w+'px';pageEl.style.height=h+'px';"), 'single-page zoom resizes the displayed page immediately');
+  assert.ok(zoomSection.includes("const ratio=continuous&&state.mode==='actual'?1:next/previousZoom;"), 'the scroll anchor follows the requested zoom ratio right away');
+  const continuousSection=section('function createPdfContinuousView(', 'async function copyCodeText(');
+  assert.ok(continuousSection.includes("if(p.canvas){p.canvas.style.width='100%';p.canvas.style.height='100%';}"), 'continuous zoom stretches the existing page bitmaps instead of removing them');
+  assert.ok(continuousSection.includes('p.revision++;pending.delete(p);'), 'continuous zoom invalidates and re-queues nearby pages in place');
+  const resizeSegment=continuousSection.slice(continuousSection.indexOf('resize(nextWidth)'));
+  assert.ok(!resizeSegment.includes('release(p);if(p.near)pending.add(p)'), 'continuous zoom no longer releases and recreates every nearby canvas');
+});
