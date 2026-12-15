@@ -2213,6 +2213,24 @@ test('a save snapshots asset metadata and deletions before preparing blobs, so m
 
 test('recovery journal application strips the routing workspace field instead of saving it onto the note', () => {
   const init=section("if(!storeState){", 'function initStatic(){');
-  assert.ok(init.includes('const {workspace:_journalWorkspace,...journalNote}=journal;Object.assign(n,journalNote)'), 'the journal workspace routing field is removed before the note is updated');
+  assert.ok(init.includes('const {workspace:_journalWorkspace,...journalNote}=entry;Object.assign(n,journalNote)'), 'the journal workspace routing field is removed before the note is updated');
   assert.ok(!init.includes('Object.assign(n,journal)'), 'the raw journal record is never assigned onto the note');
+});
+
+test('the recovery journal keeps every pending note, drops oldest first when storage is full, and still reads the legacy single-note format', () => {
+  const writer=section('function writeRecoveryJournal(){', 'let saveFailure=false');
+  assert.ok(writer.includes('const pending=[...pendingJournalNotes.entries()];pendingJournalNotes.clear();'), 'all pending journal notes are taken, not only the last one');
+  assert.ok(writer.includes('for(const [n,wid] of pending)'), 'every pending note gets a journal entry');
+  assert.ok(writer.includes('while(entries.length)'), 'writing retries with fewer entries when localStorage refuses the payload');
+  assert.ok(writer.includes("localStorage.setItem('workspace-notes-journal',JSON.stringify({entries}))"), 'the journal stores the entry list under the existing key');
+  const init=section("if(!storeState){", 'function initStatic(){');
+  assert.ok(init.includes('for(const entry of journalEntries(journal))'), 'recovery applies every journaled note on load');
+  const lazy=section("let journal;try{journal=JSON.parse(localStorage.getItem('workspace-notes-journal')", 'async function wsLoadNote(');
+  assert.ok(lazy.includes('journalKeys=new Set(journalEntries(journal).map(entry=>entry.workspace'), 'lazy loading eager-loads every journaled note');
+  assert.ok(lazy.includes("!journalKeys.has(w.id+':'+n.id)"), 'the eager-load check uses the journaled note keys');
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function journalEntries(raw)', 'function writeRecoveryJournal(){'), ctx);
+  assert.deepEqual(plain(ctx.journalEntries(null)), []);
+  assert.deepEqual(plain(ctx.journalEntries({id:'n1',workspace:'w1',source:'x'}).map(e=>e.id)), ['n1'], 'a legacy single-note journal is read as one entry');
+  assert.deepEqual(plain(ctx.journalEntries({entries:[{id:'a',workspace:'w'},{id:'b',workspace:'w'},null]}).map(e=>e.id)), ['a','b'], 'the multi-note journal reads all of its entries');
 });

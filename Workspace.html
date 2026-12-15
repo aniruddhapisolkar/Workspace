@@ -8069,7 +8069,7 @@ async function init(){
   w.panes[0]={tabs:[start.id],active:start.id,history:[start.id],pos:0};
   storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{theme:'dark',fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560}};
  }
- try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');if(journal){const w=storeState.workspaces.find(w=>w.id===journal.workspace),n=w?.notes.find(n=>n.id===journal.id);if(n&&journal.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(journal)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof journal.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,journal.source);const {workspace:_journalWorkspace,...journalNote}=journal;Object.assign(n,journalNote);dirty=true;}}}catch{}
+ try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');for(const entry of journalEntries(journal)){const w=storeState.workspaces.find(w=>w.id===entry.workspace),n=w?.notes.find(n=>n.id===entry.id);if(n&&entry.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof entry.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,entry.source);const {workspace:_journalWorkspace,...journalNote}=entry;Object.assign(n,journalNote);dirty=true;}}}catch{}
  storeState.settings={fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560,...storeState.settings};
  if(Object.hasOwn(storeState.settings,'marginalia')){delete storeState.settings.marginalia;dirty=true;}
  if(!storeState.settings.editorialScale){if(storeState.settings.fontSize===18)storeState.settings.fontSize=16;storeState.settings.editorialScale=true;dirty=true;}
@@ -8089,13 +8089,21 @@ const persistedNotes=new Map(),pendingJournalNotes=new Map();
 let changeGeneration=0,savedGeneration=-1,journalTimer=0,statusTimer=0;
 function noteStorageStamp(n){const {html,source,...metadata}=n;return {html,source,metadata:JSON.stringify(metadata)};}
 function sameNoteStamp(a,b){return !!a&&a.html===b.html&&a.source===b.source&&a.metadata===b.metadata;}
+function journalEntries(raw){if(!raw||typeof raw!=='object')return[];if(Array.isArray(raw.entries))return raw.entries.filter(entry=>entry&&typeof entry==='object');return raw.id&&raw.workspace?[raw]:[];}
 function writeRecoveryJournal(){
  clearTimeout(journalTimer);journalTimer=0;if(!pendingJournalNotes.size)return;
- const [n,wid]=[...pendingJournalNotes.entries()].at(-1);pendingJournalNotes.clear();
+ const pending=[...pendingJournalNotes.entries()];pendingJournalNotes.clear();
  // A file's deletion flag, its removed links and the source changes commit
  // together in IndexedDB. Never journal half of that transaction alone.
- if(trashLinkJournalBlocked.has(n))return;
- try{if((n.html?.length||0)+(n.source?.length||0)<700000)localStorage.setItem('workspace-notes-journal',JSON.stringify({...n,workspace:wid}));}catch{}
+ const entries=[];
+ for(const [n,wid] of pending){
+  if(trashLinkJournalBlocked.has(n))continue;
+  if((n.html?.length||0)+(n.source?.length||0)>=700000)continue;
+  entries.push({...n,workspace:wid});
+ }
+ while(entries.length){
+  try{localStorage.setItem('workspace-notes-journal',JSON.stringify({entries}));return;}catch{entries.shift();}
+ }
 }
 let saveFailure=false,pendingSince=0,pendingStatusTimer=0;
 const savePendingDelay=2500;
@@ -14250,11 +14258,11 @@ readStoredNotes=async function(state){
   for(const w of state.workspaces)for(const n of w.notes){persistedNotes.set(w.id+':'+n.id,null);wsTrackNote(w,n);wsLoaded.add(n);}
   dirty=true;return;
  }
- let journal;try{journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');}catch{}
+ let journal;try{journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');}catch{}const journalKeys=new Set(journalEntries(journal).map(entry=>entry.workspace+':'+entry.id));
  const reads=[];const tx=db.transaction('notes'),os=tx.objectStore('notes');
  for(const w of state.workspaces){const active=new Set(w.id===state.active?w.panes.map(p=>p.active):[]);
   w.notes=w.notes.map(ref=>{const n={...wsMeta(ref.meta),id:ref.id};wsOwners.set(n,w);wsRef.set(n,ref);persistedNotes.set(w.id+':'+n.id,wsMetaStamp(n));
-   if(!active.has(n.id)&&!(journal?.workspace===w.id&&journal.id===n.id)){wsLazy.set(n,{w});return n;}
+   if(!active.has(n.id)&&!journalKeys.has(w.id+':'+n.id)){wsLazy.set(n,{w});return n;}
    reads.push(request(os.get(w.id+':'+n.id)).then(row=>{if(!row?.note)throw Error('A saved note is missing. No changes were made.');Object.assign(n,row.note,wsMeta(ref.meta));for(const k of wsMetaKeys)if(!Object.hasOwn(ref.meta,k))delete n[k];wsLoaded.add(n);}));return n;});
  }
  await Promise.all(reads);savedGeneration=changeGeneration;wsStructural=false;
