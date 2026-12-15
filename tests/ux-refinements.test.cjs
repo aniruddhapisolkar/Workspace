@@ -2354,6 +2354,28 @@ test('compressed portable imports are capped independently of the size claimed i
   assert.deepEqual(plain(calls),[100],'the oversized claim never reaches the decompression stream');
 });
 
+test('a copied password is cleared from the clipboard after a timeout, while other fields are left alone', async () => {
+  const writes=[],timers=[];
+  const ctx=vm.createContext({
+    passwordFields:[['password','Password'],['username','Username']],
+    navigator:{clipboard:{writeText:async text=>{writes.push(text);}}},
+    document:{activeElement:null},
+    flash:()=>{},icon:()=>'',
+    setTimeout:(run,ms)=>{timers.push({run,ms});return timers.length;},
+    clearTimeout:()=>{},
+  });
+  vm.runInContext(section('async function copyPasswordField(entry,key,button){', 'function passwordCopyMenu('),ctx);
+  await ctx.copyPasswordField({password:'s3cret!',username:'ada'},'password',null);
+  assert.deepEqual(plain(writes),['s3cret!'],'the password is copied');
+  const clear=timers.find(t=>t.ms===30000);
+  assert.ok(clear,'clearing the clipboard is scheduled after the copy');
+  await ctx.copyPasswordField({password:'s3cret!',username:'ada'},'username',null);
+  assert.deepEqual(plain(writes),['s3cret!','ada'],'the username is copied too');
+  assert.equal(timers.filter(t=>t.ms===30000).length,1,'copying a non-password field does not schedule a clipboard clear');
+  await clear.run();
+  assert.equal(writes.at(-1),'','the scheduled clear overwrites the clipboard with empty text');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
