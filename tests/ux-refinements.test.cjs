@@ -2265,6 +2265,14 @@ test('the password folder tree walks folders with an explicit stack instead of r
   assert.ok(!branch.includes('branch(f.id,depth+1)'), 'the per-folder recursive call that overflowed on deep nesting is gone');
 });
 
+test('table column resizing tolerates non-numeric widths saved by an imported workspace', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function equalTableWidths(count)', 'function serializeMarkdownTable('),ctx);
+  const resized=ctx.resizeTableWidths(['x',50],0,10,100);
+  assert.ok(resized.every(value=>Number.isFinite(value)),'resizing coerces non-numeric saved widths to numbers instead of producing NaN strings');
+  assert.ok(html.includes("widths:(Array.isArray(widths)?widths:[]).map(width=>{const value=+width;return +(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0).toFixed(3);})"),'committing widths coerces and clamps each value instead of calling toFixed on whatever was saved');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
