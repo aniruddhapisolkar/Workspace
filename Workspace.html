@@ -7467,12 +7467,20 @@ function mountPasswordManager(paneEl){
    const visited=new Set(),foldersByParent=new Map(),entriesByFolder=new Map();
    for(const f of data.folders){const parent=f.parent||null;if(!foldersByParent.has(parent))foldersByParent.set(parent,[]);foldersByParent.get(parent).push(f);}
    for(const e of activeEntries){const folder=e.folder||null;if(!entriesByFolder.has(folder))entriesByFolder.set(folder,[]);entriesByFolder.get(folder).push(e);}
-   function branch(parent,depth){
-    for(const f of sorted(foldersByParent.get(parent)||[])){if(visited.has(f.id))continue;visited.add(f.id);const row=document.createElement('div');row.className='tree-row vault-folder'+(state.folder===f.id?' current':'')+(state.selectedFolders.has(f.id)?' selected':'');row.setAttribute('aria-selected',String(state.selectedFolders.has(f.id)));row.dataset.passwordFolder=f.id;row.draggable=true;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-expanded',String(!f.closed));row.style.paddingLeft=(5+depth*16)+'px';row.innerHTML='<span class="chevron">'+icon(f.closed?'chevron':'down')+'</span>'+icon(f.closed?'folder':'folderOpen')+'<span class="tree-label">'+esc(f.name)+'</span><button type="button" class="row-menu" aria-label="Password folder options">'+icon('more')+'</button>';
-     row.onclick=e=>{if(e.target.closest('.row-menu'))return passwordFolderMenu(f,e);state.folder=f.id;if(e.shiftKey&&state.folderAnchor){const rows=$$('[data-password-folder]',tree).map(row=>row.dataset.passwordFolder),a=rows.indexOf(state.folderAnchor),b=rows.indexOf(f.id);if(a>=0&&b>=0){state.selectedFolders.clear();for(const id of rows.slice(Math.min(a,b),Math.max(a,b)+1))state.selectedFolders.add(id);}else state.selectedFolders.add(f.id);}else if(e.ctrlKey||e.metaKey){state.selectedFolders.has(f.id)?state.selectedFolders.delete(f.id):state.selectedFolders.add(f.id);state.folderAnchor=f.id;}else{state.selectedFolders.clear();state.selectedFolders.add(f.id);state.folderAnchor=f.id;f.closed=!f.closed;}changed(null,false);renderPasswordTree();};row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}};row.oncontextmenu=e=>{e.preventDefault();passwordFolderMenu(f,e);};tree.append(row);if(!f.closed)branch(f.id,depth+1);
-    }
-    for(const entry of sorted(entriesByFolder.get(parent)||[])){tree.append(entryRow(entry,depth));shown++;}
-   }branch(null,0);
+    function branch(rootParent,rootDepth){
+     const stack=[{parent:rootParent,depth:rootDepth,folders:sorted(foldersByParent.get(rootParent)||[]),index:0}];
+     while(stack.length){
+      const frame=stack.at(-1);
+      if(frame.index<frame.folders.length){
+       const f=frame.folders[frame.index++],depth=frame.depth;if(visited.has(f.id))continue;visited.add(f.id);const row=document.createElement('div');row.className='tree-row vault-folder'+(state.folder===f.id?' current':'')+(state.selectedFolders.has(f.id)?' selected':'');row.setAttribute('aria-selected',String(state.selectedFolders.has(f.id)));row.dataset.passwordFolder=f.id;row.draggable=true;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-expanded',String(!f.closed));row.style.paddingLeft=(5+depth*16)+'px';row.innerHTML='<span class="chevron">'+icon(f.closed?'chevron':'down')+'</span>'+icon(f.closed?'folder':'folderOpen')+'<span class="tree-label">'+esc(f.name)+'</span><button type="button" class="row-menu" aria-label="Password folder options">'+icon('more')+'</button>';
+     row.onclick=e=>{if(e.target.closest('.row-menu'))return passwordFolderMenu(f,e);state.folder=f.id;if(e.shiftKey&&state.folderAnchor){const rows=$$('[data-password-folder]',tree).map(row=>row.dataset.passwordFolder),a=rows.indexOf(state.folderAnchor),b=rows.indexOf(f.id);if(a>=0&&b>=0){state.selectedFolders.clear();for(const id of rows.slice(Math.min(a,b),Math.max(a,b)+1))state.selectedFolders.add(id);}else state.selectedFolders.add(f.id);}else if(e.ctrlKey||e.metaKey){state.selectedFolders.has(f.id)?state.selectedFolders.delete(f.id):state.selectedFolders.add(f.id);state.folderAnchor=f.id;}else{state.selectedFolders.clear();state.selectedFolders.add(f.id);state.folderAnchor=f.id;f.closed=!f.closed;}changed(null,false);renderPasswordTree();};row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}};row.oncontextmenu=e=>{e.preventDefault();passwordFolderMenu(f,e);};tree.append(row);
+       if(!f.closed)stack.push({parent:f.id,depth:depth+1,folders:sorted(foldersByParent.get(f.id)||[]),index:0});
+       continue;
+      }
+      for(const entry of sorted(entriesByFolder.get(frame.parent)||[])){tree.append(entryRow(entry,frame.depth));shown++;}
+      stack.pop();
+     }
+    }branch(null,0);
   }
   if(!shown&&(q||!activeEntries.length)){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=q?'No passwords match “'+state.query.trim()+'”':'No passwords yet';tree.append(empty);}tree.scrollTop=scroll;
  }

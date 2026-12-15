@@ -2258,6 +2258,13 @@ test('trash tree walks deep and cyclic folder chains iteratively without overflo
   assert.deepEqual(plain(cyclic.map(e=>[e.kind,e.item.id,e.depth])),[['folder','A',0],['folder','B',1],['note','n1',1]],'a cyclic folder pair appears once instead of being duplicated by the fallback pass');
 });
 
+test('the password folder tree walks folders with an explicit stack instead of recursing per nesting level', () => {
+  const branch=section('function branch(rootParent,rootDepth){', 'if(!shown&&(q||!activeEntries.length))');
+  assert.ok(branch.includes('const stack=[{parent:rootParent,depth:rootDepth'), 'folder traversal starts from an explicit stack');
+  assert.ok(branch.includes('if(!f.closed)stack.push({parent:f.id,depth:depth+1'), 'open folders are pushed onto the stack rather than recursed into');
+  assert.ok(!branch.includes('branch(f.id,depth+1)'), 'the per-folder recursive call that overflowed on deep nesting is gone');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
