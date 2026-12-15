@@ -2194,3 +2194,10 @@ test('untrusted HTML is first parsed in an inert DOMParser document, so inline h
   assert.ok(assetIds.includes("new DOMParser().parseFromString(String(note.html||''),'text/html').body"), 'noteAssetIds parses stored note HTML in an inert document');
   assert.ok(!assetIds.includes('innerHTML=note.html'), 'noteAssetIds never assigns raw note HTML to a live element');
 });
+
+test('ZIP import caps inflated bytes at the declared size instead of buffering the whole stream', () => {
+  const zip=section('async function unzip(file)', 'function mimeFor(');
+  assert.ok(zip.includes("new DecompressionStream('deflate-raw')).getReader()"), 'deflate entries are read through a cancellable reader');
+  assert.ok(zip.includes('if(inflated>outSize)'), 'inflation stops as soon as it exceeds the uncompressed size in the ZIP index');
+  assert.ok(!zip.includes("pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()"), 'the inflated stream is never buffered whole before its size is checked');
+});
