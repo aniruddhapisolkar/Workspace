@@ -1606,8 +1606,10 @@ dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[ty
  }
 }
 dialog.workspaces-dialog{width:min(560px,calc(100vw - 32px))}
-.workspace-actions{display:flex;flex-wrap:wrap;gap:8px}
-.workspace-actions button{padding:6px 8px;border:1px solid var(--line)}
+dialog.workspaces-dialog .buttons{flex-wrap:wrap;justify-content:flex-start;margin-top:16px;padding-top:0;border-top:0}
+dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
+.workspace-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.workspace-actions button{flex:1 1 120px;min-height:32px;padding:8px;border:1px solid var(--line);white-space:nowrap}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
