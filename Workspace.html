@@ -3063,6 +3063,9 @@ function renderSourceHTML(source,n,finish=safeHTML,canvasPreview=false){
    if(token.type==='code'&&keys.has(offset))token.canvasCodeKey=keys.get(offset);
   }
   return finish(sourceParser.parser(tokens));
+ }catch(error){
+  if(error instanceof RangeError)return finish('<pre>'+esc(source)+'</pre>');
+  throw error;
  }finally{sourceRenderNote=before;}
 }
 function codeFoldKey(source,seen){

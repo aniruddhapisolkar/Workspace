@@ -2273,6 +2273,15 @@ test('table column resizing tolerates non-numeric widths saved by an imported wo
   assert.ok(html.includes("widths:(Array.isArray(widths)?widths:[]).map(width=>{const value=+width;return +(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0).toFixed(3);})"),'committing widths coerces and clamps each value instead of calling toFixed on whatever was saved');
 });
 
+test('deeply nested Markdown degrades to escaped plain text instead of throwing RangeError through the editor', () => {
+  const ctx=vm.createContext({safeHTML:value=>value,esc:value=>String(value).replace(/</g,'&lt;'),normalizeIndentedMarkdown:value=>value,sourceRenderNote:null});
+  vm.runInContext("sourceParser={parse(){throw new RangeError('Maximum call stack size exceeded');}};",ctx);
+  vm.runInContext(section('function renderSourceHTML(source,n,finish=safeHTML,canvasPreview=false){', 'function codeFoldKey('),ctx);
+  assert.equal(ctx.renderSourceHTML('<b>deep</b>',{}),'<pre>&lt;b>deep&lt;/b></pre>','a stack overflow while parsing falls back to the escaped source');
+  ctx.sourceParser={parse(){throw Error('boom');}};
+  assert.throws(()=>ctx.renderSourceHTML('x',{}),/boom/,'non-overflow parse errors still propagate');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
