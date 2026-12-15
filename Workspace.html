@@ -2491,9 +2491,10 @@ function imageRowMembers(block){
  return media.length>=2?media:[];
 }
 function validImageRowLayout(layout,count){
- if(!layout||layout.positions?.length!==count)return false;
+ if(!layout||!Array.isArray(layout.positions)||layout.positions.length!==count)return false;
  let end=0;
  return layout.positions.every(p=>{
+  if(!p||typeof p!=='object')return false;
   const valid=Number.isFinite(p.left)&&Number.isFinite(p.width)&&p.left>=end-.0001&&p.width>0&&p.left+p.width<=1.0001;
   end=p.left+p.width;return valid;
  })&&(!layout.equalRatio||Number.isFinite(layout.equalRatio)&&layout.equalRatio>=.1&&layout.equalRatio<=10);

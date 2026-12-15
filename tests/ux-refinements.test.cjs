@@ -2324,6 +2324,14 @@ test('code highlighting stays linear on unterminated block comments and still hi
   assert.ok(out.includes('/* x'),'the source text survives highlighting');
 });
 
+test('validImageRowLayout rejects malformed layouts with false instead of throwing', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function validImageRowLayout(layout,count){', 'function defaultImageRowLayout('),ctx);
+  assert.equal(ctx.validImageRowLayout({positions:[null,{left:.5,width:.5}]},2),false,'a null position is invalid, not a crash');
+  assert.equal(ctx.validImageRowLayout({positions:'ab'},2),false,'a non-array positions value is invalid, not a crash');
+  assert.equal(ctx.validImageRowLayout({positions:[{left:0,width:.5},{left:.5,width:.5}]},2),true,'a well-formed layout still validates');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
