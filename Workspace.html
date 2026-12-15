@@ -16376,13 +16376,21 @@ trashTreeEntries=function(notes,w=workspace()){
   childNotes.get(parent).push(note);
  }
  const result=[];
- function visit(parent,depth){
-  const children=[...(childFolders.get(parent)||[]).map(item=>({kind:'folder',item})),...(childNotes.get(parent)||[]).map(item=>({kind:'note',item}))].sort(treeEntryCompare);
-  for(const child of children){if(child.kind==='folder'){if(visited.has(child.item.id))continue;visited.add(child.item.id);result.push({...child,depth});visit(child.item.id,depth+1);}else result.push({...child,depth});}
+ const sortedChildren=parent=>[...(childFolders.get(parent)||[]).map(item=>({kind:'folder',item})),...(childNotes.get(parent)||[]).map(item=>({kind:'note',item}))].sort(treeEntryCompare);
+ function visit(rootParent,rootDepth){
+  const stack=[{parent:rootParent,depth:rootDepth,children:sortedChildren(rootParent),index:0}];
+  while(stack.length){
+   const frame=stack.at(-1);
+   if(frame.index>=frame.children.length){stack.pop();continue;}
+   const child=frame.children[frame.index++];
+   if(child.kind==='folder'){if(visited.has(child.item.id))continue;visited.add(child.item.id);result.push({...child,depth:frame.depth});stack.push({parent:child.item.id,depth:frame.depth+1,children:sortedChildren(child.item.id),index:0});}
+   else result.push({...child,depth:frame.depth});
+  }
  }
  visit(null,0);
  // Keep broken/cyclic imported folder references visible rather than silently hiding files.
- for(const folder of w.folders.filter(folder=>folder.deleted&&includedFolders.has(folder.id)&&!visited.has(folder.id)).sort((a,b)=>treeEntryCompare({kind:'folder',item:a},{kind:'folder',item:b}))){
+ for(const folder of w.folders.filter(folder=>folder.deleted&&includedFolders.has(folder.id)).sort((a,b)=>treeEntryCompare({kind:'folder',item:a},{kind:'folder',item:b}))){
+  if(visited.has(folder.id))continue;
   result.push({kind:'folder',item:folder,depth:0});visited.add(folder.id);visit(folder.id,1);
  }
  const shownNotes=new Set(result.filter(entry=>entry.kind==='note').map(entry=>entry.item.id));

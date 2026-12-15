@@ -2246,6 +2246,18 @@ test('a workspace export cancelled by switching workspaces mid-load says nothing
   assert.ok(wrapper.includes("if(w!==workspace()){flash('Export cancelled: the workspace changed while it was loading. Nothing was exported.',true);return;}"), 'switching workspaces during the lazy load reports the cancelled export instead of silently doing nothing');
 });
 
+test('trash tree walks deep and cyclic folder chains iteratively without overflow or duplicates', () => {
+  const ctx=vm.createContext({workspace:()=>({folders:[],notes:[]}),workspaceIndex:()=>({foldersById:new Map()}),query:''});
+  vm.runInContext(section('const treeNameCollator=', 'function flattenedTreeEntries(')+'var trashTreeEntries;'+section('trashTreeEntries=function(notes,w=workspace())', '/* Permanently remove only expired'),ctx);
+  const run=(folders,notes)=>{const w={folders,notes};ctx.workspaceIndex=()=>({foldersById:new Map(folders.map(f=>[f.id,f]))});return ctx.trashTreeEntries(notes,w);};
+  const deepFolders=Array.from({length:8000},(_,i)=>({id:'f'+i,name:'F'+String(i).padStart(5,'0'),deleted:1,...(i?{parent:'f'+(i-1)}:{})}));
+  const deep=run(deepFolders,[{id:'deep-note',title:'Deep',folder:'f7999',deleted:1}]);
+  assert.equal(deep.length,8001,'an 8000-deep deleted folder chain renders every folder and its note');
+  assert.deepEqual([deep.at(-1).item.id,deep.at(-1).depth],['deep-note',8000],'the deepest note keeps its full depth instead of overflowing the stack');
+  const cyclic=run([{id:'A',name:'Alpha',parent:'B',deleted:1},{id:'B',name:'Beta',parent:'A',deleted:1}],[{id:'n1',title:'Note',folder:'A',deleted:1}]);
+  assert.deepEqual(plain(cyclic.map(e=>[e.kind,e.item.id,e.depth])),[['folder','A',0],['folder','B',1],['note','n1',1]],'a cyclic folder pair appears once instead of being duplicated by the fallback pass');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
