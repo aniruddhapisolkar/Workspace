@@ -108,7 +108,7 @@ test('unused attachment review ignores referenced notes, canvases and wallpaper'
   const noteAssetIds=note=>note.asset?new Set([note.asset]):note.canvas?new Set(note.canvas.items.map(item=>item.asset).filter(Boolean)):new Set([...String(note.html||'').matchAll(/data-asset="([^"]+)"/g)].map(match=>match[1]));
   const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function unusedAttachmentAssets(', 'function attachmentSizeLabel('),ctx);
   assert.deepEqual(plain(ctx.unusedAttachmentAssets(w).map(asset=>asset.id)),['orphan']);
-  assert.match(html,/\$\('#cleanup-workspace'\)\.onclick=\(\)=>void cleanUpWorkspaceDialog\(\)/);
+  assert.ok(section('function filesMenu(', 'function emptyFolderCandidates(').includes("{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog}"), 'Clean up Workspace is offered from the sidebar menu');
 });
 
 test('offline code highlighting escapes source and does not read comments inside strings', () => {
@@ -1616,6 +1616,11 @@ test('the sidebar File options menu no longer offers Open image or PDF', () => {
   assert.ok(!menu.includes("{label:'Files'}") && !menu.includes("{label:'Help'}") && !menu.includes("'-'"), 'the Files and Help headings and the rule between the sections should be gone');
   assert.ok(menu.includes("run:()=>exportDialog([...selected])},\n  {text:'Keyboard shortcuts'"), 'Keyboard shortcuts sits directly below Export selected files, with nothing between them');
   assert.ok(section('function workspaceDialog(', 'function resetRememberedPane(').includes('Export workspace'), 'workspace export belongs at the workspace switcher');
+  const switcher=section('function workspaceDialog(', 'function resetRememberedPane(');
+  assert.ok(!switcher.includes('Workspace actions') && !switcher.includes('<details') && !switcher.includes('cleanup-workspace'), 'the workspace switcher shows its action buttons by default, with no toggle and no Clean up button');
+  assert.deepEqual([...switcher.matchAll(/id="(rename-workspace|export-workspace|delete-workspace)"/g)].map(m=>m[1]),['rename-workspace','export-workspace','delete-workspace'],'Delete workspace sits where Clean up workspace was, right after Export workspace');
+  assert.ok(!html.includes('workspace-delete-action'), 'the Delete workspace button is no longer pushed onto its own right-aligned row');
+  assert.ok(switcher.includes("'workspaces-dialog'") && html.includes('dialog.workspaces-dialog{width:min(560px,calc(100vw - 32px))}'), 'the switcher dialog is wide enough for Rename, Export and Delete on one row');
   assert.ok(html.includes('insertMedia(files,editor)'), 'inserting an image or PDF into a note should keep working');
 });
 
