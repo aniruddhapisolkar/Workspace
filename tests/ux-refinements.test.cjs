@@ -784,6 +784,12 @@ test('sidebar counts use singular labels for one', () => {
   assert.equal(ctx.countLabel(1,'item','items'),'1 item');
 });
 
+test('Archive browse count follows visible items like the Files tree', () => {
+  assert.ok(html.includes("archiveBrowse=archiveMode&&!trashMode&&!query.trim()&&!sidebarSearchFolderId(w)"), 'browsing Archive without a search is recognised');
+  assert.ok(html.includes("searchMode&&!archiveBrowse?(trashMode?countLabel(resultCount,'item','items'):countLabel(notesCount,'note','notes'))"), 'only searches and Trash keep the notes/results count');
+  assert.ok(html.includes(":countLabel(itemsCount,'item','items')"), 'Archive browse shows the same visible item count as Files, so collapsing a folder lowers it');
+});
+
 test('button menus drop below the button and right-align when needed', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function menuViewportPosition(', 'let currentMenuAnchor'),ctx);
