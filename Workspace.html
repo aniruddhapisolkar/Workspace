@@ -8231,7 +8231,7 @@ function updateStatus(){
 function plainText(html){return cachedPlainText(String(html||''));}
 function extractPlainText(html){
  if(!html)return '';
- const el=document.createElement('div');el.innerHTML=html;
+ const el=new DOMParser().parseFromString(String(html),'text/html').body;
  if(html.includes('math-widget'))$$('.math-widget',el).forEach(m=>m.replaceWith(m.dataset.tex||''));
  if(html.includes('media'))$$('.media',el).forEach(m=>m.replaceWith(workspace()?.assets[m.dataset.asset]?.name||''));
  if(html.includes('<br'))$$('br',el).forEach(b=>b.replaceWith('\n'));
@@ -11332,7 +11332,7 @@ function travel(dir){const p=pane(),target=paneHistoryDestination(p,dir);if(!tar
 function resizePanes(e){e.preventDefault();cancelTabSplitAnimation();const rect=$('#panes').getBoundingClientRect();const move=e=>{workspace().splitRatio=Math.max(.2,Math.min(.8,(e.clientX-rect.left)/rect.width));$$('.pane').forEach((p,i)=>p.style.flexBasis=(i?1-workspace().splitRatio:workspace().splitRatio)*100+'%');};const end=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);changed();};document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);}
 function sanitize(html){return DOMPurify.sanitize(String(html||''),{ADD_ATTR:['contenteditable','data-asset','data-kind','data-align','data-width','data-tex','data-display','data-note','data-page','data-zoom','data-name','data-lang','checked'],FORBID_TAGS:['style','script','iframe','object','embed','form','input','audio','video','source','track'],ALLOW_DATA_ATTR:true}).replace(/<a\s/gi,'<a rel="noopener noreferrer" ');}
 // Checkboxes are restored explicitly, while arbitrary imported form controls are excluded.
-function safeHTML(html){const d=document.createElement('div');d.innerHTML=html;$$('input[type=checkbox]',d).forEach(x=>{const s=document.createElement('span');s.dataset.checkbox=x.checked||x.hasAttribute('checked')?'1':'0';x.replaceWith(s);});const clean=sanitize(d.innerHTML);d.innerHTML=clean;$$('[data-checkbox]',d).forEach(x=>{const c=document.createElement('input');c.type='checkbox';c.checked=x.dataset.checkbox==='1';if(c.checked)c.setAttribute('checked','');c.contentEditable='false';x.replaceWith(c);});return d.innerHTML;}
+function safeHTML(html){const d=new DOMParser().parseFromString(String(html??''),'text/html').body;$$('input[type=checkbox]',d).forEach(x=>{const s=d.ownerDocument.createElement('span');s.dataset.checkbox=x.checked||x.hasAttribute('checked')?'1':'0';x.replaceWith(s);});const clean=sanitize(d.innerHTML);d.innerHTML=clean;$$('[data-checkbox]',d).forEach(x=>{const c=d.ownerDocument.createElement('input');c.type='checkbox';c.checked=x.dataset.checkbox==='1';if(c.checked)c.setAttribute('checked','');c.contentEditable='false';x.replaceWith(c);});return d.innerHTML;}
 function saveEditor(editor){sourceEditors.get(editor)?.save();}
 function ensureMath(){if(window.katex)return;const css=document.createElement('style');css.textContent=$('#math-style-source').textContent;document.head.append(css);const js=document.createElement('script');js.textContent=$('#math-engine-source').textContent;document.head.append(js);js.remove();}
 function mathHTML(tex,display=false){return '<span class="math-widget'+(display?' block':'')+'" contenteditable="false" data-tex="'+esc(tex)+'" data-display="'+(display?'1':'0')+'" title="Double-click to edit equation"></span>';}
@@ -12520,7 +12520,7 @@ function canvasItemAssetIds(item){
 }
 function noteAssetIds(note){
  if(isCanvasFile(note))return new Set(note.canvas.items.flatMap(item=>[...canvasItemAssetIds(item)]));
- const ids=new Set(note.asset?[note.asset]:[]),root=document.createElement('div');root.innerHTML=note.html||'';
+ const ids=new Set(note.asset?[note.asset]:[]),root=new DOMParser().parseFromString(String(note.html||''),'text/html').body;
  for(const media of $$('[data-asset]',root))ids.add(media.dataset.asset);
  return ids;
 }

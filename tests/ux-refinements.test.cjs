@@ -2182,3 +2182,15 @@ test('PDF wheel and pinch zoom are proportional to the movement instead of fixed
   assert.ok(html.includes("if(action==='in')return zoom(1.2);if(action==='out')return zoom(1/1.2);"), 'the zoom buttons step by 1.2x instead of 1.25x');
   assert.ok(html.includes("zoom(e.key==='-'?1/1.2:1.2)"), 'the keyboard zoom shortcuts step by 1.2x instead of 1.25x');
 });
+
+test('untrusted HTML is first parsed in an inert DOMParser document, so inline handlers cannot fire before sanitizing', () => {
+  const safe=section('function safeHTML(html)', 'function renderMathWidgets(');
+  assert.ok(safe.includes("new DOMParser().parseFromString(String(html??''),'text/html').body"), 'safeHTML parses its input in an inert document instead of a live div');
+  assert.ok(!safe.includes('innerHTML=html'), 'safeHTML never assigns raw HTML to a live element');
+  const plain=section('function extractPlainText(html)', 'function refreshTreeSelection(');
+  assert.ok(plain.includes("new DOMParser().parseFromString(String(html),'text/html').body"), 'extractPlainText parses in an inert document');
+  assert.ok(!plain.includes('innerHTML=html'), 'extractPlainText never assigns raw HTML to a live element');
+  const assetIds=section('function noteAssetIds(note)', 'function noteAssets(');
+  assert.ok(assetIds.includes("new DOMParser().parseFromString(String(note.html||''),'text/html').body"), 'noteAssetIds parses stored note HTML in an inert document');
+  assert.ok(!assetIds.includes('innerHTML=note.html'), 'noteAssetIds never assigns raw note HTML to a live element');
+});
