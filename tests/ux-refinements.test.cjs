@@ -2245,3 +2245,8 @@ test('a workspace export cancelled by switching workspaces mid-load says nothing
   const wrapper=section('const wsOriginalExportWorkspace=exportWorkspace;', '/* Structural operations reconcile');
   assert.ok(wrapper.includes("if(w!==workspace()){flash('Export cancelled: the workspace changed while it was loading. Nothing was exported.',true);return;}"), 'switching workspaces during the lazy load reports the cancelled export instead of silently doing nothing');
 });
+
+test('an import whose save fails warns instead of only flashing success', () => {
+  const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
+  assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
+});
