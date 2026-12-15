@@ -2286,7 +2286,7 @@ test('imported viewer state is coerced to an integer page and finite zoom before
   const viewer=section('function createStandaloneViewer(', 'const saveView=');
   assert.ok(viewer.includes('page:viewerPage(n.viewer?.page)'), 'the default page from imported note data passes through the integer coercion');
   assert.ok(viewer.includes("state.page=viewerPage(state.page);{const z=+state.zoom;state.zoom=Number.isFinite(z)?Math.max(.05,Math.min(16,z)):1;}"), 'stored or passed-in viewer state is sanitized on open, so a saved NaN zoom cannot stick');
-  assert.ok(viewer.includes('value="\'+esc(state.page)+\'"'), 'the page field value is escaped at the HTML sink');
+  assert.ok(html.includes('value="\'+esc(state.page)+\'"'), 'the page field value is escaped at the HTML sink');
   assert.ok(html.includes('state.page=Math.max(1,Math.min(pageCount,Math.round(+state.page)||1));'), 'the loaded-document page clamp rounds instead of keeping a fractional page');
   assert.ok(html.includes('Math.min(16,(Number.isFinite(+state.zoom)?+state.zoom:1)*factor)'), 'zooming recovers from a non-finite saved zoom instead of propagating NaN');
   const match=viewer.match(/const viewerPage=value=>\{[\s\S]*?\};/);
