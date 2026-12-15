@@ -2234,3 +2234,9 @@ test('the recovery journal keeps every pending note, drops oldest first when sto
   assert.deepEqual(plain(ctx.journalEntries({id:'n1',workspace:'w1',source:'x'}).map(e=>e.id)), ['n1'], 'a legacy single-note journal is read as one entry');
   assert.deepEqual(plain(ctx.journalEntries({entries:[{id:'a',workspace:'w'},{id:'b',workspace:'w'},null]}).map(e=>e.id)), ['a','b'], 'the multi-note journal reads all of its entries');
 });
+
+test('the capture-phase undo handler uses the order-aware file undo, so tree Ctrl+Z undoes the most recent operation', () => {
+  const roots=section("document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||$('#dialog').open", '</script>');
+  assert.ok(roots.includes("undoFileOperation(workspace(),e.shiftKey||key==='y')"), 'the document capture handler dispatches to undoFileOperation, which picks the newest of import and trash history');
+  assert.ok(!roots.includes("undoFileImport(workspace(),e.shiftKey||key==='y')){e.preventDefault();e.stopPropagation();}"), 'the capture handler no longer bypasses trash history and stops the order-aware handler from running');
+});

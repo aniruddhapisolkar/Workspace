@@ -5855,7 +5855,7 @@ function createContentViewer(view){
  const info=document.createElement('p');info.className='content-hint';info.textContent='This file is stored in your workspace. Download it to open it in its associated application.';body.append(info);return ()=>{};
 }
 document.addEventListener('click',e=>{const button=e.target.closest('[data-diagram-source]');if(button){e.preventDefault();e.stopPropagation();openDiagramPreview(button.dataset.diagramSource);}},true);
-document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||$('#dialog').open||isEditableTarget(e.target)||e.target.closest('.note-reading,.canvas-pane,.embedded-file-reader,.embedded-file-back,.content-reader,.markup-dialog'))return;const key=e.key.toLowerCase();if(['z','y'].includes(key)&&undoFileImport(workspace(),e.shiftKey||key==='y')){e.preventDefault();e.stopPropagation();}},true);
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||$('#dialog').open||isEditableTarget(e.target)||e.target.closest('.note-reading,.canvas-pane,.embedded-file-reader,.embedded-file-back,.content-reader,.markup-dialog'))return;const key=e.key.toLowerCase();if(['z','y'].includes(key)&&undoFileOperation(workspace(),e.shiftKey||key==='y')){e.preventDefault();e.stopPropagation();}},true);
 
 </script>
 <script>/* File navigation, tab ordering and full-pane media viewers. */
