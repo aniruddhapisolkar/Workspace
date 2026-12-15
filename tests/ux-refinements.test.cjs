@@ -2299,6 +2299,20 @@ test('imported viewer state is coerced to an integer page and finite zoom before
   assert.equal(ctx.__vp(0),1,'page zero falls back to the first page');
 });
 
+test('folder descendants are collected with a children map in one pass, even for reversed deep chains', () => {
+  const folders=Array.from({length:8000},(_,i)=>({id:'f'+i,...(i?{parent:'f'+(i-1)}:{})})).reverse();
+  const ctx=vm.createContext({workspace:()=>({folders})});
+  vm.runInContext(section('function descendants(id)', 'function inArchive('),ctx);
+  const started=Date.now();
+  const all=ctx.descendants('f0');
+  assert.equal(all.size,8000,'every descendant of the root is found');
+  assert.ok(all.has('f7999'),'the deepest descendant is included');
+  assert.ok(Date.now()-started<1000,'an 8000-deep child-first chain resolves without repeated rescans');
+  const cyclic=vm.createContext({workspace:()=>({folders:[{id:'a',parent:'b'},{id:'b',parent:'a'}]})});
+  vm.runInContext(section('function descendants(id)', 'function inArchive('),cyclic);
+  assert.deepEqual(plain([...cyclic.descendants('a')].sort()),['a','b'],'a parent cycle terminates with each folder once');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
