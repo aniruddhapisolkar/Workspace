@@ -2210,3 +2210,9 @@ test('a save snapshots asset metadata and deletions before preparing blobs, so m
   assert.ok(save.includes('assetDeletions=new Set(pendingAssets.filter(([,e])=>!e.w.assets[e.id])'), 'asset deletions are also decided at snapshot time, matching the snapshot metadata');
   assert.ok(save.includes(':[...assetDeletions]'), 'the transaction removes only the assets deleted at snapshot time');
 });
+
+test('recovery journal application strips the routing workspace field instead of saving it onto the note', () => {
+  const init=section("if(!storeState){", 'function initStatic(){');
+  assert.ok(init.includes('const {workspace:_journalWorkspace,...journalNote}=journal;Object.assign(n,journalNote)'), 'the journal workspace routing field is removed before the note is updated');
+  assert.ok(!init.includes('Object.assign(n,journal)'), 'the raw journal record is never assigned onto the note');
+});
