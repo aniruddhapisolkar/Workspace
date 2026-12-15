@@ -2282,6 +2282,23 @@ test('deeply nested Markdown degrades to escaped plain text instead of throwing 
   assert.throws(()=>ctx.renderSourceHTML('x',{}),/boom/,'non-overflow parse errors still propagate');
 });
 
+test('imported viewer state is coerced to an integer page and finite zoom before it reaches the toolbar', () => {
+  const viewer=section('function createStandaloneViewer(', 'const saveView=');
+  assert.ok(viewer.includes('page:viewerPage(n.viewer?.page)'), 'the default page from imported note data passes through the integer coercion');
+  assert.ok(viewer.includes("state.page=viewerPage(state.page);{const z=+state.zoom;state.zoom=Number.isFinite(z)?Math.max(.05,Math.min(16,z)):1;}"), 'stored or passed-in viewer state is sanitized on open, so a saved NaN zoom cannot stick');
+  assert.ok(viewer.includes('value="\'+esc(state.page)+\'"'), 'the page field value is escaped at the HTML sink');
+  assert.ok(html.includes('state.page=Math.max(1,Math.min(pageCount,Math.round(+state.page)||1));'), 'the loaded-document page clamp rounds instead of keeping a fractional page');
+  assert.ok(html.includes('Math.min(16,(Number.isFinite(+state.zoom)?+state.zoom:1)*factor)'), 'zooming recovers from a non-finite saved zoom instead of propagating NaN');
+  const match=viewer.match(/const viewerPage=value=>\{[\s\S]*?\};/);
+  assert.ok(match,'viewerPage helper is defined');
+  const ctx=vm.createContext({});
+  vm.runInContext(match[0]+'globalThis.__vp=viewerPage;',ctx);
+  assert.equal(ctx.__vp('"><svg onload=alert(1)>'),1,'markup in an imported page value becomes page 1, never toolbar HTML');
+  assert.equal(ctx.__vp(2.5),3,'a fractional page rounds to an integer');
+  assert.equal(ctx.__vp('7'),7,'a numeric page string still works');
+  assert.equal(ctx.__vp(0),1,'page zero falls back to the first page');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
