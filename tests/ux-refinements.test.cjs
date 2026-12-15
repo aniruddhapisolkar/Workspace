@@ -2240,3 +2240,8 @@ test('the capture-phase undo handler uses the order-aware file undo, so tree Ctr
   assert.ok(roots.includes("undoFileOperation(workspace(),e.shiftKey||key==='y')"), 'the document capture handler dispatches to undoFileOperation, which picks the newest of import and trash history');
   assert.ok(!roots.includes("undoFileImport(workspace(),e.shiftKey||key==='y')){e.preventDefault();e.stopPropagation();}"), 'the capture handler no longer bypasses trash history and stops the order-aware handler from running');
 });
+
+test('a workspace export cancelled by switching workspaces mid-load says nothing was exported', () => {
+  const wrapper=section('const wsOriginalExportWorkspace=exportWorkspace;', '/* Structural operations reconcile');
+  assert.ok(wrapper.includes("if(w!==workspace()){flash('Export cancelled: the workspace changed while it was loading. Nothing was exported.',true);return;}"), 'switching workspaces during the lazy load reports the cancelled export instead of silently doing nothing');
+});
