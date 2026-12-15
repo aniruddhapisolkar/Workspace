@@ -2201,3 +2201,12 @@ test('ZIP import caps inflated bytes at the declared size instead of buffering t
   assert.ok(zip.includes('if(inflated>outSize)'), 'inflation stops as soon as it exceeds the uncompressed size in the ZIP index');
   assert.ok(!zip.includes("pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()"), 'the inflated stream is never buffered whole before its size is checked');
 });
+
+test('a save snapshots asset metadata and deletions before preparing blobs, so mid-save asset changes cannot dangle', () => {
+  const save=section('saveBinaryState=async function(){', 'const wsOriginalSaveNow=saveNow;');
+  assert.ok(save.includes('assetMetadata=new Map(storeState.workspaces.map(w=>[w,{...wsSetup(w).assets}]))'), 'asset metadata for the state record is captured before the async blob preparation loop');
+  assert.ok(save.includes('assets:assetMetadata.get(w)||{}'), 'the saved state record uses the pre-preparation asset snapshot, not the live asset map');
+  assert.ok(!save.includes('assets:t.assets'), 'assets added during preparation are not referenced by a state record whose transaction never wrote their blobs');
+  assert.ok(save.includes('assetDeletions=new Set(pendingAssets.filter(([,e])=>!e.w.assets[e.id])'), 'asset deletions are also decided at snapshot time, matching the snapshot metadata');
+  assert.ok(save.includes(':[...assetDeletions]'), 'the transaction removes only the assets deleted at snapshot time');
+});

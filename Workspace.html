@@ -14356,7 +14356,7 @@ saveBinaryState=async function(){
  const full=wsStructural;wsStructural=false;
  const currentKeys=new Set(),currentAssetKeys=new Set();
  for(const w of storeState.workspaces){wsReconcile(w,full);if(full){for(const n of w.notes)currentKeys.add(w.id+':'+n.id);for(const id of Object.keys(w.assets))currentAssetKeys.add(w.id+':'+id);}}
- const noteRows=[],assetRows=[],payloads=new Map(),pendingNotes=[...wsDirtyNotes],pendingAssets=[...wsDirtyAssets],known=pendingAssets.length?new Set(persistedBlobKeys):null;
+ const noteRows=[],assetRows=[],payloads=new Map(),pendingNotes=[...wsDirtyNotes],pendingAssets=[...wsDirtyAssets],known=pendingAssets.length?new Set(persistedBlobKeys):null,assetMetadata=new Map(storeState.workspaces.map(w=>[w,{...wsSetup(w).assets}])),assetDeletions=new Set(pendingAssets.filter(([,e])=>!e.w.assets[e.id]).map(([key])=>key));
  for(const [key,entry] of pendingNotes){const {w,n}=entry,t=wsTrack.get(w),index=t?.positions.get(n.id);if(!storeState.workspaces.includes(w)||w.notes[index]!==n)continue;
   const ref=wsSummary(w,n);wsRef.set(n,ref);t.refs[index]=ref;
   let body;if(wsLazy.has(n)){const old=await request(db.transaction('notes').objectStore('notes').get(key));if(!old?.note)throw Error('A saved note is missing.');body={...old.note,...ref.meta};for(const k of wsMetaKeys)if(!Object.hasOwn(ref.meta,k))delete body[k];}else body=structuredClone(n);
@@ -14364,10 +14364,10 @@ saveBinaryState=async function(){
  }
  for(const [key,entry] of pendingAssets){const {w,id}=entry,a=w.assets[id];if(!storeState.workspaces.includes(w)||!a)continue;
   const snap={...a},stamp=assetStorageStamp(a),previous=persistedAssets.get(key),existingHash=persistedAssetRefs.get(key),hash=previous?.data===a.data&&existingHash?existingHash:await prepareAttachmentAsset(snap,payloads,known,a);assetRows.push({key,w,id,snap,hash,stamp,entry});await yieldToUI();}
- const noteRemovals=full?[...persistedNotes.keys()].filter(key=>!currentKeys.has(key)):[],assetRemovals=full?[...persistedAssets.keys()].filter(key=>!currentAssetKeys.has(key)):pendingAssets.filter(([,e])=>!e.w.assets[e.id]).map(([key])=>key);
+ const noteRemovals=full?[...persistedNotes.keys()].filter(key=>!currentKeys.has(key)):[],assetRemovals=full?[...persistedAssets.keys()].filter(key=>!currentAssetKeys.has(key)):[...assetDeletions];
  const assetsChanged=full||assetRemovals.length||assetRows.length;let usedHashes=persistedBlobKeys;
  if(assetsChanged){const refs=new Map(persistedAssetRefs);for(const k of assetRemovals)refs.delete(k);for(const a of assetRows)refs.set(a.key,a.hash);usedHashes=new Set(refs.values());}
- const snapshot={...storeState,storageVersion:4,wsRevision:wsDiskRevision+1,workspaces:storeState.workspaces.map(w=>{const t=wsSetup(w);return {...w,panes:w.panes.map(p=>persistentPane(p,w)),notes:t.refs,assets:t.assets};})};
+ const snapshot={...storeState,storageVersion:4,wsRevision:wsDiskRevision+1,workspaces:storeState.workspaces.map(w=>{const t=wsSetup(w);return {...w,panes:w.panes.map(p=>persistentPane(p,w)),notes:t.refs,assets:assetMetadata.get(w)||{}};})};
  const metadata=structuredClone(snapshot);
  try{await new Promise((resolve,reject)=>{
   const tx=db.transaction(['state','notes','assets','attachment-blobs'],'readwrite'),notes=tx.objectStore('notes'),assets=tx.objectStore('assets'),blobs=tx.objectStore('attachment-blobs');
