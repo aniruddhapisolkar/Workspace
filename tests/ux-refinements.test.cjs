@@ -2313,6 +2313,17 @@ test('folder descendants are collected with a children map in one pass, even for
   assert.deepEqual(plain([...cyclic.descendants('a')].sort()),['a','b'],'a parent cycle terminates with each folder once');
 });
 
+test('code highlighting stays linear on unterminated block comments and still highlights terminated ones', () => {
+  const ctx=vm.createContext({normalizedCodeLanguage:value=>value,codeKeywordSets:{javascript:'var'},codeHighlightCache:new Map(),esc:value=>String(value).replace(/</g,'&lt;')});
+  vm.runInContext(section('function codeHighlightHTML(text,lang){', 'const sourceParser='),ctx);
+  assert.ok(ctx.codeHighlightHTML('/* hi */ var x;','javascript').includes('code-token-comment'),'a terminated block comment is still highlighted as a comment');
+  const started=Date.now();
+  const out=ctx.codeHighlightHTML('/* x '.repeat(80000),'javascript');
+  assert.ok(Date.now()-started<1000,'400 KB of unterminated block-comment openers highlight without quadratic rescanning');
+  assert.ok(!out.includes('code-token-comment'),'unterminated openers are left as plain text, not one giant comment');
+  assert.ok(out.includes('/* x'),'the source text survives highlighting');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');

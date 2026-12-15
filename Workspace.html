@@ -2979,19 +2979,25 @@ function codeHighlightHTML(text,lang){
  const language=normalizedCodeLanguage(lang),words=codeKeywordSets[language];
  if(!words)return esc(text);
  let rules=codeHighlightCache.get(language);
+ const hashComment=['python','bash','markdown'].includes(language),slashComment=['javascript','typescript','css','go','rust','java','c'].includes(language);
  if(!rules){
-  const hashComment=['python','bash','markdown'].includes(language),slashComment=['javascript','typescript','css','go','rust','java','c'].includes(language);
   const comments=[hashComment?'#[^\\n]*':null,slashComment?'\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*':null,'html'===language?'<!--[\\s\\S]*?-->':null,'sql'===language?'--[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/':null].filter(Boolean).join('|');
   const keyword=new Set(words.split(/\s+/).filter(Boolean));
   const string='"(?:\\\\[\\s\\S]|[^"\\\\])*"|\'(?:\\\\[\\s\\S]|[^\'\\\\])*\'|`(?:\\\\[\\s\\S]|[^`\\\\])*`';
   const tag=language==='html'?'<\\/?[A-Za-z][^>]*>':null;
   const source=['('+(tag||'(?!)')+')','('+(comments||'(?!)')+')','('+string+')','(\\b(?:0[xX][\\da-fA-F]+|\\d+(?:\\.\\d+)?)\\b)','([A-Za-z_$][\\w$-]*)'].join('|');
-  rules={pattern:new RegExp(source,'g'),keyword};
+  const noBlockComments=[hashComment?'#[^\\n]*':null,slashComment?'\\/\\/[^\\n]*':null,'sql'===language?'--[^\\n]*':null].filter(Boolean).join('|');
+  const sourceNoBlock=['('+(tag||'(?!)')+')','('+(noBlockComments||'(?!)')+')','('+string+')','(\\b(?:0[xX][\\da-fA-F]+|\\d+(?:\\.\\d+)?)\\b)','([A-Za-z_$][\\w$-]*)'].join('|');
+  rules={pattern:new RegExp(source,'g'),patternNoBlock:new RegExp(sourceNoBlock,'g'),keyword};
   codeHighlightCache.set(language,rules);
  }
  rules.pattern.lastIndex=0;
- let result='',cursor=0,match;
- while((match=rules.pattern.exec(text))){
+ const blockOpen=slashComment||language==='sql'?'/*':language==='html'?'<!--':null,blockClose=blockOpen==='/*'?'*/':blockOpen?'-->':null;
+ let noBlockFrom=Infinity;
+ if(blockOpen){const lastClose=text.lastIndexOf(blockClose),candidate=lastClose<0?text.indexOf(blockOpen):text.indexOf(blockOpen,lastClose+blockClose.length);if(candidate>=0)noBlockFrom=candidate;}
+ let pattern=rules.pattern,result='',cursor=0,match;
+ while((match=pattern.exec(text))){
+  if(match.index>=noBlockFrom&&pattern!==rules.patternNoBlock){pattern=rules.patternNoBlock;pattern.lastIndex=match.index;continue;}
   const kind=match[1]?'tag':match[2]?'comment':match[3]?'string':match[4]?'number':rules.keyword.has(match[5])?'keyword':null;
   if(!kind)continue;
   result+=esc(text.slice(cursor,match.index))+'<span class="code-token-'+kind+'">'+esc(match[0])+'</span>';cursor=match.index+match[0].length;
