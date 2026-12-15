@@ -2340,6 +2340,20 @@ test('a malformed workspace import reports the incomplete-file error instead of 
   assert.throws(()=>ctx.importPortableWorkspace({workspace:{notes:[{title:'no id'}],folders:[]}}),/This workspace file is incomplete\./,'a note without an identity gets the intended message');
 });
 
+test('compressed portable imports are capped independently of the size claimed in the gzip trailer', async () => {
+  const calls=[];
+  const ctx=vm.createContext({Blob,attachmentStreamBlob:async (file,format,decompress,expected)=>{calls.push(expected);return new Blob(['ok']);}});
+  vm.runInContext(section('async function readPortableTextFile(file){', 'async function compactPortableNoteBlob('),ctx);
+  const fakeFile=claim=>{
+    const bytes=new Uint8Array(22);bytes[0]=31;bytes[1]=139;new DataView(bytes.buffer).setUint32(18,claim,true);
+    return {size:bytes.length,slice:(start,end)=>({arrayBuffer:async()=>bytes.slice(start<0?bytes.length+start:start,end).buffer})};
+  };
+  assert.equal(await ctx.readPortableTextFile(fakeFile(100)),'ok','a file under the cap decompresses as before');
+  assert.deepEqual(plain(calls),[100],'the stream cap is the claimed size for honest files');
+  await assert.rejects(()=>ctx.readPortableTextFile(fakeFile(600*1024*1024)),/too large to import/,'a trailer claiming hundreds of MB is rejected before inflating');
+  assert.deepEqual(plain(calls),[100],'the oversized claim never reaches the decompression stream');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');

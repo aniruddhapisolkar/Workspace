@@ -12705,7 +12705,9 @@ async function readPortableTextFile(file){
  const prefix=new Uint8Array(await file.slice(0,2).arrayBuffer());
  if(prefix[0]!==31||prefix[1]!==139)return file.text();
  if(file.size<18)throw Error('This compressed file is incomplete.');
- const trailer=new DataView(await file.slice(-4).arrayBuffer()),size=trailer.getUint32(0,true),raw=await attachmentStreamBlob(file,'gzip',true,size);return raw.text();
+ const trailer=new DataView(await file.slice(-4).arrayBuffer()),size=trailer.getUint32(0,true);
+ if(size>512*1024*1024)throw Error('This compressed file is too large to import.');
+ const raw=await attachmentStreamBlob(file,'gzip',true,size);return raw.text();
 }
 async function compactPortableNoteBlob(bytes){return (await encodeAttachmentBytes(bytes)).bytes;}
 async function zipFiles(files){
