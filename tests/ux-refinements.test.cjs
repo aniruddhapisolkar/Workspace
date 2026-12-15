@@ -2332,6 +2332,14 @@ test('validImageRowLayout rejects malformed layouts with false instead of throwi
   assert.equal(ctx.validImageRowLayout({positions:[{left:0,width:.5},{left:.5,width:.5}]},2),true,'a well-formed layout still validates');
 });
 
+test('a malformed workspace import reports the incomplete-file error instead of a raw TypeError', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function importPortableWorkspace(data)', 'function importOldWorkspace('),ctx);
+  assert.throws(()=>ctx.importPortableWorkspace({workspace:{notes:[null],folders:[]}}),/This workspace file is incomplete\./,'a null note entry gets the intended message');
+  assert.throws(()=>ctx.importPortableWorkspace({workspace:{notes:[],folders:[null]}}),/This workspace file is incomplete\./,'a null folder entry gets the intended message');
+  assert.throws(()=>ctx.importPortableWorkspace({workspace:{notes:[{title:'no id'}],folders:[]}}),/This workspace file is incomplete\./,'a note without an identity gets the intended message');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
