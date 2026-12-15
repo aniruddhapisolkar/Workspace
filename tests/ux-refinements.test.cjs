@@ -2376,6 +2376,27 @@ test('a copied password is cleared from the clipboard after a timeout, while oth
   assert.equal(writes.at(-1),'','the scheduled clear overwrites the clipboard with empty text');
 });
 
+test('a save rejected because another tab changed the workspace shows a persistent reload warning, not just a toast', () => {
+  const warning={hidden:true,contains:()=>false};
+  const label={textContent:''},retry={textContent:''};
+  const ctx=vm.createContext({
+    saveFailure:false,wsConcurrent:true,
+    $:(selector)=>selector==='#save-warning'?warning:selector==='span'?label:retry,
+    document:{activeElement:null},
+    updateSaveLabels:()=>{},
+  });
+  vm.runInContext(section('function setSaveFailure(failed){', "$('[data-save-retry]').onclick="),ctx);
+  ctx.setSaveFailure(true);
+  assert.equal(warning.hidden,false,'the save warning banner stays visible');
+  assert.match(label.textContent,/changed in another tab/,'the banner explains the other-tab conflict');
+  assert.match(label.textContent,/cannot be saved/,'the banner says edits in this tab will not save');
+  assert.equal(retry.textContent,'Reload tab','the retry button becomes a reload action');
+  ctx.wsConcurrent=false;ctx.saveFailure=false;ctx.setSaveFailure(true);
+  assert.equal(label.textContent,'Changes could not be saved.','an ordinary save failure keeps the generic banner text');
+  assert.equal(retry.textContent,'Retry save','an ordinary failure keeps the retry action');
+  assert.ok(html.includes("if(wsConcurrent){location.reload();return;}"),'the warning button reloads the tab when the conflict is active');
+});
+
 test('an import whose save fails warns instead of only flashing success', () => {
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');

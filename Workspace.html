@@ -8204,7 +8204,10 @@ function setSaveFailure(failed){
  if(failed===saveFailure)return;
  saveFailure=failed;
  const warning=$('#save-warning'),label=$('span',warning),restore=warning.contains(document.activeElement);
- warning.hidden=!failed;label.textContent=failed?'Changes could not be saved.':'';
+ warning.hidden=!failed;
+ const concurrent=failed&&wsConcurrent===true;
+ label.textContent=failed?(concurrent?'Workspace changed in another tab. Reload this tab before editing more — changes here cannot be saved.':'Changes could not be saved.'):'';
+ $('[data-save-retry]',warning).textContent=concurrent?'Reload tab':'Retry save';
  if(!failed&&restore){
   const target=$('.pane.focused .tab.active')||$('.pane.focused .pane-view-trigger')||$('#new-note-btn');
   target?.focus({preventScroll:true});
@@ -8213,6 +8216,7 @@ function setSaveFailure(failed){
 }
 $('[data-save-retry]').onclick=async event=>{
  const button=event.currentTarget;if(button.getAttribute('aria-busy')==='true')return;
+ if(wsConcurrent){location.reload();return;}
  button.setAttribute('aria-busy','true');
  await saveNow();button.removeAttribute('aria-busy');
 };
