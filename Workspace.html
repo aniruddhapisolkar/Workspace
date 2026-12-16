@@ -213,13 +213,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-guide-line{stroke-dasharray:4 3}
 .canvas-guide-gap text{fill:var(--muted);stroke:var(--bg);stroke-width:3;stroke-linejoin:round;paint-order:stroke;font:12px var(--font)}
 .canvas-groups{position:absolute;inset:0;pointer-events:none}
-.canvas-group{position:absolute;border:1px dashed var(--muted);border-radius:var(--radius-md)}
+.canvas-group{position:absolute;border:1px dashed var(--muted);border-radius:var(--radius-md);transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
 .canvas-group-header{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:30px;padding:2px 4px 2px 8px;background:var(--side);border-bottom-right-radius:6px;pointer-events:auto;cursor:grab;font-size:12px;white-space:nowrap}
 .canvas-group-header button{padding:2px 4px}
 .canvas-group[data-collapsed=true]{border-style:solid;background:var(--side)}
 .canvas-group[data-collapsed=true] .canvas-group-header{width:100%;height:100%;border-radius:var(--radius-md)}
 .canvas-group[data-selected=true]{border-color:var(--accent);border-style:solid}
-.canvas-group-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.canvas-group[data-drop-target=true]{border-color:var(--accent);border-style:solid;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.canvas-group-label{min-width:0;overflow:hidden;text-overflow:ellipsis;cursor:text}
+.canvas-group[data-unnamed=true] .canvas-group-label{color:var(--muted)}
+.canvas-group-rename{min-width:68px;max-width:220px;height:20px;padding:0 4px;border:1px solid var(--muted);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font:inherit}
 .canvas-group-count{color:var(--muted);margin-right:auto}
 .canvas-card-header{display:flex;align-items:center;gap:4px;margin-bottom:6px;min-width:0}
 .canvas-card-tools{display:flex;align-items:center;gap:2px}
@@ -283,6 +286,9 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-edge-line[data-neighbor=active]{stroke:var(--accent);opacity:1}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header{position:absolute;bottom:100%;left:0;min-height:26px;margin-bottom:4px;padding:0 4px 0 0;background:transparent;border-radius:0}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header .canvas-group-count{opacity:.65}
+.canvas-group:not([data-collapsed=true])>.canvas-group-header .canvas-group-toggle{max-width:0;opacity:0;padding-inline:0;margin:0;border:0;overflow:hidden;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),max-width var(--motion-reveal) var(--motion-ease)}
+.canvas-group:not([data-collapsed=true]):is(:hover,:focus-within,[data-selected=true])>.canvas-group-header .canvas-group-toggle{max-width:96px;opacity:1;padding:2px 6px;pointer-events:auto}
+@media(hover:none){.canvas-group:not([data-collapsed=true])>.canvas-group-header .canvas-group-toggle{max-width:96px;opacity:.75;padding:2px 6px;pointer-events:auto}}
 .canvas-card[data-frameless=true]:not([data-collapsed=true]){background:transparent;border-color:transparent;box-shadow:none}
 /* Frameless cards show a quiet outline on hover so their movable extent is visible. */
 .canvas-card[data-frameless=true]:is(:hover,:focus-within,[data-selected=true]):not([data-collapsed=true]){outline:1px dashed color-mix(in srgb,var(--muted) 45%,transparent);outline-offset:3px}
@@ -9122,17 +9128,20 @@ function changeCanvasItem(w,n,item,changes,group=null){
  },before,changes,group);
  assignCanvasItemValues(item,changes);commitCanvas(w,n,item);
 }
-function moveCanvasItems(w,n,positions,dx,dy){
- if(!dx&&!dy)return false;
+function moveCanvasItems(w,n,positions,dx,dy,memberships=[]){
+ if(!dx&&!dy&&!memberships.length)return false;
  const current=new Set(n.canvas.items);
  const movable=new Map([...positions].filter(([item])=>current.has(item)&&!item.locked));
- if(!movable.size)return false;
- const next=new Map([...movable].map(([item,{x,y}])=>[item,{x:x+dx,y:y+dy}]));
- const apply=values=>{
-  for(const [item,position]of values)Object.assign(item,position);
+ const validMemberships=memberships.filter(([item])=>current.has(item));
+ if(!movable.size&&!validMemberships.length)return false;
+ const before={positions:movable,memberships:validMemberships.map(([item])=>[item,item.groupId])};
+ const next={positions:new Map([...movable].map(([item,{x,y}])=>[item,{x:x+dx,y:y+dy}])),memberships:validMemberships};
+ const apply=state=>{
+  for(const [item,position]of state.positions)Object.assign(item,position);
+  for(const [item,groupId]of state.memberships){if(groupId)item.groupId=groupId;else delete item.groupId;}
   commitCanvas(w,n);return true;
  };
- recordCanvasChange(n,apply,movable,next);return apply(next);
+ recordCanvasChange(n,apply,before,next);return apply(next);
 }
 function reorderCanvasItems(w,n,chosen,front){
  const items=n.canvas.items,before=items.slice(),rest=before.filter(item=>!chosen.has(item)),moving=before.filter(item=>chosen.has(item));
@@ -10059,12 +10068,14 @@ function mountCanvas(view){
   const available=attachments.filter(item=>w.assets[item.asset]),anchor={clientX:event.clientX,clientY:event.clientY},locked=chosen.every(item=>item.locked);
   const applies=(label,targets)=>label+(chosen.length>1&&targets.length!==chosen.length?' ('+targets.length+' of '+chosen.length+')':'');
   const choose=(label,list,action)=>canvasSelectionChoice(label,list,action,anchor);
-  const multiple=chosen.length>1;
+  const multiple=chosen.length>1,groupIds=[...new Set(chosen.map(item=>item.groupId).filter(id=>groups.has(id)))];
+  const singleGroup=groupIds.length===1&&chosen.every(item=>item.groupId===groupIds[0])?groupIds[0]:null;
   menuAt([{label:multiple?chosen.length+' selected':({text:'Note',image:'Image',pdf:'PDF'}[chosen[0].type]||'Element')+' actions'},
    {text:multiple?'Copy elements':'Copy',shortcut:'Ctrl/⌘ C',run:copyFromMenu},
    ...(multiple?[{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection()}]:[]),
    {text:multiple?'Duplicate selection':'Duplicate',icon:'copy',run:()=>duplicateSelection(chosen)},
    {text:'Export selected elements…',icon:'download',run:()=>{closeInlineText();exportCanvasSelectionDialog(w,n,chosen);}},'-',
+   ...(singleGroup?[{text:'Rename group…',icon:'edit',run:()=>editGroupLabel(singleGroup)}]:[]),
    ...(multiple?[{text:'Group',disabled:groupButton.disabled,run:groupSelection},
    {text:'Ungroup',disabled:ungroupButton.disabled,run:ungroupSelection},
    {text:'Connect',disabled:connectButton.disabled,run:()=>connectButton.click()}]:[]),
@@ -10108,6 +10119,44 @@ function mountCanvas(view){
   const start=drag?.positions?.get(item);
   return start?{x:start.x+drag.dx,y:start.y+drag.dy}:item;
  }
+ function groupHull(members,margin=10){
+  if(!members.length)return null;
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+  for(const item of members){
+   const {x,y}=itemPosition(item),card=cards.get(item.id);
+   if(!card)continue;
+   const {w:cw,h:ch}=cardSize(card);
+   left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+cw);bottom=Math.max(bottom,y+ch);
+  }
+  return Number.isFinite(left)?{x:left-margin,y:top-margin,w:right-left+margin*2,h:bottom-top+margin*2}:null;
+ }
+ function updateDragGroupTarget(){
+  if(drag?.type!=='move')return;
+  const moved=[...drag.positions.keys()];
+  const singleGrouped=moved.length===1&&moved[0].groupId&&groups.get(moved[0].groupId)?.members.length>1;
+  const eligible=moved.every(item=>!item.groupId)||singleGrouped;
+  let targetId=null,ownRestContains=false;
+  if(eligible&&drag.moved){
+   const movingHull=groupHull(moved,0);
+   if(movingHull){
+    const cx=movingHull.x+movingHull.w/2,cy=movingHull.y+movingHull.h/2;
+    for(const [id,{model,members}]of groups){
+     if(model.collapsed)continue;
+     const remaining=members.filter(item=>!drag.positions.has(item));
+     const bounds=groupHull(remaining,10);
+     if(!bounds)continue;
+     if(id===moved[0]?.groupId){
+      if(cx>=bounds.x-24&&cx<=bounds.x+bounds.w+24&&cy>=bounds.y-24&&cy<=bounds.y+bounds.h+24)ownRestContains=true;
+      continue;
+     }
+     if(cx>=bounds.x&&cx<=bounds.x+bounds.w&&cy>=bounds.y&&cy<=bounds.y+bounds.h){targetId=id;break;}
+    }
+   }
+  }
+  drag.dropGroupId=targetId;
+  drag.detachGroup=!!(singleGrouped&&drag.moved&&!targetId&&!ownRestContains);
+  for(const [id,box]of groupCards)box.dataset.dropTarget=String(id===targetId);
+ }
  function placeCanvasMove(dx,dy){
   if(drag.dx===dx&&drag.dy===dy)return;
   drag.dx=dx;drag.dy=dy;
@@ -10115,6 +10164,7 @@ function mountCanvas(view){
    const card=cards.get(item.id),{x,y}=itemPosition(item);
    if(card&&!card.hidden)place(card,x,y);
   }
+  updateDragGroupTarget();
   renderGroups(new Set([...drag.positions.keys()].map(item=>item.groupId).filter(Boolean)));
  }
  function placeCanvasResize(width,height=drag.rawHeight){
@@ -10204,12 +10254,43 @@ function mountCanvas(view){
    }
   });
  }
+ function editGroupLabel(id){
+  const entry=groups.get(id),box=groupCards.get(id);
+  if(!entry||!box)return;
+  const header=$('.canvas-group-header',box),label=$('.canvas-group-label',box);
+  if(!header||!label||$('.canvas-group-rename',header))return;
+  closeInlineText();
+  const field=document.createElement('input');
+  field.type='text';field.className='canvas-group-rename';field.maxLength=500;
+  field.placeholder='Group';field.setAttribute('aria-label','Group name');
+  field.value=entry.model.label||'';
+  label.hidden=true;header.insertBefore(field,label);
+  let done=false;
+  const finish=save=>{
+   if(done)return;done=true;
+   const next=field.value.trim().slice(0,500);
+   field.remove();label.hidden=false;
+   if(save&&next!==(entry.model.label||''))changeCanvasGroups(w,n,(n.canvas.groups||[]).map(group=>group.id===id?{...group,label:next}:group));
+   else header.focus({preventScroll:true});
+  };
+  field.onkeydown=event=>{
+   event.stopPropagation();
+   if(event.key==='Enter'){event.preventDefault();finish(true);}
+   else if(event.key==='Escape'){event.preventDefault();finish(false);}
+  };
+  field.onblur=()=>finish(true);
+  field.focus({preventScroll:true});field.select();
+ }
  function makeGroupCard(id){
   const box=document.createElement('div');box.className='canvas-group';
-  box.innerHTML='<div class="canvas-group-header" tabindex="0"><span class="canvas-group-label"></span><span class="canvas-group-count"></span><button type="button" class="canvas-group-toggle"></button></div>';
+  box.innerHTML='<div class="canvas-group-header" tabindex="0"><span class="canvas-group-label" title="Double-click to rename"></span><span class="canvas-group-count"></span><button type="button" class="canvas-group-toggle"></button></div>';
   const header=$('.canvas-group-header',box),toggle=$('.canvas-group-toggle',box);
   header.onpointerdown=event=>{
-   if(!event.target.closest('button'))startDrag(event,groups.get(id).members,header);
+   if(!event.target.closest('button,input'))startDrag(event,groups.get(id).members,header);
+  };
+  header.ondblclick=event=>{
+   if(!canDoubleClick(event)||event.target.closest('button,input'))return;
+   event.preventDefault();event.stopPropagation();editGroupLabel(id);
   };
   header.oncontextmenu=event=>selectionContextMenu(event,groups.get(id).members);
   header.onkeydown=event=>{
@@ -10240,6 +10321,7 @@ function mountCanvas(view){
    const signature=JSON.stringify([model.collapsed,model.label,members.length]);
    if(box._groupSignature===signature)continue;box._groupSignature=signature;
    box.dataset.collapsed=String(!!model.collapsed);
+   box.dataset.unnamed=String(!model.label);
    $('.canvas-group-label',box).textContent=model.label||'Group';
    $('.canvas-group-count',box).textContent=members.length+(members.length===1?' card':' cards');
    const toggle=$('.canvas-group-toggle',box);
@@ -10459,7 +10541,7 @@ function mountCanvas(view){
   if(type!=='resize'||inlineText?.item!==resizeItem)closeInlineText();
   event.preventDefault();target.focus({preventScroll:true});
   const additive=isAdditive(event);
-  drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target,captureTarget:target,startSelection,additive,moved:false,dx:0,dy:0};
+  drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target,captureTarget:target,startSelection,additive,moved:false,dx:0,dy:0,cardItem:target?._canvasItem||null};
   if(type==='resize'){
    const card=cards.get(resizeItem.id),width=canvasCardWidth(resizeItem.width,resizeItem.type);
    Object.assign(drag,{resizeCard:card,item:resizeItem,width,noteResize:resizeItem.type==='text'&&resizeItem.collapsed!==true,height:canvasNoteHeight(card.offsetHeight),slope:($('.canvas-preview',card)?.offsetHeight||0)/Math.max(1,$('.canvas-preview',card)?.offsetWidth||width-22)});
@@ -10543,7 +10625,7 @@ function mountCanvas(view){
    if(marqueeFrame){cancelAnimationFrame(marqueeFrame);marqueeFrame=0;if(drag.type==='select'&&drag.marqueePoint)drawMarquee(drag.marqueePoint);}
   }
   if(marqueeFrame){cancelAnimationFrame(marqueeFrame);marqueeFrame=0;}
-  const current=drag;drag=null;stopCanvasAutoPan();if(current.autoPanX||current.autoPanY)changed(null,false);hideDimensions();marquee.hidden=true;clearCanvasGuides();surface.classList.remove('canvas-dragging','canvas-resizing','canvas-connecting');current.port?.classList.remove('is-connecting');
+  const current=drag;drag=null;stopCanvasAutoPan();if(current.autoPanX||current.autoPanY)changed(null,false);hideDimensions();marquee.hidden=true;clearCanvasGuides();surface.classList.remove('canvas-dragging','canvas-resizing','canvas-connecting');current.port?.classList.remove('is-connecting');for(const box of groupCards.values())delete box.dataset.dropTarget;
   if(current.moved)lastDrag={target:current.target,ended:Date.now()};
   if(current.captureTarget.hasPointerCapture(current.pointer))current.captureTarget.releasePointerCapture(current.pointer);
   if(current.type==='connect'||current.type==='edge'){
@@ -10580,11 +10662,16 @@ function mountCanvas(view){
   }else if(cancel){
    renderItems();setSelection([...current.startSelection].filter(item=>items.includes(item)));
   }else if(current.type==='move'){
-   if(current.moved){if(!moveCanvasItems(w,n,current.positions,current.dx,current.dy))renderItems();}
-   else if(current.additive){
+   if(current.moved){
+    const moved=[...current.positions.keys()];
+    const memberships=current.dropGroupId?moved.filter(item=>item.groupId!==current.dropGroupId).map(item=>[item,current.dropGroupId]):current.detachGroup&&moved.length===1?[[moved[0],null]]:[];
+    if(!moveCanvasItems(w,n,current.positions,current.dx,current.dy,memberships))renderItems();
+   }else if(current.additive){
     const next=new Set(current.startSelection),remove=current.members.every(item=>next.has(item));
     for(const item of current.members)if(remove)next.delete(item);else next.add(item);
     setSelection(next);
+   }else if(current.cardItem&&current.members.length>1&&current.members.every(item=>current.startSelection.has(item))){
+    selected=new Set([current.cardItem]);selectedEdge=null;paintSelection();
    }else setSelection(current.members);
   }else if(!current.moved&&!current.additive)setSelection([]);
  }
@@ -10594,7 +10681,7 @@ function mountCanvas(view){
   card._canvasItem=item;card.style.setProperty('--canvas-image-radius',imageRadiusValue(item.borderRadius||0)+'px');
   if(isPdf)card.classList.add('canvas-card-pdf');
   card.tabIndex=0;
-  card.oncontextmenu=event=>{if(event.target.closest('input,textarea,.editor')&&!(selected.has(item)&&selected.size>1))return;selectionContextMenu(event,selectionUnit(item));};
+  card.oncontextmenu=event=>{if(event.target.closest('input,textarea,.editor')&&!(selected.has(item)&&selected.size>1))return;const unit=selectionUnit(item),members=selected.size===1&&selected.has(item)?[item]:unit;selectionContextMenu(event,members);};
   card.setAttribute('aria-label',isText?'Text card':asset?.name||(isImage?'Image card':'PDF card'));
   let header='',tools;
   if(isText){
@@ -10652,7 +10739,8 @@ function mountCanvas(view){
    if(isControl(event.target))return;
    const preview=isText&&event.target.closest('.canvas-text-preview');
    if(preview&&isPreviewScrollbar(preview,event))return;
-   startDrag(event,selectionUnit(item),card);
+   const unit=selectionUnit(item),members=selected.size===1&&selected.has(item)?[item]:unit;
+   startDrag(event,members,card);
   };
   if(isText){
    const body=$('.canvas-text-preview',card);body.tabIndex=0;body.setAttribute('role','region');body.setAttribute('aria-label','Scrollable note content');

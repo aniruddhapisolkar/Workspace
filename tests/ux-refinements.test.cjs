@@ -2514,3 +2514,22 @@ test('Canvas dot grid scales smoothly across zoom octaves and low-zoom cards sho
   assert.match(html,/\.canvas-text-preview\[data-zoom-overview=true\]/);
   assert.ok(!html.includes('.canvas-surface.canvas-navigating .canvas-grid-glow{opacity:0;transition:none}'));
 });
+
+test('Canvas groups support inline renaming, quiet headers, and undoable drag membership updates', () => {
+  const a={id:'a',x:0,y:0},b={id:'b',x:100,y:0},n={canvas:{items:[a,b],groups:[{id:'g1',label:'Notes',collapsed:false}]}};
+  const frames=[];
+  const ctx=vm.createContext({
+   workspace:()=>({id:'w'}),
+   recordCanvasChange:(canvas,apply,before,after)=>frames.push({apply,before,after}),
+   commitCanvas:()=>{},
+  });
+  vm.runInContext(section('function moveCanvasItems(', 'function reorderCanvasItems('),ctx);
+  assert.equal(ctx.moveCanvasItems({},n,new Map([[a,{x:0,y:0}]]),40,20,[[a,'g1']]),true);
+  assert.equal(a.x,40);assert.equal(a.y,20);assert.equal(a.groupId,'g1');
+  assert.equal(frames[0].apply(frames[0].before),true);
+  assert.equal(a.x,0);assert.equal(a.y,0);assert.equal('groupId' in a,false,'undoing drag into group removes group membership too');
+  assert.equal(frames[0].apply(frames[0].after),true);
+  assert.equal(a.groupId,'g1');
+  assert.match(html,/\.canvas-group:not\(\[data-collapsed=true\]\)>\.canvas-group-header \.canvas-group-toggle\{[^}]*opacity:0/);
+  assert.ok(html.includes('editGroupLabel(') && html.includes("text:'Rename group…'"),'groups can be renamed inline and via context menu');
+});
