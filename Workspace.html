@@ -185,7 +185,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-grid-glow{position:absolute;left:0;top:0;width:360px;height:360px;z-index:1;pointer-events:none;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) 48%,transparent) 1px,transparent 1.4px);background-size:var(--grid-size,24px 24px);background-position:calc(var(--grid-offset-x,0px) - var(--grid-pointer-x,-300px) + 180px) calc(var(--grid-offset-y,0px) - var(--grid-pointer-y,-300px) + 180px);transform:translate3d(calc(var(--grid-pointer-x,-300px) - 180px),calc(var(--grid-pointer-y,-300px) - 180px),0);--grid-mask:radial-gradient(circle 180px at center,black 0%,color-mix(in srgb,var(--shadow-ink) 67%,transparent) 35%,transparent 100%);-webkit-mask-image:var(--grid-mask);mask-image:var(--grid-mask);opacity:0;transition:opacity var(--motion-reveal) var(--motion-ease);will-change:transform,opacity}
 .canvas-surface[data-grid-hover=true] .canvas-grid-glow{opacity:1}
 .canvas-surface.canvas-navigating .canvas-grid-glow{opacity:0;transition:none}
-.canvas-surface.canvas-dragging,.canvas-surface.canvas-dragging :is(.canvas-card,.canvas-group-header){cursor:grabbing;-webkit-user-select:none;user-select:none}
+.canvas-surface.canvas-dragging,.canvas-surface.canvas-dragging :is(.canvas-card,.canvas-group-header,.canvas-card-note>.canvas-text-preview){cursor:grabbing;-webkit-user-select:none;user-select:none}
 .canvas-layer{position:absolute;inset:0;z-index:2;transform-origin:top left;pointer-events:none;will-change:transform}
 .canvas-card{position:absolute;width:330px;padding:8px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none}
 .canvas-card.is-entering{animation:canvas-card-in var(--motion-reveal) var(--motion-ease)}
@@ -194,7 +194,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-card-note>.canvas-card-tools{flex-shrink:0}
 .canvas-card-note[data-collapsed=true]{height:auto!important;min-height:0;max-height:none}
 .canvas-card-note>.canvas-text-preview,.canvas-card-note>.canvas-inline-editor{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;overflow-anchor:none}
-.canvas-card-note>.canvas-text-preview{cursor:default;padding-bottom:12px}
+.canvas-card-note>.canvas-text-preview{cursor:grab;padding-bottom:12px}
+.canvas-card-note>.canvas-text-preview :is(a,summary,button,input[type=checkbox],.wiki-link,[role=link]){cursor:pointer}
 .canvas-card-note>.canvas-resize{width:24px;height:24px}
 .canvas-card-note:is(:hover,:focus-within)>.canvas-resize{opacity:1}
 .canvas-card:focus-within{z-index:1;border-color:var(--muted)}
@@ -10570,13 +10571,15 @@ function mountCanvas(view){
    const previous=canvasCardWidth(item.width,item.type),width=canvasCardWidth(previous+(event.key==='ArrowRight'?24:-24));
    if(width!==previous){changeCanvasItem(w,n,item,{width});showDimensions(card,true);}
   };
-  const isControl=target=>target.closest('button,input,textarea,select,.editor,a,summary');
+  const isControl=target=>target.closest('button,input,textarea,select,.editor,a,summary,.wiki-link,[role=link]');
+  const isPreviewScrollbar=(preview,event)=>{
+   const r=preview.getBoundingClientRect(),sx=preview.offsetWidth?r.width/preview.offsetWidth:1,sy=preview.offsetHeight?r.height/preview.offsetHeight:1;
+   return preview.scrollHeight>preview.clientHeight&&(event.clientX-r.left)/sx>=preview.clientLeft+preview.clientWidth||preview.scrollWidth>preview.clientWidth&&(event.clientY-r.top)/sy>=preview.clientTop+preview.clientHeight;
+  };
   card.onpointerdown=event=>{
    if(isControl(event.target))return;
-   if(isText&&event.target.closest('.canvas-text-preview')){
-    if(event.button===0&&!spaceHeld)setSelection(isAdditive(event)?[...selected,...selectionUnit(item)]:selectionUnit(item));
-    return;
-   }
+   const preview=isText&&event.target.closest('.canvas-text-preview');
+   if(preview&&isPreviewScrollbar(preview,event))return;
    startDrag(event,selectionUnit(item),card);
   };
   if(isText){
