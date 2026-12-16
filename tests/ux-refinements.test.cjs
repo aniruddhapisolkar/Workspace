@@ -2456,7 +2456,7 @@ test('Canvas alignment and spacing guides are enabled by default and toggle clea
   assert.ok(section('function newCanvas(', 'function canvasButton(').includes('guides:true'), 'new canvases default guides to true');
 });
 
-test('Canvas supports middle-mouse pan, Hand tool toggle, and touch pinch-zoom math', () => {
+test('Canvas supports middle-mouse pan, Space pan, and touch pinch-zoom math without a Hand tool button', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function canvasPinchState(', 'function canvasViewportBounds('),ctx);
   const rect={left:100,top:50},camera={x:200,y:150,zoom:1};
@@ -2471,7 +2471,7 @@ test('Canvas supports middle-mouse pan, Hand tool toggle, and touch pinch-zoom m
   assert.equal(shifted.x,180,'panning pinch midpoint shifts camera x inversely');
   assert.equal(shifted.y,140,'panning pinch midpoint shifts camera y inversely');
   const mount=section('function mountCanvas(', 'function wireScrollFade(');
-  assert.ok(mount.includes('event.button===1') && mount.includes('canvas-pan-mode') && mount.includes("event.pointerType==='touch'"), 'mountCanvas wires middle-mouse, Hand mode, and touch panning');
+  assert.ok(mount.includes('event.button===1') && !mount.includes('canvas-pan-mode') && mount.includes("event.pointerType==='touch'"), 'mountCanvas wires middle-mouse and touch panning without a Hand tool button');
 });
 
 test('Canvas marquee selection box uses rounded corners and respects rounded perimeter contact', () => {

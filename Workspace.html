@@ -281,7 +281,6 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-nav button[hidden]{display:none}
 .canvas-nav button.icon{width:26px;height:24px;padding:4px}
 .canvas-nav button:is(:hover,:focus-visible){color:var(--text)}
-.canvas-nav .canvas-pan-mode[aria-pressed=true]{color:var(--text);background:var(--select)}
 .canvas-nav .canvas-zoom{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
 .canvas-nav .canvas-locations{display:inline-flex;align-items:center;gap:4px}
 .canvas-nav .canvas-locations svg{width:13px;height:13px;flex:none}
@@ -7019,7 +7018,6 @@ paths.rotateCw='<path d="M20 12a8 8 0 1 1-2.34-5.66M18.5 3v4h-4"/>';
 paths.compare='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M6 8.5h3M6 12h3M15 8.5h3M15 12h3"/>';
 paths.grip='<path d="M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1" stroke-width="3"/>';
 paths.pin='<path d="m8 3 8 0-1 6 4 4-6 1-1 7-1-7-6-1 4-4Z"/>';
-paths.hand='<path d="M18 11V6a2 2 0 0 0-4 0v5m0-1V4a2 2 0 0 0-4 0v6m0-1V5a2 2 0 0 0-4 0v9.2l-1.7-1.7a2 2 0 0 0-2.8 2.8L7.2 21h9.3a4 4 0 0 0 4-4v-6a2 2 0 0 0-2.5 0Z"/>';
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[n]||paths.note)+'</svg>';
 const fileIconChoices=[['note','Note'],['folder','Folder'],['book','Book'],['star','Star'],['heart','Heart'],['flag','Flag'],['calendar','Calendar'],['check','Check'],['target','Target'],['bulb','Idea'],['briefcase','Work'],['person','Person'],['home','Home'],['globe','Globe'],['code','Code'],['image','Image'],['pdf','PDF'],['table','Table']];
 function validFileIcon(value){return fileIconChoices.some(([name])=>name===value)?value:'';}
@@ -9511,11 +9509,11 @@ function mountCanvas(view){
  const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');const gridGlow=document.createElement('div');gridGlow.className='canvas-grid-glow';gridGlow.setAttribute('aria-hidden','true');surface.prepend(grid,gridGlow);
  const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell);
  const chrome=document.createElement('div');chrome.className='canvas-chrome';
- chrome.innerHTML='<div class="canvas-nav" role="toolbar" aria-label="Canvas navigation"><button type="button" class="icon canvas-pan-mode" aria-pressed="false" title="Hand tool (pan) · H" aria-label="Hand tool (pan)">'+icon('hand')+'</button><button type="button" class="canvas-zoom-out" aria-label="Zoom out">−</button><button type="button" class="canvas-zoom" title="Reset to 100%"></button><button type="button" class="canvas-zoom-in" aria-label="Zoom in">+</button><button type="button" class="canvas-fit-all">Fit all</button><button type="button" class="canvas-fit-selection" hidden>Fit selection</button><button type="button" class="canvas-map-toggle" aria-expanded="false">Map</button></div><div class="canvas-minimap" role="button" tabindex="0" aria-label="Canvas minimap. Click or drag to navigate; arrow keys pan." hidden><svg aria-hidden="true"><path class="canvas-map-groups"></path><path class="canvas-map-cards"></path><path class="canvas-map-selected"></path><rect class="canvas-map-viewport" rx="2"></rect></svg></div>';
+ chrome.innerHTML='<div class="canvas-nav" role="toolbar" aria-label="Canvas navigation"><button type="button" class="canvas-zoom-out" aria-label="Zoom out">−</button><button type="button" class="canvas-zoom" title="Reset to 100%"></button><button type="button" class="canvas-zoom-in" aria-label="Zoom in">+</button><button type="button" class="canvas-fit-all">Fit all</button><button type="button" class="canvas-fit-selection" hidden>Fit selection</button><button type="button" class="canvas-map-toggle" aria-expanded="false">Map</button></div><div class="canvas-minimap" role="button" tabindex="0" aria-label="Canvas minimap. Click or drag to navigate; arrow keys pan." hidden><svg aria-hidden="true"><path class="canvas-map-groups"></path><path class="canvas-map-cards"></path><path class="canvas-map-selected"></path><rect class="canvas-map-viewport" rx="2"></rect></svg></div>';
  surface.append(chrome);
  const locations=document.createElement('button');locations.type='button';locations.className='canvas-locations';locations.innerHTML=icon('pin')+'<span>Locations</span><span class="canvas-locations-count" hidden></span>';locations.title='Saved canvas locations';locations.setAttribute('aria-haspopup','menu');$('.canvas-nav',chrome).append(locations);locations.onclick=event=>canvasLocationsMenu(w,n,{...camera},flyToLocation,event);
  const nav=$('.canvas-nav',chrome),minimap=$('.canvas-minimap',chrome),mapSvg=$('svg',minimap),mapToggle=$('.canvas-map-toggle',chrome);
- const panToggle=$('.canvas-pan-mode',chrome),fitSelection=$('.canvas-fit-selection',chrome),zoomLabel=$('.canvas-zoom',chrome);
+ const fitSelection=$('.canvas-fit-selection',chrome),zoomLabel=$('.canvas-zoom',chrome);
  const floatingBar=document.createElement('div');floatingBar.className='canvas-floating-bar';
  floatingBar.setAttribute('role','toolbar');floatingBar.setAttribute('aria-label','Selection actions');floatingBar.hidden=true;
  floatingBar.innerHTML='<div class="canvas-selection-tools" hidden><output aria-live="polite"></output><button type="button" class="canvas-group-selection" title="Group selection · Ctrl/⌘ G">Group</button><button type="button" class="canvas-ungroup-selection" title="Ungroup selection · Ctrl/⌘ Shift G">Ungroup</button><button type="button" class="canvas-connect-selection" title="Connect two selected elements">Connect</button><button type="button" class="canvas-arrange-selection" aria-haspopup="menu">Arrange…</button><button type="button" class="canvas-frameless-selection" aria-pressed="false" title="Toggle card frame">Frameless</button>'+canvasButton('key','Lock positions','canvas-lock-selection')+canvasButton('copy','Duplicate selection','canvas-duplicate-selection')+canvasButton('trash','Delete selection · Del','canvas-delete-selection')+'</div><div class="canvas-connector-tools" hidden><button type="button" class="canvas-edge-label-btn" title="Add or edit connector label">Add label</button><button type="button" class="canvas-edge-reset" title="Reset manual bend">Reset bend</button><button type="button" class="canvas-edge-flip" title="Reverse connector direction">Flip</button><button type="button" class="canvas-edge-select-cards">Select cards</button>'+canvasButton('trash','Delete connector · Del','canvas-edge-delete')+'</div>';
@@ -9563,7 +9561,7 @@ function mountCanvas(view){
  camera.zoom=Number.isFinite(camera.zoom)?Math.max(.01,Math.min(3,camera.zoom)):1;
  const cards=new Map(),pdfPreviews=new Map(),groupCards=new Map(),groups=new Map();
  const cardImages=new WeakMap(),nearCards=new Set(),pendingPdfs=new Set(),retainedPdfs=new Map(),retainedImageCards=new Map(),cardSizes=new WeakMap();
- let drag=null,textView=null,inlineText=null,selected=new Set(),lastDrag=null,guideFrame=0,spaceHeld=false,panMode=false,gridFrame=0,gridPointer=null,marqueeFrame=0;
+ let drag=null,textView=null,inlineText=null,selected=new Set(),lastDrag=null,guideFrame=0,spaceHeld=false,gridFrame=0,gridPointer=null,marqueeFrame=0;
  const touchPointers=new Map();let pinch=null;
  let chromeFrame=0,sceneDirty=true,selectedEdge=null,mapDrag=null,miniBounds=null,mapView=null,edgePreview=null,edgeTip=null;
  let cameraFrame=0,cameraSavePending=false,navigationTimer=0,pdfPumpFrame=0,previewScaleTimer=0,activePdfRenders=0,canvasDisposed=false,lastHandleZoom=null,gridPhaseX='0px',gridPhaseY='0px',detailZoom=camera.zoom>=.28;
@@ -10086,15 +10084,9 @@ function mountCanvas(view){
   if(!gridFrame&&!navigationTimer)gridFrame=requestAnimationFrame(paintGridPointer);
  }
  function isSpace(event){return event.code==='Space'||event.key===' ';}
- function isPanningInput(){return spaceHeld||panMode;}
- function syncPanReady(){
-  surface.classList.toggle('canvas-pan-ready',isPanningInput());
-  panToggle.setAttribute('aria-pressed',String(panMode));
- }
- function setPanMode(active){panMode=!!active;syncPanReady();}
- panToggle.onclick=()=>{setPanMode(!panMode);surface.focus({preventScroll:true});};
  function setSpacePan(active){
-  spaceHeld=active;syncPanReady();
+  spaceHeld=active;
+  surface.classList.toggle('canvas-pan-ready',spaceHeld);
  }
  function holdSpace(event){
   if(view.embeddedViewer||!isSpace(event)||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
@@ -10803,10 +10795,10 @@ function mountCanvas(view){
  }
  function isAdditive(event){return event.ctrlKey||event.metaKey;}
  function canDoubleClick(event){
-  return !isPanningInput()&&(lastDrag?.target!==event.currentTarget||Date.now()-lastDrag.ended>400);
+  return !spaceHeld&&(lastDrag?.target!==event.currentTarget||Date.now()-lastDrag.ended>400);
  }
  function startDrag(event,members=null,target=event.currentTarget,resizeItem=null,forcedType=null){
-  const panRequested=forcedType==='pan'||isPanningInput()||event.button===1;
+  const panRequested=forcedType==='pan'||spaceHeld||event.button===1;
   if(drag||(!panRequested&&event.button!==0)||(!panRequested&&resizeItem?.locked))return;
   const startSelection=new Set(selected);cancelCameraFlight(true);spotlightFor(null);
   if(!panRequested&&members){if(!members.every(item=>selected.has(item)))setSelection(isAdditive(event)?[...selected,...members]:members);if([...selected].some(item=>item.locked)){event.preventDefault();target.focus({preventScroll:true});return;}}
@@ -11469,7 +11461,7 @@ function mountCanvas(view){
   if(event.button===1&&!event.target.closest('.wiki-link,[role=link],a')){
    event.preventDefault();event.stopPropagation();startDrag(event,null,surface,null,'pan');return;
   }
-  if(isPanningInput()&&event.button===0&&!isEditableTarget(event.target)){
+  if(spaceHeld&&event.button===0&&!isEditableTarget(event.target)){
    event.preventDefault();event.stopPropagation();startDrag(event,null,surface,null,'pan');return;
   }
   if(event.pointerType==='touch'&&touchPointers.size===1&&event.target===surface){
@@ -11569,14 +11561,8 @@ function mountCanvas(view){
   if(mod&&key==='g'){
    event.preventDefault();event.stopPropagation();
    if(event.shiftKey)ungroupSelection();else groupSelection();
-  }else if(!mod&&key==='h'){
-   event.preventDefault();event.stopPropagation();setPanMode(!panMode);
-  }else if(!mod&&key==='v'&&panMode){
-   event.preventDefault();event.stopPropagation();setPanMode(false);
   }else if(!mod&&key==='escape'&&(selected.size||selectedEdge)){
    event.preventDefault();event.stopPropagation();setSelection([]);
-  }else if(!mod&&key==='escape'&&panMode){
-   event.preventDefault();event.stopPropagation();setPanMode(false);
   }else if(!mod&&['backspace','delete'].includes(key)&&deleteSelection()){
    event.preventDefault();event.stopPropagation();
   }
@@ -17226,8 +17212,7 @@ const wsAdaptiveConfigs=[
   {selector:'.canvas-locations',priority:1,label:'Saved locations'},
   {selector:'.canvas-map-toggle',priority:2,label:'Toggle minimap'},
   {selector:'.canvas-fit-selection',priority:3,label:'Fit selection'},
-  {selector:'.canvas-fit-all',priority:4,label:'Fit all'},
-  {selector:'.canvas-pan-mode',priority:5,label:'Hand tool'}
+  {selector:'.canvas-fit-all',priority:4,label:'Fit all'}
  ]},
  {match:'.content-tools',label:'More file controls',minFlex:['.content-filename',72,false],items:[
   {selector:'.content-download',priority:1,label:'Download original',icon:'download'}
