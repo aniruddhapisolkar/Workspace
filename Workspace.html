@@ -204,7 +204,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-selection-tools output{color:var(--muted);white-space:nowrap}
 .canvas-selection-tools button{border:1px solid var(--line)}
 .canvas-find{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:4px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);padding:4px;max-width:calc(100% - 24px);font-size:12px;box-shadow:0 4px 18px color-mix(in srgb,var(--shadow-ink) 27%,transparent)}.canvas-find input{width:180px;min-width:60px}.canvas-find output{white-space:nowrap;color:var(--muted)}.canvas-find[hidden]{display:none}
-.canvas-marquee{position:absolute;z-index:4;border:1px dashed var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.canvas-marquee{position:absolute;z-index:4;border:1px solid color-mix(in srgb,var(--accent) 76%,transparent);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--accent) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent);pointer-events:none}
 .canvas-guides{position:absolute;inset:0;z-index:3;pointer-events:none}
 .canvas-guides svg{display:block;width:100%;height:100%;overflow:hidden}
 .canvas-guide-line,.canvas-guide-gap path{fill:none;stroke:color-mix(in srgb,var(--accent) 62%,transparent);stroke-width:1;shape-rendering:crispEdges}
@@ -9394,6 +9394,15 @@ function canvasPinchCamera(pinch,a,b,rect,clientLeft,clientTop,width,height){
  const zoom=Math.max(.01,Math.min(3,pinch.startZoom*(dist/pinch.startDist)));
  return {x:pinch.anchor.x-(mx-rect.left-clientLeft-width/2)/zoom,y:pinch.anchor.y-(my-rect.top-clientTop-height/2)/zoom,zoom};
 }
+function canvasRoundedRectIntersects(a,b,radius,box){
+ if(box.x>b.x||box.x+box.w<a.x||box.y>b.y||box.y+box.h<a.y)return false;
+ const r=Math.max(0,Math.min(radius,(b.x-a.x)/2,(b.y-a.y)/2));
+ if(!r)return true;
+ if(box.x<=b.x-r&&box.x+box.w>=a.x+r||box.y<=b.y-r&&box.y+box.h>=a.y+r)return true;
+ const cx=box.x+box.w<a.x+r?a.x+r:b.x-r,cy=box.y+box.h<a.y+r?a.y+r:b.y-r;
+ const px=Math.max(box.x,Math.min(cx,box.x+box.w)),py=Math.max(box.y,Math.min(cy,box.y+box.h));
+ return (px-cx)*(px-cx)+(py-cy)*(py-cy)<=r*r;
+}
 function canvasViewportBounds(camera,width,height,padding=0){const x=(width/2+padding)/camera.zoom,y=(height/2+padding)/camera.zoom;return {left:camera.x-x,right:camera.x+x,top:camera.y-y,bottom:camera.y+y};}
 function canvasBoundsContain(outer,inner){return !!outer&&outer.left<=inner.left&&outer.right>=inner.right&&outer.top<=inner.top&&outer.bottom>=inner.bottom;}
 function canvasConnectionNear(a,b,bounds){const margin=32;return Math.max(a.x+a.w,b.x+b.w)+margin>=bounds.left&&Math.min(a.x,b.x)-margin<=bounds.right&&Math.max(a.y+a.h,b.y+b.h)+margin>=bounds.top&&Math.min(a.y,b.y)-margin<=bounds.bottom;}
@@ -10454,9 +10463,10 @@ function mountCanvas(view){
   const x=Math.max(left,Math.min(left+surface.clientWidth,event.clientX));
   const y=Math.max(top,Math.min(top+surface.clientHeight,event.clientY));
   const x1=Math.min(drag.clientX,x),x2=Math.max(drag.clientX,x),y1=Math.min(drag.clientY,y),y2=Math.max(drag.clientY,y);
-  Object.assign(marquee.style,{left:x1-left+'px',top:y1-top+'px',width:x2-x1+'px',height:y2-y1+'px'});
+  const radius=Math.min(12,(x2-x1)/2,(y2-y1)/2);
+  Object.assign(marquee.style,{left:x1-left+'px',top:y1-top+'px',width:x2-x1+'px',height:y2-y1+'px',borderRadius:radius+'px'});
   marquee.hidden=false;
-  const a=pointAt(x1,y1),b=pointAt(x2,y2),hit=box=>box.x<=b.x&&box.x+box.w>=a.x&&box.y<=b.y&&box.y+box.h>=a.y;
+  const a=pointAt(x1,y1),b=pointAt(x2,y2),hit=box=>canvasRoundedRectIntersects(a,b,radius/camera.zoom,box);
   const matches=drag.additive?[...drag.startSelection]:[];
   for(const item of items)if(!cards.get(item.id).hidden&&hit(visualBox(item)))matches.push(item);
   for(const [id,{model,members}]of groups)if(model.collapsed&&hit(boxOf(groupCards.get(id))))matches.push(...members);

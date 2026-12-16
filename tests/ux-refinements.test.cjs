@@ -2473,3 +2473,16 @@ test('Canvas supports middle-mouse pan, Hand tool toggle, and touch pinch-zoom m
   const mount=section('function mountCanvas(', 'function wireScrollFade(');
   assert.ok(mount.includes('event.button===1') && mount.includes('canvas-pan-mode') && mount.includes("event.pointerType==='touch'"), 'mountCanvas wires middle-mouse, Hand mode, and touch panning');
 });
+
+test('Canvas marquee selection box uses rounded corners and respects rounded perimeter contact', () => {
+  assert.match(html,/\.canvas-marquee\{[^}]*border-radius:var\(--radius-lg\)/);
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function canvasRoundedRectIntersects(', 'function canvasViewportBounds('),ctx);
+  const a={x:0,y:0},b={x:100,y:100},r=20;
+  // A box tucked into the empty outer corner triangle (distance to (20,20) > 20) does not touch the rounded perimeter.
+  assert.equal(ctx.canvasRoundedRectIntersects(a,b,r,{x:0,y:0,w:4,h:4}),false);
+  // A box touching the rounded corner arc or straight edge is selected.
+  assert.equal(ctx.canvasRoundedRectIntersects(a,b,r,{x:6,y:6,w:4,h:4}),true);
+  assert.equal(ctx.canvasRoundedRectIntersects(a,b,r,{x:40,y:99,w:20,h:10}),true);
+  assert.equal(ctx.canvasRoundedRectIntersects(a,b,r,{x:101,y:40,w:10,h:10}),false);
+});
