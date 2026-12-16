@@ -8957,8 +8957,8 @@ function newCanvas(){
 function canvasButton(name,label,className=''){
  return '<button type="button" class="icon '+className+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+icon(name)+'</button>';
 }
-function canvasCardWidth(width,type){return Number.isFinite(width)?Math.max(200,Math.min(1600,width)):type==='pdf'?260:330;}
-function canvasNoteHeight(height){return Number.isFinite(height)?Math.max(120,Math.min(1200,height)):380;}
+function canvasCardWidth(width,type){return Number.isFinite(width)?Math.max(200,width):type==='pdf'?260:330;}
+function canvasNoteHeight(height){return Number.isFinite(height)?Math.max(120,height):380;}
 // Preserve the original thumbnail fit at the default card width.
 function canvasPreviewHeight(width){return 270*(width-18)/312;}
 function canvasGuideGeometry(moving,references,zoom,{previous=[],resizeFrom=null,exact=false}={}){
@@ -10749,7 +10749,7 @@ function mountCanvas(view){
   let total=0;for(const count of retainedImageCards.values())total+=count;
   while(retainedImageCards.size>16||total>12000000){const [old,count]=retainedImageCards.entries().next().value;total-=count;updateCardImages(old,false);}
  }
- function deferCanvasText(card){const preview=$('.canvas-text-preview',card),item=card._canvasItem;if(!preview||inlineText?.item===item||textView?.item===item||card.contains(document.activeElement))return;const content=$('.canvas-markdown-content',preview);if(typeof preview._source==='string'){preview._savedScroll=preview.scrollTop;content.style.minHeight=Math.min(1200,content.offsetHeight)+'px';updateCardImages(card,false);cardImages.delete(card);preview._source=null;}if(detailZoom)delete preview.dataset.zoomOverview;else preview.dataset.zoomOverview='true';const label=detailZoom?(item.text.match(/\S[^\r\n]*/)?.[0].slice(0,160)||''):(item.text.match(/\S[^\r\n]*/)?.[0].replace(/^(?:#{1,6}|>+|- \[[ xX]\]|[-*+]|\d+[.)])\s+/,'').trim().slice(0,120)||'Empty note');if(content._placeholder!==item.text||content._overview!==(!detailZoom)||content.childNodes.length!==1||content.firstChild?.nodeType!==3){content.textContent=label;content._placeholder=item.text;content._overview=!detailZoom;}}
+ function deferCanvasText(card){const preview=$('.canvas-text-preview',card),item=card._canvasItem;if(!preview||inlineText?.item===item||textView?.item===item||card.contains(document.activeElement))return;const content=$('.canvas-markdown-content',preview);if(typeof preview._source==='string'){preview._savedScroll=preview.scrollTop;content.style.minHeight=Math.max(60,content.offsetHeight)+'px';updateCardImages(card,false);cardImages.delete(card);preview._source=null;}if(detailZoom)delete preview.dataset.zoomOverview;else preview.dataset.zoomOverview='true';const label=detailZoom?(item.text.match(/\S[^\r\n]*/)?.[0].slice(0,160)||''):(item.text.match(/\S[^\r\n]*/)?.[0].replace(/^(?:#{1,6}|>+|- \[[ xX]\]|[-*+]|\d+[.)])\s+/,'').trim().slice(0,120)||'Empty note');if(content._placeholder!==item.text||content._overview!==(!detailZoom)||content.childNodes.length!==1||content.firstChild?.nodeType!==3){content.textContent=label;content._placeholder=item.text;content._overview=!detailZoom;}}
  function setCardNear(card,visible,retain=true){
   if(nearCards.has(card)===visible&&retain)return;
   if(visible)nearCards.add(card);else nearCards.delete(card);

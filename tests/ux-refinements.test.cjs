@@ -2429,6 +2429,12 @@ test('Canvas reveals resize handles on attachments and auto-fits note card heigh
   assert.equal('height' in item,false,'undoing height auto-fit back to auto removes the explicit height');
   assert.equal(frames[0].apply(frames[0].after),true);
   assert.equal(item.height,520,'redoing height auto-fit restores the fitted height');
+  const sizeCtx=vm.createContext({});
+  vm.runInContext(section('function canvasCardWidth(','function canvasPreviewHeight('),sizeCtx);
+  assert.equal(sizeCtx.canvasCardWidth(80,'text'),200,'minimum card width remains 200px');
+  assert.equal(sizeCtx.canvasCardWidth(2600,'text'),2600,'note card width has no artificial maximum');
+  assert.equal(sizeCtx.canvasNoteHeight(40),120,'minimum note card height remains 120px');
+  assert.equal(sizeCtx.canvasNoteHeight(2400),2400,'note card height has no artificial maximum');
 });
 
 test('Canvas alignment and spacing guides are enabled by default and toggle cleanly', () => {
