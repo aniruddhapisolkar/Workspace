@@ -245,6 +245,7 @@ async function checkCalendarTaskEditor(browser) {
     await dialog.locator('summary').filter({ hasText: /^Color/ }).click();
     await dialog.locator('.calendar-color-field button[data-color]:not([data-color=""])').first().click();
     await save();
+    await dialog.waitFor({ state: 'hidden' });
     assert.equal(await dialog.isVisible(), false);
     let [parent, step] = await rows();
     assert.equal(parent.text, 'Study physics');
