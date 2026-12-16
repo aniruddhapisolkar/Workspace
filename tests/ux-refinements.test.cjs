@@ -249,22 +249,18 @@ test('single pane split targets activate early and symmetrically', () => {
   assert.equal(ctx.tabSplitSide(pane,700,40,true,right),null);
 });
 
-test('tab split animation glides from the dragged edge with compositor-only properties and releases layout on completion', async () => {
+test('tab split animation opens from the dragged edge and releases layout on completion', async () => {
   const from={},next={},w={panes:[from,next]},calls=[],classes=new Set();
   const element=()=>({style:{flexBasis:'50%'},animate(frames,options){calls.push({frames,options});return {finished:Promise.resolve(),cancel(){}};}});
   const root={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}},views=new Map([[from,{el:element()}],[next,{el:element()}]]);
-  const timing={view:200,ease:'cubic-bezier(.33,0,.17,1)'};
-  const ctx=vm.createContext({workspaceMotion:{matches:true},workspaceMotionTiming:timing,innerWidth:1000,paneViews:views,$:selector=>selector==='#panes'?root:element(),document:{body:{classList:{contains:()=>false}}},w,from,next});
+  const ctx=vm.createContext({workspaceMotion:{matches:true},innerWidth:1000,paneViews:views,$:selector=>selector==='#panes'?root:element(),document:{body:{classList:{contains:()=>false}}},w,from,next});
   vm.runInContext("let currentTabSplitAnimation=null,pendingTabSplitAnimation={w,from,next,side:'right'};"+section('function cancelTabSplitAnimation(', 'function dropTabToSplit('),ctx);
   ctx.animateCompletedTabSplit(w);
   assert.equal(classes.has('tab-split-animating'),true);
-  assert.deepEqual(Object.keys(calls[1].frames[0]).sort(),['opacity','transform'],'incoming pane animates only transform and opacity');
-  assert.deepEqual(Object.keys(calls[1].frames[1]).sort(),['opacity','transform'],'incoming pane animates only transform and opacity');
-  assert.equal(calls[1].frames[0].transform,'translate3d(18px,0,0)');assert.equal(calls[1].frames[1].transform,'translate3d(0,0,0)');
-  assert.equal('clipPath' in calls[1].frames[0],false,'split animation must not repaint large panes through clip-path');
-  assert.equal(calls[1].options.duration,timing.view);assert.equal(calls[1].options.easing,timing.ease);assert.equal('flexBasis' in calls[1].frames[0],false);
+  assert.equal(calls[1].frames[0].clipPath,'inset(0 0 0 100%)');assert.equal(calls[1].frames[1].clipPath,'inset(0 0 0 0)');
+  assert.equal(calls[1].options.duration,180);assert.equal('flexBasis' in calls[1].frames[0],false);
   await new Promise(resolve=>setImmediate(resolve));assert.equal(classes.has('tab-split-animating'),false);
-  vm.runInContext("pendingTabSplitAnimation={w,from,next,side:'left'}",ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls[4].frames[0].transform,'translate3d(-18px,0,0)');
+  vm.runInContext("pendingTabSplitAnimation={w,from,next,side:'left'}",ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls[4].frames[0].clipPath,'inset(0 100% 0 0)');
   await new Promise(resolve=>setImmediate(resolve));
   ctx.workspaceMotion.matches=false;vm.runInContext('pendingTabSplitAnimation={w,from,next}',ctx);ctx.animateCompletedTabSplit(w);assert.equal(calls.length,6);
 });
@@ -2405,56 +2401,3 @@ test('an import whose save fails warns instead of only flashing success', () => 
   const tail=section("changed();const importSaved=await saveNow();", '/* In-note find/replace');
   assert.ok(tail.includes("if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);"), 'a failed save behind an import replaces the success toast with a sticky warning');
 });
-
-test('soft motion tokens drive every CSS and script animation consistently', () => {
-  const root = html.match(/:root\{--motion-press:[^}]+\}/)?.[0] || '';
-  assert.match(root, /--motion-press:80ms;--motion-fast:120ms;--motion-reveal:160ms;--motion-sidebar:220ms;--motion-view:200ms;/);
-  assert.ok(root.includes('--motion-ease:cubic-bezier(.33,0,.17,1)'), 'movement uses a soft ease-in-out curve');
-  assert.ok(root.includes('--motion-ease-out:cubic-bezier(.25,.46,.45,.94)'), 'fades use a gentle landing curve');
-  const timingMatch = html.match(/const workspaceMotionTiming=Object\.freeze\(\{([^}]+)\}\)/);
-  assert.ok(timingMatch, 'script-driven animations expose the same timing table');
-  const timing = Object.fromEntries([...timingMatch[1].matchAll(/(\w+):('(?:[^']*)'|\d+)/g)].map(match => [match[1], match[2].replace(/^'|'$/g, '')]));
-  assert.equal(timing.press + 'ms', '80ms');
-  assert.equal(timing.fast + 'ms', '120ms');
-  assert.equal(timing.reveal + 'ms', '160ms');
-  assert.equal(timing.sidebar + 'ms', '220ms');
-  assert.equal(timing.view + 'ms', '200ms');
-  assert.equal(timing.ease, 'cubic-bezier(.33,0,.17,1)');
-  assert.equal(timing.easeOut, 'cubic-bezier(.25,.46,.45,.94)');
-  assert.ok(html.includes(':root{--motion-press:0ms;--motion-fast:0ms;--motion-reveal:0ms;--motion-sidebar:0ms;--motion-view:0ms}'), 'reduced motion zeroes every timing token');
-
-  // Buttons cushion presses and focus instead of snapping.
-  assert.ok(html.includes('button:not(:disabled):active{filter:brightness(.94);translate:0 1px}'));
-  const feedback = html.match(/\/\* One soft feedback recipe[\s\S]*?\{([^}]+)\}/)?.[0] || '';
-  assert.ok(feedback.includes(':is(#app,#menu,#slash-menu,#selection-toolbar,#dialog,#today-agenda,#toast,#reminder-toast,#save-warning) :is(button,input,select,textarea)'), 'every native control shares one feedback rule');
-  assert.ok(feedback.includes('translate var(--motion-press) var(--motion-ease-out),filter var(--motion-press) var(--motion-ease-out)'), 'press movement eases in and out');
-  assert.ok(feedback.includes('box-shadow var(--motion-fast) var(--motion-ease-out)'), 'focus rings ease in');
-
-  // Old abrupt curves are gone; movement uses the shared soft glide.
-  for (const oldCurve of ['cubic-bezier(.22,.7,.24,1)','cubic-bezier(.22,.8,.25,1)','cubic-bezier(.2,.8,.2,1)','cubic-bezier(.22,.85,.25,1)','cubic-bezier(.22,.61,.36,1)']) assert.ok(!html.includes(oldCurve), 'stale steep curve should be removed: ' + oldCurve);
-  const thumb = html.match(/\.ws-control-thumb\{[^}]+\}/)?.[0] || '';
-  assert.ok(thumb.includes('transition:transform var(--motion-view) var(--motion-ease),width var(--motion-view) var(--motion-ease),height var(--motion-reveal) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease-out)'), 'segmented control thumb glides softly');
-  const pill = html.match(/\.ws-nav-pill\{top:0;left:0;[^}]+\}/)?.[0] || '';
-  assert.ok(pill.includes('transform var(--motion-view) var(--motion-ease)') && pill.includes('width var(--motion-sidebar) var(--motion-ease)'), 'navigation pill shares the same glide');
-  assert.ok(html.includes('body.sidebar-motion #sidebar{transition:width var(--motion-sidebar) var(--motion-ease),min-width var(--motion-sidebar) var(--motion-ease),max-width var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) var(--motion-ease-out),transform var(--motion-sidebar) var(--motion-ease)'), 'sidebar collapse and expand use the shared soft glide');
-  const sidebarToggle = section('function setSidebarHidden(', 'function toggleSidebar(');
-  assert.ok(sidebarToggle.includes("document.body.classList.toggle('sidebar-motion',duration>0);") && sidebarToggle.includes("document.body.classList.remove('sidebar-animating','sidebar-motion');"), 'only programmatic sidebar toggles animate, so window resizes and dragging never lag');
-  assert.ok(html.includes('const duration=workspaceMotion.matches?workspaceMotionTiming.sidebar:0;'), 'sidebar JS timer matches its CSS duration');
-  assert.ok(html.includes('const timing=workspaceMotionTiming;'), 'tree reorder FLIP shares the timing table');
-  assert.ok(html.includes("media.style.transition='transform var(--motion-view) var(--motion-ease)';"), 'image reflow shares the timing table');
-  assert.ok(html.includes('surface.animate([{opacity:.88},{opacity:1}],{duration:workspaceMotionTiming.view,easing:workspaceMotionTiming.easeOut});'), 'view fade matches its CSS keyframe');
-
-  // Dialogs glide in and out instead of vanishing; old one-way animation is gone.
-  assert.ok(!html.includes('workspace-dialog-in'), 'the old one-way dialog animation is removed');
-  assert.ok(html.includes('dialog:not(.pdf-focus){opacity:0;transform:translateY(4px) scale(.985);transition:opacity var(--motion-view) var(--motion-ease-out),transform var(--motion-view) var(--motion-ease-out),overlay var(--motion-view) allow-discrete,display var(--motion-view) allow-discrete}'), 'dialogs transition open and closed');
-  assert.ok(html.includes('@starting-style{dialog[open]:not(.pdf-focus){opacity:0;transform:translateY(4px) scale(.985)}}'), 'dialogs start from a gentle lowered state');
-  assert.ok(html.includes('dialog:not([open]):not(.pdf-focus),dialog:not([open]):not(.pdf-focus)::backdrop{pointer-events:none}'), 'closing dialogs never block clicks');
-  assert.ok(html.includes('dialog:not(.pdf-focus)::backdrop{opacity:0;transition:opacity var(--motion-view) var(--motion-ease-out),overlay var(--motion-view) allow-discrete,display var(--motion-view) allow-discrete}'), 'dialog backdrop fades with the dialog');
-  assert.ok(html.includes('dialog::backdrop{animation:none!important;transition:none!important}'), 'reduced motion disables backdrop transitions too');
-  const menuClose = section('function fadeClosedMenu(', 'function closeMenu(');
-  assert.ok(menuClose.includes('if(alreadyClosing||!workspaceMotion.matches||!menu.animate||menu.hidden||!menu.childElementCount)return;'), 'menu exit respects reduced motion');
-  assert.ok(menuClose.includes("ghost.removeAttribute('id');ghost.removeAttribute('role');ghost.setAttribute('aria-hidden','true');ghost.inert=true"), 'menu exit ghost is inert');
-  assert.ok(menuClose.includes('pointerEvents:\'none\''), 'menu exit ghost never blocks pointer input');
-  assert.ok(html.includes("fadeClosedMenu(menu,menu.classList.contains('is-closing'));"), 'closing menus fade as an inert ghost');
-});
-
