@@ -9457,6 +9457,9 @@ function canvasZoomStep(pos,vel,target,dt,omega=18){
  const done=Math.abs(nextDelta)<6e-4&&Math.abs(nextVel)<2.5e-3;
  return {pos:done?target:target+nextDelta,vel:done?0:nextVel,done};
 }
+function canvasAnchoredZoomCamera(anchor,screenX,screenY,zoom){
+ return {x:anchor.x-screenX/zoom,y:anchor.y-screenY/zoom,zoom};
+}
 function canvasPinchState(a,b,camera,rect,clientLeft,clientTop,width,height){
  const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,dist=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
  return {startDist:dist,startZoom:camera.zoom,anchor:{x:camera.x+(mx-rect.left-clientLeft-width/2)/camera.zoom,y:camera.y+(my-rect.top-clientTop-height/2)/camera.zoom}};
@@ -9576,15 +9579,21 @@ function mountCanvas(view){
  }
  function flyToLocation(location){
   if(drag||canvasDisposed)return;cancelCameraFlight();surface.focus({preventScroll:true});hideDimensions();
-  const target={x:location.x,y:location.y,zoom:Math.max(.01,Math.min(3,location.zoom))},start={...camera};
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){Object.assign(camera,target);updateView();changed(null,false);return;}
-  const began=performance.now(),duration=180;
+  const target={x:location.x,y:location.y,zoom:Math.max(.01,Math.min(3,location.zoom))},start={x:camera.x,y:camera.y,logZoom:Math.log(Math.max(.01,camera.zoom))};
+  const targetLog=Math.log(target.zoom);
+  if(Math.abs(target.x-start.x)<.5&&Math.abs(target.y-start.y)<.5&&Math.abs(targetLog-start.logZoom)<1e-4||matchMedia('(prefers-reduced-motion: reduce)').matches){
+   Object.assign(camera,target);updateView();changed(null,false);return;
+  }
+  let u=0,vel=0,lastTime=performance.now();
   function tick(now){
    if(canvasDisposed)return;
-   const t=Math.max(0,Math.min(1,(now-began)/duration)),s=t*t*(3-2*t);
-   camera.x=start.x+(target.x-start.x)*s;camera.y=start.y+(target.y-start.y)*s;camera.zoom=Math.exp(Math.log(start.zoom)+(Math.log(target.zoom)-Math.log(start.zoom))*s);
-   markCanvasNavigation();updateView();
-   if(t<1)flightFrame=requestAnimationFrame(tick);else{flightFrame=0;Object.assign(camera,target);updateView();changed(null,false);}
+   const dt=Math.max(1/120,Math.min(.04,(now-lastTime)/1000));lastTime=now;
+   const step=canvasZoomStep(u,vel,1,dt,20);u=step.pos;vel=step.vel;
+   if(step.done){flightFrame=0;Object.assign(camera,target);updateView();changed(null,false);return;}
+   camera.x=start.x+(target.x-start.x)*u;camera.y=start.y+(target.y-start.y)*u;
+   camera.zoom=Math.max(.01,Math.min(3,Math.exp(start.logZoom+(targetLog-start.logZoom)*u)));
+   markCanvasNavigation(true);updateView();
+   flightFrame=requestAnimationFrame(tick);
   }
   flightFrame=requestAnimationFrame(tick);
  }
@@ -9686,21 +9695,32 @@ function mountCanvas(view){
   if(drag)return;cancelCameraFlight();
   camera.zoom=Math.max(.01,Math.min(3,value));markCanvasNavigation();updateView();changed(null,false);
  }
- function animateZoom(value){
+ function animateZoom(value,anchor=null,omega=18){
   if(drag||canvasDisposed)return;
   if(flightFrame){cancelAnimationFrame(flightFrame);flightFrame=0;}
   const targetZoom=Math.max(.01,Math.min(3,value));
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){setZoom(targetZoom);return;}
-  if(zoomAnim){zoomAnim.targetZoom=targetZoom;zoomAnim.target=Math.log(targetZoom);return;}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+   cancelZoomAnimation(false);
+   if(anchor)Object.assign(camera,canvasAnchoredZoomCamera(anchor,anchor.screenX,anchor.screenY,targetZoom));
+   else camera.zoom=targetZoom;
+   markCanvasNavigation();updateView();changed(null,false);return;
+  }
+  if(zoomAnim){
+   zoomAnim.targetZoom=targetZoom;zoomAnim.target=Math.log(targetZoom);zoomAnim.omega=omega;
+   if(anchor)zoomAnim.anchor=anchor;
+   return;
+  }
   const pos=Math.log(Math.max(.01,camera.zoom));
-  zoomAnim={frame:0,pos,vel:0,targetZoom,target:Math.log(targetZoom),lastTime:performance.now()};
+  zoomAnim={frame:0,pos,vel:0,targetZoom,target:Math.log(targetZoom),omega,anchor,lastTime:performance.now()};
   const tick=now=>{
    if(canvasDisposed||!zoomAnim)return;
    const dt=Math.max(1/120,Math.min(.04,(now-zoomAnim.lastTime)/1000));
    zoomAnim.lastTime=now;
-   const step=canvasZoomStep(zoomAnim.pos,zoomAnim.vel,zoomAnim.target,dt);
+   const step=canvasZoomStep(zoomAnim.pos,zoomAnim.vel,zoomAnim.target,dt,zoomAnim.omega);
    zoomAnim.pos=step.pos;zoomAnim.vel=step.vel;
-   camera.zoom=Math.max(.01,Math.min(3,step.done?zoomAnim.targetZoom:Math.exp(step.pos)));
+   const nextZoom=Math.max(.01,Math.min(3,step.done?zoomAnim.targetZoom:Math.exp(step.pos)));
+   if(zoomAnim.anchor)Object.assign(camera,canvasAnchoredZoomCamera(zoomAnim.anchor,zoomAnim.anchor.screenX,zoomAnim.anchor.screenY,nextZoom));
+   else camera.zoom=nextZoom;
    markCanvasNavigation(true);updateView();
    if(step.done){zoomAnim=null;cameraSavePending=false;changed(null,false);}
    else zoomAnim.frame=requestAnimationFrame(tick);
@@ -9710,9 +9730,9 @@ function mountCanvas(view){
  function fitCanvas(onlySelected=false){
   if(drag)return;
   const bounds=hull(visibleBoxes(onlySelected));
-  if(!bounds){if(!onlySelected){camera.x=camera.y=0;setZoom(1);}return;}
-  camera.x=bounds.x+bounds.w/2;camera.y=bounds.y+bounds.h/2;
-  setZoom(Math.min((Math.max(1,surface.clientWidth-96))/Math.max(1,bounds.w),(Math.max(1,surface.clientHeight-96))/Math.max(1,bounds.h)));
+  if(!bounds){if(!onlySelected)flyToLocation({x:0,y:0,zoom:1});return;}
+  const zoom=Math.min((Math.max(1,surface.clientWidth-96))/Math.max(1,bounds.w),(Math.max(1,surface.clientHeight-96))/Math.max(1,bounds.h));
+  flyToLocation({x:bounds.x+bounds.w/2,y:bounds.y+bounds.h/2,zoom});
  }
  const findBar=document.createElement('div');findBar.className='canvas-find';findBar.hidden=true;
  findBar.innerHTML='<input type="search" aria-label="Find on canvas" placeholder="Find on canvas…"><output aria-live="polite"></output><button type="button" data-prev title="Previous match" aria-label="Previous match">↑</button><button type="button" data-next title="Next match" aria-label="Next match">↓</button><button type="button" data-close title="Close search" aria-label="Close search">×</button>';
@@ -11461,8 +11481,11 @@ function mountCanvas(view){
   touchPointers.set(event.pointerId,{clientX:event.clientX,clientY:event.clientY});
   if(pinch&&touchPointers.size>=2){
    const [a,b]=[...touchPointers.values()],r=surface.getBoundingClientRect();
-   Object.assign(camera,canvasPinchCamera(pinch,a,b,r,surface.clientLeft,surface.clientTop,surface.clientWidth,surface.clientHeight));
-   queueCameraUpdate(true);event.preventDefault();event.stopPropagation();
+   const target=canvasPinchCamera(pinch,a,b,r,surface.clientLeft,surface.clientTop,surface.clientWidth,surface.clientHeight);
+   const screenX=(a.clientX+b.clientX)/2-r.left-surface.clientLeft-surface.clientWidth/2;
+   const screenY=(a.clientY+b.clientY)/2-r.top-surface.clientTop-surface.clientHeight/2;
+   animateZoom(target.zoom,{screenX,screenY,x:pinch.anchor.x,y:pinch.anchor.y},24);
+   event.preventDefault();event.stopPropagation();
   }
  },true);
  surface.addEventListener('pointerup',endTouch,true);
@@ -11481,20 +11504,24 @@ function mountCanvas(view){
  surface.addEventListener('pointercancel',hideGridPointer);
  surface.addEventListener('selectstart',event=>{if(drag)event.preventDefault();});
  surface.addEventListener('wheel',event=>{
-  if(drag)return;cancelCameraFlight();
+  if(drag)return;
   event.preventDefault();
   const delta=event.deltaMode===1?16:event.deltaMode===2?surface.clientHeight:1;
   if(event.ctrlKey||event.metaKey){
-   const previous=camera.zoom,amount=Math.max(-200,Math.min(200,event.deltaY*delta));
-   const next=Math.max(.01,Math.min(3,previous*Math.exp(-amount*.0065)));
-   if(next===previous)return;
-   const anchor=pointAt(event.clientX,event.clientY),ratio=1-previous/next;
-   camera.x+=(anchor.x-camera.x)*ratio;camera.y+=(anchor.y-camera.y)*ratio;camera.zoom=next;
-  }else{
-   camera.x+=(event.shiftKey?event.deltaY:event.deltaX)*delta*1.6/camera.zoom;
-   camera.y+=(event.shiftKey?event.deltaX:event.deltaY)*delta*1.6/camera.zoom;
+   const base=zoomAnim?zoomAnim.targetZoom:camera.zoom,amount=Math.max(-200,Math.min(200,event.deltaY*delta));
+   const next=Math.max(.01,Math.min(3,base*Math.exp(-amount*.0065)));
+   if(next===base&&!zoomAnim)return;
+   const r=surface.getBoundingClientRect();
+   const screenX=event.clientX-r.left-surface.clientLeft-surface.clientWidth/2;
+   const screenY=event.clientY-r.top-surface.clientTop-surface.clientHeight/2;
+   animateZoom(next,{screenX,screenY,x:camera.x+screenX/camera.zoom,y:camera.y+screenY/camera.zoom},22);
+   return;
   }
-  queueCameraUpdate(true);
+  const dx=(event.shiftKey?event.deltaY:event.deltaX)*delta*1.6/camera.zoom;
+  const dy=(event.shiftKey?event.deltaX:event.deltaY)*delta*1.6/camera.zoom;
+  camera.x+=dx;camera.y+=dy;
+  if(zoomAnim?.anchor){zoomAnim.anchor.x+=dx;zoomAnim.anchor.y+=dy;markCanvasNavigation(true);updateView();}
+  else queueCameraUpdate(true);
  },{passive:false});
  surface.onkeydown=event=>{
   if(event.target!==surface||event.ctrlKey||event.metaKey||event.altKey)return;

@@ -2584,6 +2584,8 @@ test('Canvas +/- zoom buttons animate numerically with critically damped acceler
   }
   assert.equal(percentages.at(-1),125,'settles accurately at target percentage');
   assert.ok(percentages.length>=6,'rolls numerically across multiple intermediate values');
+  const cam=ctx.canvasAnchoredZoomCamera({x:300,y:200},120,-60,2);
+  assert.deepEqual(plain(cam),{x:240,y:230,zoom:2},'anchored zoom keeps pointer world point pinned during every animation frame');
   const mount=section('function mountCanvas(', 'function wireScrollFade(');
-  assert.ok(mount.includes('animateZoom(') && mount.includes('.canvas-zoom-in') && mount.includes('.canvas-zoom-out'),'zoom buttons drive damped animated zoom');
+  assert.ok(mount.includes('animateZoom(') && mount.includes('flyToLocation(') && mount.includes('.canvas-zoom-in') && mount.includes('.canvas-zoom-out'),'all canvas zoom actions animate via spring physics');
 });
