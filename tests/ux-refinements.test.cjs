@@ -2492,3 +2492,11 @@ test('Canvas note cards do not reserve an empty scrollbar gutter on short notes'
   assert.ok(rule,'note card scrollable preview rule exists');
   assert.ok(!rule.includes('scrollbar-gutter:stable'),'short note cards must not reserve a scrollbar gutter');
 });
+
+test('Canvas cards float action chrome above the card and give PDFs symmetrical single-column framing', () => {
+  assert.match(html,/\.canvas-card:not\(\[data-collapsed=true\]\)>\.canvas-card-tools\{[^}]*bottom:calc\(100% \+ 6px\)/);
+  assert.match(html,/\.canvas-card:not\(\[data-collapsed=true\]\)>\.canvas-card-tools::before\{[^}]*top:100%/);
+  assert.doesNotMatch(html,/\.canvas-card-pdf\{[^}]*grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.ok(!html.includes('canvas-pdf-actions'),'PDF cards share the unified floating toolbar instead of a side gutter column');
+  assert.match(html,/\.canvas-card\[data-frameless=true\]\[data-image-card=true\]>\.canvas-card-header\{display:none\}/);
+});

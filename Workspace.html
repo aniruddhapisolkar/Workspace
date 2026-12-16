@@ -187,14 +187,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-surface.canvas-navigating .canvas-grid-glow{opacity:0;transition:none}
 .canvas-surface.canvas-dragging,.canvas-surface.canvas-dragging :is(.canvas-card,.canvas-group-header,.canvas-card-note>.canvas-text-preview){cursor:grabbing;-webkit-user-select:none;user-select:none}
 .canvas-layer{position:absolute;inset:0;z-index:2;transform-origin:top left;pointer-events:none;will-change:transform}
-.canvas-card{position:absolute;width:330px;padding:8px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none}
+.canvas-card{position:absolute;width:330px;padding:12px 14px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none;transition:border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+.canvas-card:hover{border-color:var(--border-elevated)}
+.canvas-card-attachment{padding:8px 10px 10px}
 .canvas-card.is-entering{animation:canvas-card-in var(--motion-reveal) var(--motion-ease)}
 @keyframes canvas-card-in{from{opacity:0;filter:blur(6px)}}
 .canvas-card-note{display:flex;flex-direction:column;min-height:120px;max-height:var(--canvas-note-height,380px)}
 .canvas-card-note>.canvas-card-tools{flex-shrink:0}
-.canvas-card-note[data-collapsed=true]{height:auto!important;min-height:0;max-height:none}
+.canvas-card-note[data-collapsed=true]{padding:8px 10px;height:auto!important;min-height:0;max-height:none}
 .canvas-card-note>.canvas-text-preview,.canvas-card-note>.canvas-inline-editor{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none}
-.canvas-card-note>.canvas-text-preview{cursor:grab;padding-bottom:12px}
+.canvas-card-note>.canvas-text-preview{cursor:grab;padding-bottom:4px}
 .canvas-card-note>.canvas-text-preview :is(a,summary,button,input[type=checkbox],.wiki-link,[role=link]){cursor:pointer}
 .canvas-card-note>.canvas-resize{width:24px;height:24px}
 .canvas-card-note:is(:hover,:focus-within)>.canvas-resize{opacity:1}
@@ -219,13 +221,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-group[data-selected=true]{border-color:var(--accent);border-style:solid}
 .canvas-group-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .canvas-group-count{color:var(--muted);margin-right:auto}
-.canvas-card-tools{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.canvas-card-header{display:flex;align-items:center;gap:4px;margin-bottom:6px;min-width:0}
+.canvas-card-tools{display:flex;align-items:center;gap:2px}
 .canvas-card-tools .icon{width:26px;height:24px;padding:4px}
-.canvas-card-pdf{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'filename actions' 'preview actions' 'caption caption';column-gap:4px}
-.canvas-card-pdf>.canvas-card-tools:first-child{grid-area:filename;min-width:0}
-.canvas-card-pdf>.canvas-pdf-actions{grid-area:actions;align-self:start;flex-direction:column;margin:0}
-.canvas-card-pdf>.canvas-preview{grid-area:preview;align-self:start;width:100%}
-.canvas-card-pdf>.canvas-caption{grid-area:caption}
+.canvas-card:not([data-collapsed=true])>.canvas-card-tools{position:absolute;right:0;bottom:calc(100% + 6px);z-index:3;margin:0;padding:2px;background:var(--surface-raised);border:1px solid var(--border-elevated);border-radius:var(--radius-md);box-shadow:var(--edge-light),var(--shadow-small);backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease)}
+.canvas-card:not([data-collapsed=true])>.canvas-card-tools::before{content:'';position:absolute;left:-4px;right:-4px;top:100%;height:8px}
+.canvas-card:not([data-collapsed=true]):is(:hover,:focus-within,[data-selected=true])>.canvas-card-tools{opacity:1;pointer-events:auto}
+.canvas-card:not([data-collapsed=true])>.canvas-card-tools>.canvas-text-summary{display:none}
+.canvas-card-pdf{display:flex;flex-direction:column}
+.canvas-card-pdf>.canvas-preview{width:100%}
 .canvas-card-tools .canvas-text-collapse{margin-right:4px;font-size:17px;line-height:1}
 .canvas-text-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
 .canvas-card[data-collapsed=true] .canvas-card-tools{margin-bottom:0}
@@ -254,9 +258,9 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-field{display:block;width:100%;resize:none;overflow:hidden;padding:4px;border:0;background:transparent;font:inherit;line-height:1.45;cursor:text;-webkit-user-select:text;user-select:text}
 .canvas-caption{margin-top:4px;color:var(--muted);font-size:12px}
 
-.canvas-card-tools .icon,.canvas-card .canvas-port{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
-.canvas-card:is(:hover,:focus-within,[data-selected=true]) .canvas-card-tools .icon{opacity:1}
-.canvas-card:is(:hover,:focus-within) .canvas-card-tools .icon:disabled{opacity:.32}
+.canvas-card-tools .icon{opacity:1;transition:opacity var(--motion-fast) var(--motion-ease)}
+.canvas-card .canvas-port{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
+.canvas-card:is(:hover,:focus-within,[data-selected=true]) .canvas-card-tools .icon:disabled{opacity:.32}
 .canvas-card .canvas-resize{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
 .canvas-card:is(:hover,:focus-within,[data-selected=true])>.canvas-resize,.canvas-card .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
 .canvas-chrome{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
@@ -280,14 +284,11 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header{position:absolute;bottom:100%;left:0;min-height:26px;margin-bottom:4px;padding:0 4px 0 0;background:transparent;border-radius:0}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header .canvas-group-count{opacity:.65}
 .canvas-card[data-frameless=true]:not([data-collapsed=true]){background:transparent;border-color:transparent;box-shadow:none}
-.canvas-card-note[data-frameless=true]:not([data-collapsed=true])>.canvas-card-tools{opacity:0;transition:opacity .23s ease}
-.canvas-card-note[data-frameless=true]:is(:hover,:focus-within,[data-selected=true])>.canvas-card-tools{opacity:1}
 /* Frameless cards show a quiet outline on hover so their movable extent is visible. */
 .canvas-card[data-frameless=true]:is(:hover,:focus-within,[data-selected=true]):not([data-collapsed=true]){outline:1px dashed color-mix(in srgb,var(--muted) 45%,transparent);outline-offset:3px}
 .canvas-move-grip{cursor:grab}
 .canvas-card[data-frameless=true][data-image-card=true]{padding:0;border:0;border-radius:0}
-.canvas-card[data-frameless=true][data-image-card=true]>.canvas-card-tools{position:absolute;top:0;left:0;right:0;z-index:2;margin:0;padding:4px;background:color-mix(in srgb,var(--side) 92%,transparent);border-radius:var(--radius-sm);opacity:0;pointer-events:none;transition:opacity .23s ease}
-.canvas-card[data-frameless=true][data-image-card=true]:is(:hover,:focus-within,[data-selected=true])>.canvas-card-tools{opacity:1;pointer-events:auto}
+.canvas-card[data-frameless=true][data-image-card=true]>.canvas-card-header{display:none}
 .canvas-card[data-frameless=true][data-image-card=true]>.canvas-preview{background:none;border-radius:0}
 .canvas-card[data-frameless=true][data-image-card=true]>.canvas-field:not(:focus):not(:hover){background:transparent;border-color:transparent}
 .canvas-dimension-tip{position:absolute;z-index:6;pointer-events:none;padding:4px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--side);color:var(--muted);font:12px var(--font);white-space:nowrap;box-shadow:0 3px 12px color-mix(in srgb,var(--shadow-ink) 13%,transparent)}
@@ -349,8 +350,8 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .canvas-edge-line:has(+.canvas-edge-hit:is(:hover,:focus-visible)){stroke:var(--accent);stroke-width:2}
 .canvas-edge-hit:focus-visible{outline:none}
 
-.canvas-text-preview{width:100%;padding:4px;text-align:left;font-size:var(--note-size);line-height:1.45;overflow-wrap:anywhere}.canvas-text-preview :is(h1,h2,h3,h4,h5,h6){line-height:1.4;margin:1.35em 0 .65em;color:var(--text)}.canvas-text-preview li :is(h1,h2,h3,h4,h5,h6){margin:.2em 0}.canvas-markdown-content.canvas-has-sections{padding-left:20px}
-.editor.canvas-inline-editor{min-height:2.9em;padding:4px;line-height:1.45;cursor:text;-webkit-user-select:text;user-select:text}
+.canvas-text-preview{width:100%;padding:2px;text-align:left;font-size:var(--note-size);line-height:1.45;overflow-wrap:anywhere}.canvas-text-preview :is(h1,h2,h3,h4,h5,h6){line-height:1.4;margin:1.35em 0 .65em;color:var(--text)}.canvas-text-preview li :is(h1,h2,h3,h4,h5,h6){margin:.2em 0}.canvas-markdown-content.canvas-has-sections{padding-left:20px}
+.editor.canvas-inline-editor{min-height:2.9em;padding:2px;line-height:1.45;cursor:text;-webkit-user-select:text;user-select:text}
 .canvas-markdown-content input[type=checkbox]{cursor:pointer}
 .canvas-text-preview:hover{background:transparent}
 .canvas-markdown-content:empty::before{content:'Write here…';color:var(--faint)}
@@ -1240,8 +1241,8 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 @media(max-width:560px){.media-tools{pointer-events:auto}}
 .pdf-stage{background:var(--media-stage)}.pdf-stage canvas,.file-page,.pdf-thumbnail canvas{box-shadow:var(--shadow-small)}
 .pdf-thumbnail[aria-current=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--select)}
-.canvas-card{border-radius:var(--radius-lg);box-shadow:var(--shadow-small)}
-.canvas-card[data-selected=true]{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--focus-glow),var(--shadow-small)}
+.canvas-card{border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-small)}
+.canvas-card[data-selected=true]{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--focus-glow),var(--edge-light),var(--shadow-small)}
 .canvas-card[data-frameless=true]:not([data-collapsed=true]):not([data-selected=true]){box-shadow:none}
 .canvas-group{border:1px solid color-mix(in srgb,var(--muted) 52%,var(--line));background:color-mix(in srgb,var(--accent) 5%,transparent);border-radius:var(--radius-lg)}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header{background:var(--surface-solid);border:1px solid var(--line);border-radius:999px;padding:4px 8px;gap:8px;min-height:28px}
@@ -1402,7 +1403,7 @@ dialog:has(.help-grid){width:min(650px,calc(100vw - 24px))}
 .ws-control-track,.ws-nav-pill{position:absolute;z-index:0;pointer-events:none;user-select:none;border-radius:5px;overflow:hidden}
 .ws-control-track{background:var(--ws-control-well);box-shadow:none}
 .canvas-card-tools .ws-control-track{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
-.canvas-card:is(:hover,:focus-within) .canvas-card-tools .ws-control-track{opacity:1}
+.canvas-card:is(:hover,:focus-within,[data-selected=true]) .canvas-card-tools .ws-control-track{opacity:1}
 .ws-control-thumb{position:absolute;top:0;left:0;border-radius:4px;background:var(--ws-control-raised);box-shadow:none;opacity:0;transition:transform 250ms var(--ws-pill-ease),width 250ms var(--ws-pill-ease),height 180ms var(--ws-pill-ease),opacity 140ms ease}
 .ws-control-thumb.is-visible{opacity:1}
 .ws-control-thumb:not(.is-ready),.ws-nav-pill:not(.is-ready){transition:none}
@@ -10444,7 +10445,7 @@ function mountCanvas(view){
   drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target,captureTarget:target,startSelection,additive,moved:false,dx:0,dy:0};
   if(type==='resize'){
    const card=cards.get(resizeItem.id),width=canvasCardWidth(resizeItem.width,resizeItem.type);
-   Object.assign(drag,{resizeCard:card,item:resizeItem,width,noteResize:resizeItem.type==='text'&&resizeItem.collapsed!==true,height:canvasNoteHeight(card.offsetHeight),slope:($('.canvas-preview',card)?.offsetHeight||0)/(width-18)});
+   Object.assign(drag,{resizeCard:card,item:resizeItem,width,noteResize:resizeItem.type==='text'&&resizeItem.collapsed!==true,height:canvasNoteHeight(card.offsetHeight),slope:($('.canvas-preview',card)?.offsetHeight||0)/Math.max(1,$('.canvas-preview',card)?.offsetWidth||width-22)});
    const rect=card.getBoundingClientRect(),bounds=surface.getBoundingClientRect(),left=bounds.left+surface.clientLeft,top=bounds.top+surface.clientTop;
    drag.resizeFrom={left:rect.left-left,right:rect.right-left,top:rect.top-top,bottom:rect.bottom-top};
    target.classList.add('is-resizing');surface.classList.add('canvas-resizing');
@@ -10578,18 +10579,17 @@ function mountCanvas(view){
   card.tabIndex=0;
   card.oncontextmenu=event=>{if(event.target.closest('input,textarea,.editor')&&!(selected.has(item)&&selected.size>1))return;selectionContextMenu(event,selectionUnit(item));};
   card.setAttribute('aria-label',isText?'Text card':asset?.name||(isImage?'Image card':'PDF card'));
-  let tools,actions='';
+  let header='',tools;
   if(isText){
    tools=(item.frameless===true?'<button type="button" class="icon canvas-move-grip" title="Drag to move" aria-label="Drag to move">'+icon('grip')+'</button>':'')+'<span class="flex canvas-text-summary"></span><button type="button" class="icon canvas-text-collapse" title="Collapse note card" aria-label="Collapse note card" aria-expanded="true">'+icon('down')+'</button>'+canvasButton('expand','Open full text editor','canvas-text-full');
   }else{
-   tools='<input type="text" class="canvas-filename" aria-label="Attachment name">';
+   header='<div class="canvas-card-header"><input type="text" class="canvas-filename" aria-label="Attachment name"></div>';
    const caption=canvasButton('note','Add caption','canvas-caption-button');
    const download=canvasButton('download','Download original','canvas-download');
    const full=canvasButton('expand','Open full view','canvas-full');
-   if(isPdf)actions='<div class="canvas-card-tools canvas-pdf-actions">'+full+caption+download+'</div>';
-   else tools+=caption+download+full;
+   tools=full+caption+download;
   }
-  card.innerHTML='<div class="canvas-card-tools">'+tools+'</div>'+actions+
+  card.innerHTML=header+'<div class="canvas-card-tools">'+tools+'</div>'+
    (isText?'<div class="canvas-text-preview"><div class="canvas-markdown-content"></div></div>':
     '<div class="canvas-preview"></div><textarea class="canvas-field canvas-caption" rows="1" aria-label="Caption" hidden></textarea>')+
    '<button type="button" class="canvas-resize" title="'+(isText?'Drag to resize width and height · Double-click to fit height · Arrow keys':'Drag to resize · Left and right arrows')+'" aria-label="Resize card"></button>';
