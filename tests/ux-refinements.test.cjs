@@ -2513,6 +2513,7 @@ test('Canvas dot grid scales smoothly across zoom octaves and low-zoom cards sho
   assert.equal(zoomedOut.step,30,'when 24px minor dots drop below 14px, major 5x octave takes over seamlessly');
   assert.equal(zoomedOut.major,150);
   assert.match(html,/\.canvas-text-preview\[data-zoom-overview=true\]/);
+  assert.match(html,/\.canvas-grid\{[^}]*opacity:0/);
   assert.ok(!html.includes('.canvas-surface.canvas-navigating .canvas-grid-glow{opacity:0;transition:none}'));
 });
 
