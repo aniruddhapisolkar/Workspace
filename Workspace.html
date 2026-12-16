@@ -9437,9 +9437,9 @@ function canvasChecklistOffsets(source){
  return offsets;
 }
 function canvasGridScale(zoom){
+ if(zoom>=1)return {step:24,major:120,minorAlpha:1};
  let step=24*zoom;
  while(step<14)step*=5;
- while(step>70)step/=5;
  const major=step*5,minorAlpha=Math.max(0,Math.min(1,(step-14)/10));
  return {step,major,minorAlpha};
 }

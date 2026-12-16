@@ -2512,6 +2512,12 @@ test('Canvas dot grid scales smoothly across zoom octaves and low-zoom cards sho
   const zoomedOut=ctx.canvasGridScale(0.25);
   assert.equal(zoomedOut.step,30,'when 24px minor dots drop below 14px, major 5x octave takes over seamlessly');
   assert.equal(zoomedOut.major,150);
+  for(const zoomIn of [1.5,2,2.95,3]){
+   const zoomed=ctx.canvasGridScale(zoomIn);
+   assert.equal(zoomed.step,24,'zooming in keeps the exact same 24px dot density');
+   assert.equal(zoomed.major,120);
+   assert.equal(zoomed.minorAlpha,1);
+  }
   assert.match(html,/\.canvas-text-preview\[data-zoom-overview=true\]/);
   assert.match(html,/\.canvas-grid\{[^}]*opacity:0/);
   assert.ok(!html.includes('.canvas-surface.canvas-navigating .canvas-grid-glow{opacity:0;transition:none}'));
