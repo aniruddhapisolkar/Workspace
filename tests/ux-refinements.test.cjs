@@ -2613,3 +2613,8 @@ test('Canvas isolates card layout, suspends blur during motion, caches surface m
   assert.ok(mount.includes('surfaceMetrics(') && mount.includes('worldBoxScreenBounds('),'canvas avoids per-frame getBoundingClientRect loops');
   assert.ok(mount.includes('retainedTextCards') && mount.includes('clearDeferredText('),'offscreen note cards retain rendered DOM up to a cap to avoid re-parsing on pan');
 });
+
+test('Canvas note cards pan the canvas when wheeled unselected, and scroll internally once clicked or edited', () => {
+  const cardFn=section('function makeCard(','function syncCard(');
+  assert.ok(cardFn.includes("if(!selected.has(item)&&inlineText?.item!==item)return;"),'wheel events on unselected note cards bubble to pan the canvas instead of scrolling card content');
+});

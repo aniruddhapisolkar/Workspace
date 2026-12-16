@@ -11079,6 +11079,7 @@ function mountCanvas(view){
    mediaObserver.observe(card);card.addEventListener('focusin',()=>{if(!nearCards.has(card))setCardNear(card,true);else syncCard(card,item);});
    card.addEventListener('wheel',event=>{
     if(event.ctrlKey||event.metaKey||spaceHeld)return;
+    if(!selected.has(item)&&inlineText?.item!==item)return;
     const content=event.target.closest('.canvas-text-preview,.canvas-inline-editor');
     if(content&&(content.scrollHeight>content.clientHeight||content.scrollWidth>content.clientWidth))event.stopPropagation();
    },{passive:true});
@@ -11565,8 +11566,8 @@ function mountCanvas(view){
  surface.addEventListener('pointercancel',hideGridPointer);
  surface.addEventListener('selectstart',event=>{if(drag)event.preventDefault();});
  surface.addEventListener('wheel',event=>{
-  if(drag)return;
   event.preventDefault();
+  if(drag)return;
   if(!navigationTimer)invalidateSurfaceRect();
   const metrics=surfaceMetrics();
   const delta=event.deltaMode===1?16:event.deltaMode===2?metrics.height:1;
