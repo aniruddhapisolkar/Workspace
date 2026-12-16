@@ -2408,3 +2408,25 @@ test('Canvas note cards drag from their preview body while preserving controls a
   assert.ok(cardFn.includes('.wiki-link,[role=link]') && cardFn.includes('isPreviewScrollbar(preview,event)'), 'interactive controls and scrollbars remain clickable without dragging the card');
   assert.match(html,/\.canvas-card-note>\.canvas-text-preview\{cursor:grab;/);
 });
+
+test('Canvas reveals resize handles on attachments and auto-fits note card height on double-click with undo', () => {
+  assert.match(html,/\.canvas-card-attachment:is\(:hover,:focus-within,\[data-selected=true\]\)>\.canvas-resize/);
+  const cardFn=section('function makeCard(', 'function fitField(');
+  assert.ok(cardFn.includes('if(isText)resize.ondblclick=event=>{'), 'note resize handles support double-click auto-fit');
+  assert.ok(cardFn.includes('changeCanvasItem(w,n,item,{height:fitted})'), 'auto-fit height records an undoable canvas item change');
+  const item={id:'n1',type:'text'},n={canvas:{items:[item]}},w={};
+  const frames=[];
+  const ctx=vm.createContext({
+   changed:()=>{},workspace:()=>w,paneViews:new Map(),
+   recordCanvasChange:(canvas,apply,before,after)=>frames.push({apply,before,after}),
+   commitCanvas:()=>{},
+  });
+  vm.runInContext(section('function commitCanvas(', 'function moveCanvasItems('),ctx);
+  ctx.changeCanvasItem(w,n,item,{height:520});
+  assert.equal(item.height,520);
+  assert.equal(frames.length,1);
+  assert.equal(frames[0].apply(frames[0].before),true);
+  assert.equal('height' in item,false,'undoing height auto-fit back to auto removes the explicit height');
+  assert.equal(frames[0].apply(frames[0].after),true);
+  assert.equal(item.height,520,'redoing height auto-fit restores the fitted height');
+});

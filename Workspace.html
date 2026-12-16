@@ -234,7 +234,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-resize::after{content:'';position:absolute;right:4px;bottom:4px;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor}
 .canvas-card .canvas-resize:is(:hover,:active,:focus-visible,.is-resizing){background:transparent;border:0;outline:0;box-shadow:none;color:var(--text)}
 .canvas-card-attachment .canvas-resize{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
-.canvas-card-attachment .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
+.canvas-card-attachment:is(:hover,:focus-within,[data-selected=true])>.canvas-resize,.canvas-card-attachment .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
 .canvas-surface.canvas-resizing,.canvas-surface.canvas-resizing .canvas-card{cursor:nwse-resize;user-select:none}
 .canvas-filename{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
 input.canvas-filename,input.canvas-filename:is(:hover,:focus,:active){min-height:24px;padding:2px 4px;text-align:left;background:transparent;border:0;outline-offset:2px}
@@ -258,7 +258,7 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-card:is(:hover,:focus-within,[data-selected=true]) .canvas-card-tools .icon{opacity:1}
 .canvas-card:is(:hover,:focus-within) .canvas-card-tools .icon:disabled{opacity:.32}
 .canvas-card .canvas-resize{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
-.canvas-card .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
+.canvas-card:is(:hover,:focus-within,[data-selected=true])>.canvas-resize,.canvas-card .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
 .canvas-chrome{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
 .canvas-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:2px;padding:4px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--side);font-size:12px;max-width:100%;overflow:hidden}
 .canvas-nav button{padding:4px 8px;white-space:nowrap;color:var(--muted)}
@@ -9101,14 +9101,19 @@ function commitCanvas(w,n,item=null){
  n.updated=Date.now();changed(workspace()===w?n:null,false);
  for(const paneView of paneViews.values())if(paneView.note===n)paneView.refreshCanvas?.(item);
 }
+function assignCanvasItemValues(item,values){
+ for(const [key,value]of Object.entries(values)){
+  if(value===undefined)delete item[key];else item[key]=value;
+ }
+}
 function changeCanvasItem(w,n,item,changes,group=null){
  if(item.locked&&['x','y','width','height'].some(key=>Object.hasOwn(changes,key)))return false;
  const before=Object.fromEntries(Object.keys(changes).map(key=>[key,item[key]]));
  recordCanvasChange(n,values=>{
   if(!n.canvas.items.includes(item))return false;
-  Object.assign(item,values);commitCanvas(w,n,item);return true;
+  assignCanvasItemValues(item,values);commitCanvas(w,n,item);return true;
  },before,changes,group);
- Object.assign(item,changes);commitCanvas(w,n,item);
+ assignCanvasItemValues(item,changes);commitCanvas(w,n,item);
 }
 function moveCanvasItems(w,n,positions,dx,dy){
  if(!dx&&!dy)return false;
@@ -10555,9 +10560,27 @@ function mountCanvas(view){
   card.innerHTML='<div class="canvas-card-tools">'+tools+'</div>'+actions+
    (isText?'<div class="canvas-text-preview"><div class="canvas-markdown-content"></div></div>':
     '<div class="canvas-preview"></div><textarea class="canvas-field canvas-caption" rows="1" aria-label="Caption" hidden></textarea>')+
-   '<button type="button" class="canvas-resize" title="'+(isText?'Drag to resize width and height · Arrow keys':'Drag to resize · Left and right arrows')+'" aria-label="Resize card"></button>';
+   '<button type="button" class="canvas-resize" title="'+(isText?'Drag to resize width and height · Double-click to fit height · Arrow keys':'Drag to resize · Left and right arrows')+'" aria-label="Resize card"></button>';
   const resize=$('.canvas-resize',card);
   resize.onpointerdown=event=>startDrag(event,null,resize,item);
+  if(isText)resize.ondblclick=event=>{
+   event.preventDefault();event.stopPropagation();
+   if(drag||item.locked||item.collapsed===true)return;
+   if(inlineText?.item!==item&&!nearCards.has(card))setCardNear(card,true);
+   const body=inlineText?.item===item?inlineText.engine.root:$('.canvas-text-preview',card);
+   if(!body)return;
+   const previousHeight=item.height,currentHeight=Math.round(card.offsetHeight);
+   const prevInlineHeight=card.style.height,prevLimit=card.style.getPropertyValue('--canvas-note-height');
+   card.style.height='auto';card.style.setProperty('--canvas-note-height','none');
+   const extra=body.scrollHeight>body.clientHeight?body.scrollHeight-body.clientHeight:0;
+   const measured=Math.ceil(card.offsetHeight+extra);
+   card.style.height=prevInlineHeight;
+   if(prevLimit)card.style.setProperty('--canvas-note-height',prevLimit);else card.style.removeProperty('--canvas-note-height');
+   const fitted=canvasNoteHeight(measured);
+   if(fitted===currentHeight&&(!Number.isFinite(previousHeight)||previousHeight===fitted))return;
+   changeCanvasItem(w,n,item,{height:fitted});
+   showDimensions(card,true);
+  };
   const moveGrip=$('.canvas-move-grip',card);
   if(moveGrip)moveGrip.onpointerdown=event=>startDrag(event,selectionUnit(item),event.currentTarget);
   resize.onkeydown=event=>{
