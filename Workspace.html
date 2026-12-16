@@ -262,7 +262,9 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-chrome{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
 .canvas-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:2px;padding:4px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--side);font-size:12px;max-width:100%;overflow:hidden}
 .canvas-nav button{padding:4px 8px;white-space:nowrap;color:var(--muted)}
+.canvas-nav button.icon{width:28px;height:26px;padding:4px}
 .canvas-nav button:is(:hover,:focus-visible){color:var(--text)}
+.canvas-nav .canvas-pan-mode[aria-pressed=true]{color:var(--text);background:var(--select)}
 .canvas-nav .canvas-zoom{min-width:46px;font-variant-numeric:tabular-nums}
 .canvas-minimap{width:160px;max-width:100%;height:100px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--side);cursor:crosshair;touch-action:none}
 .canvas-minimap svg{display:block;width:100%;height:100%}
@@ -6979,6 +6981,7 @@ paths.rotateCw='<path d="M20 12a8 8 0 1 1-2.34-5.66M18.5 3v4h-4"/>';
 paths.compare='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M6 8.5h3M6 12h3M15 8.5h3M15 12h3"/>';
 paths.grip='<path d="M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1" stroke-width="3"/>';
 paths.pin='<path d="m8 3 8 0-1 6 4 4-6 1-1 7-1-7-6-1 4-4Z"/>';
+paths.hand='<path d="M18 11V6a2 2 0 0 0-4 0v5m0-1V4a2 2 0 0 0-4 0v6m0-1V5a2 2 0 0 0-4 0v9.2l-1.7-1.7a2 2 0 0 0-2.8 2.8L7.2 21h9.3a4 4 0 0 0 4-4v-6a2 2 0 0 0-2.5 0Z"/>';
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[n]||paths.note)+'</svg>';
 const fileIconChoices=[['note','Note'],['folder','Folder'],['book','Book'],['star','Star'],['heart','Heart'],['flag','Flag'],['calendar','Calendar'],['check','Check'],['target','Target'],['bulb','Idea'],['briefcase','Work'],['person','Person'],['home','Home'],['globe','Globe'],['code','Code'],['image','Image'],['pdf','PDF'],['table','Table']];
 function validFileIcon(value){return fileIconChoices.some(([name])=>name===value)?value:'';}
@@ -9382,6 +9385,15 @@ function canvasChecklistOffsets(source){
  }
  return offsets;
 }
+function canvasPinchState(a,b,camera,rect,clientLeft,clientTop,width,height){
+ const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,dist=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
+ return {startDist:dist,startZoom:camera.zoom,anchor:{x:camera.x+(mx-rect.left-clientLeft-width/2)/camera.zoom,y:camera.y+(my-rect.top-clientTop-height/2)/camera.zoom}};
+}
+function canvasPinchCamera(pinch,a,b,rect,clientLeft,clientTop,width,height){
+ const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,dist=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
+ const zoom=Math.max(.01,Math.min(3,pinch.startZoom*(dist/pinch.startDist)));
+ return {x:pinch.anchor.x-(mx-rect.left-clientLeft-width/2)/zoom,y:pinch.anchor.y-(my-rect.top-clientTop-height/2)/zoom,zoom};
+}
 function canvasViewportBounds(camera,width,height,padding=0){const x=(width/2+padding)/camera.zoom,y=(height/2+padding)/camera.zoom;return {left:camera.x-x,right:camera.x+x,top:camera.y-y,bottom:camera.y+y};}
 function canvasBoundsContain(outer,inner){return !!outer&&outer.left<=inner.left&&outer.right>=inner.right&&outer.top<=inner.top&&outer.bottom>=inner.bottom;}
 function canvasConnectionNear(a,b,bounds){const margin=32;return Math.max(a.x+a.w,b.x+b.w)+margin>=bounds.left&&Math.min(a.x,b.x)-margin<=bounds.right&&Math.max(a.y+a.h,b.y+b.h)+margin>=bounds.top&&Math.min(a.y,b.y)-margin<=bounds.bottom;}
@@ -9395,11 +9407,11 @@ function mountCanvas(view){
  const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');const gridGlow=document.createElement('div');gridGlow.className='canvas-grid-glow';gridGlow.setAttribute('aria-hidden','true');surface.prepend(grid,gridGlow);
  const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell),selectionTools=$('.canvas-selection-tools',shell);
  const chrome=document.createElement('div');chrome.className='canvas-chrome';
- chrome.innerHTML='<div class="canvas-nav" role="toolbar" aria-label="Canvas navigation"><button type="button" class="canvas-zoom-out" aria-label="Zoom out">−</button><button type="button" class="canvas-zoom" title="Reset to 100%"></button><button type="button" class="canvas-zoom-in" aria-label="Zoom in">+</button><button type="button" class="canvas-fit-all">Fit all</button><button type="button" class="canvas-fit-selection">Fit selection</button><button type="button" class="canvas-map-toggle" aria-expanded="false">Map</button></div><div class="canvas-minimap" role="button" tabindex="0" aria-label="Canvas minimap. Click or drag to navigate; arrow keys pan." hidden><svg aria-hidden="true"><path class="canvas-map-cards"></path><path class="canvas-map-selected"></path><rect class="canvas-map-viewport"></rect></svg></div>';
+ chrome.innerHTML='<div class="canvas-nav" role="toolbar" aria-label="Canvas navigation"><button type="button" class="icon canvas-pan-mode" aria-pressed="false" title="Hand tool (pan) · H" aria-label="Hand tool (pan)">'+icon('hand')+'</button><button type="button" class="canvas-zoom-out" aria-label="Zoom out">−</button><button type="button" class="canvas-zoom" title="Reset to 100%"></button><button type="button" class="canvas-zoom-in" aria-label="Zoom in">+</button><button type="button" class="canvas-fit-all">Fit all</button><button type="button" class="canvas-fit-selection">Fit selection</button><button type="button" class="canvas-map-toggle" aria-expanded="false">Map</button></div><div class="canvas-minimap" role="button" tabindex="0" aria-label="Canvas minimap. Click or drag to navigate; arrow keys pan." hidden><svg aria-hidden="true"><path class="canvas-map-cards"></path><path class="canvas-map-selected"></path><rect class="canvas-map-viewport"></rect></svg></div>';
  surface.append(chrome);
  const locations=document.createElement('button');locations.type='button';locations.className='canvas-locations';locations.textContent='Locations';locations.title='Saved canvas locations';$('.canvas-nav',chrome).append(locations);locations.onclick=event=>canvasLocationsMenu(w,n,{...camera},flyToLocation,event);
  const nav=$('.canvas-nav',chrome),minimap=$('.canvas-minimap',chrome),mapSvg=$('svg',minimap),mapToggle=$('.canvas-map-toggle',chrome);
- const fitSelection=$('.canvas-fit-selection',chrome),zoomLabel=$('.canvas-zoom',chrome);
+ const panToggle=$('.canvas-pan-mode',chrome),fitSelection=$('.canvas-fit-selection',chrome),zoomLabel=$('.canvas-zoom',chrome);
  const connectButton=document.createElement('button');connectButton.type='button';connectButton.className='canvas-connect-selection';connectButton.textContent='Connect';const arrangeButton=document.createElement('button');arrangeButton.type='button';arrangeButton.textContent='Arrange…';arrangeButton.setAttribute('aria-haspopup','menu');
  arrangeButton.onclick=()=>arrangementMenu(arrangeButton);selectionTools.append(connectButton,arrangeButton);
  const connectorButton=document.createElement('button');connectorButton.type='button';connectorButton.className='canvas-connector-options';
@@ -9425,7 +9437,8 @@ function mountCanvas(view){
  camera.zoom=Number.isFinite(camera.zoom)?Math.max(.01,Math.min(3,camera.zoom)):1;
  const cards=new Map(),pdfPreviews=new Map(),groupCards=new Map(),groups=new Map();
  const cardImages=new WeakMap(),nearCards=new Set(),pendingPdfs=new Set(),retainedPdfs=new Map(),retainedImageCards=new Map(),cardSizes=new WeakMap();
- let drag=null,textView=null,inlineText=null,selected=new Set(),lastDrag=null,guideFrame=0,spaceHeld=false,gridFrame=0,gridPointer=null,marqueeFrame=0;
+ let drag=null,textView=null,inlineText=null,selected=new Set(),lastDrag=null,guideFrame=0,spaceHeld=false,panMode=false,gridFrame=0,gridPointer=null,marqueeFrame=0;
+ const touchPointers=new Map();let pinch=null;
  let chromeFrame=0,sceneDirty=true,selectedEdge=null,mapDrag=null,miniBounds=null,mapView=null,edgePreview=null,edgeTip=null;
  let cameraFrame=0,cameraSavePending=false,navigationTimer=0,pdfPumpFrame=0,previewScaleTimer=0,activePdfRenders=0,canvasDisposed=false,lastHandleZoom=null,gridPhaseX='0px',gridPhaseY='0px',detailZoom=camera.zoom>=.28;
  const edgeElements=new Map();let flightFrame=0,dimensionTimer=0,spotlightIds=null,spotlightKey='',edgeWindow=null;
@@ -9794,9 +9807,15 @@ function mountCanvas(view){
   if(!gridFrame&&!navigationTimer)gridFrame=requestAnimationFrame(paintGridPointer);
  }
  function isSpace(event){return event.code==='Space'||event.key===' ';}
+ function isPanningInput(){return spaceHeld||panMode;}
+ function syncPanReady(){
+  surface.classList.toggle('canvas-pan-ready',isPanningInput());
+  panToggle.setAttribute('aria-pressed',String(panMode));
+ }
+ function setPanMode(active){panMode=!!active;syncPanReady();}
+ panToggle.onclick=()=>{setPanMode(!panMode);surface.focus({preventScroll:true});};
  function setSpacePan(active){
-  spaceHeld=active;
-  if(active)surface.classList.add('canvas-pan-ready');else surface.classList.remove('canvas-pan-ready');
+  spaceHeld=active;syncPanReady();
  }
  function holdSpace(event){
   if(view.embeddedViewer||!isSpace(event)||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
@@ -10402,12 +10421,14 @@ function mountCanvas(view){
  }
  function isAdditive(event){return event.ctrlKey||event.metaKey;}
  function canDoubleClick(event){
-  return !spaceHeld&&(lastDrag?.target!==event.currentTarget||Date.now()-lastDrag.ended>400);
+  return !isPanningInput()&&(lastDrag?.target!==event.currentTarget||Date.now()-lastDrag.ended>400);
  }
- function startDrag(event,members=null,target=event.currentTarget,resizeItem=null){
-  if(drag||event.button!==0||!spaceHeld&&resizeItem?.locked)return;const startSelection=new Set(selected);cancelCameraFlight(true);spotlightFor(null);
-  if(!spaceHeld&&members){if(!members.every(item=>selected.has(item)))setSelection(isAdditive(event)?[...selected,...members]:members);if([...selected].some(item=>item.locked)){event.preventDefault();target.focus({preventScroll:true});return;}}
-  const type=spaceHeld?'pan':resizeItem?'resize':members?'move':'select';
+ function startDrag(event,members=null,target=event.currentTarget,resizeItem=null,forcedType=null){
+  const panRequested=forcedType==='pan'||isPanningInput()||event.button===1;
+  if(drag||(!panRequested&&event.button!==0)||(!panRequested&&resizeItem?.locked))return;
+  const startSelection=new Set(selected);cancelCameraFlight(true);spotlightFor(null);
+  if(!panRequested&&members){if(!members.every(item=>selected.has(item)))setSelection(isAdditive(event)?[...selected,...members]:members);if([...selected].some(item=>item.locked)){event.preventDefault();target.focus({preventScroll:true});return;}}
+  const type=panRequested?'pan':resizeItem?'resize':members?'move':'select';
   if(type!=='resize'||inlineText?.item!==resizeItem)closeInlineText();
   event.preventDefault();target.focus({preventScroll:true});
   const additive=isAdditive(event);
@@ -10477,7 +10498,7 @@ function mountCanvas(view){
    queueCanvasGuides();return;
   }
   if(drag.type==='pan'){
-   camera.x=drag.origin.x-dx*1.25;camera.y=drag.origin.y-dy*1.25;queueCameraUpdate();
+   camera.x=drag.origin.x-dx;camera.y=drag.origin.y-dy;queueCameraUpdate();
   }else if(drag.type==='move'){
    drag.rawDx=dx;drag.rawDy=dy;queueCanvasGuides();
   }else{
@@ -11030,9 +11051,51 @@ function mountCanvas(view){
   }
   if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY),true);
  };
- surface.addEventListener('pointerdown',event=>{if(spaceHeld)startDrag(event,null,surface);},true);
- surface.onpointerdown=event=>{if(event.target===surface)startDrag(event);};
- surface.onpointermove=event=>{if(drag&&event.pointerId===drag.pointer){dragTo(event);trackCanvasAutoPan(event);}};
+ function clearTouches(){touchPointers.clear();pinch=null;}
+ function endTouch(event){
+  if(event.pointerType!=='touch'||!touchPointers.has(event.pointerId))return;
+  touchPointers.delete(event.pointerId);
+  if(pinch&&touchPointers.size<2){pinch=null;changed(null,false);scheduleCanvasPdfPump();}
+ }
+ surface.addEventListener('pointerdown',event=>{
+  if(event.target.closest('.canvas-nav,.canvas-minimap,.canvas-find'))return;
+  if(event.pointerType==='touch'){
+   touchPointers.set(event.pointerId,{clientX:event.clientX,clientY:event.clientY});
+   if(touchPointers.size===2){
+    if(drag)endDrag({pointerId:drag.pointer},true);
+    const [a,b]=[...touchPointers.values()],r=surface.getBoundingClientRect();
+    pinch=canvasPinchState(a,b,camera,r,surface.clientLeft,surface.clientTop,surface.clientWidth,surface.clientHeight);
+    cancelCameraFlight(true);closeInlineText();
+    try{surface.setPointerCapture(event.pointerId);}catch{}
+    event.preventDefault();event.stopPropagation();return;
+   }
+   if(touchPointers.size>2){event.preventDefault();event.stopPropagation();return;}
+  }
+  if(event.button===1&&!event.target.closest('.wiki-link,[role=link],a')){
+   event.preventDefault();event.stopPropagation();startDrag(event,null,surface,null,'pan');return;
+  }
+  if(isPanningInput()&&event.button===0&&!isEditableTarget(event.target)){
+   event.preventDefault();event.stopPropagation();startDrag(event,null,surface,null,'pan');return;
+  }
+  if(event.pointerType==='touch'&&touchPointers.size===1&&event.target===surface){
+   startDrag(event,null,surface,null,'pan');
+  }
+ },true);
+ surface.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='touch'||!touchPointers.has(event.pointerId))return;
+  touchPointers.set(event.pointerId,{clientX:event.clientX,clientY:event.clientY});
+  if(pinch&&touchPointers.size>=2){
+   const [a,b]=[...touchPointers.values()],r=surface.getBoundingClientRect();
+   Object.assign(camera,canvasPinchCamera(pinch,a,b,r,surface.clientLeft,surface.clientTop,surface.clientWidth,surface.clientHeight));
+   queueCameraUpdate(true);event.preventDefault();event.stopPropagation();
+  }
+ },true);
+ surface.addEventListener('pointerup',endTouch,true);
+ surface.addEventListener('pointercancel',endTouch,true);
+ surface.addEventListener('lostpointercapture',endTouch,true);
+ surface.addEventListener('auxclick',event=>{if(event.button===1)event.preventDefault();});
+ surface.onpointerdown=event=>{if(event.target===surface&&!pinch&&touchPointers.size<2)startDrag(event);};
+ surface.onpointermove=event=>{if(pinch||touchPointers.size>=2)return;if(drag&&event.pointerId===drag.pointer){dragTo(event);trackCanvasAutoPan(event);}};
  surface.onpointerup=event=>endDrag(event);
  surface.onpointercancel=event=>endDrag(event,true);
  surface.onlostpointercapture=event=>{if(event.target===drag?.captureTarget)endDrag(event);};
@@ -11104,8 +11167,14 @@ function mountCanvas(view){
   if(mod&&key==='g'){
    event.preventDefault();event.stopPropagation();
    if(event.shiftKey)ungroupSelection();else groupSelection();
+  }else if(!mod&&key==='h'&&!event.target.closest('button,input,textarea,select')){
+   event.preventDefault();event.stopPropagation();setPanMode(!panMode);
+  }else if(!mod&&key==='v'&&panMode&&!event.target.closest('button,input,textarea,select')){
+   event.preventDefault();event.stopPropagation();setPanMode(false);
   }else if(!mod&&key==='escape'&&(selected.size||selectedEdge)){
    event.preventDefault();event.stopPropagation();setSelection([]);
+  }else if(!mod&&key==='escape'&&panMode){
+   event.preventDefault();event.stopPropagation();setPanMode(false);
   }else if(!mod&&['backspace','delete'].includes(key)&&deleteSelection()){
    event.preventDefault();event.stopPropagation();
   }
@@ -11123,6 +11192,7 @@ function mountCanvas(view){
  window.addEventListener('keydown',holdSpace,true);
  window.addEventListener('keyup',releaseSpace,true);
  window.addEventListener('blur',resetSpace);
+ window.addEventListener('blur',clearTouches);
  window.addEventListener('blur',hideGridPointer);
  shell.addEventListener('beforeinput',event=>{
   if(isEditableTarget(event.target)||!['historyUndo','historyRedo'].includes(event.inputType))return;
@@ -11133,7 +11203,7 @@ function mountCanvas(view){
   document.removeEventListener('pointerdown',outsideInline,true);
   stopCanvasAutoPan();cancelCameraFlight(true);hideDimensions();canvasDisposed=true;
   window.removeEventListener('keydown',holdSpace,true);window.removeEventListener('keyup',releaseSpace,true);
-  window.removeEventListener('blur',resetSpace);window.removeEventListener('blur',hideGridPointer);
+  window.removeEventListener('blur',resetSpace);window.removeEventListener('blur',clearTouches);window.removeEventListener('blur',hideGridPointer);clearTouches();
   window.removeEventListener('blur',clearCanvasFileDrop);window.removeEventListener('dragend',clearCanvasFileDrop);clearCanvasFileDrop();
   window.removeEventListener('dragenter',overCanvasFiles,true);window.removeEventListener('dragover',overCanvasFiles,true);window.removeEventListener('dragleave',leaveCanvasFiles,true);window.removeEventListener('drop',dropCanvasFiles,true);
   hideGridPointer();closeInlineText();closeTextView();clearCanvasGuides();
@@ -12313,7 +12383,7 @@ async function clearRememberedStates(){
  }else if(!wsConcurrent)flash('Remembered states cleared for this session, but could not be saved. Browser storage may be unavailable.',true);
 }
 function settingsDialog(){const w=workspace();showDialog('Settings','<h3 class="settings-group">Appearance</h3>'+quietSettingsHTML()+appearanceSettingsHTML()+'<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><div class="dialog-row"><label for="width-setting">Readable width</label><input id="width-setting" type="checkbox" '+(settings().narrow?'checked':'')+'></div><h3 class="settings-group">Workspace</h3><div class="dialog-row wallpaper-setting"><span>Home wallpaper</span><button type="button" id="remove-wallpaper"'+(workspaceWallpaper(w)?'':' disabled')+'>Remove wallpaper</button></div><div class="dialog-row"><button type="button" id="clear-remembered-states" title="Only clears your preferences, not your data">Clear remembered states</button></div><div class="dialog-row"><button type="button" id="settings-calendar">Calendar</button></div><p>Notes save automatically in this browser. Export a workspace to back up your notes and attachments or move them to another browser.</p>'+storageHealthHTML());$('#settings-calendar').onclick=calendarSettingsDialog;wireQuietSettings();wireAppearanceSettings();mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#width-setting').onchange=e=>{settings().narrow=e.target.checked;$$('.document').forEach(d=>d.classList.toggle('narrow',e.target.checked));changed();};$('#remove-wallpaper').onclick=()=>setWorkspaceWallpaper(w);$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
-function helpDialog(){showDialog('Keyboard & writing','<div class="help-grid">'+[['Focus writing / exit','Ctrl/⌘ Shift Enter · Esc'],['New note','N'],['Undo Canvas change','Ctrl/⌘ Z'],['Redo Canvas change','Ctrl/⌘ Shift Z'],['Pan Canvas','Space + drag'],['Bypass Canvas snapping','Alt + drag'],['Add to Canvas selection','Ctrl/⌘ + click or drag'],['Group Canvas selection','Ctrl/⌘ G'],['Ungroup Canvas selection','Ctrl/⌘ Shift G'],['New note, canvas or folder in an empty pane','N · C · F'],['Open a note in the current tab','Click in sidebar'],['Open Home in a new tab','+ in the tab bar'],['Create a note from Home','N'],['Open a note in a new tab','Middle-click or right-click → Open in new tab'],['Search notes','Ctrl/⌘ K / Ctrl/⌘ Shift F'],['Find / replace in note','Ctrl/⌘ F'],['Next / previous match','Enter / Shift Enter'],['Bold / italic / underline','Ctrl/⌘ B / Ctrl/⌘ I / Ctrl/⌘ U'],['Undo / redo','Ctrl/⌘ Z / Ctrl/⌘ Shift Z'],['Link to a note','Ctrl/⌘ L'],['Insert into a note','Insert button or /'],['Indent / outdent a calendar task','Alt + → / Alt + ← in the task field'],['Back / forward','Alt ← / Alt →'],['Toggle sidebar','Ctrl/⌘ \\'],['Export note','Ctrl/⌘ Shift E'],['Import files','Ctrl/⌘ O'],['Close current tab','Ctrl/⌘ Shift W'],['Leave code block','↓ from its closing fence'],['Insert four spaces','Tab'],['Indent / outdent list','Tab / Shift Tab'],['Select several files','Ctrl/⌘ click / Shift click']].map(([a,b])=>'<span>'+esc(a)+'</span><span class="ws-help-shortcut">'+(a==='Open Home in a new tab'?keyHintHTML('+',true)+' in the tab bar':a==='Insert into a note'?'Insert button or '+keyHintHTML('/',true):keyHintHTML(b,true))+'</span>').join('')+'</div><p>Type <b>#</b>, <b>##</b>, <b>-</b>, <b>1.</b>, <b>&gt;</b>, <b>[]</b>, or <b>```</b> then '+keyHintHTML('Space',true)+' to format a block. Paste Markdown to format it. Click an equation to edit its source. Markdown markers appear at the caret, just as in Workspace. Type [[ to link notes; use [[Note|label]], [[Note#Heading]], or [[Note#^block-id]]. Click a wikilink to open it or create its missing note. Move the caret into a link with the arrow keys to edit its source; '+keyHintHTML('Ctrl/⌘ click')+' also opens a link while editing. Heading and block suggestions appear after # or #^. Drag images or PDFs into a note. '+keyHintHTML('Ctrl/⌘ click')+' opens a link while editing.</p>');}
+function helpDialog(){showDialog('Keyboard & writing','<div class="help-grid">'+[['Focus writing / exit','Ctrl/⌘ Shift Enter · Esc'],['New note','N'],['Undo Canvas change','Ctrl/⌘ Z'],['Redo Canvas change','Ctrl/⌘ Shift Z'],['Pan Canvas','Space or middle-click + drag · H'],['Bypass Canvas snapping','Alt + drag'],['Add to Canvas selection','Ctrl/⌘ + click or drag'],['Group Canvas selection','Ctrl/⌘ G'],['Ungroup Canvas selection','Ctrl/⌘ Shift G'],['New note, canvas or folder in an empty pane','N · C · F'],['Open a note in the current tab','Click in sidebar'],['Open Home in a new tab','+ in the tab bar'],['Create a note from Home','N'],['Open a note in a new tab','Middle-click or right-click → Open in new tab'],['Search notes','Ctrl/⌘ K / Ctrl/⌘ Shift F'],['Find / replace in note','Ctrl/⌘ F'],['Next / previous match','Enter / Shift Enter'],['Bold / italic / underline','Ctrl/⌘ B / Ctrl/⌘ I / Ctrl/⌘ U'],['Undo / redo','Ctrl/⌘ Z / Ctrl/⌘ Shift Z'],['Link to a note','Ctrl/⌘ L'],['Insert into a note','Insert button or /'],['Indent / outdent a calendar task','Alt + → / Alt + ← in the task field'],['Back / forward','Alt ← / Alt →'],['Toggle sidebar','Ctrl/⌘ \\'],['Export note','Ctrl/⌘ Shift E'],['Import files','Ctrl/⌘ O'],['Close current tab','Ctrl/⌘ Shift W'],['Leave code block','↓ from its closing fence'],['Insert four spaces','Tab'],['Indent / outdent list','Tab / Shift Tab'],['Select several files','Ctrl/⌘ click / Shift click']].map(([a,b])=>'<span>'+esc(a)+'</span><span class="ws-help-shortcut">'+(a==='Open Home in a new tab'?keyHintHTML('+',true)+' in the tab bar':a==='Insert into a note'?'Insert button or '+keyHintHTML('/',true):keyHintHTML(b,true))+'</span>').join('')+'</div><p>Type <b>#</b>, <b>##</b>, <b>-</b>, <b>1.</b>, <b>&gt;</b>, <b>[]</b>, or <b>```</b> then '+keyHintHTML('Space',true)+' to format a block. Paste Markdown to format it. Click an equation to edit its source. Markdown markers appear at the caret, just as in Workspace. Type [[ to link notes; use [[Note|label]], [[Note#Heading]], or [[Note#^block-id]]. Click a wikilink to open it or create its missing note. Move the caret into a link with the arrow keys to edit its source; '+keyHintHTML('Ctrl/⌘ click')+' also opens a link while editing. Heading and block suggestions appear after # or #^. Drag images or PDFs into a note. '+keyHintHTML('Ctrl/⌘ click')+' opens a link while editing.</p>');}
 function base64Bytes(data){
  const comma=data.indexOf(',');let encoded=comma<0?data:data.slice(comma+1);
  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(encoded);
@@ -16749,7 +16819,8 @@ const wsAdaptiveConfigs=[
   {selector:'.canvas-locations',priority:1,label:'Saved locations'},
   {selector:'.canvas-map-toggle',priority:2,label:'Toggle minimap'},
   {selector:'.canvas-fit-selection',priority:3,label:'Fit selection'},
-  {selector:'.canvas-fit-all',priority:4,label:'Fit all'}
+  {selector:'.canvas-fit-all',priority:4,label:'Fit all'},
+  {selector:'.canvas-pan-mode',priority:5,label:'Hand tool'}
  ]},
  {match:'.content-tools',label:'More file controls',minFlex:['.content-filename',72,false],items:[
   {selector:'.content-download',priority:1,label:'Download original',icon:'download'}

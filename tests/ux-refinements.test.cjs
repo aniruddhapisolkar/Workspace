@@ -2455,3 +2455,21 @@ test('Canvas alignment and spacing guides are enabled by default and toggle clea
   assert.deepEqual(commits,[false,true]);
   assert.ok(section('function newCanvas(', 'function canvasButton(').includes('guides:true'), 'new canvases default guides to true');
 });
+
+test('Canvas supports middle-mouse pan, Hand tool toggle, and touch pinch-zoom math', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function canvasPinchState(', 'function canvasViewportBounds('),ctx);
+  const rect={left:100,top:50},camera={x:200,y:150,zoom:1};
+  const a={clientX:260,clientY:200},b={clientX:340,clientY:200};
+  const pinch=ctx.canvasPinchState(a,b,camera,rect,0,0,400,300);
+  const doubled=ctx.canvasPinchCamera(pinch,{clientX:220,clientY:200},{clientX:380,clientY:200},rect,0,0,400,300);
+  assert.equal(doubled.zoom,2,'doubling touch distance doubles zoom');
+  assert.equal(doubled.x,200,'pinching around viewport center keeps camera centered');
+  assert.equal(doubled.y,150,'vertical center remains anchored');
+  const shifted=ctx.canvasPinchCamera(pinch,{clientX:260,clientY:220},{clientX:420,clientY:220},rect,0,0,400,300);
+  assert.equal(shifted.zoom,2);
+  assert.equal(shifted.x,180,'panning pinch midpoint shifts camera x inversely');
+  assert.equal(shifted.y,140,'panning pinch midpoint shifts camera y inversely');
+  const mount=section('function mountCanvas(', 'function wireScrollFade(');
+  assert.ok(mount.includes('event.button===1') && mount.includes('canvas-pan-mode') && mount.includes("event.pointerType==='touch'"), 'mountCanvas wires middle-mouse, Hand mode, and touch panning');
+});
