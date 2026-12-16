@@ -2533,3 +2533,27 @@ test('Canvas groups support inline renaming, quiet headers, and undoable drag me
   assert.match(html,/\.canvas-group:not\(\[data-collapsed=true\]\)>\.canvas-group-header \.canvas-group-toggle\{[^}]*opacity:0/);
   assert.ok(html.includes('editGroupLabel(') && html.includes("text:'Rename group…'"),'groups can be renamed inline and via context menu');
 });
+
+test('Canvas selection and connector actions float near the selection and edges show arrows and midpoints', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function canvasConnectionMidpoint(', 'function changeCanvasLayout('),ctx);
+  vm.runInContext(section('function canvasFloatingBarPosition(', 'const canvasTextPositions='),ctx);
+  const straightMid=ctx.canvasConnectionMidpoint('M0,0 L100,0');
+  assert.deepEqual(plain(straightMid),{x:50,y:0});
+  const elbowMid=ctx.canvasConnectionMidpoint('M0,0 L100,0 L100,100');
+  assert.deepEqual(plain(elbowMid),{x:100,y:0});
+  const bar={w:240,h:36},surface={w:800,h:600};
+  const chrome={x:620,y:548,w:168,h:40};
+  const below=ctx.canvasFloatingBarPosition({x:100,y:100,w:200,h:120},bar,surface,[chrome],false);
+  assert.deepEqual(plain(below),{x:80,y:234},'card selection pill prefers centered below selection');
+  const flipped=ctx.canvasFloatingBarPosition({x:560,y:500,w:200,h:80},bar,surface,[chrome],false);
+  assert.equal(flipped.y,450,'flips above card selection when bottom collides with viewport or chrome');
+  const edgePos=ctx.canvasFloatingBarPosition({x:400,y:300,w:0,h:0},bar,surface,[chrome],true);
+  assert.equal(edgePos.y,250,'connector pill prefers centered above edge midpoint');
+  const edgeFlipped=ctx.canvasFloatingBarPosition({x:400,y:20,w:0,h:0},bar,surface,[chrome],true);
+  assert.equal(edgeFlipped.y,34,'connector pill flips below midpoint near top edge');
+  const heading=html.match(/shell\.innerHTML='<div class="canvas-heading">[^']+/)?.[0]||'';
+  assert.ok(!heading.includes('canvas-selection-tools') && !heading.includes('canvas-connector-options'),'canvas heading stays free of selection and connector controls');
+  assert.ok(html.includes('canvas-floating-bar') && html.includes('canvas-connector-tools') && html.includes('canvas-edge-label') && html.includes('marker-end:var(--canvas-arrow-default)'),'floating contextual pill, edge labels, and arrowheads exist');
+  assert.ok(html.includes('data-multi-select=true') && html.includes('if(lineSelection){selectedEdge=lineSelection;paintSelection();}'),'multi-selection suppresses redundant per-card ports/toolbars and preserves selected connector pill');
+});

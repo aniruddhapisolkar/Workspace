@@ -202,9 +202,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-card-note:is(:hover,:focus-within)>.canvas-resize{opacity:1}
 .canvas-card:focus-within{z-index:1;border-color:var(--muted)}
 .canvas-card[data-selected=true]{outline:2px solid var(--accent);outline-offset:2px}
-.canvas-selection-tools{display:flex;min-width:0;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:4px;font-size:12px}
-.canvas-selection-tools output{color:var(--muted);white-space:nowrap}
-.canvas-selection-tools button{border:1px solid var(--line)}
+.canvas-floating-bar{position:absolute;left:0;top:0;z-index:6;display:flex;align-items:center;gap:4px;padding:4px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;background:var(--surface-raised);border:1px solid var(--border-elevated);border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-soft);backdrop-filter:blur(12px);font-size:12px}
+.canvas-floating-bar[hidden]{display:none}
+.canvas-floating-bar::-webkit-scrollbar{display:none}
+:is(.canvas-selection-tools,.canvas-connector-tools){display:flex;min-width:0;flex-wrap:nowrap;align-items:center;gap:4px;font-size:12px}
+:is(.canvas-selection-tools,.canvas-connector-tools)[hidden]{display:none}
+.canvas-selection-tools output{padding:0 6px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.canvas-floating-bar button{padding:4px 8px;white-space:nowrap;border:1px solid transparent;border-radius:var(--radius-sm);color:var(--muted)}
+.canvas-floating-bar button.icon{width:28px;height:26px;padding:4px}
+.canvas-floating-bar button:is(:hover,:focus-visible):not(:disabled){border-color:var(--line);color:var(--text)}
+.canvas-floating-bar button[aria-pressed=true]{color:var(--text);background:var(--select);border-color:var(--line)}
+.canvas-floating-bar button[data-mixed=true]::after{content:'·';margin-left:3px;color:var(--muted)}
+.canvas-floating-bar button[data-danger=true]:is(:hover,:focus-visible){color:var(--danger)}
 .canvas-find{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:4px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);padding:4px;max-width:calc(100% - 24px);font-size:12px;box-shadow:0 4px 18px color-mix(in srgb,var(--shadow-ink) 27%,transparent)}.canvas-find input{width:180px;min-width:60px}.canvas-find output{white-space:nowrap;color:var(--muted)}.canvas-find[hidden]{display:none}
 .canvas-marquee{position:absolute;z-index:4;border:1px solid color-mix(in srgb,var(--accent) 76%,transparent);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--accent) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent);pointer-events:none}
 .canvas-guides{position:absolute;inset:0;z-index:3;pointer-events:none}
@@ -229,7 +238,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-card-tools .icon{width:26px;height:24px;padding:4px}
 .canvas-card:not([data-collapsed=true])>.canvas-card-tools{position:absolute;right:0;bottom:calc(100% + 6px);z-index:3;margin:0;padding:2px;background:var(--surface-raised);border:1px solid var(--border-elevated);border-radius:var(--radius-md);box-shadow:var(--edge-light),var(--shadow-small);backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease)}
 .canvas-card:not([data-collapsed=true])>.canvas-card-tools::before{content:'';position:absolute;left:-4px;right:-4px;top:100%;height:8px}
-.canvas-card:not([data-collapsed=true]):is(:hover,:focus-within,[data-selected=true])>.canvas-card-tools{opacity:1;pointer-events:auto}
+.canvas-card:not([data-collapsed=true]):is(:hover,:focus-within)>.canvas-card-tools,.canvas-surface:not([data-multi-select=true]) .canvas-card:not([data-collapsed=true])[data-selected=true]>.canvas-card-tools{opacity:1;pointer-events:auto}
 .canvas-card:not([data-collapsed=true])>.canvas-card-tools>.canvas-text-summary{display:none}
 .canvas-card-pdf{display:flex;flex-direction:column}
 .canvas-card-pdf>.canvas-preview{width:100%}
@@ -279,11 +288,21 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-map-viewport{fill:color-mix(in srgb,var(--accent) 8%,transparent);stroke:var(--accent);stroke-width:1;vector-effect:non-scaling-stroke}
 .canvas-edges,.canvas-edge-handles{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .canvas-edges{z-index:-1}.canvas-edge-handles{z-index:2}
-.canvas-edge-line{fill:none;stroke:color-mix(in srgb,var(--muted) 65%,transparent);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
-.canvas-edge-line[data-selected=true]{stroke:var(--accent);stroke-width:1.5}
+.canvas-edge-line{fill:none;stroke:color-mix(in srgb,var(--muted) 65%,transparent);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none;marker-end:var(--canvas-arrow-default)}
+.canvas-edge-line[data-aggregate=true]{marker-end:none}
+.canvas-edge-line[data-selected=true]{stroke:var(--accent);stroke-width:1.5;marker-end:var(--canvas-arrow-accent)}
 .canvas-edge-line{transition:opacity .24s ease,stroke .24s ease}
 .canvas-edge-line[data-neighbor=quiet]:not([data-selected=true]){opacity:.22}
-.canvas-edge-line[data-neighbor=active]{stroke:var(--accent);opacity:1}
+.canvas-edge-line[data-neighbor=active]{stroke:var(--accent);opacity:1;marker-end:var(--canvas-arrow-accent)}
+.canvas-edge-arrow-default{fill:color-mix(in srgb,var(--muted) 72%,transparent)}
+.canvas-edge-arrow-accent{fill:var(--accent)}
+.canvas-edge-labels{position:absolute;inset:0;pointer-events:none;z-index:0}
+.canvas-edge-label,.canvas-edge-label-input{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:12px/1.3 var(--font)}
+.canvas-edge-label{max-width:180px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface-solid);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--shadow-small);cursor:pointer;transition:border-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
+.canvas-edge-label:is(:hover,:focus-visible),[data-selected=true].canvas-edge-label{border-color:var(--accent);color:var(--text)}
+.canvas-edge-label[data-neighbor=quiet]:not([data-selected=true]){opacity:.22}
+.canvas-edge-label[data-neighbor=active]{border-color:var(--accent);color:var(--text)}
+.canvas-edge-label-input{min-width:96px;max-width:220px;padding:2px 8px;border:1px solid var(--accent);border-radius:999px;background:var(--surface-solid);color:var(--text);text-align:center;box-shadow:var(--edge-light),var(--shadow-small);z-index:3}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header{position:absolute;bottom:100%;left:0;min-height:26px;margin-bottom:4px;padding:0 4px 0 0;background:transparent;border-radius:0}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header .canvas-group-count{opacity:.65}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header .canvas-group-toggle{max-width:0;opacity:0;padding-inline:0;margin:0;border:0;overflow:hidden;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),max-width var(--motion-reveal) var(--motion-ease)}
@@ -342,7 +361,9 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .canvas-edge-hit{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:grab}
 .canvas-edge-handle{cursor:grab;touch-action:none}
 .canvas-edge-end-hit{fill:transparent;stroke:none;pointer-events:all}
-.canvas-edge-end-dot{fill:var(--side);stroke:var(--accent);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.canvas-edge-end-dot{fill:var(--side);stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.canvas-edge-handle[data-end=from] .canvas-edge-end-dot{stroke:var(--muted)}
+.canvas-edge-handle[data-end=to] .canvas-edge-end-dot{fill:var(--accent);stroke:var(--side)}
 .canvas-port{position:absolute;right:-13px;top:50%;width:24px;height:24px;transform:translateY(-50%);padding:0;border:0;background:transparent;cursor:crosshair;touch-action:none}
 .canvas-port::before{content:'';position:absolute;left:8px;top:8px;width:8px;height:8px;border:1px solid color-mix(in srgb,var(--muted) 65%,transparent);border-radius:50%;background:var(--side);transition:border-color var(--motion-fast),box-shadow var(--motion-fast)}
 .canvas-port:is(:hover,:focus-visible,.is-connecting){background:transparent}
@@ -351,9 +372,9 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .canvas-surface .canvas-card .canvas-port.is-connecting{opacity:1}
 .canvas-edge-preview{stroke:var(--muted);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
 .canvas-edge-tip{fill:var(--muted);stroke:none;pointer-events:none}
-.canvas-surface .canvas-card:is(:hover,:focus-within,[data-selected=true]) .canvas-port{opacity:1}
+.canvas-surface .canvas-card:is(:hover,:focus-within) .canvas-port,.canvas-surface:not([data-multi-select=true]) .canvas-card[data-selected=true] .canvas-port{opacity:1}
 @media(hover:none){.canvas-card[data-selected=true] .canvas-card-tools .icon,.canvas-card[data-selected=true] .canvas-resize{opacity:1}.canvas-card[data-selected=true] .canvas-card-tools .icon:disabled{opacity:.32}}
-.canvas-edge-line:has(+.canvas-edge-hit:is(:hover,:focus-visible)){stroke:var(--accent);stroke-width:2}
+.canvas-edge-line:has(+.canvas-edge-hit:is(:hover,:focus-visible)){stroke:var(--accent);stroke-width:2;marker-end:var(--canvas-arrow-accent)}
 .canvas-edge-hit:focus-visible{outline:none}
 
 .canvas-text-preview{width:100%;padding:2px;text-align:left;font-size:var(--note-size);line-height:1.45;overflow-wrap:anywhere}.canvas-text-preview :is(h1,h2,h3,h4,h5,h6){line-height:1.4;margin:1.35em 0 .65em;color:var(--text)}.canvas-text-preview li :is(h1,h2,h3,h4,h5,h6){margin:.2em 0}.canvas-markdown-content.canvas-has-sections{padding-left:20px}
@@ -1010,7 +1031,7 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .tabs,.file-toolbar,.vault-field .vault-input-row{border-color:var(--soft-line)}
 .vault-field .vault-input-row:focus-within{border-color:var(--muted)}
 .pdf-toolbar-group+.pdf-toolbar-group{border-left:0;padding-left:var(--space-2)}
-.canvas-selection-tools button{border-color:transparent}.canvas-selection-tools button:hover,.canvas-selection-tools button:focus-visible{border-color:var(--line)}
+:is(.canvas-selection-tools,.canvas-connector-tools) button{border-color:transparent}:is(.canvas-selection-tools,.canvas-connector-tools) button:hover,:is(.canvas-selection-tools,.canvas-connector-tools) button:focus-visible{border-color:var(--line)}
 .file-actions>.icon,.pane-top .icon,.tabs>.icon,.vault-input-row>.icon{display:inline-flex;align-items:center;justify-content:center}
 :is(.file-actions,.pane-top,.tabs,.vault-input-row,.file-toolbar,.cal-navigation) button>svg{width:16px;height:16px;flex:none;vertical-align:middle}
 .tab-list{flex:0 1 auto;min-width:0;max-width:none;gap:var(--space-1)}
@@ -9338,6 +9359,21 @@ function canvasRoundConnectionPath(path,radius=6){
  }
  const end=points.at(-1);return result+'L'+end.x+','+end.y;
 }
+function canvasConnectionMidpoint(path){
+ const points=[...String(path||'').matchAll(/[ML](-?[\d.e+-]+),(-?[\d.e+-]+)/gi)].map(match=>({x:Number(match[1]),y:Number(match[2])}));
+ if(!points.length)return {x:0,y:0};
+ if(points.length===1)return points[0];
+ let total=0;const lengths=[];
+ for(let i=1;i<points.length;i++){const len=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);lengths.push(len);total+=len;}
+ if(!total)return points[0];
+ const target=total/2;let walked=0;
+ for(let i=0;i<lengths.length;i++){
+  const len=lengths[i];
+  if(walked+len>=target){const t=(target-walked)/len;return {x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};}
+  walked+=len;
+ }
+ return points.at(-1);
+}
 function changeCanvasLayout(w,n,values){
  const current=new Set(n.canvas.items),before=new Map(),after=new Map();
  for(const [item,changes]of values){
@@ -9425,37 +9461,79 @@ function canvasRoundedRectIntersects(a,b,radius,box){
 function canvasViewportBounds(camera,width,height,padding=0){const x=(width/2+padding)/camera.zoom,y=(height/2+padding)/camera.zoom;return {left:camera.x-x,right:camera.x+x,top:camera.y-y,bottom:camera.y+y};}
 function canvasBoundsContain(outer,inner){return !!outer&&outer.left<=inner.left&&outer.right>=inner.right&&outer.top<=inner.top&&outer.bottom>=inner.bottom;}
 function canvasConnectionNear(a,b,bounds){const margin=32;return Math.max(a.x+a.w,b.x+b.w)+margin>=bounds.left&&Math.min(a.x,b.x)-margin<=bounds.right&&Math.max(a.y+a.h,b.y+b.h)+margin>=bounds.top&&Math.min(a.y,b.y)-margin<=bounds.bottom;}
+function canvasFloatingBarPosition(anchor,barSize,surfaceSize,exclusions=[],preferAbove=false){
+ const pad=12,gap=14,sw=Math.max(1,surfaceSize.w),sh=Math.max(1,surfaceSize.h);
+ const w=Math.min(barSize.w,Math.max(0,sw-pad*2)),h=Math.min(barSize.h,Math.max(0,sh-pad*2));
+ const clamp=(x,y)=>({x:Math.max(pad,Math.min(sw-w-pad,x)),y:Math.max(pad,Math.min(sh-h-pad,y))});
+ const cx=anchor.x+anchor.w/2-w/2;
+ const below=clamp(cx,anchor.y+anchor.h+gap),above=clamp(cx,anchor.y-h-gap);
+ const topBar=clamp(cx,pad),bottomBar=clamp(cx,sh-h-pad);
+ const candidates=preferAbove?[above,below,topBar,bottomBar]:[below,above,bottomBar,topBar];
+ const area=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+ const guard=anchor.w>0||anchor.h>0?{x:anchor.x-4,y:anchor.y-4,w:anchor.w+8,h:anchor.h+8}:{x:anchor.x-28,y:anchor.y-6,w:56,h:12};
+ const obstacles=[guard,...exclusions];
+ let best=candidates[0],bestPenalty=Infinity;
+ for(const pos of candidates){
+  const rect={x:pos.x,y:pos.y,w,h};
+  const penalty=obstacles.reduce((sum,box)=>sum+area(rect,box),0);
+  if(penalty<bestPenalty-1){best=pos;bestPenalty=penalty;}
+  if(penalty===0)return pos;
+ }
+ return best;
+}
 const canvasTextPositions=new WeakMap();
 function mountCanvas(view){
  const {workspace:w,note:n,pane:p,el}=view,items=n.canvas.items;
  const shell=document.createElement('section');shell.className='canvas-pane';shell.setAttribute('aria-label','Infinite canvas');
- shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false"><div class="canvas-selection-tools" hidden><output aria-live="polite"></output><button type="button" class="canvas-group-selection" title="Group selection · Ctrl/⌘ G">Group</button><button type="button" class="canvas-ungroup-selection" title="Ungroup selection · Ctrl/⌘ Shift G">Ungroup</button></div>'+canvasButton('upload','Upload images, PDFs, or Markdown notes','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
+ shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false">'+canvasButton('plus','Add note card','canvas-add-note')+canvasButton('upload','Upload images, PDFs, or Markdown notes','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
  const heading=$('.canvas-heading',shell),title=$('.canvas-title',shell),surface=$('.canvas-surface',shell),layer=$('.canvas-layer',shell),input=$('.canvas-input',shell);
  const contextInput=document.createElement('input');contextInput.type='file';contextInput.accept='image/*,application/pdf,.pdf';contextInput.hidden=true;heading.append(contextInput);
  const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');const gridGlow=document.createElement('div');gridGlow.className='canvas-grid-glow';gridGlow.setAttribute('aria-hidden','true');surface.prepend(grid,gridGlow);
- const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell),selectionTools=$('.canvas-selection-tools',shell);
+ const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell);
  const chrome=document.createElement('div');chrome.className='canvas-chrome';
  chrome.innerHTML='<div class="canvas-nav" role="toolbar" aria-label="Canvas navigation"><button type="button" class="icon canvas-pan-mode" aria-pressed="false" title="Hand tool (pan) · H" aria-label="Hand tool (pan)">'+icon('hand')+'</button><button type="button" class="canvas-zoom-out" aria-label="Zoom out">−</button><button type="button" class="canvas-zoom" title="Reset to 100%"></button><button type="button" class="canvas-zoom-in" aria-label="Zoom in">+</button><button type="button" class="canvas-fit-all">Fit all</button><button type="button" class="canvas-fit-selection">Fit selection</button><button type="button" class="canvas-map-toggle" aria-expanded="false">Map</button></div><div class="canvas-minimap" role="button" tabindex="0" aria-label="Canvas minimap. Click or drag to navigate; arrow keys pan." hidden><svg aria-hidden="true"><path class="canvas-map-cards"></path><path class="canvas-map-selected"></path><rect class="canvas-map-viewport"></rect></svg></div>';
  surface.append(chrome);
  const locations=document.createElement('button');locations.type='button';locations.className='canvas-locations';locations.textContent='Locations';locations.title='Saved canvas locations';$('.canvas-nav',chrome).append(locations);locations.onclick=event=>canvasLocationsMenu(w,n,{...camera},flyToLocation,event);
  const nav=$('.canvas-nav',chrome),minimap=$('.canvas-minimap',chrome),mapSvg=$('svg',minimap),mapToggle=$('.canvas-map-toggle',chrome);
  const panToggle=$('.canvas-pan-mode',chrome),fitSelection=$('.canvas-fit-selection',chrome),zoomLabel=$('.canvas-zoom',chrome);
- const connectButton=document.createElement('button');connectButton.type='button';connectButton.className='canvas-connect-selection';connectButton.textContent='Connect';const arrangeButton=document.createElement('button');arrangeButton.type='button';arrangeButton.textContent='Arrange…';arrangeButton.setAttribute('aria-haspopup','menu');
- arrangeButton.onclick=()=>arrangementMenu(arrangeButton);selectionTools.append(connectButton,arrangeButton);
- const connectorButton=document.createElement('button');connectorButton.type='button';connectorButton.className='canvas-connector-options';
- connectorButton.textContent='Connector options';connectorButton.hidden=true;connectorButton.setAttribute('aria-haspopup','menu');heading.append(connectorButton);
+ const floatingBar=document.createElement('div');floatingBar.className='canvas-floating-bar';
+ floatingBar.setAttribute('role','toolbar');floatingBar.setAttribute('aria-label','Selection actions');floatingBar.hidden=true;
+ floatingBar.innerHTML='<div class="canvas-selection-tools" hidden><output aria-live="polite"></output><button type="button" class="canvas-group-selection" title="Group selection · Ctrl/⌘ G">Group</button><button type="button" class="canvas-ungroup-selection" title="Ungroup selection · Ctrl/⌘ Shift G">Ungroup</button><button type="button" class="canvas-connect-selection" title="Connect two selected elements">Connect</button><button type="button" class="canvas-arrange-selection" aria-haspopup="menu">Arrange…</button><button type="button" class="canvas-frameless-selection" aria-pressed="false" title="Toggle card frame">Frameless</button>'+canvasButton('key','Lock positions','canvas-lock-selection')+canvasButton('copy','Duplicate selection','canvas-duplicate-selection')+canvasButton('trash','Delete selection · Del','canvas-delete-selection')+'</div><div class="canvas-connector-tools" hidden><button type="button" class="canvas-edge-label-btn" title="Add or edit connector label">Add label</button><button type="button" class="canvas-edge-reset" title="Reset manual bend">Reset bend</button><button type="button" class="canvas-edge-flip" title="Reverse connector direction">Flip</button><button type="button" class="canvas-edge-select-cards">Select cards</button>'+canvasButton('trash','Delete connector · Del','canvas-edge-delete')+'</div>';
+ surface.append(floatingBar);
+ const selectionTools=$('.canvas-selection-tools',floatingBar),connectorTools=$('.canvas-connector-tools',floatingBar);
+ const connectButton=$('.canvas-connect-selection',selectionTools),arrangeButton=$('.canvas-arrange-selection',selectionTools),framelessButton=$('.canvas-frameless-selection',selectionTools);
+ const lockButton=$('.canvas-lock-selection',selectionTools),duplicateButton=$('.canvas-duplicate-selection',selectionTools),deleteButton=$('.canvas-delete-selection',selectionTools);
+ deleteButton.dataset.danger='true';
+ arrangeButton.onclick=()=>arrangementMenu(arrangeButton);
+ framelessButton.onclick=()=>{const framable=items.filter(item=>selected.has(item)&&['text','image'].includes(item.type));if(framable.length)setCanvasSelectionFlag(w,n,framable,'frameless');};
+ lockButton.onclick=()=>{const chosen=items.filter(item=>selected.has(item));if(chosen.length)setCanvasLocks(w,n,chosen,!chosen.every(item=>item.locked));};
+ duplicateButton.onclick=()=>duplicateSelection(items.filter(item=>selected.has(item)));
+ deleteButton.onclick=()=>deleteSelection();
+ const edgeLabelButton=$('.canvas-edge-label-btn',connectorTools),edgeResetButton=$('.canvas-edge-reset',connectorTools),edgeFlipButton=$('.canvas-edge-flip',connectorTools),edgeSelectCardsButton=$('.canvas-edge-select-cards',connectorTools),edgeDeleteButton=$('.canvas-edge-delete',connectorTools);
+ edgeDeleteButton.dataset.danger='true';
  const svgElement=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
- const edgeLayer=svgElement('svg'),edgeHandles=svgElement('svg');
- edgeLayer.setAttribute('class','canvas-edges');edgeHandles.setAttribute('class','canvas-edge-handles');
- layer.append(edgeLayer,edgeHandles);
+ const edgeLayer=svgElement('svg'),edgeLabelsLayer=document.createElement('div'),edgeHandles=svgElement('svg');
+ edgeLayer.setAttribute('class','canvas-edges');edgeLabelsLayer.className='canvas-edge-labels';edgeHandles.setAttribute('class','canvas-edge-handles');
+ const arrowId='canvas-arrow-'+uid(),arrowActiveId='canvas-arrow-accent-'+uid();
+ edgeLayer.style.setProperty('--canvas-arrow-default','url(#'+arrowId+')');
+ edgeLayer.style.setProperty('--canvas-arrow-accent','url(#'+arrowActiveId+')');
+ const makeArrowMarker=(id,cls)=>{
+  const marker=svgElement('marker');marker.id=id;marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','9.2');marker.setAttribute('refY','5');marker.setAttribute('markerUnits','userSpaceOnUse');marker.setAttribute('orient','auto');
+  const shape=svgElement('path');shape.setAttribute('class',cls);shape.setAttribute('d','M 1 1.5 L 9.2 5 L 1 8.5 L 2.8 5 Z');
+  marker.append(shape);return marker;
+ };
+ const arrowDefs=svgElement('defs'),arrowDefault=makeArrowMarker(arrowId,'canvas-edge-arrow-default'),arrowActive=makeArrowMarker(arrowActiveId,'canvas-edge-arrow-accent');
+ arrowDefs.append(arrowDefault,arrowActive);edgeLayer.append(arrowDefs);
+ layer.append(edgeLayer,edgeLabelsLayer,edgeHandles);
  const guides=document.createElement('div');guides.className='canvas-guides';guides.hidden=true;
  guides.setAttribute('aria-hidden','true');
  guides.innerHTML='<svg>'+('<line class="canvas-guide-line"></line><g class="canvas-guide-gap"><path></path><text></text></g>').repeat(2)+'</svg>';
  surface.append(guides);
  const dimensionTip=document.createElement('output');dimensionTip.className='canvas-dimension-tip';dimensionTip.hidden=true;dimensionTip.setAttribute('aria-hidden','true');surface.append(dimensionTip);
  const guideLines=$$('.canvas-guide-line',guides),guideGaps=$$('.canvas-guide-gap',guides);
- const groupButton=$('.canvas-group-selection',shell),ungroupButton=$('.canvas-ungroup-selection',shell),selectionCount=$('output',selectionTools);
+ const groupButton=$('.canvas-group-selection',selectionTools),ungroupButton=$('.canvas-ungroup-selection',selectionTools),selectionCount=$('output',selectionTools);
  groupButton.onclick=()=>groupSelection();ungroupButton.onclick=()=>ungroupSelection();
+ $('.canvas-add-note',shell).onclick=()=>{if(!drag){closeInlineText();addText({x:camera.x,y:camera.y},true);}};
  title.value=n.title;
  bindDocumentName(title,n,()=>surface.focus({preventScroll:true}));
  el.append(shell);
@@ -9469,7 +9547,7 @@ function mountCanvas(view){
  const touchPointers=new Map();let pinch=null;
  let chromeFrame=0,sceneDirty=true,selectedEdge=null,mapDrag=null,miniBounds=null,mapView=null,edgePreview=null,edgeTip=null;
  let cameraFrame=0,cameraSavePending=false,navigationTimer=0,pdfPumpFrame=0,previewScaleTimer=0,activePdfRenders=0,canvasDisposed=false,lastHandleZoom=null,gridPhaseX='0px',gridPhaseY='0px',detailZoom=camera.zoom>=.28;
- const edgeElements=new Map();let flightFrame=0,dimensionTimer=0,spotlightIds=null,spotlightKey='',edgeWindow=null;
+ const edgeElements=new Map();let flightFrame=0,dimensionTimer=0,spotlightIds=null,spotlightKey='',edgeWindow=null,editingLabelEdgeId=null,edgeLabelEditor=null;
  function cancelCameraFlight(save=false){if(!flightFrame)return;cancelAnimationFrame(flightFrame);flightFrame=0;if(save)changed(null,false);}
  function flyToLocation(location){
   if(drag||canvasDisposed)return;cancelCameraFlight();surface.focus({preventScroll:true});hideDimensions();
@@ -9495,9 +9573,10 @@ function mountCanvas(view){
  }
  function paintSpotlight(){
   const active=spotlightIds&&[...edgeElements.values()].some(({edge})=>spotlightIds.has(edge.from)||spotlightIds.has(edge.to));
-  for(const {edge,line}of edgeElements.values()){
+  for(const {edge,line,labelEl}of edgeElements.values()){
    const state=active?(spotlightIds.has(edge.from)||spotlightIds.has(edge.to)?'active':'quiet'):'';
-   if(state)line.dataset.neighbor=state;else delete line.dataset.neighbor;
+   if(state){line.dataset.neighbor=state;if(labelEl)labelEl.dataset.neighbor=state;}
+   else{delete line.dataset.neighbor;if(labelEl)delete labelEl.dataset.neighbor;}
   }
  }
  function spotlightFor(target){
@@ -9512,6 +9591,30 @@ function mountCanvas(view){
  surface.addEventListener('pointerout',event=>{if(event.pointerType!=='touch')spotlightFor(surface.contains(event.relatedTarget)?event.relatedTarget:null);});
  surface.addEventListener('focusin',event=>spotlightFor(event.target));
  surface.addEventListener('focusout',event=>spotlightFor(surface.contains(event.relatedTarget)?event.relatedTarget:null));
+ function positionFloatingBar(){
+  if(drag&&drag.type!=='pan'&&drag.moved){floatingBar.hidden=true;return;}
+  if(editingLabelEdgeId&&!selected.size){floatingBar.hidden=true;return;}
+  const sw=surface.clientWidth,sh=surface.clientHeight;
+  if(!sw||!sh){floatingBar.hidden=true;return;}
+  let anchor=null,preferAbove=false;
+  if(selected.size){
+   const bounds=hull(visibleBoxes(true));if(!bounds){floatingBar.hidden=true;return;}
+   anchor={x:sw/2+(bounds.x-camera.x)*camera.zoom,y:sh/2+(bounds.y-camera.y)*camera.zoom,w:bounds.w*camera.zoom,h:bounds.h*camera.zoom};
+  }else if(selectedEdge){
+   const nodes=edgeElements.get(selectedEdge);if(!nodes?.mid){floatingBar.hidden=true;return;}
+   anchor={x:sw/2+(nodes.mid.x-camera.x)*camera.zoom,y:sh/2+(nodes.mid.y-camera.y)*camera.zoom,w:0,h:0};
+   preferAbove=true;
+  }else{floatingBar.hidden=true;return;}
+  floatingBar.hidden=false;
+  const sRect=surface.getBoundingClientRect(),exclusions=[];
+  for(const el of [nav,!minimap.hidden&&minimap,!findBar.hidden&&findBar])if(el){
+   const r=el.getBoundingClientRect();
+   if(r.width>0&&r.height>0)exclusions.push({x:r.left-sRect.left-surface.clientLeft,y:r.top-sRect.top-surface.clientTop,w:r.width,h:r.height});
+  }
+  const pos=canvasFloatingBarPosition(anchor,{w:floatingBar.offsetWidth,h:floatingBar.offsetHeight},{w:sw,h:sh},exclusions,preferAbove);
+  const transform='translate3d('+Math.round(pos.x)+'px,'+Math.round(pos.y)+'px,0)';
+  if(floatingBar.style.transform!==transform)floatingBar.style.transform=transform;
+ }
  function queueCanvasChrome(changedScene=true){
   sceneDirty=sceneDirty||changedScene;
   if(!chromeFrame)chromeFrame=requestAnimationFrame(()=>{
@@ -9522,6 +9625,7 @@ function mountCanvas(view){
    if(open)paintMinimap(dirty);
    else if(miniBounds){miniBounds=null;$('.canvas-map-cards',minimap).setAttribute('d','');$('.canvas-map-selected',minimap).setAttribute('d','');}
    paintConnections(dirty);
+   positionFloatingBar();
   });
  }
  function cardSize(card){
@@ -9640,8 +9744,8 @@ function mountCanvas(view){
   if(from===to)return;
   const a=visualBox(from),b=visualBox(to);if(a.id===b.id)return;
   if((n.canvas.edges||[]).some(edge=>edge.from===from.id&&edge.to===to.id||edge.to===from.id&&edge.from===to.id))return;
-  const edge={id:uid(),from:from.id,to:to.id,...anchors};selectedEdge=edge.id;selected.clear();paintSelection();
-  changeCanvasEdges(w,n,[...(n.canvas.edges||[]),edge]);
+  const edge={id:uid(),from:from.id,to:to.id,...anchors};selected.clear();selectedEdge=edge.id;
+  changeCanvasEdges(w,n,[...(n.canvas.edges||[]),edge]);paintSelection();
  }
  // Every outgoing line gets its own point on the card border, so connections never
  // pile onto the port and an element can hold unlimited outgoing connections.
@@ -9669,7 +9773,7 @@ function mountCanvas(view){
   if(x<rect.left||x>=rect.right||y<rect.top||y>=rect.bottom)return false;
   if(hitCanvasItem(point,12/camera.zoom))return false;
   const target=document.elementFromPoint(x,y);
-  return !!target&&surface.contains(target)&&!target.closest('.canvas-card,.canvas-group-header,.canvas-nav,.canvas-minimap');
+  return !!target&&surface.contains(target)&&!target.closest('.canvas-card,.canvas-group-header,.canvas-nav,.canvas-minimap,.canvas-floating-bar,.canvas-edge-label,.canvas-edge-label-input');
  }
  function createConnectedNote(current){
   const relocating=current.type==='edge',end=relocating?current.endName:'to';
@@ -9686,7 +9790,7 @@ function mountCanvas(view){
  }
  function startLineDrag(event,type,details){
   if(spaceHeld){startDrag(event,null,surface);return;}
-  if(drag||event.button!==0)return;cancelCameraFlight(true);spotlightFor(null);
+  if(drag||event.button!==0)return;edgeLabelEditor?.finish(true);cancelCameraFlight(true);spotlightFor(null);
   event.preventDefault();event.stopPropagation();closeInlineText();surface.focus({preventScroll:true});
   drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target:surface,captureTarget:surface,startSelection:new Set(selected),moved:false,...details};
   drag.end=pointAt(event.clientX,event.clientY);
@@ -9700,22 +9804,78 @@ function mountCanvas(view){
  }
  function selectConnection(edge,focus=true){
   if(drag)return;
+  if(editingLabelEdgeId&&editingLabelEdgeId!==edge.id)edgeLabelEditor?.finish(true);
   closeInlineText();selected.clear();selectedEdge=edge.id;paintSelection();
   if(focus)surface.focus({preventScroll:true});
+ }
+ function setEdgeLabel(edge,label){
+  const next=String(label||'').trim().slice(0,500);
+  if(next===(edge.label||''))return;
+  changeCanvasEdges(w,n,(n.canvas.edges||[]).map(item=>{
+   if(item!==edge)return item;
+   if(next)return {...item,label:next};
+   const copy={...item};delete copy.label;return copy;
+  }));
+ }
+ function editEdgeLabel(edge){
+  if(!edge||!(n.canvas.edges||[]).includes(edge))return;
+  selectConnection(edge,false);
+  if(edgeLabelEditor)edgeLabelEditor.finish(false);
+  if(!edgeElements.get(edge.id)?.mid)paintConnections(true);
+  const nodes=edgeElements.get(edge.id),mid=nodes?.mid;
+  if(!mid)return;
+  editingLabelEdgeId=edge.id;if(nodes.labelEl)nodes.labelEl.hidden=true;floatingBar.hidden=true;
+  const input=document.createElement('input');input.type='text';input.className='canvas-edge-label-input';
+  input.maxLength=500;input.placeholder='Label…';input.setAttribute('aria-label','Connector label');
+  input.value=edge.label||'';input.style.left=mid.x+'px';input.style.top=mid.y+'px';
+  edgeLabelsLayer.append(input);
+  let done=false;
+  const finish=save=>{
+   if(done)return;done=true;
+   if(edgeLabelEditor?.input===input)edgeLabelEditor=null;
+   editingLabelEdgeId=null;
+   const next=input.value;input.remove();
+   if(nodes.labelEl)nodes.labelEl.hidden=false;
+   const latest=(n.canvas.edges||[]).find(item=>item.id===edge.id);
+   if(save&&latest)setEdgeLabel(latest,next);
+   else{paintSelection();surface.focus({preventScroll:true});}
+  };
+  edgeLabelEditor={input,finish};
+  input.onkeydown=event=>{
+   event.stopPropagation();
+   if(event.key==='Enter'){event.preventDefault();finish(true);}
+   else if(event.key==='Escape'){event.preventDefault();finish(false);}
+  };
+  input.onblur=()=>finish(true);
+  input.focus({preventScroll:true});input.select();
+ }
+ function flipConnection(edge){
+  if(!edge||!(n.canvas.edges||[]).includes(edge))return;
+  const swapped={...edge,from:edge.to,to:edge.from,fromAnchor:edge.toAnchor,toAnchor:edge.fromAnchor};
+  if(!swapped.fromAnchor)delete swapped.fromAnchor;if(!swapped.toAnchor)delete swapped.toAnchor;
+  changeCanvasEdges(w,n,(n.canvas.edges||[]).map(item=>item===edge?swapped:item));
  }
  function connectionMenu(edge,anchor){
   if(!edge||!n.canvas.edges?.includes(edge))return;
   selectConnection(edge,false);
   menuAt([
+   {text:edge.label?.trim()?'Edit label…':'Add label…',icon:'edit',run:()=>editEdgeLabel(edge)},
    {text:'Reset route',disabled:!edge.via,run:()=>changeCanvasEdges(w,n,n.canvas.edges.map(item=>item===edge?{...item,via:undefined}:item))},
+   {text:'Flip direction',run:()=>flipConnection(edge)},
    {text:'Select connected cards',run:()=>{setSelection(items.filter(item=>item.id===edge.from||item.id===edge.to));surface.focus({preventScroll:true});}},
    '-',{text:'Delete connector',icon:'trash',danger:true,run:()=>{deleteSelection();surface.focus({preventScroll:true});}}
   ],anchor);
  }
- connectorButton.onclick=()=>connectionMenu(n.canvas.edges?.find(edge=>edge.id===selectedEdge),connectorButton);
+ edgeLabelButton.onclick=()=>{const edge=(n.canvas.edges||[]).find(item=>item.id===selectedEdge);if(edge)editEdgeLabel(edge);};
+ edgeResetButton.onclick=()=>{const edge=(n.canvas.edges||[]).find(item=>item.id===selectedEdge);if(edge?.via)changeCanvasEdges(w,n,n.canvas.edges.map(item=>item===edge?{...item,via:undefined}:item));};
+ edgeFlipButton.onclick=()=>{const edge=(n.canvas.edges||[]).find(item=>item.id===selectedEdge);if(edge)flipConnection(edge);};
+ edgeSelectCardsButton.onclick=()=>{const edge=(n.canvas.edges||[]).find(item=>item.id===selectedEdge);if(edge){setSelection(items.filter(item=>item.id===edge.from||item.id===edge.to));surface.focus({preventScroll:true});}};
+ edgeDeleteButton.onclick=()=>deleteSelection();
  function sizeConnectionHandles(force=false){
   if(!force&&lastHandleZoom===camera.zoom)return;
   lastHandleZoom=camera.zoom;
+  const arrowSize=Math.max(5,Math.min(30,9/camera.zoom));
+  for(const marker of [arrowDefault,arrowActive]){marker.setAttribute('markerWidth',arrowSize);marker.setAttribute('markerHeight',arrowSize);}
   for(const handle of $$('.canvas-edge-handle',edgeHandles)){$('.canvas-edge-end-hit',handle).setAttribute('r',12/camera.zoom);$('.canvas-edge-end-dot',handle).setAttribute('r',5/camera.zoom);}
  }
  function paintConnectionPreview(){
@@ -9768,12 +9928,31 @@ function mountCanvas(view){
    if(aggregate&&a.id!==from.id)delete model.fromAnchor;if(aggregate&&b.id!==to.id)delete model.toAnchor;
    if(moving&&drag.anchor)model[drag.endName+'Anchor']=drag.anchor;
    const raw=canvasConnectionPath(a,b,model);
-   if(nodes.raw!==raw){const path=canvasRoundConnectionPath(raw);nodes.line.setAttribute('d',path);nodes.hit.setAttribute('d',path);nodes.raw=raw;}
+   if(nodes.raw!==raw){const path=canvasRoundConnectionPath(raw);nodes.line.setAttribute('d',path);nodes.hit.setAttribute('d',path);nodes.raw=raw;nodes.mid=canvasConnectionMidpoint(raw);}
 
+   nodes.line.dataset.aggregate=String(aggregate);
    nodes.line.dataset.selected=String(selectedEdge===edge.id);
+   const labelText=!aggregate?(edge.label||'').trim():'';
+   if(labelText){
+    if(!nodes.labelEl){
+     const el=document.createElement('button');el.type='button';el.className='canvas-edge-label';
+     el.title='Double-click to edit label';
+     el.onclick=event=>{event.stopPropagation();selectConnection(nodes.edge);};
+     el.ondblclick=event=>{event.preventDefault();event.stopPropagation();editEdgeLabel(nodes.edge);};
+     el.oncontextmenu=event=>{event.preventDefault();event.stopPropagation();connectionMenu(nodes.edge,event);};
+     edgeLabelsLayer.append(el);nodes.labelEl=el;
+    }
+    if(nodes.labelEl.textContent!==labelText)nodes.labelEl.textContent=labelText;
+    nodes.labelEl.style.left=nodes.mid.x+'px';nodes.labelEl.style.top=nodes.mid.y+'px';
+    nodes.labelEl.dataset.selected=String(selectedEdge===edge.id);
+    nodes.labelEl.hidden=editingLabelEdgeId===edge.id;
+   }else if(nodes.labelEl){nodes.labelEl.remove();nodes.labelEl=null;}
+   if(editingLabelEdgeId===edge.id&&edgeLabelEditor&&nodes.mid){
+    edgeLabelEditor.input.style.left=nodes.mid.x+'px';edgeLabelEditor.input.style.top=nodes.mid.y+'px';
+   }
    if(selectedEdge===edge.id&&!aggregate)selectedGeometry={edge,a,b,model};
   }
-  for(const [key,nodes]of edgeElements)if(!visible.has(key)){nodes.line.remove();nodes.hit.remove();edgeElements.delete(key);}
+  for(const [key,nodes]of edgeElements)if(!visible.has(key)){nodes.line.remove();nodes.hit.remove();nodes.labelEl?.remove();edgeElements.delete(key);}
   paintSpotlight();
   // At most two live handles, irrespective of the number of lines.
   if(!selectedGeometry&&edgeHandles.children.length&&drag?.type!=='connect'){edgeHandles.replaceChildren();edgePreview=edgeTip=null;}
@@ -9924,13 +10103,35 @@ function mountCanvas(view){
    if(active)units.add(groups.get(item.groupId)||item);
   }
   for(const [id,{members}]of groups)if(groupCards.has(id))groupCards.get(id).dataset.selected=String(members.every(item=>selected.has(item)));
-  selectionTools.hidden=!selected.size;connectorButton.hidden=!selectedEdge;arrangeButton.hidden=units.size<2;
-  arrangeButton.disabled=[...selected].some(item=>item.locked);
-  const count=selected.size+' selected';
+  const chosen=items.filter(item=>selected.has(item));
+  const framable=chosen.filter(item=>['text','image'].includes(item.type));
+  const edge=selectedEdge?(n.canvas.edges||[]).find(item=>item.id===selectedEdge):null;
+  if(!edge&&selectedEdge)selectedEdge=null;
+  const hasSelection=chosen.length>0,hasEdge=!hasSelection&&!!edge;
+  surface.dataset.multiSelect=String(chosen.length>1);
+  selectionTools.hidden=!hasSelection;connectorTools.hidden=!hasEdge;
+  if(!hasSelection&&!hasEdge)floatingBar.hidden=true;
+  const count=chosen.length+' selected';
   if(selectionCount.textContent!==count)selectionCount.textContent=count;
-  groupButton.disabled=units.size<2;
-  ungroupButton.disabled=![...selected].some(item=>groups.has(item.groupId));
-  connectButton.disabled=units.size!==2;fitSelection.disabled=!selected.size;queueCanvasChrome();
+  groupButton.disabled=units.size<2;groupButton.hidden=units.size<2;
+  ungroupButton.disabled=![...selected].some(item=>groups.has(item.groupId));ungroupButton.hidden=ungroupButton.disabled;
+  connectButton.disabled=units.size!==2;connectButton.hidden=units.size!==2;
+  arrangeButton.hidden=units.size<2;arrangeButton.disabled=chosen.some(item=>item.locked);
+  framelessButton.hidden=!framable.length;
+  if(framable.length){
+   const state=canvasSelectionFlagState(framable,'frameless');
+   framelessButton.setAttribute('aria-pressed',String(state===true));
+   if(state==='mixed')framelessButton.dataset.mixed='true';else delete framelessButton.dataset.mixed;
+  }else{framelessButton.setAttribute('aria-pressed','false');delete framelessButton.dataset.mixed;}
+  const allLocked=chosen.length>0&&chosen.every(item=>item.locked);
+  lockButton.setAttribute('aria-pressed',String(allLocked));
+  lockButton.title=allLocked?'Unlock positions':'Lock positions';
+  lockButton.setAttribute('aria-label',lockButton.title);
+  if(edge){
+   edgeResetButton.disabled=!edge.via;
+   edgeLabelButton.textContent=edge.label?.trim()?'Edit label':'Add label';
+  }
+  fitSelection.disabled=!hasSelection;queueCanvasChrome();
  }
  function groupSelection(){
   if(groupButton.disabled||drag)return;
@@ -10538,6 +10739,7 @@ function mountCanvas(view){
   const startSelection=new Set(selected);cancelCameraFlight(true);spotlightFor(null);
   if(!panRequested&&members){if(!members.every(item=>selected.has(item)))setSelection(isAdditive(event)?[...selected,...members]:members);if([...selected].some(item=>item.locked)){event.preventDefault();target.focus({preventScroll:true});return;}}
   const type=panRequested?'pan':resizeItem?'resize':members?'move':'select';
+  edgeLabelEditor?.finish(true);
   if(type!=='resize'||inlineText?.item!==resizeItem)closeInlineText();
   event.preventDefault();target.focus({preventScroll:true});
   const additive=isAdditive(event);
@@ -10585,7 +10787,7 @@ function mountCanvas(view){
  function dragTo(event){
   const screenX=event.clientX-drag.clientX,screenY=event.clientY-drag.clientY;
   if(drag.type==='edge'||drag.type==='connect'||drag.type==='edge-body'){
-   if(Math.abs(screenX)+Math.abs(screenY)>=2)drag.moved=true;
+   if(Math.abs(screenX)+Math.abs(screenY)>=2){drag.moved=true;floatingBar.hidden=true;}
    drag.end=pointAt(event.clientX,event.clientY);
    if(drag.type==='edge'){const peer=items.find(item=>item.id===drag.edge[drag.endName==='from'?'to':'from']);const target=hitCanvasItem(drag.end,12/camera.zoom,peer),box=target&&visualBox(target);drag.targetItem=target&&box.id===target.id&&canvasCanReconnect(n.canvas.edges,drag.edge,drag.endName,target.id)?target:null;drag.box=drag.targetItem?box:{x:drag.end.x,y:drag.end.y,w:0,h:0,id:'preview'};drag.anchor=drag.targetItem?canvasNearestAnchor(box,drag.end):{side:'left',t:.5};}
    if(drag.type==='edge-body'){drag.via=drag.end;}
@@ -10594,6 +10796,7 @@ function mountCanvas(view){
   if(!drag.moved){
    if(Math.abs(screenX)+Math.abs(screenY)<4)return;
    drag.moved=true;
+   if(drag.type!=='pan')floatingBar.hidden=true;
    // Keep a move captured by the stable surface even if a redraw reparents its card.
    if(drag.type==='move'&&event.type==='pointermove'&&drag.captureTarget!==surface){
     surface.setPointerCapture(drag.pointer);drag.captureTarget=surface;
@@ -10674,6 +10877,7 @@ function mountCanvas(view){
     selected=new Set([current.cardItem]);selectedEdge=null;paintSelection();
    }else setSelection(current.members);
   }else if(!current.moved&&!current.additive)setSelection([]);
+  queueCanvasChrome(false);
  }
  function makeCard(item,previewSize){
   const asset=w.assets[item.asset],isText=item.type==='text',isImage=item.type==='image',isPdf=item.type==='pdf';
@@ -11005,7 +11209,7 @@ function mountCanvas(view){
    syncCard(card,item);
   }
   const order=$$(':scope > .canvas-card',layer);if(order.some((card,index)=>card!==cards.get(items[index]?.id)))for(const item of items)layer.append(cards.get(item.id));
-  const lineSelection=selectedEdge;renderGroups();setSelection(items.filter(item=>selected.has(item)));selectedEdge=lineSelection;queueCanvasGuides();
+  const lineSelection=selectedEdge;renderGroups();setSelection(items.filter(item=>selected.has(item)));if(lineSelection){selectedEdge=lineSelection;paintSelection();}queueCanvasGuides();
  }
  function addText(point,centered=false){
   const width=canvasCardWidth(undefined,'text'),height=120;
@@ -11157,12 +11361,13 @@ function mountCanvas(view){
   menuAt([{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection(point)},{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind},canvasUploadAction(event)],event);
  };
  surface.ondblclick=event=>{
-  // A double-click on a line body clears its waypoint and returns to the automatic route.
+  // A double-click on a bent line clears its waypoint; on a straight line, edits its label.
   const target=document.elementFromPoint(event.clientX,event.clientY);
   if(target?.closest('.canvas-edge-hit')){
    event.preventDefault();event.stopPropagation();
    const nodes=[...edgeElements.values()].find(nodes=>nodes.hit===target);
    if(nodes?.edge?.via)changeCanvasEdges(w,n,(n.canvas.edges||[]).map(edge=>edge===nodes.edge?{...edge,via:undefined}:edge));
+   else if(nodes?.edge&&canDoubleClick(event))editEdgeLabel(nodes.edge);
    return;
   }
   if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY),true);
@@ -11174,7 +11379,7 @@ function mountCanvas(view){
   if(pinch&&touchPointers.size<2){pinch=null;changed(null,false);scheduleCanvasPdfPump();}
  }
  surface.addEventListener('pointerdown',event=>{
-  if(event.target.closest('.canvas-nav,.canvas-minimap,.canvas-find'))return;
+  if(event.target.closest('.canvas-nav,.canvas-minimap,.canvas-find,.canvas-floating-bar,.canvas-edge-label-input'))return;
   if(event.pointerType==='touch'){
    touchPointers.set(event.pointerId,{clientX:event.clientX,clientY:event.clientY});
    if(touchPointers.size===2){
@@ -11322,7 +11527,7 @@ function mountCanvas(view){
   window.removeEventListener('blur',resetSpace);window.removeEventListener('blur',clearTouches);window.removeEventListener('blur',hideGridPointer);clearTouches();
   window.removeEventListener('blur',clearCanvasFileDrop);window.removeEventListener('dragend',clearCanvasFileDrop);clearCanvasFileDrop();
   window.removeEventListener('dragenter',overCanvasFiles,true);window.removeEventListener('dragover',overCanvasFiles,true);window.removeEventListener('dragleave',leaveCanvasFiles,true);window.removeEventListener('drop',dropCanvasFiles,true);
-  hideGridPointer();closeInlineText();closeTextView();clearCanvasGuides();
+  hideGridPointer();edgeLabelEditor?.finish(false);closeInlineText();closeTextView();clearCanvasGuides();
   flushCanvasCamera();clearTimeout(navigationTimer);cancelAnimationFrame(cameraFrame);cancelAnimationFrame(chromeFrame);cancelAnimationFrame(pdfPumpFrame);cancelAnimationFrame(marqueeFrame);clearTimeout(previewScaleTimer);
   cameraFrame=chromeFrame=0;edgeElements.clear();
   observer.disconnect();cardObserver.disconnect();mediaObserver.disconnect();
@@ -16853,7 +17058,7 @@ installQuietInterface();
 
 // Shared control presentation. Do not replace/reparent real controls: their
 // focus, event handlers, native semantics and drag targets remain intact.
-const wsSegmentScopes='.file-actions,.sidebar-footer,.search-tree-actions,.batch-bar,.pane-top,.tabs,.media-tools,.pdf-toolbar,.canvas-selection-tools,.canvas-card-tools,.canvas-nav,.file-toolbar,.pdf-toolbar-group,.vault-actions,.vault-input-row,.vault-trash-controls,.vault-trash-actions,.vault-detail-top,.cal-toolbar,.cal-navigation,.cal-modes,.cal-repeat-actions,.cal-day-actions,.reminder-presets,.reminder-toast-actions,.image-row-tools,.content-tools,.note-find-row,.canvas-find,.home-wallpaper-tools,.bulk-preview-nav,.duration-presets,.manage-calendar-tabs,.manage-selection,.manage-actions,.manage-review-actions,.cal-shift-controls,#selection-toolbar,.format-toolbar-row,.format-menu-panel,.document-outline-title,.buttons,.dialog-row,.cal-form-options,.today-agenda-footer,.scratchpad-header,.canvas-heading,.canvas-group-header,.canvas-location-row,.dialog-header';
+const wsSegmentScopes='.file-actions,.sidebar-footer,.search-tree-actions,.batch-bar,.pane-top,.tabs,.media-tools,.pdf-toolbar,.canvas-selection-tools,.canvas-connector-tools,.canvas-card-tools,.canvas-nav,.file-toolbar,.pdf-toolbar-group,.vault-actions,.vault-input-row,.vault-trash-controls,.vault-trash-actions,.vault-detail-top,.cal-toolbar,.cal-navigation,.cal-modes,.cal-repeat-actions,.cal-day-actions,.reminder-presets,.reminder-toast-actions,.image-row-tools,.content-tools,.note-find-row,.canvas-find,.home-wallpaper-tools,.bulk-preview-nav,.duration-presets,.manage-calendar-tabs,.manage-selection,.manage-actions,.manage-review-actions,.cal-shift-controls,#selection-toolbar,.format-toolbar-row,.format-menu-panel,.document-outline-title,.buttons,.dialog-row,.cal-form-options,.today-agenda-footer,.scratchpad-header,.canvas-heading,.canvas-group-header,.canvas-location-row,.dialog-header';
 const wsExclusiveScopes='.search-tree-actions,.cal-modes,.duration-presets,.manage-calendar-tabs';
 const wsNavScopes=[
  ['#menu,#slash-menu',':scope > button',true],
@@ -16925,11 +17130,9 @@ const wsAdaptiveConfigs=[
   {selector:'[data-vault-action="health"]',priority:2,label:'Password health',icon:'ecg'},
   {selector:'[data-vault-action="folder"]',priority:3,label:'New folder',icon:'folderPlus'}
  ]},
- {match:'.canvas-heading',label:'More canvas controls',insertBefore:'.canvas-input',minFlex:['.canvas-title',80,true],groups:['.canvas-selection-tools'],items:[
-  {selector:'.canvas-connect-selection',priority:1,label:'Connect'},
-  {selector:'.canvas-ungroup-selection',priority:2,label:'Ungroup'},
-  {selector:'.canvas-group-selection',priority:3,label:'Group'},
-  {selector:'.canvas-upload',priority:4,label:'Upload files…',icon:'upload'}
+ {match:'.canvas-heading',label:'More canvas controls',insertBefore:'.canvas-input',minFlex:['.canvas-title',80,true],items:[
+  {selector:'.canvas-add-note',priority:1,label:'Add note card',icon:'plus'},
+  {selector:'.canvas-upload',priority:2,label:'Upload files…',icon:'upload'}
  ]},
  {match:'.canvas-nav',label:'More canvas navigation',items:[
   {selector:'.canvas-locations',priority:1,label:'Saved locations'},
@@ -17178,7 +17381,7 @@ function installWorkspaceControls(){
    }
   }
  }
- const wsCharDataWhitelist='.save-label,.file-zoom-label,.file-image-info,.cal-period,.vault-count,.tab-label,.canvas-zoom,.file-page-count,button,.ws-toolbar-overflow,.canvas-selection-tools';
+ const wsCharDataWhitelist='.save-label,.file-zoom-label,.file-image-info,.cal-period,.vault-count,.tab-label,.canvas-zoom,.file-page-count,button,.ws-toolbar-overflow,.canvas-selection-tools,.canvas-connector-tools';
  const wsEditorControlSelector='.media,.md-table,.media-tools,.pdf-toolbar,.image-row-tools,.table-actions,.canvas-card-tools,button,.buttons';
  function discover(node){
   if(node?.nodeType!==1||ornament(node))return;
