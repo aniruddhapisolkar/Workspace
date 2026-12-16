@@ -292,14 +292,11 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-map-viewport{fill:color-mix(in srgb,var(--accent) 6%,transparent);stroke:color-mix(in srgb,var(--accent) 78%,transparent);stroke-width:1;vector-effect:non-scaling-stroke}
 .canvas-edges,.canvas-edge-handles{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .canvas-edges{z-index:-1}.canvas-edge-handles{z-index:2}
-.canvas-edge-line{fill:none;stroke:color-mix(in srgb,var(--muted) 65%,transparent);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none;marker-end:var(--canvas-arrow-default)}
-.canvas-edge-line[data-aggregate=true]{marker-end:none}
-.canvas-edge-line[data-selected=true]{stroke:var(--accent);stroke-width:1.5;marker-end:var(--canvas-arrow-accent)}
+.canvas-edge-line{fill:none;stroke:color-mix(in srgb,var(--muted) 65%,transparent);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.canvas-edge-line[data-selected=true]{stroke:var(--accent);stroke-width:1.5}
 .canvas-edge-line{transition:opacity .24s ease,stroke .24s ease}
 .canvas-edge-line[data-neighbor=quiet]:not([data-selected=true]){opacity:.22}
-.canvas-edge-line[data-neighbor=active]{stroke:var(--accent);opacity:1;marker-end:var(--canvas-arrow-accent)}
-.canvas-edge-arrow-default{fill:color-mix(in srgb,var(--muted) 72%,transparent)}
-.canvas-edge-arrow-accent{fill:var(--accent)}
+.canvas-edge-line[data-neighbor=active]{stroke:var(--accent);opacity:1}
 .canvas-edge-labels{position:absolute;inset:0;pointer-events:none;z-index:0}
 .canvas-edge-label,.canvas-edge-label-input{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font:12px/1.3 var(--font)}
 .canvas-edge-label{max-width:180px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface-solid);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--shadow-small);cursor:pointer;transition:border-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
@@ -378,7 +375,7 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .canvas-edge-tip{fill:var(--muted);stroke:none;pointer-events:none}
 .canvas-surface .canvas-card:is(:hover,:focus-within) .canvas-port,.canvas-surface:not([data-multi-select=true]) .canvas-card[data-selected=true] .canvas-port{opacity:1}
 @media(hover:none){.canvas-card[data-selected=true] .canvas-card-tools .icon,.canvas-card[data-selected=true] .canvas-resize{opacity:1}.canvas-card[data-selected=true] .canvas-card-tools .icon:disabled{opacity:.32}}
-.canvas-edge-line:has(+.canvas-edge-hit:is(:hover,:focus-visible)){stroke:var(--accent);stroke-width:2;marker-end:var(--canvas-arrow-accent)}
+.canvas-edge-line:has(+.canvas-edge-hit:is(:hover,:focus-visible)){stroke:var(--accent);stroke-width:2}
 .canvas-edge-hit:focus-visible{outline:none}
 
 .canvas-text-preview{width:100%;padding:2px;text-align:left;font-size:var(--note-size);line-height:1.45;overflow-wrap:anywhere}.canvas-text-preview :is(h1,h2,h3,h4,h5,h6){line-height:1.4;margin:1.35em 0 .65em;color:var(--text)}.canvas-text-preview li :is(h1,h2,h3,h4,h5,h6){margin:.2em 0}.canvas-markdown-content.canvas-has-sections{padding-left:20px}
@@ -9537,16 +9534,6 @@ function mountCanvas(view){
  const svgElement=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
  const edgeLayer=svgElement('svg'),edgeLabelsLayer=document.createElement('div'),edgeHandles=svgElement('svg');
  edgeLayer.setAttribute('class','canvas-edges');edgeLabelsLayer.className='canvas-edge-labels';edgeHandles.setAttribute('class','canvas-edge-handles');
- const arrowId='canvas-arrow-'+uid(),arrowActiveId='canvas-arrow-accent-'+uid();
- edgeLayer.style.setProperty('--canvas-arrow-default','url(#'+arrowId+')');
- edgeLayer.style.setProperty('--canvas-arrow-accent','url(#'+arrowActiveId+')');
- const makeArrowMarker=(id,cls)=>{
-  const marker=svgElement('marker');marker.id=id;marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','9.2');marker.setAttribute('refY','5');marker.setAttribute('markerUnits','userSpaceOnUse');marker.setAttribute('orient','auto');
-  const shape=svgElement('path');shape.setAttribute('class',cls);shape.setAttribute('d','M 1 1.5 L 9.2 5 L 1 8.5 L 2.8 5 Z');
-  marker.append(shape);return marker;
- };
- const arrowDefs=svgElement('defs'),arrowDefault=makeArrowMarker(arrowId,'canvas-edge-arrow-default'),arrowActive=makeArrowMarker(arrowActiveId,'canvas-edge-arrow-accent');
- arrowDefs.append(arrowDefault,arrowActive);edgeLayer.append(arrowDefs);
  layer.append(edgeLayer,edgeLabelsLayer,edgeHandles);
  const guides=document.createElement('div');guides.className='canvas-guides';guides.hidden=true;
  guides.setAttribute('aria-hidden','true');
@@ -9950,8 +9937,6 @@ function mountCanvas(view){
  function sizeConnectionHandles(force=false){
   if(!force&&lastHandleZoom===camera.zoom)return;
   lastHandleZoom=camera.zoom;
-  const arrowSize=Math.max(5,Math.min(30,9/camera.zoom));
-  for(const marker of [arrowDefault,arrowActive]){marker.setAttribute('markerWidth',arrowSize);marker.setAttribute('markerHeight',arrowSize);}
   for(const handle of $$('.canvas-edge-handle',edgeHandles)){$('.canvas-edge-end-hit',handle).setAttribute('r',12/camera.zoom);$('.canvas-edge-end-dot',handle).setAttribute('r',5/camera.zoom);}
  }
  function paintConnectionPreview(){
@@ -10006,7 +9991,6 @@ function mountCanvas(view){
    const raw=canvasConnectionPath(a,b,model);
    if(nodes.raw!==raw){const path=canvasRoundConnectionPath(raw);nodes.line.setAttribute('d',path);nodes.hit.setAttribute('d',path);nodes.raw=raw;nodes.mid=canvasConnectionMidpoint(raw);}
 
-   nodes.line.dataset.aggregate=String(aggregate);
    nodes.line.dataset.selected=String(selectedEdge===edge.id);
    const labelText=!aggregate?(edge.label||'').trim():'';
    if(labelText){

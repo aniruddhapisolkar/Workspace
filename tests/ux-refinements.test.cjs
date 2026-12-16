@@ -2535,7 +2535,7 @@ test('Canvas groups support inline renaming, quiet headers, and undoable drag me
   assert.ok(html.includes('editGroupLabel(') && html.includes("text:'Rename group…'"),'groups can be renamed inline and via context menu');
 });
 
-test('Canvas selection and connector actions float near the selection and edges show arrows and midpoints', () => {
+test('Canvas selection and connector actions float near the selection and edges show midpoints without arrowheads', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function canvasConnectionMidpoint(', 'function changeCanvasLayout('),ctx);
   vm.runInContext(section('function canvasFloatingBarPosition(', 'const canvasTextPositions='),ctx);
@@ -2555,7 +2555,7 @@ test('Canvas selection and connector actions float near the selection and edges 
   assert.equal(edgeFlipped.y,34,'connector pill flips below midpoint near top edge');
   const heading=html.match(/shell\.innerHTML='<div class="canvas-heading">[^']+/)?.[0]||'';
   assert.ok(!heading.includes('canvas-selection-tools') && !heading.includes('canvas-connector-options'),'canvas heading stays free of selection and connector controls');
-  assert.ok(html.includes('canvas-floating-bar') && html.includes('canvas-connector-tools') && html.includes('canvas-edge-label') && html.includes('marker-end:var(--canvas-arrow-default)'),'floating contextual pill, edge labels, and arrowheads exist');
+  assert.ok(html.includes('canvas-floating-bar') && html.includes('canvas-connector-tools') && html.includes('canvas-edge-label') && !html.includes('marker-end:') && !html.includes('canvas-edge-arrow'),'floating contextual pill, edge labels, and undirected connector lines without arrowheads exist');
   assert.ok(html.includes('data-multi-select=true') && html.includes('if(lineSelection){selectedEdge=lineSelection;paintSelection();}'),'multi-selection suppresses redundant per-card ports/toolbars and preserves selected connector pill');
 });
 
