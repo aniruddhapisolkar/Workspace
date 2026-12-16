@@ -2486,3 +2486,9 @@ test('Canvas marquee selection box uses rounded corners and respects rounded per
   assert.equal(ctx.canvasRoundedRectIntersects(a,b,r,{x:40,y:99,w:20,h:10}),true);
   assert.equal(ctx.canvasRoundedRectIntersects(a,b,r,{x:101,y:40,w:10,h:10}),false);
 });
+
+test('Canvas note cards do not reserve an empty scrollbar gutter on short notes', () => {
+  const rule=html.match(/\.canvas-card-note>\.canvas-text-preview,\.canvas-card-note>\.canvas-inline-editor\{[^}]+\}/)?.[0]||'';
+  assert.ok(rule,'note card scrollable preview rule exists');
+  assert.ok(!rule.includes('scrollbar-gutter:stable'),'short note cards must not reserve a scrollbar gutter');
+});
