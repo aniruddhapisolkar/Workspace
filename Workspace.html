@@ -179,12 +179,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-heading{display:flex;align-items:center;gap:12px;padding:4px 16px 8px;min-width:0;overflow:hidden}
 .canvas-title{flex:1;min-width:0;padding:4px 0;border:0;background:transparent;font-size:15px}
 .canvas-surface{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip;overflow-anchor:none;touch-action:none;-webkit-user-select:none;user-select:none;outline-offset:-2px;cursor:crosshair;border-top:1px solid var(--line)}
-.canvas-grid{position:absolute;inset:-80px;z-index:0;pointer-events:none;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) 10%,transparent) 1px,transparent 1.4px);background-size:inherit;background-position:80px 80px;will-change:transform}
+.canvas-grid{position:absolute;inset:-80px;z-index:0;pointer-events:none;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) calc(16% * (1 - var(--grid-minor-alpha,1) * .35)),transparent) 1.1px,transparent 1.6px),radial-gradient(circle,color-mix(in srgb,var(--muted) calc(10% * var(--grid-minor-alpha,1)),transparent) 1px,transparent 1.4px);background-size:var(--grid-major-size,120px 120px),var(--grid-size,24px 24px);background-position:calc(80px + var(--grid-major-shift-x,0px)) calc(80px + var(--grid-major-shift-y,0px)),80px 80px;will-change:transform}
 .canvas-surface.canvas-pan-ready{cursor:grab}
 .canvas-surface:not(:has(.canvas-card))::after{content:'Drop an image, PDF or note, or double-click to write a card.';position:absolute;inset:0;display:grid;place-content:center;pointer-events:none;color:var(--muted);font-size:12px;text-align:center}.canvas-surface.canvas-file-drop::after{content:'Drop files to add to canvas';position:absolute;inset:0;z-index:12;pointer-events:none;display:grid;justify-items:center;align-content:start;padding:16px;border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--text);font-size:12px;font-weight:600}
 .canvas-grid-glow{position:absolute;left:0;top:0;width:360px;height:360px;z-index:1;pointer-events:none;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) 48%,transparent) 1px,transparent 1.4px);background-size:var(--grid-size,24px 24px);background-position:calc(var(--grid-offset-x,0px) - var(--grid-pointer-x,-300px) + 180px) calc(var(--grid-offset-y,0px) - var(--grid-pointer-y,-300px) + 180px);transform:translate3d(calc(var(--grid-pointer-x,-300px) - 180px),calc(var(--grid-pointer-y,-300px) - 180px),0);--grid-mask:radial-gradient(circle 180px at center,black 0%,color-mix(in srgb,var(--shadow-ink) 67%,transparent) 35%,transparent 100%);-webkit-mask-image:var(--grid-mask);mask-image:var(--grid-mask);opacity:0;transition:opacity var(--motion-reveal) var(--motion-ease);will-change:transform,opacity}
 .canvas-surface[data-grid-hover=true] .canvas-grid-glow{opacity:1}
-.canvas-surface.canvas-navigating .canvas-grid-glow{opacity:0;transition:none}
+.canvas-surface.canvas-navigating .canvas-grid-glow{opacity:.22}
 .canvas-surface.canvas-dragging,.canvas-surface.canvas-dragging :is(.canvas-card,.canvas-group-header,.canvas-card-note>.canvas-text-preview){cursor:grabbing;-webkit-user-select:none;user-select:none}
 .canvas-layer{position:absolute;inset:0;z-index:2;transform-origin:top left;pointer-events:none;will-change:transform}
 .canvas-card{position:absolute;width:330px;padding:12px 14px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none;transition:border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
@@ -351,6 +351,8 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .canvas-edge-hit:focus-visible{outline:none}
 
 .canvas-text-preview{width:100%;padding:2px;text-align:left;font-size:var(--note-size);line-height:1.45;overflow-wrap:anywhere}.canvas-text-preview :is(h1,h2,h3,h4,h5,h6){line-height:1.4;margin:1.35em 0 .65em;color:var(--text)}.canvas-text-preview li :is(h1,h2,h3,h4,h5,h6){margin:.2em 0}.canvas-markdown-content.canvas-has-sections{padding-left:20px}
+.canvas-text-preview[data-zoom-overview=true]{display:grid;place-content:center;overflow:hidden;text-align:center}
+.canvas-text-preview[data-zoom-overview=true]>.canvas-markdown-content{min-height:0!important;padding-left:0!important;font-size:clamp(18px,calc(13px / max(.04,var(--canvas-zoom,1))),46px);font-weight:600;line-height:1.25;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .editor.canvas-inline-editor{min-height:2.9em;padding:2px;line-height:1.45;cursor:text;-webkit-user-select:text;user-select:text}
 .canvas-markdown-content input[type=checkbox]{cursor:pointer}
 .canvas-text-preview:hover{background:transparent}
@@ -9386,6 +9388,13 @@ function canvasChecklistOffsets(source){
  }
  return offsets;
 }
+function canvasGridScale(zoom){
+ let step=24*zoom;
+ while(step<14)step*=5;
+ while(step>70)step/=5;
+ const major=step*5,minorAlpha=Math.max(0,Math.min(1,(step-14)/10));
+ return {step,major,minorAlpha};
+}
 function canvasPinchState(a,b,camera,rect,clientLeft,clientTop,width,height){
  const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,dist=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
  return {startDist:dist,startZoom:camera.zoom,anchor:{x:camera.x+(mx-rect.left-clientLeft-width/2)/camera.zoom,y:camera.y+(my-rect.top-clientTop-height/2)/camera.zoom}};
@@ -9838,11 +9847,19 @@ function mountCanvas(view){
  function resetSpace(){setSpacePan(false);}
  function updateView(){
   const x=surface.clientWidth/2-camera.x*camera.zoom,y=surface.clientHeight/2-camera.y*camera.zoom;
-  const step=24*Math.max(1,camera.zoom);
+  const {step,major,minorAlpha}=canvasGridScale(camera.zoom);
   layer.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+camera.zoom+')';
-  const gridSize=step+'px '+step+'px';
-  gridPhaseX=(((x%step)+step)%step-step/2)+'px';gridPhaseY=(((y%step)+step)%step-step/2)+'px';
-  if(grid.style.backgroundSize!==gridSize){grid.style.backgroundSize=gridSize;gridGlow.style.setProperty('--grid-size',gridSize);}
+  surface.style.setProperty('--canvas-zoom',String(camera.zoom));
+  const gridSize=step+'px '+step+'px',majorSize=major+'px '+major+'px';
+  const sx=((x%step)+step)%step-step/2,sy=((y%step)+step)%step-step/2;
+  const mx=((x%major)+major)%major-major/2,my=((y%major)+major)%major-major/2;
+  gridPhaseX=sx+'px';gridPhaseY=sy+'px';
+  grid.style.setProperty('--grid-size',gridSize);
+  grid.style.setProperty('--grid-major-size',majorSize);
+  grid.style.setProperty('--grid-minor-alpha',minorAlpha.toFixed(3));
+  grid.style.setProperty('--grid-major-shift-x',(mx-sx)+'px');
+  grid.style.setProperty('--grid-major-shift-y',(my-sy)+'px');
+  gridGlow.style.setProperty('--grid-size',gridSize);
   grid.style.transform='translate3d('+gridPhaseX+','+gridPhaseY+',0)';
   if(!navigationTimer){gridGlow.style.setProperty('--grid-offset-x',gridPhaseX);gridGlow.style.setProperty('--grid-offset-y',gridPhaseY);}
   if(gridPointer&&!gridFrame&&!navigationTimer)gridFrame=requestAnimationFrame(paintGridPointer);
@@ -10395,7 +10412,7 @@ function mountCanvas(view){
   let total=0;for(const count of retainedImageCards.values())total+=count;
   while(retainedImageCards.size>16||total>12000000){const [old,count]=retainedImageCards.entries().next().value;total-=count;updateCardImages(old,false);}
  }
- function deferCanvasText(card){const preview=$('.canvas-text-preview',card),item=card._canvasItem;if(!preview||inlineText?.item===item||textView?.item===item||card.contains(document.activeElement))return;const content=$('.canvas-markdown-content',preview);if(typeof preview._source==='string'){preview._savedScroll=preview.scrollTop;content.style.minHeight=Math.min(1200,content.offsetHeight)+'px';updateCardImages(card,false);cardImages.delete(card);preview._source=null;}if(content._placeholder!==item.text||content.childNodes.length!==1||content.firstChild?.nodeType!==3){content.textContent=item.text.match(/\S[^\r\n]*/)?.[0].slice(0,160)||'';content._placeholder=item.text;}}
+ function deferCanvasText(card){const preview=$('.canvas-text-preview',card),item=card._canvasItem;if(!preview||inlineText?.item===item||textView?.item===item||card.contains(document.activeElement))return;const content=$('.canvas-markdown-content',preview);if(typeof preview._source==='string'){preview._savedScroll=preview.scrollTop;content.style.minHeight=Math.min(1200,content.offsetHeight)+'px';updateCardImages(card,false);cardImages.delete(card);preview._source=null;}if(detailZoom)delete preview.dataset.zoomOverview;else preview.dataset.zoomOverview='true';const label=detailZoom?(item.text.match(/\S[^\r\n]*/)?.[0].slice(0,160)||''):(item.text.match(/\S[^\r\n]*/)?.[0].replace(/^(?:#{1,6}|>+|- \[[ xX]\]|[-*+]|\d+[.)])\s+/,'').trim().slice(0,120)||'Empty note');if(content._placeholder!==item.text||content._overview!==(!detailZoom)||content.childNodes.length!==1||content.firstChild?.nodeType!==3){content.textContent=label;content._placeholder=item.text;content._overview=!detailZoom;}}
  function setCardNear(card,visible,retain=true){
   if(nearCards.has(card)===visible&&retain)return;
   if(visible)nearCards.add(card);else nearCards.delete(card);
@@ -10817,6 +10834,7 @@ function mountCanvas(view){
   const detailed=nearCards.has(card)&&(detailZoom||card.contains(document.activeElement));
   if(preview&&!preview.hidden&&!detailed){if(preview._source===undefined){$('.canvas-markdown-content',preview).style.minHeight=Math.min(300,Math.max(60,Math.ceil(item.text.length/36)*20))+'px';}deferCanvasText(card);}
   if(preview&&!preview.hidden&&detailed&&(preview._source!==item.text||preview._formattingStamp!==formattingStamp)){
+   delete preview.dataset.zoomOverview;
    const scroll=preview.scrollTop;preview._source=item.text;preview._formattingStamp=formattingStamp;
    const content=$('.canvas-markdown-content',preview);
    updateCardImages(card,false);

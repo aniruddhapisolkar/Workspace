@@ -2500,3 +2500,17 @@ test('Canvas cards float action chrome above the card and give PDFs symmetrical 
   assert.ok(!html.includes('canvas-pdf-actions'),'PDF cards share the unified floating toolbar instead of a side gutter column');
   assert.match(html,/\.canvas-card\[data-frameless=true\]\[data-image-card=true\]>\.canvas-card-header\{display:none\}/);
 });
+
+test('Canvas dot grid scales smoothly across zoom octaves and low-zoom cards show overview headings', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function canvasGridScale(', 'function canvasPinchState('),ctx);
+  const normal=ctx.canvasGridScale(1);
+  assert.equal(normal.step,24);assert.equal(normal.major,120);assert.equal(normal.minorAlpha,1);
+  const fading=ctx.canvasGridScale(0.6);
+  assert.ok(fading.step>14 && fading.step<24 && fading.minorAlpha<1 && fading.minorAlpha>0);
+  const zoomedOut=ctx.canvasGridScale(0.25);
+  assert.equal(zoomedOut.step,30,'when 24px minor dots drop below 14px, major 5x octave takes over seamlessly');
+  assert.equal(zoomedOut.major,150);
+  assert.match(html,/\.canvas-text-preview\[data-zoom-overview=true\]/);
+  assert.ok(!html.includes('.canvas-surface.canvas-navigating .canvas-grid-glow{opacity:0;transition:none}'));
+});
