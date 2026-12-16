@@ -12719,7 +12719,24 @@ function flashTrashUndo(message,frame){
  },'trash-restore-undo'));
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},10000);
 }
-function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return moveToTrash(w,notes,(ids,owners)=>trashNotes(ids,true,owners));let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={paneRefs:w.panes.slice(),notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id)),nextFocus=trashFocusTarget(targets);detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterActive=new Map(w.panes.map(p=>[p,p.active]));recordFileHistory(w,history,frame,50);changed();render();focusAfterTrash(nextFocus);flashTrashUndo(notes.length===1?'File moved to Trash.':notes.length+' files moved to Trash.',frame);}
+function emptyDeletableFile(n){
+ if(isCanvasFile(n))return !!n.canvas&&Array.isArray(n.canvas.items)&&!n.canvas.items.length&&!(n.canvas.groups||[]).length&&!(n.canvas.edges||[]).length;
+ if(n.type&&n.type!=='note')return false;
+ if((n.source||'').trim())return false;
+ const container=document.createElement('div');container.innerHTML=n.html||'';
+ if(container.textContent.replace(/[\s\u200b\u00a0]/g,''))return false;
+ return !container.querySelector(':not(p):not(div):not(br)');
+}
+function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return moveToTrash(w,notes,(ids,owners)=>trashNotes(ids,true,owners));
+ const empty=notes.filter(emptyDeletableFile);
+ if(empty.length){
+  const removed=new Set(empty.map(n=>n.id)),nextFocus=trashFocusTarget(removed);
+  detachTrashLinks(w,removed,owners);purgeFilesForever(w,removed,new Set());focusAfterTrash(nextFocus);
+  const remaining=notes.filter(n=>!removed.has(n.id));
+  if(remaining.length)trashNotes(remaining.map(n=>n.id),true,owners);
+  flash(empty.length===1?'Empty file deleted permanently.':empty.length+' empty files deleted permanently.');
+  return;
+ }let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={paneRefs:w.panes.slice(),notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id)),nextFocus=trashFocusTarget(targets);detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterActive=new Map(w.panes.map(p=>[p,p.active]));recordFileHistory(w,history,frame,50);changed();render();focusAfterTrash(nextFocus);flashTrashUndo(notes.length===1?'File moved to Trash.':notes.length+' files moved to Trash.',frame);}
 function undoNoteDeletion(redo=false){
  const w=workspace(),history=deletionHistories.get(w.id),stack=redo?history?.redo:history?.undo;if(!stack?.length)return false;if(quietTrashChecks.has(w))return true;
  const frame=stack.at(-1),ids=new Set(frame.notes.map(row=>row.id));if(redo&&frame.kind==='folders')for(const root of frame.roots)for(const n of w.notes)if(!n.deleted&&descendants(root).has(n.folder))ids.add(n.id);
