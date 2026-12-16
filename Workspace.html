@@ -282,7 +282,7 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-nav button.icon{width:26px;height:24px;padding:4px}
 .canvas-nav button:is(:hover,:focus-visible){color:var(--text)}
 .canvas-nav .canvas-pan-mode[aria-pressed=true]{color:var(--text);background:var(--select)}
-.canvas-nav .canvas-zoom{min-width:44px;font-variant-numeric:tabular-nums}
+.canvas-nav .canvas-zoom{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
 .canvas-nav .canvas-locations{display:inline-flex;align-items:center;gap:4px}
 .canvas-nav .canvas-locations svg{width:13px;height:13px;flex:none}
 .canvas-nav .canvas-locations-count{color:var(--faint);font-variant-numeric:tabular-nums}
@@ -9448,6 +9448,15 @@ function canvasGridScale(zoom){
  const major=step*5,minorAlpha=Math.max(0,Math.min(1,(step-14)/10));
  return {step,major,minorAlpha};
 }
+function canvasZoomStep(pos,vel,target,dt,omega=18){
+ const h=Math.max(0,Math.min(.04,dt));
+ if(!h)return {pos,vel,done:false};
+ const f=omega*h,exp=Math.exp(-f),delta=pos-target;
+ const nextDelta=(delta+(vel+omega*delta)*h)*exp;
+ const nextVel=(vel-omega*(vel+omega*delta)*h)*exp;
+ const done=Math.abs(nextDelta)<6e-4&&Math.abs(nextVel)<2.5e-3;
+ return {pos:done?target:target+nextDelta,vel:done?0:nextVel,done};
+}
 function canvasPinchState(a,b,camera,rect,clientLeft,clientTop,width,height){
  const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,dist=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
  return {startDist:dist,startZoom:camera.zoom,anchor:{x:camera.x+(mx-rect.left-clientLeft-width/2)/camera.zoom,y:camera.y+(my-rect.top-clientTop-height/2)/camera.zoom}};
@@ -9555,8 +9564,16 @@ function mountCanvas(view){
  const touchPointers=new Map();let pinch=null;
  let chromeFrame=0,sceneDirty=true,selectedEdge=null,mapDrag=null,miniBounds=null,mapView=null,edgePreview=null,edgeTip=null;
  let cameraFrame=0,cameraSavePending=false,navigationTimer=0,pdfPumpFrame=0,previewScaleTimer=0,activePdfRenders=0,canvasDisposed=false,lastHandleZoom=null,gridPhaseX='0px',gridPhaseY='0px',detailZoom=camera.zoom>=.28;
- const edgeElements=new Map();let flightFrame=0,dimensionTimer=0,spotlightIds=null,spotlightKey='',edgeWindow=null,editingLabelEdgeId=null,edgeLabelEditor=null;
- function cancelCameraFlight(save=false){if(!flightFrame)return;cancelAnimationFrame(flightFrame);flightFrame=0;if(save)changed(null,false);}
+ const edgeElements=new Map();let flightFrame=0,zoomAnim=null,dimensionTimer=0,spotlightIds=null,spotlightKey='',edgeWindow=null,editingLabelEdgeId=null,edgeLabelEditor=null;
+ function cancelZoomAnimation(save=false){
+  if(!zoomAnim)return;
+  cancelAnimationFrame(zoomAnim.frame);zoomAnim=null;
+  if(save)changed(null,false);
+ }
+ function cancelCameraFlight(save=false){
+  cancelZoomAnimation(save);
+  if(!flightFrame)return;cancelAnimationFrame(flightFrame);flightFrame=0;if(save)changed(null,false);
+ }
  function flyToLocation(location){
   if(drag||canvasDisposed)return;cancelCameraFlight();surface.focus({preventScroll:true});hideDimensions();
   const target={x:location.x,y:location.y,zoom:Math.max(.01,Math.min(3,location.zoom))},start={...camera};
@@ -9669,6 +9686,27 @@ function mountCanvas(view){
   if(drag)return;cancelCameraFlight();
   camera.zoom=Math.max(.01,Math.min(3,value));markCanvasNavigation();updateView();changed(null,false);
  }
+ function animateZoom(value){
+  if(drag||canvasDisposed)return;
+  if(flightFrame){cancelAnimationFrame(flightFrame);flightFrame=0;}
+  const targetZoom=Math.max(.01,Math.min(3,value));
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){setZoom(targetZoom);return;}
+  if(zoomAnim){zoomAnim.targetZoom=targetZoom;zoomAnim.target=Math.log(targetZoom);return;}
+  const pos=Math.log(Math.max(.01,camera.zoom));
+  zoomAnim={frame:0,pos,vel:0,targetZoom,target:Math.log(targetZoom),lastTime:performance.now()};
+  const tick=now=>{
+   if(canvasDisposed||!zoomAnim)return;
+   const dt=Math.max(1/120,Math.min(.04,(now-zoomAnim.lastTime)/1000));
+   zoomAnim.lastTime=now;
+   const step=canvasZoomStep(zoomAnim.pos,zoomAnim.vel,zoomAnim.target,dt);
+   zoomAnim.pos=step.pos;zoomAnim.vel=step.vel;
+   camera.zoom=Math.max(.01,Math.min(3,step.done?zoomAnim.targetZoom:Math.exp(step.pos)));
+   markCanvasNavigation(true);updateView();
+   if(step.done){zoomAnim=null;cameraSavePending=false;changed(null,false);}
+   else zoomAnim.frame=requestAnimationFrame(tick);
+  };
+  zoomAnim.frame=requestAnimationFrame(tick);
+ }
  function fitCanvas(onlySelected=false){
   if(drag)return;
   const bounds=hull(visibleBoxes(onlySelected));
@@ -9689,9 +9727,9 @@ function mountCanvas(view){
  findInput.oninput=()=>{findIndex=0;stepCanvasFind();};findInput.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();event.stopPropagation();stepCanvasFind(event.shiftKey?-1:1);}else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCanvasFind();}};
  $('[data-prev]',findBar).onclick=()=>{stepCanvasFind(-1);findInput.focus();};$('[data-next]',findBar).onclick=()=>{stepCanvasFind(1);findInput.focus();};$('[data-close]',findBar).onclick=closeCanvasFind;
  view.openCanvasFind=()=>{if(textView||view.embeddedViewer)return false;closeInlineText();findBar.hidden=false;findInput.focus({preventScroll:true});findInput.select();stepCanvasFind();return true;};
- $('.canvas-zoom-out',nav).onclick=()=>setZoom(camera.zoom/1.25);
- $('.canvas-zoom-in',nav).onclick=()=>setZoom(camera.zoom*1.25);
- zoomLabel.onclick=()=>setZoom(1);
+ $('.canvas-zoom-out',nav).onclick=()=>animateZoom((zoomAnim?zoomAnim.targetZoom:camera.zoom)/1.25);
+ $('.canvas-zoom-in',nav).onclick=()=>animateZoom((zoomAnim?zoomAnim.targetZoom:camera.zoom)*1.25);
+ zoomLabel.onclick=()=>animateZoom(1);
  $('.canvas-fit-all',nav).onclick=()=>fitCanvas();fitSelection.onclick=()=>fitCanvas(true);
  mapToggle.onclick=()=>{n.canvas.minimap=n.canvas.minimap!==true;commit();};
  function paintMinimap(dirty){

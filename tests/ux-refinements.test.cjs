@@ -2569,3 +2569,21 @@ test('Canvas navigation chrome stays translucent, hides Fit selection when empty
   assert.equal(ctx.suggestedCanvasLocationName([{name:'View 1'},{name:'View 2'}]),'View 3');
   assert.doesNotMatch(html,/:is\([^)]*#toast[^)]*\.canvas-nav/);
 });
+
+test('Canvas +/- zoom buttons animate numerically with critically damped acceleration and deceleration', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function canvasZoomStep(', 'function canvasPinchState('),ctx);
+  let pos=0,vel=0,target=Math.log(1.25);
+  const percentages=[Math.round(Math.exp(pos)*100)];
+  for(let i=0;i<30;i++){
+   const step=ctx.canvasZoomStep(pos,vel,target,1/60);
+   pos=step.pos;vel=step.vel;
+   percentages.push(Math.round(Math.exp(pos)*100));
+   assert.ok(pos<=target+1e-9,'critically damped spring never overshoots');
+   if(step.done)break;
+  }
+  assert.equal(percentages.at(-1),125,'settles accurately at target percentage');
+  assert.ok(percentages.length>=6,'rolls numerically across multiple intermediate values');
+  const mount=section('function mountCanvas(', 'function wireScrollFade(');
+  assert.ok(mount.includes('animateZoom(') && mount.includes('.canvas-zoom-in') && mount.includes('.canvas-zoom-out'),'zoom buttons drive damped animated zoom');
+});
