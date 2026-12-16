@@ -8910,11 +8910,12 @@ function mountHome(paneEl,w){
  paint();paneEl.append(home);if(scratchpads.has(w))openScratchpad(home,w,paneEl,false);
  return paint;
 }
+function canvasGuidesEnabled(canvas){return canvas?.guides!==false;}
 function newCanvas(){
  const w=workspace(),folder=defaultCreationFolder(w);
  const used=new Set(w.notes.filter(note=>!note.deleted&&(note.folder||null)===folder).map(note=>wikiKey(note.title)));
  const title=availableFileTitle('New Canvas',used,n=>' '+n);
- const n={id:uid(),type:'canvas',title,html:'',folder,created:Date.now(),updated:Date.now(),canvas:{items:[]}};
+ const n={id:uid(),type:'canvas',title,html:'',folder,created:Date.now(),updated:Date.now(),canvas:{items:[],guides:true}};
  w.notes.push(n);openCreatedFile(n);return n;
 }
 function canvasButton(name,label,className=''){
@@ -10091,7 +10092,7 @@ function mountCanvas(view){
  function renderCanvasGuides(){
   guideFrame=0;
   if(!drag){guides.hidden=true;return;}
-  if(n.canvas.guides!==true){drag.guideGeometry=null;guides.hidden=true;applyRawCanvasDrag();return;}
+  if(!canvasGuidesEnabled(n.canvas)){drag.guideGeometry=null;guides.hidden=true;applyRawCanvasDrag();return;}
   const surfaceRect=surface.getBoundingClientRect(),left=surfaceRect.left+surface.clientLeft,top=surfaceRect.top+surface.clientTop;
   const resizing=drag.type==='resize',moving=[],references=[];
   const rectOf=card=>{
@@ -11698,11 +11699,12 @@ $('#menu').addEventListener('keydown',event=>{
  event.stopPropagation();closeMenu();creationButton.focus({preventScroll:true});
 });
 function canvasGuidesMenuItem(n){
- return canvasOptionMenuItem(n,'guides','alignment & spacing guides');
+ return canvasOptionMenuItem(n,'guides','alignment & spacing guides',true);
 }
-function canvasOptionMenuItem(n,key,label){
- return {text:label[0].toUpperCase()+label.slice(1),checked:()=>n.canvas[key]===true,run:()=>{
-  n.canvas[key]=n.canvas[key]!==true;commitCanvas(workspace(),n);
+function canvasOptionMenuItem(n,key,label,defaultValue=false){
+ const enabled=()=>defaultValue?n.canvas[key]!==false:n.canvas[key]===true;
+ return {text:label[0].toUpperCase()+label.slice(1),checked:enabled,run:()=>{
+  n.canvas[key]=!enabled();commitCanvas(workspace(),n);
  }};
 }
 function canvasFramelessMenuItem(n){
