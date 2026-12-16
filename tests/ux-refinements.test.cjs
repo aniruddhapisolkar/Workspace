@@ -2474,8 +2474,9 @@ test('Canvas supports middle-mouse pan, Space pan, and touch pinch-zoom math wit
   assert.ok(mount.includes('event.button===1') && !mount.includes('canvas-pan-mode') && mount.includes("event.pointerType==='touch'"), 'mountCanvas wires middle-mouse and touch panning without a Hand tool button');
 });
 
-test('Canvas marquee selection box uses rounded corners and respects rounded perimeter contact', () => {
+test('Canvas marquee selection box uses rounded corners, dimmed borders, and respects rounded perimeter contact', () => {
   assert.match(html,/\.canvas-marquee\{[^}]*border-radius:var\(--radius-lg\)/);
+  assert.match(html,/\.canvas-marquee\{[^}]*border:1px solid color-mix\(in srgb,var\(--accent\) (?:[1-3]?\d|40)%,transparent\)/);
   const ctx=vm.createContext({});
   vm.runInContext(section('function canvasRoundedRectIntersects(', 'function canvasViewportBounds('),ctx);
   const a={x:0,y:0},b={x:100,y:100},r=20;
