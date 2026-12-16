@@ -2604,3 +2604,12 @@ test('Canvas +/- zoom buttons animate numerically with critically damped acceler
   const mount=section('function mountCanvas(', 'function wireScrollFade(');
   assert.ok(mount.includes('animateZoom(') && mount.includes('flyToLocation(') && mount.includes('.canvas-zoom-in') && mount.includes('.canvas-zoom-out'),'all canvas zoom actions animate via spring physics');
 });
+
+test('Canvas isolates card layout, suspends blur during motion, caches surface metrics, and retains offscreen note DOM', () => {
+  assert.match(html,/\.canvas-card\{[^}]*contain:layout style/);
+  assert.doesNotMatch(html,/\.canvas-card:not\(\[data-collapsed=true\]\)>\.canvas-card-tools\{[^}]*backdrop-filter:/);
+  assert.match(html,/\.canvas-surface:is\(\.canvas-navigating,\.canvas-dragging,\.canvas-resizing\) :is\(\.canvas-floating-bar,\.canvas-nav,\.canvas-minimap\)\{backdrop-filter:none\}/);
+  const mount=section('function mountCanvas(', 'function wireScrollFade(');
+  assert.ok(mount.includes('surfaceMetrics(') && mount.includes('worldBoxScreenBounds('),'canvas avoids per-frame getBoundingClientRect loops');
+  assert.ok(mount.includes('retainedTextCards') && mount.includes('clearDeferredText('),'offscreen note cards retain rendered DOM up to a cap to avoid re-parsing on pan');
+});
