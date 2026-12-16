@@ -276,16 +276,21 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-card .canvas-resize{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
 .canvas-card:is(:hover,:focus-within,[data-selected=true])>.canvas-resize,.canvas-card .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
 .canvas-chrome{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
-.canvas-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:2px;padding:4px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--side);font-size:12px;max-width:100%;overflow:hidden}
-.canvas-nav button{padding:4px 8px;white-space:nowrap;color:var(--muted)}
-.canvas-nav button.icon{width:28px;height:26px;padding:4px}
+.canvas-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:2px;padding:3px 4px;pointer-events:auto;border:1px solid var(--line);border-radius:999px;background:var(--side);font-size:12px;max-width:100%;overflow:hidden}
+.canvas-nav button{padding:3px 7px;white-space:nowrap;color:var(--muted);border-radius:999px}
+.canvas-nav button[hidden]{display:none}
+.canvas-nav button.icon{width:26px;height:24px;padding:4px}
 .canvas-nav button:is(:hover,:focus-visible){color:var(--text)}
 .canvas-nav .canvas-pan-mode[aria-pressed=true]{color:var(--text);background:var(--select)}
-.canvas-nav .canvas-zoom{min-width:46px;font-variant-numeric:tabular-nums}
-.canvas-minimap{width:160px;max-width:100%;height:100px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--side);cursor:crosshair;touch-action:none}
+.canvas-nav .canvas-zoom{min-width:44px;font-variant-numeric:tabular-nums}
+.canvas-nav .canvas-locations{display:inline-flex;align-items:center;gap:4px}
+.canvas-nav .canvas-locations svg{width:13px;height:13px;flex:none}
+.canvas-nav .canvas-locations-count{color:var(--faint);font-variant-numeric:tabular-nums}
+.canvas-minimap{width:160px;max-width:100%;height:100px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--side);cursor:crosshair;touch-action:none}
 .canvas-minimap svg{display:block;width:100%;height:100%}
-.canvas-map-cards{fill:var(--muted);opacity:.35}.canvas-map-selected{fill:var(--accent);opacity:.7}
-.canvas-map-viewport{fill:color-mix(in srgb,var(--accent) 8%,transparent);stroke:var(--accent);stroke-width:1;vector-effect:non-scaling-stroke}
+.canvas-map-groups{fill:color-mix(in srgb,var(--accent) 6%,transparent);stroke:color-mix(in srgb,var(--muted) 32%,transparent);stroke-width:1;vector-effect:non-scaling-stroke}
+.canvas-map-cards{fill:var(--muted);opacity:.26}.canvas-map-selected{fill:var(--accent);opacity:.68}
+.canvas-map-viewport{fill:color-mix(in srgb,var(--accent) 6%,transparent);stroke:color-mix(in srgb,var(--accent) 78%,transparent);stroke-width:1;vector-effect:non-scaling-stroke}
 .canvas-edges,.canvas-edge-handles{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .canvas-edges{z-index:-1}.canvas-edge-handles{z-index:2}
 .canvas-edge-line{fill:none;stroke:color-mix(in srgb,var(--muted) 65%,transparent);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none;marker-end:var(--canvas-arrow-default)}
@@ -627,7 +632,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .tab-split-target.is-visible{opacity:1;transform:translateX(0) scale(1)}
 #panes.tab-split-animating{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.tab-split-target{transition:none;transform:none}}
-.canvas-card[data-locked=true]>.canvas-resize{display:none}.canvas-lock-indicator{display:inline-flex;align-items:center;color:var(--faint);padding:0 4px}.canvas-lock-indicator svg{width:14px;height:14px}.canvas-locations-rows{display:flex;flex-direction:column;gap:4px}.canvas-location-row{display:flex;align-items:center;gap:4px}.canvas-location-open{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.canvas-location-row .icon{flex:none}
+.canvas-card[data-locked=true]>.canvas-resize{display:none}.canvas-lock-indicator{display:inline-flex;align-items:center;color:var(--faint);padding:0 4px}.canvas-lock-indicator svg{width:14px;height:14px}.canvas-locations-rows{display:flex;flex-direction:column;gap:4px}.canvas-location-row{display:flex;align-items:center;gap:4px}.canvas-location-open{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.canvas-location-meta{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums;padding-inline:4px}.canvas-location-row .icon{flex:none}
 .cal-off-hours{position:absolute;left:0;right:0;pointer-events:none;background:color-mix(in srgb,var(--faint) 8%,transparent);z-index:0}.cal-time-block.conflict{border-left:2px solid var(--warning)}.cal-time-block.conflict:focus-visible{outline-color:var(--warning)}
 @media print{.workspace-breadcrumb,.canvas-lock-indicator,.tab-split-target,.cal-off-hours{display:none!important}}
 
@@ -1192,11 +1197,11 @@ body.light{
  .document-outline{top:72px}
  .tab-split-target{top:68px}
 }
-:is(.menu,.floating-toolbar,dialog,#toast,#reminder-toast,.document-outline,.today-agenda,.workspace-tooltip,.canvas-nav,.canvas-minimap,.media-tools,.home-wallpaper-tools){
+:is(.menu,.floating-toolbar,dialog,#toast,#reminder-toast,.document-outline,.today-agenda,.workspace-tooltip,.media-tools,.home-wallpaper-tools){
  background:var(--surface-raised);border:1px solid var(--border-elevated);box-shadow:var(--edge-light),var(--shadow-soft);backdrop-filter:blur(12px);border-radius:var(--radius-lg)
 }
 body.light :is(.menu,.floating-toolbar,dialog,#reminder-toast){border-color:var(--border-elevated)}
-.menu,.floating-toolbar,.canvas-nav,.canvas-minimap,.workspace-tooltip{border-radius:var(--radius-md)}
+.menu,.floating-toolbar,.workspace-tooltip{border-radius:var(--radius-md)}
 button{border-radius:var(--radius-sm);transition:background-color var(--motion-fast),color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast)}
 button:not(:disabled):active{filter:brightness(.92);translate:0 1px}
 :is(button,input,select,textarea,[tabindex]):focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--focus-glow)}
@@ -1275,7 +1280,10 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .canvas-card[data-frameless=true]:not([data-collapsed=true]):not([data-selected=true]){box-shadow:none}
 .canvas-group{border:1px solid color-mix(in srgb,var(--muted) 52%,var(--line));background:color-mix(in srgb,var(--accent) 5%,transparent);border-radius:var(--radius-lg)}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header{background:var(--surface-solid);border:1px solid var(--line);border-radius:999px;padding:4px 8px;gap:8px;min-height:28px}
-.canvas-nav{padding:4px;gap:4px}.canvas-minimap{box-shadow:var(--shadow-small)}
+.canvas-nav,.canvas-minimap{background:color-mix(in srgb,var(--surface-raised) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);box-shadow:var(--edge-light),var(--shadow-small);backdrop-filter:blur(12px);border-radius:var(--radius-lg);opacity:.86;transition:opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
+.canvas-nav{padding:3px 4px;gap:2px;border-radius:999px}
+:is(.canvas-nav,.canvas-minimap):is(:hover,:focus-within){opacity:1;background:var(--surface-raised);border-color:var(--border-elevated)}
+@media(hover:none){.canvas-nav,.canvas-minimap{opacity:1}}
 .cal-month-day{padding:12px;gap:8px}.cal-month-day>span:first-child,.cal-today>span:first-child{display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0}
 .cal-mini-day>span:first-child,.cal-mini-day.cal-today>span:first-child{width:20px;height:20px;margin:0}.cal-mini-day{height:28px}
 .cal-month-day.weekend,.cal-time-column.weekend,.cal-time-heading.weekend{background-color:color-mix(in srgb,var(--panel) 48%,transparent)}
@@ -9491,9 +9499,9 @@ function mountCanvas(view){
  const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');const gridGlow=document.createElement('div');gridGlow.className='canvas-grid-glow';gridGlow.setAttribute('aria-hidden','true');surface.prepend(grid,gridGlow);
  const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell);
  const chrome=document.createElement('div');chrome.className='canvas-chrome';
- chrome.innerHTML='<div class="canvas-nav" role="toolbar" aria-label="Canvas navigation"><button type="button" class="icon canvas-pan-mode" aria-pressed="false" title="Hand tool (pan) · H" aria-label="Hand tool (pan)">'+icon('hand')+'</button><button type="button" class="canvas-zoom-out" aria-label="Zoom out">−</button><button type="button" class="canvas-zoom" title="Reset to 100%"></button><button type="button" class="canvas-zoom-in" aria-label="Zoom in">+</button><button type="button" class="canvas-fit-all">Fit all</button><button type="button" class="canvas-fit-selection">Fit selection</button><button type="button" class="canvas-map-toggle" aria-expanded="false">Map</button></div><div class="canvas-minimap" role="button" tabindex="0" aria-label="Canvas minimap. Click or drag to navigate; arrow keys pan." hidden><svg aria-hidden="true"><path class="canvas-map-cards"></path><path class="canvas-map-selected"></path><rect class="canvas-map-viewport"></rect></svg></div>';
+ chrome.innerHTML='<div class="canvas-nav" role="toolbar" aria-label="Canvas navigation"><button type="button" class="icon canvas-pan-mode" aria-pressed="false" title="Hand tool (pan) · H" aria-label="Hand tool (pan)">'+icon('hand')+'</button><button type="button" class="canvas-zoom-out" aria-label="Zoom out">−</button><button type="button" class="canvas-zoom" title="Reset to 100%"></button><button type="button" class="canvas-zoom-in" aria-label="Zoom in">+</button><button type="button" class="canvas-fit-all">Fit all</button><button type="button" class="canvas-fit-selection" hidden>Fit selection</button><button type="button" class="canvas-map-toggle" aria-expanded="false">Map</button></div><div class="canvas-minimap" role="button" tabindex="0" aria-label="Canvas minimap. Click or drag to navigate; arrow keys pan." hidden><svg aria-hidden="true"><path class="canvas-map-groups"></path><path class="canvas-map-cards"></path><path class="canvas-map-selected"></path><rect class="canvas-map-viewport" rx="2"></rect></svg></div>';
  surface.append(chrome);
- const locations=document.createElement('button');locations.type='button';locations.className='canvas-locations';locations.textContent='Locations';locations.title='Saved canvas locations';$('.canvas-nav',chrome).append(locations);locations.onclick=event=>canvasLocationsMenu(w,n,{...camera},flyToLocation,event);
+ const locations=document.createElement('button');locations.type='button';locations.className='canvas-locations';locations.innerHTML=icon('pin')+'<span>Locations</span><span class="canvas-locations-count" hidden></span>';locations.title='Saved canvas locations';locations.setAttribute('aria-haspopup','menu');$('.canvas-nav',chrome).append(locations);locations.onclick=event=>canvasLocationsMenu(w,n,{...camera},flyToLocation,event);
  const nav=$('.canvas-nav',chrome),minimap=$('.canvas-minimap',chrome),mapSvg=$('svg',minimap),mapToggle=$('.canvas-map-toggle',chrome);
  const panToggle=$('.canvas-pan-mode',chrome),fitSelection=$('.canvas-fit-selection',chrome),zoomLabel=$('.canvas-zoom',chrome);
  const floatingBar=document.createElement('div');floatingBar.className='canvas-floating-bar';
@@ -9623,7 +9631,7 @@ function mountCanvas(view){
    const open=n.canvas.minimap===true;
    minimap.hidden=!open;mapToggle.setAttribute('aria-expanded',String(open));
    if(open)paintMinimap(dirty);
-   else if(miniBounds){miniBounds=null;$('.canvas-map-cards',minimap).setAttribute('d','');$('.canvas-map-selected',minimap).setAttribute('d','');}
+   else if(miniBounds){miniBounds=null;$('.canvas-map-groups',minimap).setAttribute('d','');$('.canvas-map-cards',minimap).setAttribute('d','');$('.canvas-map-selected',minimap).setAttribute('d','');}
    paintConnections(dirty);
    positionFloatingBar();
   });
@@ -9688,13 +9696,19 @@ function mountCanvas(view){
  mapToggle.onclick=()=>{n.canvas.minimap=n.canvas.minimap!==true;commit();};
  function paintMinimap(dirty){
   if(dirty||!miniBounds){
-   const boxes=visibleBoxes(),selectedIds=new Set(visibleBoxes(true).map(box=>box.id));
-   miniBounds=hull(boxes)||{x:camera.x-165,y:camera.y-75,w:330,h:150};
-   let normal='',active='';
+   const boxes=visibleBoxes(),selectedIds=new Set(visibleBoxes(true).map(box=>box.id)),groupBoxes=[];
+   let groupPath='',normal='',active='';
+   for(const [id,{model,members}]of groups){
+    if(model.collapsed)continue;
+    const box=groupHull(members,10);if(!box)continue;
+    groupBoxes.push(box);groupPath+='M'+box.x+','+box.y+'h'+box.w+'v'+box.h+'h'+(-box.w)+'Z';
+   }
+   miniBounds=hull([...boxes,...groupBoxes])||{x:camera.x-165,y:camera.y-75,w:330,h:150};
    for(const box of boxes){
     const path='M'+box.x+','+box.y+'h'+box.w+'v'+box.h+'h'+(-box.w)+'Z';
     if(selectedIds.has(box.id))active+=path;else normal+=path;
    }
+   $('.canvas-map-groups',minimap).setAttribute('d',groupPath);
    $('.canvas-map-cards',minimap).setAttribute('d',normal);
    $('.canvas-map-selected',minimap).setAttribute('d',active);
   }
@@ -10131,7 +10145,7 @@ function mountCanvas(view){
    edgeResetButton.disabled=!edge.via;
    edgeLabelButton.textContent=edge.label?.trim()?'Edit label':'Add label';
   }
-  fitSelection.disabled=!hasSelection;queueCanvasChrome();
+  fitSelection.disabled=!hasSelection;fitSelection.hidden=!hasSelection;queueCanvasChrome();
  }
  function groupSelection(){
   if(groupButton.disabled||drag)return;
@@ -11209,6 +11223,8 @@ function mountCanvas(view){
    syncCard(card,item);
   }
   const order=$$(':scope > .canvas-card',layer);if(order.some((card,index)=>card!==cards.get(items[index]?.id)))for(const item of items)layer.append(cards.get(item.id));
+  const locCount=normalizeCanvasLocations(n.canvas.locations).length,locBadge=$('.canvas-locations-count',locations);
+  locBadge.hidden=!locCount;if(locCount&&locBadge.textContent!==String(locCount))locBadge.textContent=String(locCount);
   const lineSelection=selectedEdge;renderGroups();setSelection(items.filter(item=>selected.has(item)));if(lineSelection){selectedEdge=lineSelection;paintSelection();}queueCanvasGuides();
  }
  function addText(point,centered=false){
@@ -11488,9 +11504,9 @@ function mountCanvas(view){
   if(mod&&key==='g'){
    event.preventDefault();event.stopPropagation();
    if(event.shiftKey)ungroupSelection();else groupSelection();
-  }else if(!mod&&key==='h'&&!event.target.closest('button,input,textarea,select')){
+  }else if(!mod&&key==='h'){
    event.preventDefault();event.stopPropagation();setPanMode(!panMode);
-  }else if(!mod&&key==='v'&&panMode&&!event.target.closest('button,input,textarea,select')){
+  }else if(!mod&&key==='v'&&panMode){
    event.preventDefault();event.stopPropagation();setPanMode(false);
   }else if(!mod&&key==='escape'&&(selected.size||selectedEdge)){
    event.preventDefault();event.stopPropagation();setSelection([]);
@@ -14538,18 +14554,25 @@ function setCanvasLocks(w,n,members,locked){
 function setCanvasLocations(w,n,locations){
  const apply=value=>{n.canvas.locations=value;commitCanvas(w,n);return true;};recordCanvasChange(n,apply,n.canvas.locations||[],locations);apply(locations);
 }
+function suggestedCanvasLocationName(locations){
+ const used=new Set(locations.map(item=>item.name.trim().toLowerCase()));
+ let index=locations.length+1;
+ while(used.has('view '+index))index++;
+ return 'View '+index;
+}
 function canvasLocationsMenu(w,n,camera,go,event){
  const locations=normalizeCanvasLocations(n.canvas.locations);
  menuAt([...locations.map(location=>({text:location.name||'Untitled location',run:()=>go(location)})),...(locations.length?['-']:[]),
-  {text:'Save current location…',run:()=>{if(locations.length>=100){flash('Remove a saved location before adding another.');return;}askName('Name this canvas location','',name=>setCanvasLocations(w,n,[...normalizeCanvasLocations(n.canvas.locations),{id:uid(),name:name.slice(0,100),...camera}]));}},
-  {text:'Manage locations…',disabled:!locations.length,run:()=>manageCanvasLocations(w,n,go)}],event);
+  {text:'Save current location…',icon:'pin',run:()=>{if(locations.length>=100){flash('Remove a saved location before adding another.');return;}askName('Name this canvas location',suggestedCanvasLocationName(locations),name=>setCanvasLocations(w,n,[...normalizeCanvasLocations(n.canvas.locations),{id:uid(),name:name.slice(0,100),...camera}]));}},
+  ...(locations.length?[{text:'Manage locations…',run:()=>manageCanvasLocations(w,n,go)}]:[])],event);
 }
 function manageCanvasLocations(w,n,go){
  const dialog=showDialog('Canvas locations','<div class="canvas-locations-rows"></div>');const list=$('.canvas-locations-rows',dialog);
  for(const location of normalizeCanvasLocations(n.canvas.locations)){
   const row=document.createElement('div');row.className='canvas-location-row';const open=document.createElement('button');open.type='button';open.className='canvas-location-open';open.textContent=location.name||'Untitled location';open.onclick=()=>{dialog.close();go(location);};
+  const zoom=document.createElement('span');zoom.className='canvas-location-meta';zoom.textContent=Math.round(location.zoom*100)+'%';
   const rename=document.createElement('button');rename.type='button';rename.className='icon';rename.innerHTML=icon('edit');rename.title='Rename '+location.name;rename.setAttribute('aria-label',rename.title);rename.onclick=()=>askName('Rename location',location.name,name=>{setCanvasLocations(w,n,normalizeCanvasLocations(n.canvas.locations).map(item=>item.id===location.id?{...item,name:name.slice(0,100)}:item));manageCanvasLocations(w,n,go);});
-  const remove=document.createElement('button');remove.type='button';remove.className='icon';remove.innerHTML=icon('trash');remove.title='Remove '+location.name;remove.setAttribute('aria-label',remove.title);remove.onclick=()=>{setCanvasLocations(w,n,normalizeCanvasLocations(n.canvas.locations).filter(item=>item.id!==location.id));manageCanvasLocations(w,n,go);};row.append(open,rename,remove);list.append(row);
+  const remove=document.createElement('button');remove.type='button';remove.className='icon';remove.innerHTML=icon('trash');remove.title='Remove '+location.name;remove.setAttribute('aria-label',remove.title);remove.onclick=()=>{setCanvasLocations(w,n,normalizeCanvasLocations(n.canvas.locations).filter(item=>item.id!==location.id));manageCanvasLocations(w,n,go);};row.append(open,zoom,rename,remove);list.append(row);
  }
  if(!list.children.length)list.textContent='No saved locations.';
 }

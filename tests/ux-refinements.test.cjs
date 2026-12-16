@@ -2557,3 +2557,15 @@ test('Canvas selection and connector actions float near the selection and edges 
   assert.ok(html.includes('canvas-floating-bar') && html.includes('canvas-connector-tools') && html.includes('canvas-edge-label') && html.includes('marker-end:var(--canvas-arrow-default)'),'floating contextual pill, edge labels, and arrowheads exist');
   assert.ok(html.includes('data-multi-select=true') && html.includes('if(lineSelection){selectedEdge=lineSelection;paintSelection();}'),'multi-selection suppresses redundant per-card ports/toolbars and preserves selected connector pill');
 });
+
+test('Canvas navigation chrome stays translucent, hides Fit selection when empty, and streamlines locations', () => {
+  assert.match(html,/\.canvas-nav,\.canvas-minimap\{[^}]*opacity:\.86/);
+  assert.match(html,/\.canvas-nav\{[^}]*border-radius:999px/);
+  assert.ok(html.includes('fitSelection.disabled=!hasSelection;fitSelection.hidden=!hasSelection;'),'Fit selection is hidden until cards are selected');
+  assert.ok(html.includes('canvas-map-groups') && html.includes('.canvas-locations-count'),'minimap renders group outlines and Locations shows saved count badge');
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function suggestedCanvasLocationName(', 'function canvasLocationsMenu('),ctx);
+  assert.equal(ctx.suggestedCanvasLocationName([]),'View 1');
+  assert.equal(ctx.suggestedCanvasLocationName([{name:'View 1'},{name:'View 2'}]),'View 3');
+  assert.doesNotMatch(html,/:is\([^)]*#toast[^)]*\.canvas-nav/);
+});
