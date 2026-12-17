@@ -2364,7 +2364,7 @@ test('a copied password is cleared from the clipboard after a timeout, while oth
     setTimeout:(run,ms)=>{timers.push({run,ms});return timers.length;},
     clearTimeout:()=>{},
   });
-  vm.runInContext(section('async function copyPasswordField(entry,key,button){', 'function passwordCopyMenu('),ctx);
+  vm.runInContext(section('async function copyPasswordField(entry,key,button){', 'function movePasswordItem('),ctx);
   await ctx.copyPasswordField({password:'s3cret!',username:'ada'},'password',null);
   assert.deepEqual(plain(writes),['s3cret!'],'the password is copied');
   const clear=timers.find(t=>t.ms===30000);

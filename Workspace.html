@@ -461,7 +461,7 @@ body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:n
 .vault-browser{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
 .vault-search-wrap{padding:16px 12px 12px}.vault-search{width:100%;font-size:12px;padding:8px 8px;background:transparent}.vault-tree{flex:1;overflow:auto;min-height:90px;padding:0 8px 32px;user-select:none}
 .vault-root{font-size:12px;color:var(--muted);height:32px;display:flex;align-items:center;gap:8px;padding:0 8px;margin-bottom:4px;border-radius:var(--radius-sm);cursor:pointer}.vault-root svg{width:14px;height:14px}.vault-root:hover{background:var(--hover)}.vault-root.current{color:var(--text)}
-.vault-tree .tree-row{height:33px;color:var(--muted);font-size:12px}.vault-tree .tree-row.current{background:var(--select);color:var(--text)}.vault-tree .tree-row svg{width:16px;height:16px}.vault-tree .vault-row-copy{width:24px;height:26px;opacity:.6}.vault-tree .vault-row-copy:hover{opacity:1}.vault-tree .row-menu{display:inline-flex;align-items:center;justify-content:center;height:26px;visibility:hidden}.vault-tree .tree-row:hover .row-menu,.vault-tree .tree-row:focus-within .row-menu{visibility:visible}
+.vault-tree .tree-row{height:33px;color:var(--muted);font-size:12px}.vault-tree .tree-row.current{background:var(--select);color:var(--text)}.vault-tree .tree-row svg{width:16px;height:16px}.vault-tree .row-menu{display:inline-flex;align-items:center;justify-content:center;height:26px;visibility:hidden}.vault-tree .tree-row:hover .row-menu,.vault-tree .tree-row:focus-within .row-menu{visibility:visible}
 .vault-root.drag-over{outline:1px solid var(--muted);background:var(--select)}.vault-tree .tree-empty{padding:16px 8px}
 .vault-detail{padding:24px 32px 36px;overflow:auto;min-width:0}.vault-detail-top{display:flex;align-items:center;gap:8px;margin:0 0 24px;max-width:650px;min-height:30px}.vault-detail-path{color:var(--faint);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vault-field{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:start;gap:12px;margin:0 0 20px;max-width:650px}.vault-field label{font-size:12px;color:var(--muted);margin-top:8px}.vault-input-row{display:flex;align-items:flex-start;gap:4px;border-bottom:1px solid var(--line);min-width:0}.vault-input-row:focus-within{border-color:var(--muted)}.vault-input-row input,.vault-input-row textarea{width:100%;min-width:0;font-size:13px;flex:1;background:transparent;border:0;border-radius:0;padding:8px 0 8px;line-height:1.65;outline:none}.vault-input-row input:focus-visible,.vault-input-row textarea:focus-visible{outline:none}.vault-input-row textarea{min-height:100px;resize:vertical}.vault-input-row .icon{margin:0;width:28px;height:30px}.vault-input-row .icon svg{width:16px;height:16px}.vault-input-row input::placeholder,.vault-input-row textarea::placeholder{color:var(--faint)}
@@ -529,6 +529,31 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .cal-year-grid{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:24px 36px;padding:24px 32px 32px;max-width:1200px;margin:0 auto}.cal-mini-title{display:block;font-size:12px;font-weight:600;padding:0 0 8px;color:var(--text)}.cal-mini-weekdays,.cal-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.cal-mini-weekdays{font-size:12px;color:var(--faint);margin-bottom:4px}.cal-mini-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:12px;min-width:0;height:25px;padding:2px 0 0;gap:2px;position:relative}.cal-mini-day .cal-dot{width:3px;height:3px;margin:0}.cal-mini-day.cal-today>span:first-child{width:17px;height:17px;margin:0}
 .cal-week-grid{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));height:100%;min-height:300px}.cal-week-day{display:flex;flex-direction:column;overflow:hidden;min-width:0;min-height:0;border-right:1px solid var(--line);padding:16px 12px;cursor:pointer}.cal-week-day:last-child{border-right:0}.cal-week-day:hover{background:var(--panel)}.cal-week-today .cal-week-heading strong{color:var(--text)}.cal-week-heading{display:flex;flex-direction:column;gap:4px;padding-bottom:16px;font-size:12px;color:var(--muted)}.cal-week-heading strong{font-size:19px;font-weight:500;color:var(--muted)}.cal-week-preview{overflow:hidden;min-height:0;flex:1}.cal-preview-task{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.65;margin-bottom:8px;overflow-wrap:anywhere}.cal-preview-check{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--faint);border-radius:var(--radius-sm);width:10px;height:10px;min-width:10px;margin-top:4px;font-size:12px;line-height:1}.cal-preview-task.done{color:var(--faint)}.cal-preview-task.done>span:last-child{text-decoration:line-through}
 .cal-day{max-width:880px;margin:0 auto;padding:28px 32px 52px}.cal-day-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--faint);margin-bottom:20px;flex-wrap:wrap}.cal-task-row{display:flex;align-items:flex-start;gap:12px;padding:4px 0 4px calc(var(--task-depth)*22px);min-height:37px}.cal-task-row>input[type=checkbox]{margin:8px 0 0;width:13px;height:13px;flex-shrink:0}.cal-task-text{resize:none;overflow:hidden;min-height:32px;min-width:0;width:100%;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;padding:4px 0;font-size:14px;line-height:1.65;outline:none}.cal-task-text:focus-visible{outline:none;border-bottom-color:var(--line)}.cal-task-text::placeholder{color:var(--faint)}.cal-task-row.done .cal-task-text{color:var(--faint);text-decoration:line-through}.cal-add-task{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:16px}.cal-add-task svg{width:14px;height:14px}.crypto-error{color:var(--danger);min-height:1em}
+/* Calendar split view mirrors the pane split: same divider, focus dim and motion. */
+.cal-split{display:flex;flex:1;min-height:0;min-width:0}
+.cal-split-view{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;overflow:hidden;position:relative}
+.cal-split.has-split .cal-split-view{container-type:inline-size}
+.cal-split.has-split .cal-split-view[data-cal-side="0"]{border-right:1px solid var(--line)}
+.cal-split-view::after{content:'';position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:25;transition:opacity 180ms var(--motion-ease)}
+.cal-split.has-split .cal-split-view:not(.focused)::after{opacity:.25}
+.cal-split-head{display:none;align-items:center;gap:12px;padding:8px 20px;min-height:42px;border-bottom:1px solid var(--line);flex:none;min-width:0}
+.cal-split.has-split .cal-split-head{display:flex}
+.cal-split-period{font-size:13px;line-height:1.5;font-weight:500;flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-split-head .cal-modes{margin-left:auto}
+.cal-split-close{width:26px;height:26px;padding:5px;color:var(--muted);flex:none}
+.cal-split-divider{width:5px;cursor:col-resize;flex-shrink:0;margin:0 -2px;z-index:4;position:relative;background:transparent!important}
+.cal-split-divider::after{content:'';position:absolute;inset:0 auto 0 50%;width:2px;transform:translateX(-50%);background:var(--accent);opacity:0;transition:opacity 120ms}
+.cal-split-divider:hover::after{opacity:.65;transition-delay:140ms}
+.cal-split-toggle[aria-pressed=true]{color:var(--text);background:var(--select)}
+.cal-split:not(.has-split) .cal-split-view[data-cal-side="1"],.cal-split:not(.has-split) .cal-split-divider{display:none}
+@container(max-width:640px){
+ .cal-split.has-split{flex-direction:column}
+ .cal-split.has-split .cal-split-view[data-cal-side="0"]{border-right:0;border-bottom:1px solid var(--line)}
+ .cal-split.has-split .cal-split-divider{width:auto;height:5px;margin:-2px 0;cursor:row-resize}
+ .cal-split.has-split .cal-split-divider::after{inset:50% 0 auto 0;width:auto;height:2px;transform:translateY(-50%)}
+ .cal-split-head{padding:6px 12px;gap:6px}
+ .cal-split-period{font-size:12px}
+}
 @container(max-width:850px){.cal-week-grid{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;grid-auto-rows:250px}.cal-week-day{border-bottom:1px solid var(--line)}.cal-year-grid{gap:20px;padding:20px}.cal-period{font-size:13px}.cal-toolbar{gap:8px}}
 @container(max-width:540px){.cal-toolbar{padding:12px 12px}.cal-period{order:2;flex-basis:100%;font-size:14px}.cal-modes{margin-left:auto}.cal-modes button{padding:4px 8px}.cal-weekdays span{font-size:12px;padding:8px 4px}.cal-month-day{padding:8px;font-size:12px}.cal-month-day .cal-dot{margin-right:0}.cal-year-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px;padding:20px 16px}.cal-week-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:230px}.cal-day{padding:20px 16px}.cal-task-row{padding-left:calc(min(var(--task-depth),8)*14px)}.cal-day-caption>span:last-child{font-size:12px}}
 @media print{.calendar-shell{display:none!important}}
@@ -1069,12 +1094,12 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .pw-sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}.pw-sets label{display:flex;align-items:center;gap:var(--space-2);margin:0;font-size:12px;color:var(--text);cursor:pointer}.pw-sets input{margin:0;flex:none}
 .pw-result{display:flex;align-items:center;gap:var(--space-2);min-width:0;padding:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)}.pw-result input{min-width:0;flex:1;background:transparent;border:0;padding:var(--space-1);font-size:12px;letter-spacing:.02em}.pw-result button{font-size:19px}.pw-hint{margin:0!important;color:var(--muted)}.pw-hint:empty{display:none}
 @media(hover:hover){
- .tab:not(.active) .tab-close,.home-fullscreen,.home-wallpaper-upload,.vault-tree .vault-row-copy{opacity:0;pointer-events:none}
- .tab:is(:hover,:focus-within) .tab-close,.pane-home:is(:hover,:focus-within,.menu-open) .home-fullscreen,.pane-home:is(:hover,:focus-within,.menu-open) .home-wallpaper-upload,.pane-home.wallpaper-positioning .home-wallpaper-upload,.vault-tree .tree-row:is(:hover,:focus-within) .vault-row-copy{opacity:1;pointer-events:auto}
+ .tab:not(.active) .tab-close,.home-fullscreen,.home-wallpaper-upload{opacity:0;pointer-events:none}
+ .tab:is(:hover,:focus-within) .tab-close,.pane-home:is(:hover,:focus-within,.menu-open) .home-fullscreen,.pane-home:is(:hover,:focus-within,.menu-open) .home-wallpaper-upload,.pane-home.wallpaper-positioning .home-wallpaper-upload{opacity:1;pointer-events:auto}
  .tree-row .row-menu{display:block;flex:none;opacity:0;pointer-events:none}.tree-row:is(:hover,:focus-within) .row-menu{opacity:1;pointer-events:auto}
 }
 @media screen and (prefers-reduced-motion:no-preference){
- :is(.tab-close,.home-fullscreen,.home-wallpaper-upload,.vault-row-copy,.row-menu){transition:opacity var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ :is(.tab-close,.home-fullscreen,.home-wallpaper-upload,.row-menu){transition:opacity var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
  .home-fullscreen svg path{transition:transform 300ms var(--motion-ease)}
  :is(.file-page-input,.pw-generate-button,.pw-result button,.cal-task-time,.pane-view-trigger){transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
  .pw-generator-dialog[open],.cal-inbox-panel,.quiet-details[open]>:not(summary){animation:workspace-view-in var(--motion-reveal) var(--motion-ease)}
@@ -1560,7 +1585,7 @@ body.sidebar-hidden .ws-sidebar-toggle-panel{transform:scaleX(.16);opacity:.55}
 body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 @media(max-width:560px){.sidebar-toggle-fixed{right:10px}}
 @media print{.sidebar-toggle-fixed{display:none!important}}
-@media(prefers-reduced-motion:reduce){#sidebar,.ws-sidebar-toggle-panel,.pane::after{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#sidebar,.ws-sidebar-toggle-panel,.pane::after,.cal-split-view::after,.cal-split-divider::after{transition:none!important}}
 /* Quiet reading affordances */
 .document-scroll.scroll-fade-top{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 100%)}
 .document-scroll.scroll-fade-bottom{-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 40px),transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 40px),transparent 100%)}
@@ -6208,6 +6233,7 @@ function navigationNote(nav){
  const n=nav.id?noteBy(nav.id):null;return quietNoteAvailable(n)?n:null;
 }
 function openNavigationInSplit(nav){
+ if(typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to open links in split.');return true;}
  const n=navigationNote(nav);if(!n||isMediaFile(n)&&!n.asset)return false;
  if(workspace().panes.length<2){splitPane(n.id,'right');return true;}
  const target=currentPane===0?1:0;openNote(n.id,target,{activate:true,local:true});return true;
@@ -7416,7 +7442,7 @@ async function copyPasswordField(entry,key,button){
   flash(passwordFields.find(([field])=>field===key)[1]+' copied.');
  }catch{flash('Could not copy. Select the field and press Ctrl/⌘ C.');}
 }
-function passwordCopyMenu(entry,anchor){menuAt([{label:'Copy field'},...passwordFields.map(([key,label])=>({text:label,icon:'copy',run:()=>copyPasswordField(entry,key)}))],anchor);}
+function passwordCopyItems(entry){return passwordFields.map(([key,label])=>({text:'Copy '+label.toLowerCase(),icon:'copy',run:()=>copyPasswordField(entry,key)}));}
 function movePasswordItem(item,folderItem=false){
  const w=workspace(),data=passwordData(w),state=passwordView(w),blocked=folderItem?passwordDescendants(item.id,data):new Set();
  const choices=[{id:null,name:'All passwords'},...data.folders.filter(f=>!blocked.has(f.id)).map(f=>({id:f.id,name:passwordFolderPath(f.id,data)})).sort((a,b)=>a.name.localeCompare(b.name))];
@@ -7426,10 +7452,10 @@ function movePasswordItem(item,folderItem=false){
 function passwordEntryMenu(entry,anchor){
  const w=workspace();
  if(entry.deleted){
-  menuAt([{text:'Restore password',icon:'left',run:()=>restorePasswordEntry(entry,w)},{text:'Copy a field…',icon:'copy',run:()=>passwordCopyMenu(entry,anchor)},'-',{text:'Delete permanently…',icon:'trash',danger:true,run:()=>deletePasswordForever(entry,w)}],anchor);
+  menuAt([{text:'Restore password',icon:'left',run:()=>restorePasswordEntry(entry,w)},...passwordCopyItems(entry),'-',{text:'Delete permanently…',icon:'trash',danger:true,run:()=>deletePasswordForever(entry,w)}],anchor);
   return;
  }
- menuAt([{text:'Copy a field…',icon:'copy',run:()=>passwordCopyMenu(entry,anchor)},{text:'Move to folder…',icon:'folder',run:()=>movePasswordItem(entry)},'-',{text:'Move to trash',icon:'trash',danger:true,run:()=>trashPasswordEntry(entry,w)}],anchor);
+ menuAt([...passwordCopyItems(entry),'-',{text:'Move to folder…',icon:'folder',run:()=>movePasswordItem(entry)},'-',{text:'Move to trash',icon:'trash',danger:true,run:()=>trashPasswordEntry(entry,w)}],anchor);
 }
 function passwordFolderMenu(folder,anchor){
  const w=workspace(),data=passwordData(w),state=passwordView(w);
@@ -7507,10 +7533,10 @@ function mountPasswordManager(paneEl){
  search.oninput=()=>{state.query=search.value;renderPasswordTree();};
  function entryRow(entry,depth){
   const row=document.createElement('div');row.className='tree-row vault-entry'+(entry.id===state.entry?' current':'');row.dataset.passwordEntry=entry.id;row.draggable=!entry.deleted;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-selected',String(entry.id===state.entry));row.style.paddingLeft=(8+depth*16)+'px';
-  row.innerHTML='<span class="chevron"></span><span class="tree-label"></span><button type="button" class="icon vault-row-copy" aria-label="Copy a field">'+icon('copy')+'</button><button type="button" class="row-menu" aria-label="Password options">'+icon('more')+'</button>';
+  row.innerHTML='<span class="chevron"></span><span class="tree-label"></span><button type="button" class="row-menu" aria-label="Password options">'+icon('more')+'</button>';
   $('.tree-label',row).textContent=entry.name||'Untitled entry';
   if(entry.deleted)appendTrashWarning(row,entry,'password');
-  row.onclick=e=>{if(e.target.closest('.vault-row-copy'))return passwordCopyMenu(entry,e);if(e.target.closest('.row-menu'))return passwordEntryMenu(entry,e);const switched=state.entry!==entry.id;state.entry=entry.id;if(!entry.deleted)state.folder=entry.folder;state.selectedFolders.clear();state.folderAnchor=null;renderPasswordTree();renderPasswordDetail();if(switched)fadeWorkspaceView(detail);};
+  row.onclick=e=>{if(e.target.closest('.row-menu'))return passwordEntryMenu(entry,e);const switched=state.entry!==entry.id;state.entry=entry.id;if(!entry.deleted)state.folder=entry.folder;state.selectedFolders.clear();state.folderAnchor=null;renderPasswordTree();renderPasswordDetail();if(switched)fadeWorkspaceView(detail);};
   row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}};row.oncontextmenu=e=>{e.preventDefault();passwordEntryMenu(entry,e);};return row;
  }
  function renderPasswordTree(){
@@ -7612,6 +7638,8 @@ function calendarDate(key){const [y,m,d]=String(key).split('-').map(Number),date
 function validCalendarKey(key){return typeof key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&+key.slice(0,4)>=1000&&calendarKey(calendarDate(key))===key;}
 function calendarData(w=workspace()){return w.calendar??={version:1,days:{}};}
 function calendarState(w=workspace()){let state=calendarUI.get(w);if(!state){state={mode:'day',date:calendarKey()};calendarUI.set(w,state);}return state;}
+const calendarSplitShells=new Set();
+const calendarSplitActive=()=>calendarSplitShells.size>0;
 function parseCalendarTasks(source){
  const tasks=[];for(const line of String(source||'').replace(/\r\n?/g,'\n').split('\n').filter(line=>line.trim())){
   const match=line.match(/^(\s*)(?:[-*+]\s+|\d+\.\s+)(?:\[([ xX])\]\s*)?(.*)$/),requested=match?Math.min(16,Math.floor(match[1].replace(/\t/g,'  ').length/2)):0;
@@ -11942,6 +11970,7 @@ function closeTabs(i,ids){
 }
 function closeTab(i,id){closeTabs(i,[id]);}
 function splitPane(id=activeNote()?.id,side=null){
+ if(typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to split panes.');return;}
  const w=workspace(),original=pane(),source=paneViews.get(original),preview=source?.embeddedViewer;
  let target;
  // A split from Home should be empty, not silently reopen the first note.
@@ -12331,6 +12360,7 @@ function layoutPane(raw,w,remap=id=>id,allowTrashed=false){
  return {tabs,active:chosen,history,pos:Math.max(0,history.indexOf(chosen)),pinned,tabGroups:readTabGroups(raw?.tabGroups,tabs.filter(id=>!pinned.includes(id)),resolve)};
 }
 function restoreLayout(layout){
+ if(layout?.panes?.length>1&&typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to restore a split layout.');return;}
  const w=workspace(),panes=layout.panes.map(p=>layoutPane(p,w));
  if(!panes.some(p=>p.tabs.length)){flash('The files in this layout are unavailable.');return;}
  flushPendingNoteHTML();clearSelections();
@@ -14302,7 +14332,7 @@ function calendarTimelineScale(hours,tasks,collapse,dayStart=null){
  }
  return {top,minute,folded,height:y};
 }
-function mountCalendarTimeline(w,state,body,paneEl,redraw){
+function mountCalendarTimeline(w,state,body,paneEl,openDay){
  const start=state.mode==='week'?calendarWeekStart(state.date):calendarDate(state.date),keys=[];
  for(let i=0;i<(state.mode==='week'?7:1);i++){keys.push(calendarKey(start));start.setDate(start.getDate()+1);}
  const hours=workingHours(),dayStart=calendarDayStart(),displayStart=state.showEarlyHours?null:dayStart,tasksByDay=new Map(keys.map(key=>[key,calendarTimeTasks(key,w)])),scale=calendarTimelineScale(hours,[...tasksByDay.values()].flat(),settings().collapseOffHours===true,displayStart);
@@ -14335,7 +14365,7 @@ function mountCalendarTimeline(w,state,body,paneEl,redraw){
  const editBlock=(key,task=null,at=null)=>calendarTaskEditor(w,key,task,task?{focusTime:true}:{creationStart:at});
  add.onclick=()=>editBlock(state.date);
  function drawColumn(key,index){
-  const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{state.mode='day';state.date=key;refreshCalendarViews(w,key);},'cal-week-open-day');dateButton.title='Open day';if(key===calendarKey())dateButton.setAttribute('aria-current','date');heading.append(dateButton);appendCalendarCapacity(heading,w,key);if(!capacitySettings().enabled)appendWorkloadWarning(heading,w,key);
+  const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{if(openDay)openDay(key);else{state.mode='day';state.date=key;refreshCalendarViews(w,key);}},'cal-week-open-day');dateButton.title=state.split?'Select day':'Open day';if(key===calendarKey())dateButton.setAttribute('aria-current','date');heading.append(dateButton);appendCalendarCapacity(heading,w,key);if(!capacitySettings().enabled)appendWorkloadWarning(heading,w,key);
   if(dayHeads[index])dayHeads[index].replaceWith(heading);else headings.append(heading);dayHeads[index]=heading;
   const tasks=tasksByDay.get(key),unscheduled=document.createElement('div');unscheduled.className='cal-unscheduled-day';
   for(const task of tasks.filter(item=>!(item.depth>0)&&!validCalendarTimeBlock(item.timeBlock))){const button=document.createElement('button');button.type='button';button.textContent=task.text+(task.rule?' ↻':'');button.classList.toggle('done',task.done);button.title='Task actions: '+task.text;button.dataset.calendarTaskId=calendarBlockId(task);paintTaskColor(button,task);button.onclick=e=>calendarTaskActions(w,key,task,e);unscheduled.append(button);}
@@ -14555,6 +14585,7 @@ function paneAtPoint(x,y){
  return [...document.querySelectorAll('.pane')].find(visiblePane)||null;
 }
 function tabSplitAt(x,y){
+ if(typeof calendarSplitActive==='function'&&calendarSplitActive())return null;
  const el=paneAtPoint(x,y)||document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
  const rect=el.getBoundingClientRect(),hint=activeTabSplitTarget?.el===el?activeTabSplitTarget.hint:null;
  const preview=hint&&hint.isConnected?{side:activeTabSplitTarget.side,left:rect.left+hint.offsetLeft,right:rect.left+hint.offsetLeft+hint.offsetWidth,top:rect.top+hint.offsetTop,bottom:rect.top+hint.offsetTop+hint.offsetHeight}:null;
@@ -14562,6 +14593,7 @@ function tabSplitAt(x,y){
  return side?{el,index:+el.dataset.pane,side}:null;
 }
 function treeFileSplitAt(x,y){
+ if(typeof calendarSplitActive==='function'&&calendarSplitActive())return null;
  if(workspace().panes.length===1)return tabSplitAt(x,y);
  const el=paneAtPoint(x,y)||document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
  const rect=el.getBoundingClientRect();
@@ -14579,6 +14611,7 @@ function removeTabSplitHints(){
  for(const hint of $$('.tab-split-target')){clearTimeout(hint._splitHideTimer);hint.remove();}
 }
 function showTabSplitTarget(target){
+ if(typeof calendarSplitActive==='function'&&calendarSplitActive()){removeTabSplitHints();return;}
  const previous=activeTabSplitTarget;
  if(previous&&target&&previous.el===target.el&&previous.side===target.side&&previous.hint.isConnected)return;
  if(previous)hideTabSplitHint(previous.hint);
@@ -14611,6 +14644,7 @@ function animateCompletedTabSplit(w){
  Promise.allSettled(animations.map(animation=>animation.finished)).then(()=>{if(currentTabSplitAnimation===running){currentTabSplitAnimation=null;root.classList.remove('tab-split-animating');}});
 }
 function dropTabToSplit(fromIndex,id,target){
+ if(typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to split panes.');return false;}
  const w=workspace(),from=w.panes[fromIndex];if(!from?.tabs.includes(id))return false;
  if(w.panes.length>1){if(target.index===fromIndex)return false;const moved=reorderTab(fromIndex,id,target.index,w.panes[target.index].tabs.length);if(moved){render();changed(null,false);}return moved;}
  flushPendingNoteHTML();normalizePaneTabs(from);promotePreview(from,id);
@@ -14623,6 +14657,7 @@ function dropTabToSplit(fromIndex,id,target){
  changed(null,false);return true;
 }
 function openTreeFilesInSplit(ids,target){
+ if(typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to split panes.');return false;}
  const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted&&!folderInTrash(n.folder,w));if(!notes.length||!target)return false;
  const noteIds=notes.map(n=>n.id);
  if(w.panes.length<2){
@@ -15835,68 +15870,172 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
 function mountCalendar(paneEl){
  const w=workspace(),state=calendarState(w),shell=calElement('section','calendar-shell');shell.setAttribute('aria-label','Calendar');paneEl.classList.add('calendar-pane');
  const sidebar=calButton('',null,'icon show-sidebar');sidebar.dataset.action='sidebar';sidebar.title='Toggle sidebar';sidebar.setAttribute('aria-label',sidebar.title);sidebar.innerHTML=icon('sidebar');$('.tabs',paneEl).prepend(sidebar);
- shell.innerHTML='<header class="cal-toolbar"><div class="cal-navigation"><button type="button" class="icon" data-cal-nav="-1" aria-label="Previous period" title="Previous period">'+icon('left')+'</button><button type="button" class="icon" data-cal-nav="1" aria-label="Next period" title="Next period">'+icon('right')+'</button></div><h1 class="cal-period"></h1><div class="cal-modes" role="group" aria-label="Calendar view"><button type="button" data-cal-mode="day">Today</button><button type="button" data-cal-mode="week">Week</button><button type="button" data-cal-mode="month">Month</button><button type="button" data-cal-mode="year">Year</button></div><button type="button" class="icon cal-planning-options" aria-label="Calendar options" title="Calendar options" aria-haspopup="menu">'+icon('settings')+'</button></header><div class="cal-body"></div>';
- const jumpButton=calButton('Go to date…',()=>{const d=showDialog('Go to date','<label>Date<input type="date" name="date" min="1000-01-01" max="9999-12-31" value="'+state.date+'" required></label>',data=>{const date=data.get('date');if(!validCalendarKey(date))return;d.close();state.date=date;paint(true);},'Go','cal-edit-dialog');},'cal-date-jump');$('.cal-modes',shell).before(jumpButton);
+ const modes=side=>'<div class="cal-modes" role="group" aria-label="Calendar view">'+[['day','Today'],['week','Week'],['month','Month'],['year','Year']].map(([mode,text])=>'<button type="button" data-cal-mode="'+mode+'" data-cal-side="'+side+'">'+text+'</button>').join('')+'</div>';
+ const splitView=side=>'<div class="cal-split-view" data-cal-side="'+side+'"'+(side?' hidden':'')+'><div class="cal-split-head"><h2 class="cal-split-period"></h2>'+modes(side)+(side?'<button type="button" class="icon cal-split-close" data-cal-split-close aria-label="Close split view" title="Close split view">'+icon('close')+'</button>':'')+'</div><div class="cal-load-legend" hidden>Workload · light: under 75% · medium: 75–100% · warning: over capacity</div><div class="cal-body"></div></div>';
+ shell.innerHTML='<header class="cal-toolbar"><div class="cal-navigation"><button type="button" class="icon" data-cal-nav="-1" aria-label="Previous period" title="Previous period">'+icon('left')+'</button><button type="button" class="icon" data-cal-nav="1" aria-label="Next period" title="Next period">'+icon('right')+'</button></div><h1 class="cal-period"></h1>'+modes(0)+'<button type="button" class="icon cal-split-toggle" data-cal-split-toggle aria-label="Split calendar view" title="Split calendar view" aria-pressed="false">'+icon('split')+'</button><button type="button" class="icon cal-planning-options" aria-label="Calendar options" title="Calendar options" aria-haspopup="menu">'+icon('settings')+'</button></header><div class="cal-split">'+splitView(0)+'<div class="cal-split-divider" role="separator" aria-label="Resize calendar views" aria-description="Double-click to make the views equal" hidden></div>'+splitView(1)+'</div>';
+ const splitEl=$('.cal-split',shell),splitDivider=$('.cal-split-divider',shell),splitToggle=$('.cal-split-toggle',shell);
+ paneEl.append(shell);
+ const views=[0,1].map(side=>{
+  const el=$('.cal-split-view[data-cal-side="'+side+'"]',shell),body=$('.cal-body',el),legend=$('.cal-load-legend',el),period=$('.cal-split-period',el);
+  const viewState=side===0?state:new Proxy(state,{
+   get(target,prop){if(prop==='mode')return state.split?.mode??'day';return target[prop];},
+   set(target,prop,value){if(prop==='mode'){if(state.split)state.split.mode=value;else target.mode=value;return true;}target[prop]=value;return true;}
+  });
+  return {side,el,body,legend,period,state:viewState,dates:new Map(),cleanup:null,updateDay:null,lastMode:null,lastDate:null,lastPeriod:null,viewDate:null,lastVisualStart:null,scrollWindowDate:null,scrollFrame:0,peerTimer:0};
+ });
+ const owner=[...paneViews.values()].find(view=>view.el===paneEl);owner?.cleanups.push(()=>{for(const v of views){clearTimeout(v.peerTimer);v.cleanup?.();}calendarSplitShells.delete(shell);});
+ const jumpButton=calButton('Go to date…',()=>{const d=showDialog('Go to date','<label>Date<input type="date" name="date" min="1000-01-01" max="9999-12-31" value="'+state.date+'" required></label>',data=>{const date=data.get('date');if(!validCalendarKey(date))return;d.close();state.date=date;paintAll(true);},'Go','cal-edit-dialog');},'cal-date-jump');$('.cal-toolbar .cal-modes',shell).before(jumpButton);
  const searchButton=calButton('',()=>calendarSearchDialog(w,openDate,()=>{if(!$('.cal-inbox-panel',shell))calendarInboxDialog(w,state.date,shell);}), 'icon');searchButton.title='Search calendar tasks';searchButton.setAttribute('aria-label',searchButton.title);searchButton.innerHTML=icon('search');$('.cal-planning-options',shell).before(searchButton);
  const inboxButton=calButton('Inbox',()=>calendarInboxDialog(w,state.date),'cal-inbox-button');inboxButton.title='Undated tasks';$('.cal-planning-options',shell).before(inboxButton);
-
- const legend=calElement('div','cal-load-legend','Workload · light: under 75% · medium: 75–100% · warning: over capacity');legend.hidden=true;$('.cal-body',shell).before(legend);
- paneEl.append(shell);const body=$('.cal-body',shell),dates=new Map();let cleanup=null,updateDay=null,lastMode=null,lastDate=null,lastVisualStart=null,scrollWindowDate=null;[...paneViews.values()].find(view=>view.el===paneEl)?.cleanups.push(()=>cleanup?.());
  shell.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes(INBOX_DRAG)&&e.target.closest('[data-cal-date],[data-time-date],.cal-day')){e.preventDefault();e.dataTransfer.dropEffect='move';}});shell.addEventListener('drop',e=>{const id=e.dataTransfer.getData(INBOX_DRAG),target=e.target.closest('[data-cal-date],[data-time-date],.cal-day');if(id&&target){e.preventDefault();placeInboxTask(w,id,target.dataset.calDate||target.dataset.timeDate||state.date);}});
  const label=key=>calendarDate(key).toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
- function openDate(key){if(!validCalendarKey(key))return;state.mode='day';state.date=key;paint(true);}
+ function selectCalendarDate(v,key){
+  if(!validCalendarKey(key))return;
+  if(!state.split){state.mode='day';state.date=key;paintAll(true);return;}
+  state.split.focus=v.side;state.date=key;syncSplitFocus();
+  if(v.state.mode==='day')paintView(v,true);
+  paintView(views[1-v.side],true);
+ }
+ function openDate(key){selectCalendarDate(views[state.split?.focus??0],key);}
  function updateDate(button,key){if(button.classList.contains('cal-month-day')){const load=calendarWorkload(w,key),over=load.planned>load.available;button.dataset.load=load.planned?(over?'3':load.available&&load.planned/load.available>=.75?'2':'1'):'0';button.title=label(key)+' · '+planningMinutes(load.planned)+' planned / '+planningMinutes(load.available)+' capacity'+(over?' · over capacity':'')+'. Scheduled blocks count, including overlaps; unscheduled tasks are excluded.';}const n=calendarTaskCount(key,w);button.classList.toggle('cal-has-tasks',n>0);button.classList.toggle('cal-today',key===calendarKey());if(key===calendarKey())button.setAttribute('aria-current','date');else button.removeAttribute('aria-current');button.setAttribute('aria-label',(button.classList.contains('cal-month-day')?button.title:label(key))+(n?', '+n+' task'+(n===1?'':'s'):''));$('.cal-dot',button).hidden=!n;}
- function dateButton(key,mini=false,outside=false){const button=calButton('',()=>openDate(key),(mini?'cal-mini-day':'cal-month-day')+(outside?' cal-outside':''));button.dataset.calDate=key;button.classList.toggle('weekend',[0,6].includes(calendarDate(key).getDay()));button.title=label(key);const dot=calElement('span','cal-dot');dot.setAttribute('aria-hidden','true');button.append(calElement('span','',String(calendarDate(key).getDate())),dot);if(!dates.has(key))dates.set(key,new Set());dates.get(key).add(button);updateDate(button,key);return button;}
+ function dateButton(v,key,mini=false,outside=false){const button=calButton('',()=>selectCalendarDate(v,key),(mini?'cal-mini-day':'cal-month-day')+(outside?' cal-outside':''));button.dataset.calDate=key;button.classList.toggle('weekend',[0,6].includes(calendarDate(key).getDay()));button.title=label(key);const dot=calElement('span','cal-dot');dot.setAttribute('aria-hidden','true');button.append(calElement('span','',String(calendarDate(key).getDate())),dot);if(!v.dates.has(key))v.dates.set(key,new Set());v.dates.get(key).add(button);updateDate(button,key);return button;}
  function dayLabels(root,mini=false){const row=calElement('div',mini?'cal-mini-weekdays':'cal-weekdays');for(const name of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])row.append(calElement('span','',mini?name[0]:name));root.append(row);}
- function paintMonth(centerKey=state.date){
-   const center=calendarDate(centerKey);center.setDate(1);let current=null;
+ function paintMonth(v,centerKey=state.date){
+   const body=v.body,center=calendarDate(centerKey);center.setDate(1);let current=null;
    for(let offset=-24;offset<=24;offset++){
     const monthStart=new Date(center.getFullYear(),center.getMonth()+offset,1),month=monthStart.getMonth(),grid=calElement('div','cal-month cal-scroll-period');
     grid.dataset.calPeriod=calendarKey(monthStart);grid.setAttribute('role','group');grid.setAttribute('aria-label',monthStart.toLocaleDateString(undefined,{month:'long',year:'numeric'}));
     const days=calElement('div','cal-month-grid'),first=new Date(monthStart);dayLabels(grid);first.setDate(1-first.getDay());
-    for(let i=0;i<42;i++){days.append(dateButton(calendarKey(first),false,first.getMonth()!==month));first.setDate(first.getDate()+1);}
+    for(let i=0;i<42;i++){days.append(dateButton(v,calendarKey(first),false,first.getMonth()!==month));first.setDate(first.getDate()+1);}
     grid.append(days);body.append(grid);if(!offset)current=grid;
    }
    return current;
   }
- function paintYear(centerKey=state.date){
-   const center=calendarDate(centerKey).getFullYear();let current=null;
+ function paintYear(v,centerKey=state.date){
+   const body=v.body,center=calendarDate(centerKey).getFullYear();let current=null;
    for(let offset=-10;offset<=10;offset++){
     const year=center+offset,grid=calElement('div','cal-year-grid cal-scroll-period');grid.dataset.calPeriod=year+'-01-01';grid.setAttribute('role','group');grid.setAttribute('aria-label',String(year));
-    for(let month=0;month<12;month++){const first=calendarDate(year+'-'+String(month+1).padStart(2,'0')+'-01'),tile=calElement('section','cal-mini-month'),days=calElement('div','cal-mini-grid');tile.append(calButton(first.toLocaleDateString(undefined,{month:'long'}),()=>{state.mode='month';state.date=calendarKey(first);paint(true);},'cal-mini-title'));dayLabels(tile,true);for(let i=0;i<first.getDay();i++)days.append(calElement('span'));const count=new Date(year,month+1,0).getDate();for(let d=1;d<=count;d++){const day=new Date(first);day.setDate(d);days.append(dateButton(calendarKey(day),true));}tile.append(days);grid.append(tile);}
+    for(let month=0;month<12;month++){const first=calendarDate(year+'-'+String(month+1).padStart(2,'0')+'-01'),tile=calElement('section','cal-mini-month'),days=calElement('div','cal-mini-grid');tile.append(calButton(first.toLocaleDateString(undefined,{month:'long'}),()=>{if(state.split){state.split.focus=v.side;v.state.mode='month';state.date=calendarKey(first);syncSplitFocus();paintAll(true);}else{state.mode='month';state.date=calendarKey(first);paintAll(true);}},'cal-mini-title'));dayLabels(tile,true);for(let i=0;i<first.getDay();i++)days.append(calElement('span'));const count=new Date(year,month+1,0).getDate();for(let d=1;d<=count;d++){const day=new Date(first);day.setDate(d);days.append(dateButton(v,calendarKey(day),true));}tile.append(days);grid.append(tile);}
     body.append(grid);if(!offset)current=grid;
    }
    return current;
   }
- function panelOffset(panel){return panel.offsetTop-body.offsetTop;}
-  function syncScrollPeriod(){
-   if(!['month','year'].includes(state.mode))return;
+ function periodKeyFor(mode,key){return mode==='day'?key:mode==='week'?calendarKey(calendarWeekStart(key)):mode==='month'?key.slice(0,7):key.slice(0,4);}
+ function panelOffsetAt(panel,v){return panel.offsetTop-v.body.offsetTop;}
+ function syncSplitFocus(){if(!state.split)return;views[0].el.classList.toggle('focused',state.split.focus===0);views[1].el.classList.toggle('focused',state.split.focus===1);}
+ function focusCalendarView(v){if(!state.split||state.split.focus===v.side)return;state.split.focus=v.side;syncSplitFocus();}
+ for(const v of views){v.el.addEventListener('pointerdown',()=>focusCalendarView(v),true);v.el.addEventListener('focusin',()=>focusCalendarView(v));}
+ function applySplitUi(){
+  const split=!!state.split;
+  splitEl.classList.toggle('has-split',split);
+  views[0].el.hidden=false;views[1].el.hidden=!split;splitDivider.hidden=!split;
+  const focus=split?(state.split.focus??0):0;
+  views[0].el.classList.toggle('focused',!split||focus===0);views[1].el.classList.toggle('focused',split&&focus===1);
+  splitToggle.setAttribute('aria-pressed',String(split));const title=split?'Close split view':'Split calendar view';splitToggle.title=title;splitToggle.setAttribute('aria-label',title);
+  $('.cal-period',shell).hidden=split;$('.cal-toolbar .cal-modes',shell).hidden=split;
+  if(split){const ratio=state.split.ratio??.5;views[0].el.style.flexBasis=(ratio*100)+'%';views[1].el.style.flexBasis=((1-ratio)*100)+'%';}else{views[0].el.style.flexBasis='';views[1].el.style.flexBasis='';}
+ }
+ function resizeCalendarSplit(e){
+  if(!state.split)return;
+  e.preventDefault();const rect=splitEl.getBoundingClientRect(),stacked=getComputedStyle(splitEl).flexDirection==='column';
+  const move=event=>{if(!state.split)return;const ratio=stacked?Math.max(.2,Math.min(.8,(event.clientY-rect.top)/rect.height)):Math.max(.2,Math.min(.8,(event.clientX-rect.left)/rect.width));state.split.ratio=ratio;views[0].el.style.flexBasis=(ratio*100)+'%';views[1].el.style.flexBasis=((1-ratio)*100)+'%';};
+  const end=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',end);};
+  document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ }
+ splitDivider.onpointerdown=resizeCalendarSplit;
+ splitDivider.ondblclick=e=>{e.preventDefault();if(!state.split)return;state.split.ratio=.5;views[0].el.style.flexBasis='50%';views[1].el.style.flexBasis='50%';};
+ function animateCalendarSplit(){
+  if(!workspaceMotion.matches||innerWidth<=560||getComputedStyle(splitEl).flexDirection==='column'||!views[0].el.animate)return;
+  const duration=180,easing='cubic-bezier(.22,.61,.36,1)',options={duration,easing};
+  const animations=[views[0].el.animate([{transform:'translate3d(-11px,0,0)',opacity:.86},{transform:'translate3d(0,0,0)',opacity:1}],options),views[1].el.animate([{clipPath:'inset(0 0 0 100%)',transform:'translate3d(22px,0,0)',opacity:.45},{clipPath:'inset(0 0 0 0)',transform:'translate3d(0,0,0)',opacity:1}],options)];
+  if(splitDivider.animate)animations.push(splitDivider.animate([{opacity:0},{opacity:1}],options));
+ }
+ function setCalendarSplit(open){
+  if(open){
+   if(state.split)return;
+   if(workspace().panes.length>1){flash('Close the pane split before splitting Calendar.');return;}
+   state.split={mode:state.mode==='day'?'week':'day',ratio:.5,focus:0};
+   calendarSplitShells.add(shell);applySplitUi();paintAll(true);animateCalendarSplit();
+  }else{
+   if(!state.split)return;
+   clearTimeout(views[1].peerTimer);views[1].cleanup?.();views[1].cleanup=null;views[1].updateDay=null;views[1].dates.clear();views[1].body.replaceChildren();
+   if(['month','year'].includes(views[0].state.mode)&&views[0].viewDate)state.date=views[0].viewDate;
+   state.split=null;calendarSplitShells.delete(shell);applySplitUi();paintView(views[0],false);
+  }
+ }
+ function syncScrollPeriod(v){
+   const mode=v.state.mode,body=v.body;
+   if(!['month','year'].includes(mode))return;
    const panels=$$('.cal-scroll-period',body);if(!panels.length)return;
+   const panelOffset=panel=>panel.offsetTop-body.offsetTop;
    const anchor=body.scrollTop+body.clientHeight*.45;let panel=panels[0];
    for(const candidate of panels){if(panelOffset(candidate)<=anchor)panel=candidate;else break;}
-   const date=calendarDate(panel.dataset.calPeriod);
-   state.date=state.mode==='year'?String(date.getFullYear())+'-01-01':calendarKey(new Date(date.getFullYear(),date.getMonth(),1));
-   lastDate=state.date;
-   $('.cal-period',shell).textContent=state.mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-  }
-  function paint(navigate=false){
-  const visualStart=state.showEarlyHours?'full':calendarDayStart();if(lastVisualStart!==visualStart){navigate=true;lastVisualStart=visualStart;}
-  const top=body.scrollTop,left=body.scrollLeft,focus=document.activeElement?.closest('[data-calendar-task-id],[data-block-id]'),id=focus?.dataset.calendarTaskId||focus?.dataset.blockId;
-  const windowDate=navigate||!scrollWindowDate?state.date:scrollWindowDate;if(navigate||!scrollWindowDate)scrollWindowDate=state.date;
-   cleanup?.();cleanup=null;updateDay=null;dates.clear();body.replaceChildren();body.dataset.calView=state.mode;legend.hidden=state.mode!=='month';lastMode=state.mode;lastDate=state.date;
-  for(const button of $$('[data-cal-mode]',shell))button.setAttribute('aria-pressed',String(button.dataset.calMode===state.mode&&(state.mode!=='day'||state.date===calendarKey())));
-  const date=calendarDate(state.date);let title=state.mode==='day'?(state.date===calendarKey()?'Today · ':'')+label(state.date):state.mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-  if(state.mode==='week'){const start=calendarWeekStart(state.date),end=new Date(start);end.setDate(end.getDate()+6);title=start.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+end.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
-  $('.cal-period',shell).textContent=title;
-  let centered=null;
-   if(state.mode==='day'){updateDay=mountCalendarDay(w,state.date,body,paneEl,openDate);cleanup=updateDay.cleanup;}else if(state.mode==='week')cleanup=mountCalendarTimeline(w,state,body,paneEl);else if(state.mode==='year')centered=paintYear(windowDate);else centered=paintMonth(windowDate);
-  if(!navigate){body.scrollTop=top;body.scrollLeft=left;if(id)body.querySelector('[data-calendar-task-id="'+CSS.escape(id)+'"] textarea,[data-block-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}else if(state.mode==='month'||state.mode==='year'){body.scrollTop=centered?panelOffset(centered):0;body.scrollLeft=0;}else body.scrollTop=0;
-   if(navigate&&(state.mode==='month'||state.mode==='year'))requestAnimationFrame(syncScrollPeriod);
+   const date=calendarDate(panel.dataset.calPeriod),periodDate=mode==='year'?String(date.getFullYear())+'-01-01':calendarKey(new Date(date.getFullYear(),date.getMonth(),1));
+   if(state.split){v.viewDate=periodDate;v.period.textContent=mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});return;}
+   state.date=periodDate;v.lastDate=state.date;v.lastPeriod=periodKeyFor(mode,state.date);
+   if(v.side===0)$('.cal-period',shell).textContent=state.mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+   v.period.textContent=mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
  }
- let periodScrollFrame=0;
- body.addEventListener('scroll',()=>{if(!['month','year'].includes(state.mode)||periodScrollFrame)return;periodScrollFrame=requestAnimationFrame(()=>{periodScrollFrame=0;syncScrollPeriod();});},{passive:true});
- shell.onclick=e=>{const mode=e.target.closest('[data-cal-mode]')?.dataset.calMode,nav=e.target.closest('[data-cal-nav]')?.dataset.calNav;if(e.target.closest('.cal-planning-options'))menuAt([{text:'Calendar settings',icon:'settings',run:calendarSettingsDialog},...(state.mode==='week'&&calendarDayStart()>0?[{text:state.showEarlyHours?'Fold earlier hours':'Show earlier hours',run:()=>{state.showEarlyHours=!state.showEarlyHours;paint(true);}}]:[]),...(['day','week'].includes(state.mode)?[{text:'Schedule existing task…',icon:'calendar',disabled:!calendarTimeTasks(state.date,w).some(t=>!t.depth&&!validCalendarTimeBlock(t.timeBlock)),run:()=>calendarScheduleDialog(w,state.date)},{text:'Rehearse day plan…',icon:'calendar',run:()=>calendarRehearsalDialog(w,state.date)},{text:'Shift time blocks…',run:()=>calendarShiftDialog(w,state.date,state.mode==='week')}]:[]),{text:'Manage calendar…',icon:'calendar',run:()=>calendarManagementDialog(w)}],e.target.closest('.cal-planning-options'));else if(mode){state.mode=mode;if(mode==='day')state.date=calendarKey();paint(true);}else if(nav){state.date=moveCalendarDate(state.date,state.mode,+nav);paint(true);}};syncInboxButton(inboxButton,w);paint(true);
- return (key)=>{syncInboxButton(inboxButton,w);const keys=Array.isArray(key)?key:key?[key]:null;if(state.mode!==lastMode||state.date!==lastDate){paint(true);return;}if(updateDay){updateDay(keys);return;}if(state.mode==='week'){if(keys&&cleanup?.update?.(keys))return;paint();return;}for(const date of keys||dates.keys())for(const button of dates.get(date)||[])updateDate(button,date);};
+ function paintView(v,navigate=false){
+  const mode=v.state.mode,dateKey=state.date,body=v.body;
+  const visualStart=mode==='day'||mode==='week'?(v.state.showEarlyHours?'full':calendarDayStart()):null;if(v.lastVisualStart!==visualStart){navigate=true;v.lastVisualStart=visualStart;}
+  const top=body.scrollTop,left=body.scrollLeft,focus=document.activeElement?.closest('[data-calendar-task-id],[data-block-id]'),id=focus&&body.contains(focus)?focus.dataset.calendarTaskId||focus.dataset.blockId:null;
+  const previousMode=v.lastMode;
+  let windowDate=navigate||!v.scrollWindowDate?dateKey:v.scrollWindowDate;if(navigate||!v.scrollWindowDate)v.scrollWindowDate=dateKey;
+  if(state.split&&(mode==='month'||mode==='year')){windowDate=navigate||previousMode!==mode||!v.viewDate?dateKey:v.viewDate;if(navigate||previousMode!==mode||!v.viewDate)v.viewDate=dateKey;}
+  v.cleanup?.();v.cleanup=null;v.updateDay=null;v.dates.clear();body.replaceChildren();body.dataset.calView=mode;v.legend.hidden=mode!=='month';v.lastMode=mode;v.lastDate=dateKey;v.lastPeriod=periodKeyFor(mode,dateKey);
+  for(const button of $$('[data-cal-mode]',v.el))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode&&(mode!=='day'||dateKey===calendarKey())));
+  if(v.side===0)for(const button of $$('.cal-toolbar [data-cal-mode]',shell))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode&&(mode!=='day'||dateKey===calendarKey())));
+  const date=calendarDate(dateKey);let title=mode==='day'?(dateKey===calendarKey()?'Today · ':'')+label(dateKey):mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  if(mode==='week'){const start=calendarWeekStart(dateKey),end=new Date(start);end.setDate(end.getDate()+6);title=start.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+end.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
+  if(v.side===0&&!state.split)$('.cal-period',shell).textContent=title;
+  v.period.textContent=title;
+  let centered=null;
+  if(mode==='day'){v.updateDay=mountCalendarDay(w,dateKey,body,paneEl,key=>selectCalendarDate(v,key));v.cleanup=v.updateDay.cleanup;}
+  else if(mode==='week')v.cleanup=mountCalendarTimeline(w,v.state,body,paneEl,key=>selectCalendarDate(v,key));
+  else if(mode==='year')centered=paintYear(v,windowDate);
+  else centered=paintMonth(v,windowDate);
+  if(!navigate){body.scrollTop=top;body.scrollLeft=left;if(id)body.querySelector('[data-calendar-task-id="'+CSS.escape(id)+'"] textarea,[data-block-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
+  else if(mode==='month'||mode==='year'){body.scrollTop=centered?panelOffsetAt(centered,v):0;body.scrollLeft=0;}
+  else body.scrollTop=0;
+  if(navigate&&(mode==='month'||mode==='year'))requestAnimationFrame(()=>syncScrollPeriod(v));
+ }
+ function paintAll(navigate=false){applySplitUi();paintView(views[0],navigate);if(state.split)paintView(views[1],navigate);}
+ for(const v of views){
+  v.body.addEventListener('scroll',()=>{if(!['month','year'].includes(v.state.mode)||v.scrollFrame)return;v.scrollFrame=requestAnimationFrame(()=>{v.scrollFrame=0;syncScrollPeriod(v);});},{passive:true});
+ }
+ shell.onclick=e=>{
+  if(e.target.closest('[data-cal-split-toggle]')){setCalendarSplit(!state.split);return;}
+  if(e.target.closest('[data-cal-split-close]')){setCalendarSplit(false);return;}
+  const modeButton=e.target.closest('[data-cal-mode]'),nav=e.target.closest('[data-cal-nav]')?.dataset.calNav;
+  if(e.target.closest('.cal-planning-options')){
+   const mode=state.split?views[state.split.focus??0].state.mode:state.mode;
+   menuAt([{text:'Calendar settings',icon:'settings',run:calendarSettingsDialog},...(mode==='week'&&calendarDayStart()>0?[{text:state.showEarlyHours?'Fold earlier hours':'Show earlier hours',run:()=>{state.showEarlyHours=!state.showEarlyHours;paintAll(true);}}]:[]),...(['day','week'].includes(mode)?[{text:'Schedule existing task…',icon:'calendar',disabled:!calendarTimeTasks(state.date,w).some(t=>!t.depth&&!validCalendarTimeBlock(t.timeBlock)),run:()=>calendarScheduleDialog(w,state.date)},{text:'Rehearse day plan…',icon:'calendar',run:()=>calendarRehearsalDialog(w,state.date)},{text:'Shift time blocks…',run:()=>calendarShiftDialog(w,state.date,mode==='week')}]:[]),{text:'Manage calendar…',icon:'calendar',run:()=>calendarManagementDialog(w)}],e.target.closest('.cal-planning-options'));
+  }else if(modeButton){
+   const mode=modeButton.dataset.calMode,side=+(modeButton.dataset.calSide||0),v=views[side];if(!mode)return;
+   if(state.split){state.split.focus=side;v.state.mode=mode;if(mode==='day')state.date=calendarKey();syncSplitFocus();paintAll(true);}
+   else{state.mode=mode;if(mode==='day')state.date=calendarKey();paintAll(true);}
+  }else if(nav){
+   if(state.split)state.date=moveCalendarDate(state.date,views[state.split.focus??0].state.mode,+nav);else state.date=moveCalendarDate(state.date,state.mode,+nav);
+   paintAll(true);
+  }
+ };
+ syncInboxButton(inboxButton,w);
+ if(state.split&&workspace().panes.length>1)state.split=null;
+ if(state.split){if(!['day','week','month','year'].includes(state.split.mode))state.split.mode=state.mode==='day'?'week':'day';if(!Number.isFinite(state.split.ratio))state.split.ratio=.5;state.split.focus=state.split.focus===1?1:0;calendarSplitShells.add(shell);}
+ applySplitUi();paintAll(true);
+ return (key)=>{
+  syncInboxButton(inboxButton,w);const keys=Array.isArray(key)?key:key?[key]:null;
+  let repaint=false;
+  for(const v of views){if(v===views[1]&&!state.split)continue;if(v.lastMode===null)continue;if(v.state.mode!==v.lastMode||periodKeyFor(v.state.mode,state.date)!==v.lastPeriod){repaint=true;break;}}
+  if(repaint){paintAll(true);return;}
+  for(const v of views){
+   if(v===views[1]&&!state.split)continue;if(v.lastMode===null)continue;
+   if(v.updateDay){v.updateDay(keys);continue;}
+   if(v.state.mode==='week'){if(keys&&v.cleanup?.update?.(keys))continue;paintView(v,false);continue;}
+   for(const date of keys||v.dates.keys())for(const button of v.dates.get(date)||[])updateDate(button,date);
+  }
+ };
 }
 
 
@@ -17333,6 +17472,7 @@ const wsAdaptiveConfigs=[
  ]},
  {match:'.cal-toolbar',label:'More calendar controls',insertBefore:'.cal-planning-options',minFlex:['.cal-period',84,true],groups:['.cal-modes'],items:[
   {selector:'.cal-date-jump',priority:1,label:'Go to date…',icon:'calendar'},
+  {selector:'[data-cal-split-toggle]',priority:2,label:'Split view',icon:'split'},
   {selector:'[aria-label="Search calendar tasks"]',priority:2,label:'Search calendar tasks',icon:'search'},
   {selector:'.cal-inbox-button',priority:3,label:'Inbox'},
   {selector:'[data-cal-mode="year"]',priority:4,label:'Year view'},
