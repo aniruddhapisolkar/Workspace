@@ -9671,7 +9671,7 @@ function mountCanvas(view){
    chromeFrame=0;
    const dirty=sceneDirty;sceneDirty=false;
    const open=n.canvas.minimap===true;
-   minimap.hidden=!open;mapToggle.setAttribute('aria-expanded',String(open));
+   if(minimap.hidden===open){minimap.hidden=!open;mapToggle.setAttribute('aria-expanded',String(open));}
    if(open)paintMinimap(dirty);
    else if(miniBounds){miniBounds=null;$('.canvas-map-groups',minimap).setAttribute('d','');$('.canvas-map-cards',minimap).setAttribute('d','');$('.canvas-map-selected',minimap).setAttribute('d','');}
    paintConnections(dirty);
@@ -9983,7 +9983,8 @@ function mountCanvas(view){
  }
  function paintConnections(dirty){
   if(!dirty&&!edgeElements.size&&!selectedEdge&&!drag?.type&&(n.canvas.edges||[]).length===0)return;
-  const viewport=canvasViewportBounds(camera,surface.clientWidth,surface.clientHeight,100);if(!canvasBoundsContain(edgeWindow,viewport)||edgeWindow.right-edgeWindow.left>4*(viewport.right-viewport.left)){edgeWindow=canvasViewportBounds(camera,surface.clientWidth,surface.clientHeight,400);dirty=true;}
+  const {width,height}=surfaceMetrics();
+  const viewport=canvasViewportBounds(camera,width,height,100);if(!canvasBoundsContain(edgeWindow,viewport)||edgeWindow.right-edgeWindow.left>4*(viewport.right-viewport.left)){edgeWindow=canvasViewportBounds(camera,width,height,400);dirty=true;}
   if(!dirty&&drag?.type==='connect'){paintConnectionPreview();return;}
   if(!dirty&&!['connect','edge','edge-body'].includes(drag?.type)){sizeConnectionHandles();return;}
   const byId=new Map(items.map(item=>[item.id,item])),visible=new Set(),aggregates=new Set();
@@ -10148,7 +10149,7 @@ function mountCanvas(view){
  }
  function flushCanvasCamera(){if(cameraSavePending){cameraSavePending=false;changed(null,false);}}
  function markCanvasNavigation(save=false){
-  if(save&&!cameraSavePending){cameraSavePending=true;changed(null,false);}
+  if(save)cameraSavePending=true;
   if(!navigationTimer)surface.classList.add('canvas-navigating');
   clearTimeout(navigationTimer);navigationTimer=setTimeout(()=>{
    navigationTimer=0;surface.classList.remove('canvas-navigating');flushCanvasCamera();
