@@ -187,6 +187,12 @@ test('today agenda popup sits outside the sidebar so its fixed panel is not clip
   assert.match(html,/#sidebar\{[^}]*overflow:hidden;contain:layout style/);
 });
 
+test('the Unscheduled tray label sits above the day columns instead of crossing their grid line', () => {
+  assert.match(html,/\.cal-unscheduled-label\{grid-column:1\/-1;grid-row:1;[^}]*text-align:left\}/,'the label spans its own row across the tray');
+  assert.match(html,/\.cal-unscheduled-day:first-of-type\{grid-column:2;grid-row:2\}/,'the day columns stay aligned with the time grid below');
+  assert.doesNotMatch(html,/\.cal-unscheduled-label\{[^}]*text-align:center\}/,'centered overflow no longer runs the label into the first day column');
+});
+
 test('calendar month and year views scroll vertically with titles following the visible period', () => {
   assert.match(html,/\.cal-now-line\{[^}]*border-top:1px dashed var\(--accent\)/);
   assert.doesNotMatch(html,/\.cal-now-line\{background:var\(--now\)/);
