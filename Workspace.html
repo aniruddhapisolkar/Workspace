@@ -9460,7 +9460,7 @@ function canvasAnchoredZoomCamera(anchor,screenX,screenY,zoom){
 function canvasWheelZoomFactor(rawDelta){
  const mag=Math.abs(rawDelta);
  const scaled=Math.min(120,mag<=24?mag*1.85:24*1.85+(mag-24)*.72);
- return Math.exp(-Math.sign(rawDelta)*scaled*.0075);
+ return Math.exp(-Math.sign(rawDelta)*scaled*.0063);
 }
 function canvasPinchState(a,b,camera,rect,clientLeft,clientTop,width,height){
  const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,dist=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
@@ -9580,7 +9580,7 @@ function mountCanvas(view){
   cancelZoomAnimation(save);
   if(!flightFrame)return;cancelAnimationFrame(flightFrame);flightFrame=0;if(save)changed(null,false);
  }
- function flyToLocation(location){
+ function flyToLocation(location,omega=20){
   if(drag||canvasDisposed)return;cancelCameraFlight();surface.focus({preventScroll:true});hideDimensions();
   const target={x:location.x,y:location.y,zoom:Math.max(.01,Math.min(3,location.zoom))},start={x:camera.x,y:camera.y,logZoom:Math.log(Math.max(.01,camera.zoom))};
   const targetLog=Math.log(target.zoom);
@@ -9591,7 +9591,7 @@ function mountCanvas(view){
   function tick(now){
    if(canvasDisposed)return;
    const dt=Math.max(1/120,Math.min(.04,(now-lastTime)/1000));lastTime=now;
-   const step=canvasZoomStep(u,vel,1,dt,20);u=step.pos;vel=step.vel;
+   const step=canvasZoomStep(u,vel,1,dt,omega);u=step.pos;vel=step.vel;
    if(step.done){flightFrame=0;Object.assign(camera,target);updateView();changed(null,false);return;}
    camera.x=start.x+(target.x-start.x)*u;camera.y=start.y+(target.y-start.y)*u;
    camera.zoom=Math.max(.01,Math.min(3,Math.exp(start.logZoom+(targetLog-start.logZoom)*u)));
@@ -9745,9 +9745,9 @@ function mountCanvas(view){
  function fitCanvas(onlySelected=false){
   if(drag)return;
   const bounds=hull(visibleBoxes(onlySelected));
-  if(!bounds){if(!onlySelected)flyToLocation({x:0,y:0,zoom:1});return;}
+  if(!bounds){if(!onlySelected)flyToLocation({x:0,y:0,zoom:1},13);return;}
   const zoom=Math.min((Math.max(1,surface.clientWidth-96))/Math.max(1,bounds.w),(Math.max(1,surface.clientHeight-96))/Math.max(1,bounds.h));
-  flyToLocation({x:bounds.x+bounds.w/2,y:bounds.y+bounds.h/2,zoom});
+  flyToLocation({x:bounds.x+bounds.w/2,y:bounds.y+bounds.h/2,zoom},onlySelected?20:13);
  }
  const findBar=document.createElement('div');findBar.className='canvas-find';findBar.hidden=true;
  findBar.innerHTML='<input type="search" aria-label="Find on canvas" placeholder="Find on canvas…"><output aria-live="polite"></output><button type="button" data-prev title="Previous match" aria-label="Previous match">↑</button><button type="button" data-next title="Next match" aria-label="Next match">↓</button><button type="button" data-close title="Close search" aria-label="Close search">×</button>';
@@ -11577,7 +11577,7 @@ function mountCanvas(view){
    if(next===base&&!zoomAnim)return;
    const screenX=event.clientX-metrics.left-metrics.width/2;
    const screenY=event.clientY-metrics.top-metrics.height/2;
-   animateZoom(next,{screenX,screenY,x:camera.x+screenX/camera.zoom,y:camera.y+screenY/camera.zoom},15);
+   animateZoom(next,{screenX,screenY,x:camera.x+screenX/camera.zoom,y:camera.y+screenY/camera.zoom},13);
    return;
   }
   const dx=(event.shiftKey?event.deltaY:event.deltaX)*delta*1.6/camera.zoom;
