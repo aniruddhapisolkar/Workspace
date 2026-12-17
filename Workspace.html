@@ -13800,7 +13800,7 @@ const todayOverdue=$('.today-overdue',todayAgenda),todayOverdueDays=$('.today-ov
 let todayAgendaDate=null,todayAgendaWorkspace=null,todayAgendaCloseTimer=0;
 const todayAddRow=$('.today-task-add',todayAgenda),todayAddButton=$('.today-task-add-button',todayAddRow),todayAddForm=$('form',todayAddRow),todayAddInput=$('input',todayAddForm);
 const todayAdditionHistories=new WeakMap();let todayTaskDraftWorkspace=null;
-const quickTaskPlaceholder='Task @ 09:15-13:40 (time optional)';
+const quickTaskPlaceholder='Task @ 09:15-13:40';
 const quickTaskHelp='Optional time: Task @ HH:MM-HH:MM (24-hour clock). Earlier end times continue into the next day.';
 function parseQuickCalendarTask(value,key){
  const raw=String(value).trim(),pattern=/^(.+?)\s+@\s+(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})$/;

@@ -193,6 +193,12 @@ test('the Unscheduled tray label sits above the day columns instead of crossing 
   assert.doesNotMatch(html,/\.cal-unscheduled-label\{[^}]*text-align:center\}/,'centered overflow no longer runs the label into the first day column');
 });
 
+test('the quick task placeholder fits its input, with the time hint kept below', () => {
+  assert.ok(html.includes("const quickTaskPlaceholder='Task @ 09:15-13:40';"),'the placeholder shows the format without the trailing note');
+  assert.ok(!html.includes("(time optional)'"),'the optional-time note is not repeated in the placeholder');
+  assert.ok(html.includes("preview.textContent=quickTaskPreview(plan)||'Time optional · 24-hour format';"),'the hint below the input still explains that time is optional');
+});
+
 test('calendar month and year views scroll vertically with titles following the visible period', () => {
   assert.match(html,/\.cal-now-line\{[^}]*border-top:1px dashed var\(--accent\)/);
   assert.doesNotMatch(html,/\.cal-now-line\{background:var\(--now\)/);
