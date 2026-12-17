@@ -187,10 +187,13 @@ test('today agenda popup sits outside the sidebar so its fixed panel is not clip
   assert.match(html,/#sidebar\{[^}]*overflow:hidden;contain:layout style/);
 });
 
-test('the Unscheduled tray label sits above the day columns instead of crossing their grid line', () => {
+test('the Unscheduled tray keeps its label clear of the gutter and runs the day lines down into the time grid', () => {
   assert.match(html,/\.cal-unscheduled-label\{grid-column:1\/-1;grid-row:1;[^}]*text-align:left\}/,'the label spans its own row across the tray');
-  assert.match(html,/\.cal-unscheduled-day:first-of-type\{grid-column:2;grid-row:2\}/,'the day columns stay aligned with the time grid below');
   assert.doesNotMatch(html,/\.cal-unscheduled-label\{[^}]*text-align:center\}/,'centered overflow no longer runs the label into the first day column');
+  assert.match(html,/\.cal-unscheduled::before\{[^}]*grid-column:2\/-1;grid-row:1\/-1[^}]*background-size:calc\(100% \/ var\(--time-days\)\) 100%[^}]*clip-path:inset\(0 0 0 1px\)/,'day column lines span the full tray height and skip the gutter the label sits on');
+  assert.match(html,/\.cal-unscheduled-day\{grid-row:2;border-left:1px solid var\(--line\)/,'day cells sit below the label row');
+  assert.match(html,/\.cal-unscheduled-day:nth-of-type\(1\)\{grid-column:2;border-left:0\}/,'the first day starts after the gutter and has no line under the label');
+  assert.match(html,/\.cal-unscheduled-day:nth-of-type\(7\)\{grid-column:8\}/,'the seven day cells fill the seven day columns in order');
 });
 
 test('the quick task placeholder fits its input, with the time hint kept below', () => {
