@@ -2605,6 +2605,12 @@ test('Canvas +/- zoom buttons animate numerically with critically damped acceler
   assert.ok(mount.includes('animateZoom(') && mount.includes('flyToLocation(') && mount.includes('.canvas-zoom-in') && mount.includes('.canvas-zoom-out'),'all canvas zoom actions animate via spring physics');
 });
 
+test('Canvas zoom reset uses the same camera flight as Fit all', () => {
+  const mount=section('function mountCanvas(', 'function wireScrollFade(');
+  assert.match(mount,/zoomLabel\.onclick=\(\)=>flyToLocation\(\{x:camera\.x,y:camera\.y,zoom:1\},13\)/);
+  assert.match(mount,/flyToLocation\(\{x:bounds\.x\+bounds\.w\/2,y:bounds\.y\+bounds\.h\/2,zoom\},onlySelected\?20:13\)/);
+});
+
 test('Canvas isolates card layout, suspends blur during motion, caches surface metrics, and retains offscreen note DOM', () => {
   assert.match(html,/\.canvas-card\{[^}]*contain:layout style/);
   assert.doesNotMatch(html,/\.canvas-card:not\(\[data-collapsed=true\]\)>\.canvas-card-tools\{[^}]*backdrop-filter:/);

@@ -9766,7 +9766,7 @@ function mountCanvas(view){
  const stepButtonZoom=factor=>animateZoom((zoomAnim?zoomAnim.targetZoom:camera.zoom)*factor,null,20);
  $('.canvas-zoom-out',nav).onclick=()=>stepButtonZoom(1/1.35);
  $('.canvas-zoom-in',nav).onclick=()=>stepButtonZoom(1.35);
- zoomLabel.onclick=()=>animateZoom(1,null,20);
+ zoomLabel.onclick=()=>flyToLocation({x:camera.x,y:camera.y,zoom:1},13);
  $('.canvas-fit-all',nav).onclick=()=>fitCanvas();fitSelection.onclick=()=>fitCanvas(true);
  mapToggle.onclick=()=>{n.canvas.minimap=n.canvas.minimap!==true;commit();};
  function paintMinimap(dirty){
