@@ -10156,6 +10156,8 @@ function mountCanvas(view){
    if(gridPhaseX!==lastGlowOffsetX){lastGlowOffsetX=gridPhaseX;gridGlow.style.setProperty('--grid-offset-x',gridPhaseX);}
    if(gridPhaseY!==lastGlowOffsetY){lastGlowOffsetY=gridPhaseY;gridGlow.style.setProperty('--grid-offset-y',gridPhaseY);}
    if(gridPointer&&!gridFrame)gridFrame=requestAnimationFrame(paintGridPointer);
+   for(const card of pendingCardExits)if(card.isConnected)setCardNear(card,false);
+   pendingCardExits.clear();
    scheduleCanvasPdfPump();
   },160);
  }
@@ -10836,8 +10838,17 @@ function mountCanvas(view){
   if(preview){if(visible)syncCard(card,item);else deferCanvasText(card,retain);}
   if(item?.type==='file'){const body=$('.canvas-preview',card),asset=w.assets[item.asset];if(visible&&asset&&!inlineContentDisposals.has(card)){body.replaceChildren();inlineContentDisposals.set(card,mountAttachmentCard(body,asset));}else if(!visible&&inlineContentDisposals.has(card)){inlineContentDisposals.get(card)?.();inlineContentDisposals.delete(card);body.replaceChildren();}}
  }
+ const pendingCardExits=new Set();
  const mediaObserver=new IntersectionObserver(entries=>{
-  for(const entry of entries)if(entry.target.isConnected)setCardNear(entry.target,entry.isIntersecting&&!entry.target.hidden);
+  for(const entry of entries){
+   const card=entry.target;
+   pendingCardExits.delete(card);
+   if(!card.isConnected)continue;
+   const visible=entry.isIntersecting&&!card.hidden;
+   if(!visible&&navigationTimer){
+    if(nearCards.has(card))pendingCardExits.add(card);
+   }else setCardNear(card,visible);
+  }
  },{root:surface,rootMargin:'180px'});
  function setCardWidth(card,width){
   if(card.style.width===width+'px')return;
