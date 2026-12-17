@@ -9460,7 +9460,7 @@ function canvasAnchoredZoomCamera(anchor,screenX,screenY,zoom){
 function canvasWheelZoomFactor(rawDelta){
  const mag=Math.abs(rawDelta);
  const scaled=Math.min(120,mag<=24?mag*1.85:24*1.85+(mag-24)*.72);
- return Math.exp(-Math.sign(rawDelta)*scaled*.009);
+ return Math.exp(-Math.sign(rawDelta)*scaled*.0075);
 }
 function canvasPinchState(a,b,camera,rect,clientLeft,clientTop,width,height){
  const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,dist=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
@@ -11577,7 +11577,7 @@ function mountCanvas(view){
    if(next===base&&!zoomAnim)return;
    const screenX=event.clientX-metrics.left-metrics.width/2;
    const screenY=event.clientY-metrics.top-metrics.height/2;
-   animateZoom(next,{screenX,screenY,x:camera.x+screenX/camera.zoom,y:camera.y+screenY/camera.zoom},18);
+   animateZoom(next,{screenX,screenY,x:camera.x+screenX/camera.zoom,y:camera.y+screenY/camera.zoom},15);
    return;
   }
   const dx=(event.shiftKey?event.deltaY:event.deltaX)*delta*1.6/camera.zoom;
