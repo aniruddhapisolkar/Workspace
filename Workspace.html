@@ -1069,12 +1069,12 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .pw-sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}.pw-sets label{display:flex;align-items:center;gap:var(--space-2);margin:0;font-size:12px;color:var(--text);cursor:pointer}.pw-sets input{margin:0;flex:none}
 .pw-result{display:flex;align-items:center;gap:var(--space-2);min-width:0;padding:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)}.pw-result input{min-width:0;flex:1;background:transparent;border:0;padding:var(--space-1);font-size:12px;letter-spacing:.02em}.pw-result button{font-size:19px}.pw-hint{margin:0!important;color:var(--muted)}.pw-hint:empty{display:none}
 @media(hover:hover){
- .tab:not(.active) .tab-close,.home-wallpaper-upload,.vault-tree .vault-row-copy{opacity:0;pointer-events:none}
- .tab:is(:hover,:focus-within) .tab-close,.pane-home:is(:hover,:focus-within) .home-wallpaper-upload,.pane-home.wallpaper-positioning .home-wallpaper-upload,.vault-tree .tree-row:is(:hover,:focus-within) .vault-row-copy{opacity:1;pointer-events:auto}
+ .tab:not(.active) .tab-close,.home-fullscreen,.home-wallpaper-upload,.vault-tree .vault-row-copy{opacity:0;pointer-events:none}
+ .tab:is(:hover,:focus-within) .tab-close,.pane-home:is(:hover,:focus-within) .home-fullscreen,.pane-home:is(:hover,:focus-within) .home-wallpaper-upload,.pane-home.wallpaper-positioning .home-wallpaper-upload,.vault-tree .tree-row:is(:hover,:focus-within) .vault-row-copy{opacity:1;pointer-events:auto}
  .tree-row .row-menu{display:block;flex:none;opacity:0;pointer-events:none}.tree-row:is(:hover,:focus-within) .row-menu{opacity:1;pointer-events:auto}
 }
 @media screen and (prefers-reduced-motion:no-preference){
- :is(.tab-close,.home-wallpaper-upload,.vault-row-copy,.row-menu){transition:opacity var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ :is(.tab-close,.home-fullscreen,.home-wallpaper-upload,.vault-row-copy,.row-menu){transition:opacity var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
  :is(.file-page-input,.pw-generate-button,.pw-result button,.cal-task-time,.pane-view-trigger){transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
  .pw-generator-dialog[open],.cal-inbox-panel,.quiet-details[open]>:not(summary){animation:workspace-view-in var(--motion-reveal) var(--motion-ease)}
 }
@@ -1242,8 +1242,7 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .home-start{position:absolute;inset:40% 0 auto;text-align:center;font-size:14px;color:var(--muted)}
 .home-start:hover{color:var(--text)}
 .home-actions{position:absolute;inset:auto 16px 16px;display:flex;align-items:center;gap:8px;z-index:1}
-.home-display-actions{display:flex;flex-direction:column;align-items:center;gap:8px}
-.home-fullscreen{width:36px;height:36px;background:var(--side);border:1px solid var(--line);color:var(--muted)}
+.home-fullscreen{position:absolute;right:0;bottom:44px;width:36px;height:36px;background:var(--side);border:1px solid var(--line);color:var(--muted)}
 .home-fullscreen:hover,.home-fullscreen:focus-visible{color:var(--text);border-color:var(--muted)}
 .home-fullscreen svg{width:18px;height:18px}
 :root:fullscreen{width:100%;height:100%}
@@ -8884,7 +8883,6 @@ function mountHome(paneEl,w){
  }
  const scratch=calButton('',()=>{focusPane(+paneEl.dataset.pane);openScratchpad(home,w,paneEl);},'home-scratch-trigger');
  scratch.innerHTML='Scratchpad <kbd>S</kbd>';scratch.title='Temporary scratchpad · S';
- const displayActions=document.createElement('div');displayActions.className='home-display-actions';
  const fullscreen=document.createElement('button');fullscreen.type='button';fullscreen.className='icon home-fullscreen';
  function updateFullscreenButton(){
   const active=!!document.fullscreenElement;
@@ -8902,8 +8900,7 @@ function mountHome(paneEl,w){
  };
  updateFullscreenButton();
  fullscreen.addEventListener('fullscreen-sync',updateFullscreenButton);
- displayActions.append(fullscreen,wallpaperButton);
- actions.append(scratch,displayActions);
+ actions.append(scratch,wallpaperButton,fullscreen);
 
  let draft=null,drag=null;
  function stopDragging(){
