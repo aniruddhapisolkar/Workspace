@@ -9576,9 +9576,7 @@ function mountCanvas(view){
   cancelAnimationFrame(zoomAnim.frame);zoomAnim=null;
   if(save)changed(null,false);
  }
- let panFrame=0,panTarget=null,panLast=0;
  function cancelCameraFlight(save=false){
-  if(panFrame)cancelAnimationFrame(panFrame);panFrame=0;panTarget=null;
   cancelZoomAnimation(save);
   if(!flightFrame)return;cancelAnimationFrame(flightFrame);flightFrame=0;if(save)changed(null,false);
  }
@@ -9643,6 +9641,7 @@ function mountCanvas(view){
  surface.addEventListener('focusin',event=>spotlightFor(event.target));
  surface.addEventListener('focusout',event=>spotlightFor(surface.contains(event.relatedTarget)?event.relatedTarget:null));
  function positionFloatingBar(){
+  if(!selected.size&&!selectedEdge){floatingBar.hidden=true;return;}
   if(drag&&drag.type!=='pan'&&drag.moved){floatingBar.hidden=true;return;}
   if(editingLabelEdgeId&&!selected.size){floatingBar.hidden=true;return;}
   const sw=surface.clientWidth,sh=surface.clientHeight;
@@ -9714,7 +9713,6 @@ function mountCanvas(view){
  }
  function animateZoom(value,anchor=null,omega=18){
   if(drag||canvasDisposed)return;
-  if(panFrame)cancelAnimationFrame(panFrame);panFrame=0;panTarget=null;
   if(flightFrame){cancelAnimationFrame(flightFrame);flightFrame=0;}
   const targetZoom=Math.max(.01,Math.min(3,value));
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -9984,6 +9982,7 @@ function mountCanvas(view){
   }else if(edgePreview){edgePreview.remove();edgeTip?.remove();edgePreview=edgeTip=null;}
  }
  function paintConnections(dirty){
+  if(!dirty&&!edgeElements.size&&!selectedEdge&&!drag?.type&&(n.canvas.edges||[]).length===0)return;
   const viewport=canvasViewportBounds(camera,surface.clientWidth,surface.clientHeight,100);if(!canvasBoundsContain(edgeWindow,viewport)||edgeWindow.right-edgeWindow.left>4*(viewport.right-viewport.left)){edgeWindow=canvasViewportBounds(camera,surface.clientWidth,surface.clientHeight,400);dirty=true;}
   if(!dirty&&drag?.type==='connect'){paintConnectionPreview();return;}
   if(!dirty&&!['connect','edge','edge-body'].includes(drag?.type)){sizeConnectionHandles();return;}
@@ -11585,20 +11584,9 @@ function mountCanvas(view){
   }
   const dx=(event.shiftKey?event.deltaY:event.deltaX)*delta*1.6/camera.zoom;
   const dy=(event.shiftKey?event.deltaX:event.deltaY)*delta*1.6/camera.zoom;
-  if(zoomAnim?.anchor){camera.x+=dx;camera.y+=dy;zoomAnim.anchor.x+=dx;zoomAnim.anchor.y+=dy;markCanvasNavigation(true);updateView();}
-  else if(matchMedia('(prefers-reduced-motion: reduce)').matches){camera.x+=dx;camera.y+=dy;queueCameraUpdate(true);}
-  else{
-   if(!panTarget){cancelCameraFlight();panTarget={x:camera.x,y:camera.y};panLast=performance.now();}
-   panTarget.x+=dx;panTarget.y+=dy;markCanvasNavigation(true);
-   if(!panFrame)panFrame=requestAnimationFrame(function tick(now){
-    if(canvasDisposed||!panTarget){panFrame=0;return;}
-    const alpha=1-Math.exp(-Math.min(.05,(now-panLast)/1000)*18);panLast=now;
-    camera.x+=(panTarget.x-camera.x)*alpha;camera.y+=(panTarget.y-camera.y)*alpha;
-    const done=Math.hypot(panTarget.x-camera.x,panTarget.y-camera.y)*camera.zoom<.15;
-    if(done){camera.x=panTarget.x;camera.y=panTarget.y;panTarget=null;panFrame=0;}else panFrame=requestAnimationFrame(tick);
-    markCanvasNavigation(true);updateView();
-   });
-  }
+  camera.x+=dx;camera.y+=dy;
+  if(zoomAnim?.anchor){zoomAnim.anchor.x+=dx;zoomAnim.anchor.y+=dy;markCanvasNavigation(true);updateView();}
+  else queueCameraUpdate(true);
  },{passive:false});
  surface.onkeydown=event=>{
   if(event.target!==surface||event.ctrlKey||event.metaKey||event.altKey)return;
@@ -11681,7 +11669,7 @@ function mountCanvas(view){
   window.removeEventListener('blur',clearCanvasFileDrop);window.removeEventListener('dragend',clearCanvasFileDrop);clearCanvasFileDrop();
   window.removeEventListener('dragenter',overCanvasFiles,true);window.removeEventListener('dragover',overCanvasFiles,true);window.removeEventListener('dragleave',leaveCanvasFiles,true);window.removeEventListener('drop',dropCanvasFiles,true);
   hideGridPointer();edgeLabelEditor?.finish(false);closeInlineText();closeTextView();clearCanvasGuides();
-  cancelCameraFlight();flushCanvasCamera();clearTimeout(navigationTimer);cancelAnimationFrame(cameraFrame);cancelAnimationFrame(chromeFrame);cancelAnimationFrame(pdfPumpFrame);cancelAnimationFrame(marqueeFrame);clearTimeout(previewScaleTimer);
+  flushCanvasCamera();clearTimeout(navigationTimer);cancelAnimationFrame(cameraFrame);cancelAnimationFrame(chromeFrame);cancelAnimationFrame(pdfPumpFrame);cancelAnimationFrame(marqueeFrame);clearTimeout(previewScaleTimer);
   cameraFrame=chromeFrame=0;edgeElements.clear();
   observer.disconnect();cardObserver.disconnect();mediaObserver.disconnect();
   for(const card of [...nearCards])setCardNear(card,false,false);
