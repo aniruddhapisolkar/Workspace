@@ -5529,7 +5529,7 @@ function growMarkdownTable(block, axis) {
   const formats=[],prefix=before.slice(0,selection.from),suffix=before.slice(selection.to);
   const offer=(label,value)=>{if(value)value=calloutPasteText(value,selection,pasteBlocks,pasteIndexAt);if(value&&prefix+value+suffix!==pasted&&!formats.some(row=>row[1]===value))formats.push([label,value]);};
   offer('Plain text',quietMarkdownLiteral(text||markdown));offer('Markdown',normalize(markdown||text));
-  if(html)offer('Clean formatting',quietCleanPaste(html,model));
+  if(html&&!/<img\b/i.test(html))offer('Clean formatting',quietCleanPaste(html,model));
   if(!markdown&&!quietLooksLikeMarkdown(text)&&suffix===pasted.slice(prefix.length+text.length)&&pasted.startsWith(prefix+text))return;
   if(!formats.length)return;
   clearPasteChoice=showPasteChoice(root,formats,value=>{
