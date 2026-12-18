@@ -1785,6 +1785,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .cal-first-task:is(:hover,:focus-visible){color:var(--text);border-color:var(--accent)}
 .cal-direct-reminder{flex:none;color:var(--accent);width:28px;height:28px}.cal-direct-reminder svg{width:14px;height:14px}
 .cal-inbox-row .cal-place-date{order:0;white-space:nowrap;color:var(--accent)}.cal-inbox-row>button:not(.cal-place-date){order:1}.cal-inbox-row{flex-wrap:wrap}
+.cal-inbox-row>input{min-width:0;flex:1 1 100px}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -17326,7 +17327,25 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
   for(const task of inboxTasks(w)){
    const row=calElement('div','cal-inbox-row'),label=calElement('span','',task.text);label.draggable=true;paintTaskColor(row,task);row.classList.toggle('done',task.done===true);
    label.ondragstart=e=>{e.dataTransfer.setData(INBOX_DRAG,task.id);e.dataTransfer.effectAllowed='move';};
-   row.append(label,calButton('Date…',()=>{const d=showDialog('Schedule task','<p class="quiet-context">'+esc(task.text)+'</p><label>Date<input type="date" name="date" value="'+(validCalendarKey(date)?date:calendarState(w).date)+'" required min="1000-01-01" max="9999-12-31"></label>',data=>{if(placeInboxTask(w,task.id,data.get('date')))d.close();},'Schedule','cal-edit-dialog');}),calButton('⋯',e=>menuAt([{text:'Edit…',run:()=>askName('Edit task',task.text,text=>{task.text=text;changed(null,false);refreshInboxPanels(w);})},{text:'Delete…',run:()=>confirmAction('Delete undated task?',task.text,()=>{const i=inboxTasks(w).indexOf(task);if(i>=0)inboxTasks(w).splice(i,1);changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);},'Delete')}],e)));
+   row.append(label,calButton('Date…',()=>{const d=showDialog('Schedule task','<p class="quiet-context">'+esc(task.text)+'</p><label>Date<input type="date" name="date" value="'+(validCalendarKey(date)?date:calendarState(w).date)+'" required min="1000-01-01" max="9999-12-31"></label>',data=>{if(placeInboxTask(w,task.id,data.get('date')))d.close();},'Schedule','cal-edit-dialog');}),calButton('⋯',e=>menuAt([{text:'Edit…',run:()=>{
+    const input=document.createElement('input'),original=task.text;
+    input.value=original;input.setAttribute('aria-label','Edit undated task');label.replaceWith(input);
+    let finished=false;
+    const finish=save=>{
+     if(finished)return;finished=true;
+     const next=input.value.trim();
+     if(save&&next&&next!==original&&workspace()===w&&inboxTasks(w).includes(task)&&task.text===original){
+      task.text=next;changed(null,false);label.textContent=next;
+     }
+     input.replaceWith(label);
+    };
+    input.onblur=()=>finish(true);
+    input.onkeydown=e=>{
+     if(e.isComposing||!['Enter','Escape'].includes(e.key))return;
+     e.stopPropagation();e.preventDefault();finish(e.key==='Enter');row.children[2]?.focus();
+    };
+    input.focus();input.select();
+   }},{text:'Delete…',run:()=>confirmAction('Delete undated task?',task.text,()=>{const i=inboxTasks(w).indexOf(task);if(i>=0)inboxTasks(w).splice(i,1);changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);},'Delete')}],e)));
    const target=calendarState(w).date;
    const place=calButton(calendarDate(target).toLocaleDateString(undefined,{month:'short',day:'numeric'}),()=>{
     if(placeInboxTask(w,task.id,target))$('form input',panel)?.focus({preventScroll:true});
