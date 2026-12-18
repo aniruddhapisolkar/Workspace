@@ -17152,7 +17152,8 @@ async function commitReviewedImport(w,n,file,plan){
  // Only replace the reviewed matching destination; if metadata differs, keep both.
  if(!old||!w.notes.includes(old)||old.deleted||n.title.toLowerCase()!==item.title.toLowerCase()||indexedFolderPath(n.folder,w)!==item.folder){if(w.notes.some(existing=>existing.id===n.id))n.id=uid();w.notes.push(n);return;}
  await wsLoadNote(old,w);
- if(workspace()!==w||!w.notes.includes(old)||old.deleted||old.updated!==item.reviewedUpdate||old.title.toLowerCase()!==item.title.toLowerCase()||indexedFolderPath(old.folder,w)!==item.folder){
+ const collision=w.notes.some(other=>other!==old&&!other.deleted&&other.folder===old.folder&&wikiKey(other.title)===wikiKey(old.title));
+ if(collision||workspace()!==w||!w.notes.includes(old)||old.deleted||old.updated!==item.reviewedUpdate||old.title.toLowerCase()!==item.title.toLowerCase()||indexedFolderPath(old.folder,w)!==item.folder){
   throw Error('The replacement destination changed. Review the import again.');
  }
  const archive={...structuredClone(old),id:uid(),deleted:Date.now()};delete archive.trashBatch;
