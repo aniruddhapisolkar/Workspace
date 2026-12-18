@@ -15051,8 +15051,12 @@ openWikiNote=function(n,fragment){
   .catch(e=>{if(workspace()===w&&token===wsNavRequest)flash(e.message,true);});
 };
 const wsOriginalNoteMenu=noteMenu;noteMenu=function(n,e){const w=workspace(),targets=selected.has(n.id)?[...selected].map(noteBy).filter(Boolean):[n];if(targets.some(x=>wsLazy.has(x))){const anchor=e instanceof Element?e:{clientX:e.clientX,clientY:e.clientY,type:e.type,target:e.target,currentTarget:e.currentTarget};void wsLoadMany(targets,w).then(()=>{if(workspace()===w)wsOriginalNoteMenu(n,anchor);}).catch(err=>flash(err.message));}else wsOriginalNoteMenu(n,e);};
-const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
-const wsOriginalExportWorkspace=exportWorkspace;exportWorkspace=async function(){const w=workspace();await wsLoadMany(w.notes,w);if(w!==workspace()){flash('Export cancelled: the workspace changed while it was loading. Nothing was exported.',true);return;}try{return await wsOriginalExportWorkspace();}finally{wsScheduleEvict();}};
+async function settleExportLinks(){
+ while(wsPendingRewrites.size)await Promise.all([...wsPendingRewrites]);
+ flushPendingNoteHTML();
+}
+const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);await settleExportLinks();if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
+const wsOriginalExportWorkspace=exportWorkspace;exportWorkspace=async function(){const w=workspace();await wsLoadMany(w.notes,w);await settleExportLinks();if(w!==workspace()){flash('Export cancelled: the workspace changed while it was loading. Nothing was exported.',true);return;}try{return await wsOriginalExportWorkspace();}finally{wsScheduleEvict();}};
 /* Structural operations reconcile lightweight metadata; edits dirty a single record. */
 saveBinaryState=async function(){
  flushPendingNoteHTML();if(wsPendingRewrites.size)await Promise.all([...wsPendingRewrites]);
