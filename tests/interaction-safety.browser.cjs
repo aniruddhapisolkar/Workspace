@@ -144,3 +144,25 @@ test('a newer disk revision survives a competing tab save',async t=>{
   });
   assert.ok(texts.includes('winner')&&!texts.includes('unsaved'));
 });
+
+test('pointer cancellation restores scratchpad geometry',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    const home=document.createElement('div'),card=document.createElement('article');
+    home.style.cssText='position:fixed;inset:0;z-index:99999;background:white';
+    card.style.cssText='position:absolute;width:400px;height:300px';
+    card.innerHTML='<header class="scratchpad-header">Drag</header>';
+    card.id='test-card';home.append(card);document.body.append(home);
+    wireScratchpadMove(home,card,{});
+  });
+  const card=page.locator('#test-card');
+  for(const selector of ['header','.scratchpad-resize-right']){
+    const before=await card.boundingBox(),handle=card.locator(selector);
+    await handle.hover();await page.mouse.down();
+    await page.mouse.move(before.x+before.width+52,before.y+100);
+    assert.notDeepEqual(await card.boundingBox(),before);
+    await handle.dispatchEvent('pointercancel',{pointerId:1});
+    await page.mouse.up();
+    assert.deepEqual(await card.boundingBox(),before);
+  }
+});
