@@ -15419,11 +15419,12 @@ function calendarMoveTasks(w,from,to,ids,range=null){
 }
 function calendarMoveDialog(w,key,task=null){
  const all=calendarTimeTasks(key,w).filter(t=>task?calendarBlockId(t)===calendarBlockId(task):!t.done&&!(t.depth>0));if(!all.length)return;
+ const reviewed=JSON.stringify(calendarTimeTasks(key,w));
  const tomorrow=moveCalendarDate(key,'day',1),d=showDialog(task?.rule?'Move this occurrence':task?'Move task':'Move unfinished tasks',
   (task?'<p class="cal-context-date">'+esc(task.text)+(task.rule?' · The repeating series stays unchanged.':' · Subtasks move with it.')+'</p>':'<p class="cal-context-date">Select the tasks to move. Selecting a parent includes its subtasks.</p><div class="cal-move-list"></div>')+
   '<label for="calendar-move-date">Move to</label><input type="date" id="calendar-move-date" name="date" min="1000-01-01" max="9999-12-31" value="'+tomorrow+'" required><p class="cal-move-error" role="status"></p>',data=>{
    const date=data.get('date');if(!validCalendarKey(date)||date===key){$('.cal-move-error',d).textContent='Choose a different date.';return;}
-   const ids=new Set(task?[calendarBlockId(task)]:data.getAll('task'));if(!ids.size){$('.cal-move-error',d).textContent='Select at least one task.';return;}if(calendarMoveTasks(w,key,date,ids))d.close();else $('.cal-move-error',d).textContent='These tasks have changed. Close and try again.';
+   const ids=new Set(task?[calendarBlockId(task)]:data.getAll('task'));if(!ids.size){$('.cal-move-error',d).textContent='Select at least one task.';return;}if(workspace()===w&&reviewed===JSON.stringify(calendarTimeTasks(key,w))&&calendarMoveTasks(w,key,date,ids))d.close();else $('.cal-move-error',d).textContent='These tasks have changed. Close and try again.';
   },'Move','cal-edit-dialog');
  const list=$('.cal-move-list',d);if(list)for(const t of all){const label=calElement('label'),check=calElement('input');check.type='checkbox';check.name='task';check.value=calendarBlockId(t);label.style.paddingInlineStart=Math.min(t.depth,8)*14+'px';label.append(check,calElement('span','',t.text+(t.rule?' · Repeats':'')));list.append(label);}
 }
