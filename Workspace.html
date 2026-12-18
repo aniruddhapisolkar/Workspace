@@ -10027,10 +10027,11 @@ function mountCanvas(view){
   }
   return units;
  }
+ function canLinkCards(from,to){
+  return from!==to&&visualBox(from).id!==visualBox(to).id&&!(n.canvas.edges||[]).some(edge=>edge.from===from.id&&edge.to===to.id||edge.to===from.id&&edge.from===to.id);
+ }
  function addConnection(from,to,anchors={}){
-  if(from===to)return;
-  const a=visualBox(from),b=visualBox(to);if(a.id===b.id)return;
-  if((n.canvas.edges||[]).some(edge=>edge.from===from.id&&edge.to===to.id||edge.to===from.id&&edge.from===to.id))return;
+  if(!canLinkCards(from,to))return;
   const edge={id:uid(),from:from.id,to:to.id,...anchors};selected.clear();selectedEdge=edge.id;
   changeCanvasEdges(w,n,[...(n.canvas.edges||[]),edge]);paintSelection();
  }
