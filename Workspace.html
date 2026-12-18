@@ -9737,6 +9737,11 @@ function mountCanvas(view){
    const r=el.getBoundingClientRect();
    if(r.width>0&&r.height>0)exclusions.push({x:r.left-sRect.left,y:r.top-sRect.top,w:r.width,h:r.height});
   }
+  for(const item of items){
+   if(selected.has(item))continue;
+   const box=visualBox(item),x=sw/2+(box.x+box.w/2-camera.x)*camera.zoom,y=sh/2+(box.y+box.h/2-camera.y)*camera.zoom;
+   if(x>=0&&x<=sw&&y>=0&&y<=sh)exclusions.push({x:x-14,y:y-14,w:28,h:28});
+  }
   const pos=canvasFloatingBarPosition(anchor,{w:floatingBar.offsetWidth,h:floatingBar.offsetHeight},{w:sw,h:sh},exclusions,preferAbove);
   const transform='translate3d('+Math.round(pos.x)+'px,'+Math.round(pos.y)+'px,0)';
   if(floatingBar.style.transform!==transform)floatingBar.style.transform=transform;
