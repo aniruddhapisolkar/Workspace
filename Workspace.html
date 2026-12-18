@@ -7465,10 +7465,15 @@ function emptyPasswordTrash(w=workspace()){
  if(!storeState.workspaces.includes(w))return;
  const data=passwordData(w),state=passwordView(w),trashed=data.entries.filter(e=>e.deleted);
  if(!trashed.length)return;
+ const reviewed=new Map(trashed.map(entry=>[entry,entry.deleted]));
  confirmAction('Empty password trash?','Permanently delete '+trashed.length+' trashed password'+(trashed.length===1?'':'s')+'? This cannot be undone.',()=>{
   if(!storeState.workspaces.includes(w))return;
-  const ids=new Set(data.entries.filter(e=>e.deleted).map(e=>e.id));
-  data.entries=data.entries.filter(e=>!e.deleted);
+  const current=data.entries.filter(e=>e.deleted);
+  if(passwordData(w)!==data||current.length!==reviewed.size||current.some(e=>reviewed.get(e)!==e.deleted)){
+   flash('Password trash changed. Review it before emptying.');return;
+  }
+  const ids=new Set(current.map(e=>e.id));
+  data.entries=data.entries.filter(e=>!reviewed.has(e));
   if(ids.has(state.entry))state.entry=null;
   changed(null,false);refreshPasswordManagers();flash('Password trash emptied.');
  },'Empty trash');
