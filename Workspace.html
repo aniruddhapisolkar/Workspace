@@ -1792,6 +1792,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .source-editor .md-heading:is(:hover,:focus-within,.md-active) .section-toggle,.source-editor [data-callout=head]:is(:hover,:focus-within,.md-active) .section-toggle{opacity:1}
 .source-editor [data-callout=head].callout-untitled:hover{background:var(--hover);cursor:text}
 .source-editor .md-heading,.source-editor [data-callout=head]{scroll-margin-block:var(--space-6)}
+.canvas-floating-bar .canvas-primary-action{color:var(--accent);background:var(--hover);font-weight:600}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -9757,6 +9758,14 @@ function mountCanvas(view){
  const connectButton=$('.canvas-connect-selection',selectionTools),arrangeButton=$('.canvas-arrange-selection',selectionTools),framelessButton=$('.canvas-frameless-selection',selectionTools);
  const lockButton=$('.canvas-lock-selection',selectionTools),duplicateButton=$('.canvas-duplicate-selection',selectionTools),deleteButton=$('.canvas-delete-selection',selectionTools);
  deleteButton.dataset.danger='true';
+ const primaryCardAction=calButton('',()=>{
+  if(drag||selected.size!==1)return;
+  const [item]=selected,card=cards.get(item.id);
+  if(!card?.isConnected||!items.includes(item))return;
+  if(item.type==='text')editInline(card,item);
+  else $('.canvas-full',card)?.click();
+ },'canvas-primary-action');
+ selectionTools.prepend(primaryCardAction);
  arrangeButton.onclick=()=>arrangementMenu(arrangeButton);
  framelessButton.onclick=()=>{const framable=items.filter(item=>selected.has(item)&&['text','image'].includes(item.type));if(framable.length)setCanvasSelectionFlag(w,n,framable,'frameless');};
  lockButton.onclick=()=>{const chosen=items.filter(item=>selected.has(item));if(chosen.length)setCanvasLocks(w,n,chosen,!chosen.every(item=>item.locked));};
@@ -10452,6 +10461,12 @@ function mountCanvas(view){
   if(!edge&&selectedEdge)selectedEdge=null;
   const hasSelection=chosen.length>0,hasEdge=!hasSelection&&!!edge;
   surface.dataset.multiSelect=String(chosen.length>1);
+  const single=chosen.length===1?chosen[0]:null;
+  primaryCardAction.hidden=!single;
+  if(single){
+   primaryCardAction.disabled=single.type!=='text'&&!w.assets[single.asset];
+   primaryCardAction.textContent=single.type==='text'?'Edit text':single.type==='pdf'?'Open PDF':'Open image';
+  }
   selectionTools.hidden=!hasSelection;connectorTools.hidden=!hasEdge;
   if(!hasSelection&&!hasEdge)floatingBar.hidden=true;
   const lockedCount=chosen.filter(item=>item.locked).length;
