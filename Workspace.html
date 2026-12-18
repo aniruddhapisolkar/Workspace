@@ -9532,7 +9532,7 @@ function canvasAnchoredZoomCamera(anchor,screenX,screenY,zoom){
 function canvasWheelZoomFactor(rawDelta){
  const mag=Math.abs(rawDelta);
  const scaled=Math.min(120,mag<=24?mag*1.85:24*1.85+(mag-24)*.72);
- return Math.exp(-Math.sign(rawDelta)*scaled*.0063);
+ return Math.exp(-Math.sign(rawDelta)*scaled*.008);
 }
 function canvasPinchState(a,b,camera,rect,clientLeft,clientTop,width,height){
  const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,dist=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
