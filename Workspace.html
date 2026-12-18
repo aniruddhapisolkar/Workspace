@@ -1793,6 +1793,8 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .source-editor [data-callout=head].callout-untitled:hover{background:var(--hover);cursor:text}
 .source-editor .md-heading,.source-editor [data-callout=head]{scroll-margin-block:var(--space-6)}
 .canvas-floating-bar .canvas-primary-action{color:var(--accent);background:var(--hover);font-weight:600}
+.canvas-floating-bar [data-danger=true]{margin-inline-start:var(--space-1);border-inline-start:1px solid var(--line)}
+.canvas-surface[data-multi-select=false] .canvas-selection-tools output{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -9766,6 +9768,8 @@ function mountCanvas(view){
   else $('.canvas-full',card)?.click();
  },'canvas-primary-action');
  selectionTools.prepend(primaryCardAction);
+ $('.canvas-group-selection',selectionTools).before(arrangeButton);
+ lockButton.before(duplicateButton);
  arrangeButton.onclick=()=>arrangementMenu(arrangeButton);
  framelessButton.onclick=()=>{const framable=items.filter(item=>selected.has(item)&&['text','image'].includes(item.type));if(framable.length)setCanvasSelectionFlag(w,n,framable,'frameless');};
  lockButton.onclick=()=>{const chosen=items.filter(item=>selected.has(item));if(chosen.length)setCanvasLocks(w,n,chosen,!chosen.every(item=>item.locked));};
