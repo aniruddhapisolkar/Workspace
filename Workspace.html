@@ -1800,6 +1800,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-card.editing-text .canvas-inline-editor{cursor:text}
 .canvas-card:not(.editing-text):not([data-locked=true]) :is(.canvas-text-preview,.canvas-preview){cursor:grab}
 .canvas-card .canvas-text-preview :is(a,button,[data-wiki-name]){cursor:pointer}
+.canvas-group[data-membership]::after{content:attr(data-membership);position:absolute;top:100%;left:0;padding:4px 8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius-sm);white-space:nowrap;pointer-events:none}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -10738,7 +10739,12 @@ function mountCanvas(view){
   }
   drag.dropGroupId=targetId;
   drag.detachGroup=!!(singleGrouped&&drag.moved&&!targetId&&!ownRestContains);
-  for(const [id,box]of groupCards)box.dataset.dropTarget=String(id===targetId);
+  for(const [id,box]of groupCards){
+   box.dataset.dropTarget=String(id===targetId);
+   if(id===targetId)box.dataset.membership='Join group';
+   else if(drag.detachGroup&&id===moved[0]?.groupId)box.dataset.membership='Leave group';
+   else delete box.dataset.membership;
+  }
  }
  function placeCanvasMove(dx,dy){
   if(drag.dx===dx&&drag.dy===dy)return;
@@ -11260,7 +11266,7 @@ function mountCanvas(view){
    if(marqueeFrame){cancelAnimationFrame(marqueeFrame);marqueeFrame=0;if(drag.type==='select'&&drag.marqueePoint)drawMarquee(drag.marqueePoint);}
   }
   if(marqueeFrame){cancelAnimationFrame(marqueeFrame);marqueeFrame=0;}
-  const current=drag;drag=null;stopCanvasAutoPan();if(current.autoPanX||current.autoPanY)changed(null,false);hideDimensions();marquee.hidden=true;clearCanvasGuides();surface.classList.remove('canvas-dragging','canvas-resizing','canvas-connecting');markConnectorTarget(null);current.port?.classList.remove('is-connecting');for(const box of groupCards.values())delete box.dataset.dropTarget;
+  const current=drag;drag=null;stopCanvasAutoPan();if(current.autoPanX||current.autoPanY)changed(null,false);hideDimensions();marquee.hidden=true;clearCanvasGuides();surface.classList.remove('canvas-dragging','canvas-resizing','canvas-connecting');markConnectorTarget(null);current.port?.classList.remove('is-connecting');for(const box of groupCards.values()){delete box.dataset.dropTarget;delete box.dataset.membership;}
   if(current.moved)lastDrag={target:current.target,ended:Date.now()};
   if(current.captureTarget.hasPointerCapture(current.pointer))current.captureTarget.releasePointerCapture(current.pointer);
   if(current.type==='connect'||current.type==='edge'){
