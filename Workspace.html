@@ -16096,11 +16096,15 @@ function showPasteChoice(root,formats,apply){
  const chip=document.createElement('button');chip.type='button';chip.className='quiet-paste-choice';chip.textContent='Paste as…';
  chip.title='Change the format of this paste';host.append(chip);let menuNodes=[],closed=false;
  const destroy=()=>{if(closed)return;closed=true;clearTimeout(timer);chip.remove();if(menuNodes.some(node=>node.isConnected))closeMenu();};
- let timer=setTimeout(destroy,6500);
+ const expire=()=>{
+  if(chip===document.activeElement||menuNodes.some(node=>node.isConnected&&node.contains(document.activeElement))){timer=setTimeout(expire,1000);return;}
+  destroy();
+ };
+ let timer=setTimeout(expire,6500);
  chip.onclick=()=>{
   clearTimeout(timer);
   menuAt(formats.map(([label,make])=>({text:label,run:()=>{destroy();apply(make);}})),chip);
-  menuNodes=[...$('#menu').children];timer=setTimeout(destroy,20000);
+  menuNodes=[...$('#menu').children];timer=setTimeout(expire,20000);
  };
  return destroy;
 }
