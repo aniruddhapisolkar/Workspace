@@ -15159,7 +15159,7 @@ function suggestedCanvasLocationName(locations){
 }
 function canvasLocationsMenu(w,n,camera,go,event){
  const locations=normalizeCanvasLocations(n.canvas.locations);
- menuAt([...locations.map(location=>({text:location.name||'Untitled location',run:()=>go(location)})),...(locations.length?['-']:[]),
+ menuAt([...locations.map(location=>({text:(location.name||'Untitled location')+' · '+Math.round(location.zoom*100)+'%',run:()=>go(location)})),...(locations.length?['-']:[]),
   {text:'Save current location…',icon:'pin',run:()=>{if(locations.length>=100){flash('Remove a saved location before adding another.');return;}askName('Name this canvas location',suggestedCanvasLocationName(locations),name=>setCanvasLocations(w,n,[...normalizeCanvasLocations(n.canvas.locations),{id:uid(),name:name.slice(0,100),...camera}]));}},
   ...(locations.length?[{text:'Manage locations…',run:()=>manageCanvasLocations(w,n,go)}]:[])],event);
 }
