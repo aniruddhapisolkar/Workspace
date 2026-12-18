@@ -717,7 +717,7 @@ body.file-focus .focus-exit{position:static;flex:none;margin-left:4px;white-spac
 .table-actions{position:absolute;z-index:3;right:8px;top:5px;display:flex;align-items:center;gap:4px;pointer-events:none}
 .table-edit{position:static;padding:4px 8px;font-size:12px;color:var(--muted);background:var(--side);border:1px solid var(--line);opacity:0;pointer-events:none;white-space:nowrap;transition:opacity var(--motion-fast) var(--motion-ease)}
 .md-table:hover .table-edit,.md-table:focus-within .table-edit,.table-edit:focus-visible{opacity:1;pointer-events:auto}
-.table-equal{position:static;padding:4px 8px;font-size:12px;color:var(--muted);background:var(--side);border:1px solid var(--line);opacity:0;transition:opacity var(--motion-fast) var(--motion-ease);pointer-events:none;white-space:nowrap}.md-table:hover .table-equal,.md-table:focus-within .table-equal,.table-equal:focus-visible{opacity:1;pointer-events:auto}.table-column-resize{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:2}.table-column-resize:hover{background:color-mix(in srgb,var(--muted) 24%,transparent)}.md-table-preview th{position:relative}.md-table-preview col{transition:width 120ms var(--motion-ease)}
+.table-equal{position:static;padding:4px 8px;font-size:12px;color:var(--muted);background:var(--side);border:1px solid var(--line);opacity:0;transition:opacity var(--motion-fast) var(--motion-ease);pointer-events:none;white-space:nowrap}.md-table:hover .table-equal,.md-table:focus-within .table-equal,.table-equal:focus-visible{opacity:1;pointer-events:auto}.table-column-resize{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:2}.table-column-resize:hover{background:color-mix(in srgb,var(--muted) 24%,transparent)}.md-table-preview th{position:relative}.md-table-preview col{transition:none}
 .table-cell-dialog{width:min(840px,calc(100vw - 28px));max-width:none}
 .table-cell-scroll{position:relative;overflow:auto;min-height:34px;max-height:min(54vh,490px);border:1px solid var(--line);border-radius:var(--radius-md);overscroll-behavior:contain}
 .table-cell-sheet,.table-cell-window{position:relative}
@@ -5237,20 +5237,40 @@ function growMarkdownTable(block, axis) {
  function editorTableHTML(block){
   const before=sourceRenderNote;sourceRenderNote=model;let rendered;try{rendered=safeHTML(markdownParser.parser([block.token]));}finally{sourceRenderNote=before;}
   const key=markdownTableDisplayKey(block,editorBlocks),widths=model.tableDisplays?.[key]?.widths;
-  if(Array.isArray(widths)&&widths.length===block.token.header.length){const columns='<colgroup>'+widths.map(width=>'<col style="width:'+Math.max(0,Math.min(100,+width||0))+'%">').join('')+'</colgroup>';rendered=rendered.replace(/<table([^>]*)>/,'<table$1 style="table-layout:fixed;width:100%" data-table-display="'+esc(key)+'">'+columns);}
+  if(Array.isArray(widths)&&widths.length===block.token.header.length){const columns='<colgroup>'+widths.map(width=>'<col style="width:'+Math.max(0,Math.min(100,+width||0))+'%">').join('')+'</colgroup>';rendered=rendered.replace(/<table([^>]*)>/,'<table$1 style="table-layout:fixed;width:'+(Number.isFinite(model.tableDisplays[key].displayWidth)&&model.tableDisplays[key].displayWidth>0?model.tableDisplays[key].displayWidth+'px':'100%')+'" data-table-display="'+esc(key)+'">'+columns);}
   let column=0;rendered=rendered.replace(/<\/th>/g,()=>'<span class="table-column-resize" data-table-column="'+(column++)+'" role="separator" aria-label="Resize column '+column+'" aria-orientation="vertical" tabindex="0"></span></th>');
   return '<div class="md-table-source" spellcheck="false">'+esc(block.source)+'</div><div class="md-table-preview" data-md-preview contenteditable="false">'+rendered+'</div>'+tableGrowControls();
  }
  function tableGrowControls(){return '<button type="button" class="table-grow table-grow-column" data-table-grow="column" data-md-preview contenteditable="false" aria-label="Add column" title="Add column">+</button><button type="button" class="table-grow table-grow-row" data-table-grow="row" data-md-preview contenteditable="false" aria-label="Add row" title="Add row">+</button><div class="table-actions" data-md-preview contenteditable="false"><button type="button" class="table-edit" data-table-edit aria-label="Edit table cells">Edit cells</button><button type="button" class="table-equal" data-table-equal aria-label="Make all columns equal width" title="Make all columns equal width">Equal widths</button></div>';}
- function commitTableWidths(block,widths){if(readOnly)return;const before=editorFrame(),key=markdownTableDisplayKey(block,editorBlocks);model.tableDisplays??={};model.tableDisplays[key]={widths:(Array.isArray(widths)?widths:[]).map(width=>{const value=+width;return +(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0).toFixed(3);})};recordEditorFrame(before);editorLastKind='';syncEditor();}
+ function commitTableWidths(block,widths,displayWidth=null){if(readOnly)return;const before=editorFrame(),key=markdownTableDisplayKey(block,editorBlocks);model.tableDisplays??={};model.tableDisplays[key]={displayWidth,widths:(Array.isArray(widths)?widths:[]).map(width=>{const value=+width;return +(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0).toFixed(3);})};recordEditorFrame(before);editorLastKind='';syncEditor();}
  function equalTable(button){const element=button.closest('[data-md-block]'),block=editorBlocks[+element?.dataset.mdBlock];if(block?.token.type!=='table')return;const widths=equalTableWidths(block.token.header.length);commitTableWidths(block,widths);const table=$('table',element);if(table){table.style.tableLayout='fixed';table.style.width='100%';let group=$('colgroup',table);if(!group){group=document.createElement('colgroup');table.prepend(group);}group.replaceChildren(...widths.map(width=>{const col=document.createElement('col');col.style.width=width+'%';return col;}));}}
  function resizeTableColumn(handle,event){
   if(readOnly||event.button!==0)return;event.preventDefault();event.stopPropagation();const element=handle.closest('[data-md-block]'),block=editorBlocks[+element?.dataset.mdBlock],table=handle.closest('table');if(block?.token.type!=='table'||!table)return;
   const index=+handle.dataset.tableColumn,cells=[...table.rows[0].cells],rect=table.getBoundingClientRect(),start=event.clientX,key=markdownTableDisplayKey(block,editorBlocks),saved=model.tableDisplays?.[key]?.widths;let widths=Array.isArray(saved)&&saved.length===cells.length?[...saved]:cells.map(cell=>cell.getBoundingClientRect().width/rect.width*100);handle.setPointerCapture(event.pointerId);
   const initial=widths.slice();
   const move=e=>{if(e.pointerId!==event.pointerId)return;
-   widths=resizeTableWidths(initial,index,e.clientX-start,rect.width);let group=$('colgroup',table);if(!group){group=document.createElement('colgroup');table.prepend(group);}group.replaceChildren(...widths.map(width=>{const col=document.createElement('col');col.style.width=width+'%';return col;}));table.style.tableLayout='fixed';table.style.width='100%';};
-  const up=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',up);commitTableWidths(block,widths);};handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',up);
+   widths=resizeTableWidths(initial,index,e.clientX-start,rect.width);let group=$('colgroup',table);if(!group){group=document.createElement('colgroup');table.prepend(group);}group.replaceChildren(...widths.map(width=>{const col=document.createElement('col');col.style.width=width+'%';return col;}));table.style.tableLayout='fixed';table.style.width=rect.width+'px';};
+  const prior=$('colgroup',table)?.cloneNode(true),layout=table.style.tableLayout,width=table.style.width;
+  const escape=e=>{
+   if(e.key!=='Escape')return;
+   e.preventDefault();e.stopImmediatePropagation();finish(e);
+  };
+  const events=['pointerup','pointercancel','lostpointercapture'];
+  function finish(e){
+   if(e!==undefined&&e.type!=='keydown'&&e.pointerId!==event.pointerId)return;
+   handle.removeEventListener('pointermove',move);
+   for(const name of events)handle.removeEventListener(name,finish);
+   document.removeEventListener('keydown',escape,true);
+   if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
+   if(e.type==='pointerup'&&table.isConnected&&editorBlocks.includes(block)&&widths.some((v,i)=>v!==initial[i])){
+    commitTableWidths(block,widths,rect.width);return;
+   }
+   $('colgroup',table)?.remove();if(prior)table.prepend(prior);
+   table.style.tableLayout=layout;table.style.width=width;
+  }
+  handle.addEventListener('pointermove',move);
+  for(const name of events)handle.addEventListener(name,finish);
+  document.addEventListener('keydown',escape,true);
  }
  function editTableCells(target){
   if(readOnly)return;
