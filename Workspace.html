@@ -17133,7 +17133,10 @@ function pdfBookmarksDialog(asset,page,count,goTo,labels,labelStart){
  const w=workspace(),bookmarks=()=>validPdfBookmarks(asset,count);
  const d=showDialog('Page bookmarks','<div class="quiet-bookmarks"></div><label for="bookmark-name">Bookmark current page</label><input id="bookmark-name" name="label" maxlength="160" value="'+esc('Page '+pdfDisplayedPage(page,labels,labelStart))+'" required>',data=>{
   const label=String(data.get('label')).trim();if(!label)return;
-  save([...bookmarks(),{id:uid(),page,label}]);d.close();flash('Page bookmarked.');
+  if(!Number.isInteger(page)||page<1||page>count||!save([...bookmarks(),{id:uid(),page,label}])){
+   flash('The PDF changed. Reopen it to add a bookmark.');return;
+  }
+  d.close();flash('Page bookmarked.');
  },'Add bookmark','quiet-action-dialog');
  function save(value){return savePdfBookmarks(w,asset,value);}
  function draw(){const list=$('.quiet-bookmarks',d);list.replaceChildren();
