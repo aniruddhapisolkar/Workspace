@@ -12200,7 +12200,14 @@ function closeSelectionToolbarMenu(){
 function closeSelectionToolbarPanels(){closeHighlightPalette();closeSelectionToolbarMenu();}
 function hideSelectionToolbar(){$('#selection-toolbar').hidden=true;closeSelectionToolbarPanels();}
 function hideFloating(){hideSelectionToolbar();$('#slash-menu').hidden=true;}
-function positionSelectionToolbar(range){const r=range.getBoundingClientRect(),bar=$('#selection-toolbar'),w=bar.offsetWidth;bar.style.maxHeight=Math.max(0,innerHeight-12)+'px';bar.style.overflowY='auto';const h=bar.offsetHeight;bar.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';const above=r.top-h-10;bar.style.top=Math.max(4,Math.min(innerHeight-h-4,above>=4?above:r.bottom+10))+'px';}
+function positionSelectionToolbar(range){
+ const bar=$('#selection-toolbar');bar.style.maxWidth=Math.max(0,innerWidth-16)+'px';
+ const w=bar.offsetWidth;let r=range.getBoundingClientRect();
+ if(r.height>innerHeight/2){
+  const visible=Array.from(range.getClientRects()).filter(rect=>rect.bottom>0&&rect.top<innerHeight);
+  const selection=getSelection(),backwards=selection.focusNode===range.startContainer&&selection.focusOffset===range.startOffset;
+  r=(backwards?visible[0]:visible.at(-1))||r;
+ }bar.style.maxHeight=Math.max(0,innerHeight-12)+'px';bar.style.overflowY='auto';const h=bar.offsetHeight;bar.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';const above=r.top-h-10;bar.style.top=Math.max(4,Math.min(innerHeight-h-4,above>=4?above:r.bottom+10))+'px';}
 function wireHighlightToolbar(){
  const bar=$('#selection-toolbar'),trigger=document.createElement('button'),palette=document.createElement('div');
  trigger.type='button';trigger.className='highlight-trigger';trigger.title='Highlight text';trigger.setAttribute('aria-label','Highlight text');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','note-highlight-colors');
