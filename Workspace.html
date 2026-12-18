@@ -8314,7 +8314,7 @@ $('[data-save-retry]').onclick=async event=>{
   return;
  }
  button.setAttribute('aria-busy','true');
- await saveNow();button.removeAttribute('aria-busy');
+ try{await saveNow();}catch{setSaveFailure(true);}finally{button.removeAttribute('aria-busy');}
 };
 $('[data-save-export]').onclick=()=>void exportWorkspace();
 function updateSaveLabels(){
