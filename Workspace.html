@@ -15467,7 +15467,9 @@ function calendarMoveTasks(w,from,to,ids,range=null){
  const rows=calendarTasks(from,w),target=calendarTasks(to,w),repeats=calendarRepeats(from,w).filter(t=>ids.has(calendarBlockId(t))),before=calendarMoveSnapshot(w,[from,to],repeats.map(t=>t.rule),from),moving=[],kept=[];
  const available=new Set([...rows.filter(t=>t.text.trim()),...repeats].map(calendarBlockId));
  if([...ids].some(id=>!available.has(id)))return false;
+ const occupied=new Set(target.map(t=>t.id));
  for(let i=0;i<rows.length;){const row=rows[i];if(row.text.trim()&&ids.has(row.id)){const end=calendarSubtreeEnd(rows,i);moving.push(...rows.slice(i,end).map((t,j)=>({...t,depth:t.depth-row.depth,...(range&&!j?{timeBlock:range}:{})})));i=end;}else{kept.push(row);i++;}}
+ if(moving.some(t=>occupied.has(t.id)))return false;
  for(const t of repeats){const id=calendarBlockId(t),day=w.calendar.days[from],block=range||t.timeBlock,reminder=day?.reminders?.[id];t.rule.states[from]='skipped';const row={id:uid(),text:t.text,depth:0,done:t.done,color:t.color};if(validCalendarTimeBlock(block))row.timeBlock={...block};if(validTaskReminder(reminder))row.reminder=copyTaskReminder(reminder);moving.push(row);if(day?.blocks)delete day.blocks[id];if(day?.reminders)delete day.reminders[id];if(day?.colors)delete day.colors[id];}
  if(!moving.length)return false;
  const daysApart=Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000);
@@ -17076,7 +17078,7 @@ function syncInboxButton(button,w){button.textContent='Inbox'+(inboxTasks(w).len
 function placeInboxTask(w,id,key){
  if(workspace()!==w||!validCalendarKey(key))return false;
  const inbox=inboxTasks(w),i=inbox.findIndex(t=>t.id===id);if(i<0)return false;
- const t=inbox[i];writeCalendarDay(key,[...calendarTasks(key,w),{id:t.id,text:t.text,depth:0,done:!!t.done,color:t.color}],w);inbox.splice(i,1);changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Task added to '+calendarDate(key).toLocaleDateString()+'.');return true;
+ const t=inbox[i],dayTasks=calendarTasks(key,w);if(dayTasks.some(row=>row.id===id))return false;writeCalendarDay(key,[...dayTasks,{id:t.id,text:t.text,depth:0,done:!!t.done,color:t.color}],w);inbox.splice(i,1);changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Task added to '+calendarDate(key).toLocaleDateString()+'.');return true;
 }
 const inboxPanels=new WeakMap();
 function refreshInboxPanels(w){for(const panel of $$('.cal-inbox-panel')){const render=inboxPanels.get(panel);if(render?.w===w)render.draw();}}
