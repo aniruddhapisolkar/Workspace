@@ -1781,6 +1781,8 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-group[data-drop-target=true]{outline:2px dashed var(--accent);outline-offset:4px;background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .canvas-group[data-drop-target=true] .canvas-group-header{color:var(--accent)}
 .canvas-card.connection-target{outline:2px dashed var(--accent);outline-offset:5px}.canvas-port:is(:focus-visible,:hover){opacity:1;cursor:crosshair}
+.cal-first-task{width:100%;padding:var(--space-3);text-align:start;border:1px dashed var(--line);border-radius:var(--radius-md);color:var(--muted)}
+.cal-first-task:is(:hover,:focus-visible){color:var(--text);border-color:var(--accent)}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -16071,6 +16073,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
  details.title='New task with time, steps or a reminder';
  details.setAttribute('aria-label',details.title);
  const add=calButton('+ Add task',startTask,'cal-add-task'),move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');add.title='Add a task for '+calendarDate(key).toLocaleDateString();tools.append(add,details,move);bar.append(counter,tools);
+ empty.replaceChildren(calButton('Type your first task…',startTask,'cal-first-task'));
  list.setAttribute('role','group');list.setAttribute('aria-label','Daily checklist');day.append(bar,empty,list,repeating);const overdue=key===calendarKey()?calendarOverdueDisclosure(w,key,openDate):null;if(overdue)day.append(overdue.section);body.append(day);
  let tasks=calendarTasks(key,w),repeats=[];const entries=new Map(),repeatEntries=new Map();
  const fit=input=>{const top=input.scrollTop;input.style.height='auto';input.style.height=Math.max(32,input.scrollHeight)+'px';if(top)input.scrollTop=top;};
