@@ -11365,8 +11365,8 @@ function mountCanvas(view){
   const moveGrip=$('.canvas-move-grip',card);
   if(moveGrip)moveGrip.onpointerdown=event=>startDrag(event,selectionUnit(item),event.currentTarget);
   resize.onkeydown=event=>{
-   if(drag||!(isText?['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']).includes(event.key))return;
-   event.preventDefault();
+   if(item.locked||drag||!(isText?['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']).includes(event.key))return;
+   event.preventDefault();event.stopPropagation();
    if(isText&&['ArrowUp','ArrowDown'].includes(event.key)){
     if(item.collapsed===true)return;
     const height=canvasNoteHeight(card.offsetHeight+(event.key==='ArrowDown'?24:-24));
