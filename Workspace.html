@@ -11388,9 +11388,9 @@ function mountCanvas(view){
    },{passive:true});
   }
   card.onkeydown=event=>{
-   if(event.target!==card||!['Enter',' '].includes(event.key))return;
+   if(event.target!==card||event.isComposing||event.repeat||drag||!['Enter',' '].includes(event.key))return;
    event.preventDefault();setSelection(selectionUnit(item));
-   if(isText&&event.key==='Enter')editInline(card,item);
+   if(event.key==='Enter'){if(isText)editInline(card,item);else $('.canvas-full',card)?.click();}
   };
   layer.append(card);
   cardObserver.observe(card);
