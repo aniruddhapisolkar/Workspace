@@ -15961,10 +15961,17 @@ function mountCalendar(paneEl){
   if(split){const ratio=state.split.ratio??.5;views[0].el.style.flexBasis=(ratio*100)+'%';views[1].el.style.flexBasis=((1-ratio)*100)+'%';}else{views[0].el.style.flexBasis='';views[1].el.style.flexBasis='';}
  }
  function resizeCalendarSplit(e){
-  if(!state.split)return;
+  if(!state.split||e.button!==0||!e.isPrimary)return;
+  const split=state.split,ratioBefore=split.ratio,basis=views.map(view=>view.el.style.flexBasis);
   e.preventDefault();const rect=splitEl.getBoundingClientRect(),stacked=getComputedStyle(splitEl).flexDirection==='column';
-  const move=event=>{if(!state.split)return;const ratio=stacked?Math.max(.2,Math.min(.8,(event.clientY-rect.top)/rect.height)):Math.max(.2,Math.min(.8,(event.clientX-rect.left)/rect.width));state.split.ratio=ratio;views[0].el.style.flexBasis=(ratio*100)+'%';views[1].el.style.flexBasis=((1-ratio)*100)+'%';};
-  const end=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',end);};
+  const move=event=>{if(state.split!==split||event.pointerId!==e.pointerId)return;const ratio=stacked?Math.max(.2,Math.min(.8,(event.clientY-rect.top)/rect.height)):Math.max(.2,Math.min(.8,(event.clientX-rect.left)/rect.width));state.split.ratio=ratio;views[0].el.style.flexBasis=(ratio*100)+'%';views[1].el.style.flexBasis=((1-ratio)*100)+'%';};
+  const end=event=>{
+   if(event.pointerId!==e.pointerId)return;
+   if(event.type==='pointercancel'&&state.split===split){
+    split.ratio=ratioBefore;views.forEach((view,i)=>view.el.style.flexBasis=basis[i]);
+   }
+   document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',end);
+  };
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
  }
  splitDivider.onpointerdown=resizeCalendarSplit;
