@@ -1783,6 +1783,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-card.connection-target{outline:2px dashed var(--accent);outline-offset:5px}.canvas-port:is(:focus-visible,:hover){opacity:1;cursor:crosshair}
 .cal-first-task{width:100%;padding:var(--space-3);text-align:start;border:1px dashed var(--line);border-radius:var(--radius-md);color:var(--muted)}
 .cal-first-task:is(:hover,:focus-visible){color:var(--text);border-color:var(--accent)}
+.cal-direct-reminder{flex:none;color:var(--accent);width:28px;height:28px}.cal-direct-reminder svg{width:14px;height:14px}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -16020,7 +16021,18 @@ function calendarSettingsDialog(){
  form.addEventListener('input',preview);preview();
 }
 
-function calendarUpdateOptions(button,w,key,task){const reminder=taskReminder(w,key,task),label=task.text.trim();button.hidden=!label;button.classList.toggle('has-reminder',!!reminder);const mark=reminder?'bell':'more';if(button.dataset.mark!==mark){button.innerHTML=icon(reminder?'bell':'more');button.dataset.mark=mark;}button.title=reminder?'Reminder · '+reminderLabel(reminder):'Task actions';button.setAttribute('aria-label','Task actions for '+label);button.onclick=e=>calendarTaskActions(w,key,task,e);}
+function calendarUpdateOptions(button,w,key,task){const reminder=taskReminder(w,key,task),label=task.text.trim();button.hidden=!label;button.classList.toggle('has-reminder',!!reminder);const owner=button.parentElement;
+ const direct=owner?.matches('.cal-task-row,.cal-repeat-row');
+ if(direct){
+  let bell=owner.querySelector('.cal-direct-reminder');
+  if(!reminder)bell?.remove();
+  else{
+   if(!bell){bell=calButton('',null,'icon cal-direct-reminder');bell.innerHTML=icon('bell');button.before(bell);}
+   bell.title='Edit reminder · '+reminderLabel(reminder);bell.setAttribute('aria-label',bell.title+' for '+label);
+   bell.onclick=()=>{const live=calendarTaskFor(w,key,calendarBlockId(task));if(live)reminderDialog(w,key,live);};
+  }
+ }
+ const mark=reminder&&!direct?'bell':'more';if(button.dataset.mark!==mark){button.innerHTML=icon(mark);button.dataset.mark=mark;}button.title=reminder&&!direct?'Reminder · '+reminderLabel(reminder):'Task actions';button.setAttribute('aria-label','Task actions for '+label);button.onclick=e=>calendarTaskActions(w,key,task,e);}
 function calendarRolloverDialog(w){
  const today=calendarKey(),days=calendarOverdueDays(today,w),selection=days.flatMap(day=>day.rows.map(({task})=>({key:day.key,task})));
  if(!selection.length){flash('No overdue tasks.');return;}
