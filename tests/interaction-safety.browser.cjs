@@ -234,3 +234,23 @@ test('table resize follows pointer displacement and Escape restores original wid
   await page.keyboard.press('Escape');await page.mouse.up();
   assert.ok(Math.abs((await width())-before)<1);
 });
+
+test('canvas search does not move the camera for a fully visible hit',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    newCanvas();
+    const view=paneViews.get(pane()),n=activeNote();
+    n.canvas.items.push({id:'match',type:'text',x:-60,y:-60,width:200,text:'Needle'});
+    view.refreshCanvas();
+    view.openCanvasFind();
+  });
+  const input=page.locator('.canvas-find input');
+  const card=page.locator('.canvas-card').first();
+  await card.waitFor({timeout:2500});
+  const before=await card.boundingBox();
+  await input.fill('Needle');
+  assert.equal(await card.getAttribute('data-selected'),'true');
+  assert.deepEqual(await card.boundingBox(),before);
+  await input.press('Escape');
+  assert.ok(await page.locator('.canvas-surface').evaluate(el=>document.activeElement===el));
+});
