@@ -14385,7 +14385,11 @@ document.addEventListener('contextmenu',e=>{
   const section=entry?sectionMenuActions(engine,entry.from):[];if(section.length){if(actions.length)actions.push('-');actions.push(...section);}
  }
  if(e.target.closest('.md-table')&&!engine.isReadOnly()){
-  if(actions.length)actions.push('-');actions.push({text:'Edit cells…',icon:'table',run:()=>engine.editTableCells(e.target)},'-',{text:'Align column left',run:()=>engine.contextTable(e.target,'align-left')},{text:'Align column center',run:()=>engine.contextTable(e.target,'align-center')},{text:'Align column right',run:()=>engine.contextTable(e.target,'align-right')},'-',{text:'Add row below',run:()=>engine.contextTable(e.target,'row')},{text:'Add column right',run:()=>engine.contextTable(e.target,'column')},{text:'Delete row',run:()=>engine.contextTable(e.target,'remove-row')},{text:'Delete column',run:()=>engine.contextTable(e.target,'remove-column')},{text:'Delete table',danger:true,run:()=>engine.contextTable(e.target,'remove-table')});
+  if(actions.length)actions.push('-');actions.push({text:'Edit cells…',icon:'table',run:()=>engine.editTableCells(e.target)},
+   {text:'Edit Markdown',run:()=>{
+    const node=e.target.closest('[data-md-block]'),from=Number(node?.dataset.mdSourceStart);
+    if(node?.isConnected&&Number.isInteger(from)){root.focus({preventScroll:true});engine.setSelection({from,to:from});}
+   }},'-',{text:'Align column left',run:()=>engine.contextTable(e.target,'align-left')},{text:'Align column center',run:()=>engine.contextTable(e.target,'align-center')},{text:'Align column right',run:()=>engine.contextTable(e.target,'align-right')},'-',{text:'Add row below',run:()=>engine.contextTable(e.target,'row')},{text:'Add column right',run:()=>engine.contextTable(e.target,'column')},{text:'Delete row',run:()=>engine.contextTable(e.target,'remove-row')},{text:'Delete column',run:()=>engine.contextTable(e.target,'remove-column')},{text:'Delete table',danger:true,run:()=>engine.contextTable(e.target,'remove-table')});
  }
  if(!engine.isReadOnly()&&!e.target.closest('input,textarea,button,select,.media,.math-widget')){
   const block=e.target.closest('[data-md-block]'),target=block?.parentElement===root?block:root;engine.remember();const selection=engine.selection(),source=engine.source();if(actions.length)actions.push('-');actions.push({text:'Add margin note…',shortcut:'Ctrl/⌘ Alt M',run:()=>engine.addMarginNote(target)},{text:'Paste as plain text',run:()=>void pastePlainFromClipboard(engine,selection,source)});
