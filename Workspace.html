@@ -1718,6 +1718,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 #toast,#reminder-toast{max-width:calc(100vw - var(--space-6));overflow-wrap:anywhere}
 #save-warning span{min-width:0;overflow-wrap:anywhere}
 #dialog .buttons button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#dialog form[aria-busy=true] button[type=submit],#save-warning [aria-busy=true]{cursor:progress;color:var(--muted);border-color:var(--line)}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
