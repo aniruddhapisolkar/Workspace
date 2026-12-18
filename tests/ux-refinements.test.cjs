@@ -2411,7 +2411,9 @@ test('a save rejected because another tab changed the workspace shows a persiste
   ctx.wsConcurrent=false;ctx.saveFailure=false;ctx.setSaveFailure(true);
   assert.equal(label.textContent,'Changes could not be saved.','an ordinary save failure keeps the generic banner text');
   assert.equal(retry.textContent,'Retry save','an ordinary failure keeps the retry action');
-  assert.ok(html.includes("if(wsConcurrent){location.reload();return;}"),'the warning button reloads the tab when the conflict is active');
+  const retryHandler=section("if(wsConcurrent){","button.setAttribute('aria-busy','true')");
+  assert.ok(retryHandler.includes('if(!dirty){location.reload();return;}'));
+  assert.match(retryHandler,/confirmAction\('Reload this tab\?'[^;]+location.reload\(\)/);
 });
 
 test('an import whose save fails warns instead of only flashing success', () => {
