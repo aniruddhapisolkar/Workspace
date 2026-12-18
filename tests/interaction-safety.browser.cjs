@@ -58,3 +58,17 @@ test('dialog ignores duplicate submits during async work',async t=>{
     return [calls,busy,form.hasAttribute('aria-busy')];
   }),[1,'true',false]);
 });
+
+test('long review content fits mobile in both themes',async t=>{
+  const page=await open(t,{viewport:{width:360,height:640},hasTouch:true,reducedMotion:'reduce'});
+  for(const theme of ['dark','light']){
+    assert.deepEqual(await page.evaluate(theme=>{
+      settings().theme=theme;applySettings();
+      const d=showDialog('Title'.repeat(40),'<div class="quiet-import-row"><div>'+('file'.repeat(60))+'</div><select><option>Replace</option></select></div>',()=>{});
+      const b=d.querySelector('button.primary');
+      return [d.scrollWidth<=d.clientWidth+1,b.offsetHeight>=44,getComputedStyle(b).transitionDuration,document.activeElement.tagName];
+    },theme),[true,true,'0s','SELECT']);
+    await page.keyboard.press('Escape');
+    await page.locator('#dialog').waitFor({state:'hidden'});
+  }
+});
