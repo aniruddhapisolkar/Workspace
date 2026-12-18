@@ -1760,6 +1760,8 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .cal-time-block:not(.compact) .cal-block-handle{height:7px}
 .cal-time-block .cal-block-handle:hover::after,.cal-time-block[data-selected=true] .cal-block-handle::after{opacity:1;background:var(--accent);height:2px}
 @media(hover:none){.cal-block-handle::after{opacity:.8}}
+.cal-time-block[data-locked=true] .cal-block-lock{opacity:1;color:var(--text)}
+.cal-time-block[data-locked=true]:hover{cursor:pointer;box-shadow:inset 0 0 0 1px var(--muted)}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
