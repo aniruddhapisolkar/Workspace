@@ -17348,6 +17348,7 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
    }},{text:'Delete…',run:()=>confirmAction('Delete undated task?',task.text,()=>{const i=inboxTasks(w).indexOf(task);if(i>=0)inboxTasks(w).splice(i,1);changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);},'Delete')}],e)));
    const target=calendarState(w).date;
    const place=calButton(calendarDate(target).toLocaleDateString(undefined,{month:'short',day:'numeric'}),()=>{
+    if(target!==calendarState(w).date){draw();return;}
     if(placeInboxTask(w,task.id,target))$('form input',panel)?.focus({preventScroll:true});
    },'cal-place-date');
    place.title='Schedule for '+calendarDate(target).toLocaleDateString();
