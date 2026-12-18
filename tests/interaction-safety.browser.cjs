@@ -191,3 +191,26 @@ test('only empty files bypass Trash even across reload',async t=>{
     return [!!noteBy(blank),!!noteBy(canvas),!!n.deleted,sourceForNote(n)];
   },ids),[false,false,false,'keep this']);
 });
+
+test('timeline shows a provisional duration and Escape leaves storage untouched',async t=>{
+  const page=await open(t);
+  const before=await page.evaluate(()=>{
+    const w=workspace(),date='2027-04-12';
+    writeCalendarDay(date,[{id:'block',depth:0,text:'Review',timeBlock:{start:660,end:720}}],w);
+    const body=document.createElement('div');
+    body.style.cssText='position:fixed;inset:0;overflow:auto;background:white;z-index:40';
+    document.body.append(body);
+    mountCalendarTimeline(w,{date,mode:'day'},body,document.querySelector('.pane'));
+    return JSON.stringify(w.calendar);
+  });
+  const block=page.locator('.cal-time-block[data-block-id="block"]');
+  await block.scrollIntoViewIfNeeded();
+  const box=await block.boundingBox();
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+30,{steps:4});
+  const hint=page.locator('.cal-drag-hint');
+  assert.match(await hint.innerText({timeout:2000}),/60|1h/);
+  await page.keyboard.press('Escape');await page.mouse.up();
+  assert.equal(await hint.count(),0);
+  assert.equal(await page.evaluate(()=>JSON.stringify(workspace().calendar)),before);
+});
