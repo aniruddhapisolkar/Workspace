@@ -16121,8 +16121,21 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   check.onchange=()=>{const current=calendarTaskFor(w,key,row.dataset.calendarTaskId);if(current){setCalendarRepeatDone(current,key,check.checked);changed(null,false);refreshCalendarViews(w,key);}};return {row,check,text,mark,time,options};}
  function reconcile(root,rows,map,make,update){const ids=new Set(rows.map(t=>calendarBlockId(t)));for(const [id,entry] of map)if(!ids.has(id)){entry.row.remove();map.delete(id);}let cursor=root.firstChild;for(const task of rows){const id=calendarBlockId(task);let entry=map.get(id);if(!entry){entry=make(task);map.set(id,entry);}if(entry.row!==cursor)root.insertBefore(entry.row,cursor);cursor=entry.row.nextSibling;const reminder=taskReminder(w,key,task),signature=JSON.stringify([task.text,task.depth,task.done,task.timeBlock,task.color,reminder,task.rule&&calendarRepeatLabel(task.rule)]);if(signature!==entry.signature){paintTaskColor(entry.row,task);update(entry,task);entry.signature=signature;}}}
  function sync(){
+  const progress=new Map(),parents=[];
+  for(const row of tasks){
+   while(parents.length&&parents.at(-1).depth>=row.depth)parents.pop();
+   if(row.text.trim())for(const parent of parents){
+    const count=progress.get(parent.id);count.total++;if(row.done)count.done++;
+   }
+   progress.set(row.id,{total:0,done:0});parents.push(row);
+  }
+  for(const [id,entry] of entries){
+   const stats=progress.get(id);if(!stats)continue;
+   const state=stats.done+'/'+stats.total+'/'+calendarStepExpanded(w,id);
+   if(state!==entry.stepState){entry.signature=null;entry.stepState=state;}
+  }
   reconcile(list,tasks,entries,regular,(entry,t)=>{
-   const stats=calendarStepStats(tasks,tasks.indexOf(t)),open=calendarStepExpanded(w,t.id);
+   const stats=progress.get(t.id),open=calendarStepExpanded(w,t.id);
    entry.row.classList.toggle('done',t.done);entry.row.classList.toggle('cal-task-step',t.depth>0);entry.row.style.setProperty('--task-depth',Math.min(t.depth,16));entry.check.checked=t.done;entry.check.setAttribute('aria-label','Complete '+(t.text.trim()||'task'));entry.input.setAttribute('aria-label',t.depth>0?'Step':'Task');entry.input.placeholder=t.depth>0?'Step':quickTaskPlaceholder;
    entry.steps.hidden=!stats.total;entry.steps.textContent=stats.total?stats.done+'/'+stats.total:'';entry.steps.setAttribute('aria-expanded',String(open));entry.steps.setAttribute('aria-label',(open?'Hide':'Show')+' '+(stats.total===1?'step':stats.total+' steps')+' for '+t.text);entry.steps.title=(open?'Hide':'Show')+' steps';
    if(entry.input.value!==t.text){const focused=document.activeElement===entry.input,start=entry.input.selectionStart,end=entry.input.selectionEnd;entry.input.value=t.text;if(focused)entry.input.setSelectionRange(Math.min(start,t.text.length),Math.min(end,t.text.length));}fit(entry.input);updateDraftTime(entry.time,entry.input,t);calendarUpdateOptions(entry.options,w,key,t);
