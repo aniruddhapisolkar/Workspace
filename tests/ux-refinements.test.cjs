@@ -944,20 +944,22 @@ test('file deletion undo, redo and Trash recovery update source and persistent l
   ctx.restoreTrashedNotes(['a'],true);assert.equal(target.deleted,0);assert.equal(owner.source,'New '+original);assert.equal(w.trashLinks.length,0);
 });
 
-test('empty notes and canvases move to Trash and undo together with other files', async () => {
+test('empty files bypass Trash and only populated files can be restored', async () => {
   const w={id:'w',notes:[{id:'empty-note',title:'Empty',html:''},{id:'empty-canvas',type:'canvas',canvas:{items:[]}},{id:'full',html:'<p>Text</p>'}],folders:[],panes:[]};
   const treeEntries=[],deletionHistories=new Map(),selected=new Set(),selectedFolders=new Set(),toasts=[];
   let prepared,detached;
   const ctx=vm.createContext({workspace:()=>w,noteBy:id=>w.notes.find(note=>note.id===id),treeEntries,deletionHistories,selected,selectedFolders,currentPane:0,activeFolder:null,anchorId:null,
+    wsLoadMany:async()=>{},purgeFilesForever:(_w,removed)=>{_w.notes=_w.notes.filter(n=>!removed.has(n.id));},
     quietTrashChecks:new WeakSet(),flushPendingNoteHTML(){},prepareTrashLinkOwners:async(_w,ids)=>{prepared=[...ids];return [];},detachTrashLinks:(_w,ids)=>{detached=[...ids];},
     clearSelections(){},collapseEmptyPanes(){},changed(){},render(){},flash(){},invalidateWorkspaceIndex(){},restoreTrashLinks(){},
     structuredClone,toastTimer:0,clearTimeout(){},setTimeout(){return 0;},calButton:(text,run)=>({text,run}),$:()=>({append:button=>toasts.push(button),focus(){}})
   });
   ctx.workspaceFileTimelines=new WeakMap();
-  vm.runInContext(section('let fileHistoryOrder=', 'function recordFileImports(')+section('async function moveToTrash(', 'function isEditableTarget('),ctx);
+  vm.runInContext(section('let fileHistoryOrder=', 'function recordFileImports(')+section('function emptyWorkspaceFile(', 'function isEditableTarget('),ctx);
   const ids=w.notes.map(note=>note.id);
   await ctx.trashNotes(ids);
-  assert.deepEqual(prepared,ids);assert.deepEqual(detached,ids);
+  assert.deepEqual(prepared,ids);assert.deepEqual(detached,['full']);
+  assert.deepEqual(w.notes.map(n=>n.id),['full']);
   assert.ok(w.notes.every(note=>note.deleted));assert.equal(toasts.at(-1).text,'Undo');
   assert.equal(ctx.undoNoteDeletionPrepared(false),true);assert.ok(w.notes.every(note=>!note.deleted));
 });
