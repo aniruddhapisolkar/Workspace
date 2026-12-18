@@ -11756,7 +11756,7 @@ function mountCanvas(view){
  surface.onpointermove=event=>{if(pinch||touchPointers.size>=2)return;if(drag&&event.pointerId===drag.pointer){dragTo(event);trackCanvasAutoPan(event);}};
  surface.onpointerup=event=>endDrag(event);
  surface.onpointercancel=event=>endDrag(event,true);
- surface.onlostpointercapture=event=>{if(event.target===drag?.captureTarget)endDrag(event);};
+ surface.onlostpointercapture=event=>{if(event.target===drag?.captureTarget)endDrag(event,true);};
  surface.ondragstart=event=>{if(drag)event.preventDefault();};
  surface.addEventListener('pointerenter',event=>{invalidateSurfaceRect();trackGridPointer(event);});
  surface.addEventListener('pointermove',trackGridPointer);
