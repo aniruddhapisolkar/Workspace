@@ -16100,6 +16100,10 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   input.onblur=()=>{if(!edited||workspace()!==w||!tasks.includes(task))return;edited=false;if(task.depth>0)return;const plan=parseQuickCalendarTask(task.text,key);if(!plan.range)return;commitQuick(plan);save();sync();if(plan.nextKey)refreshCalendarViews(w,plan.nextKey,paneEl);};
   input.onkeydown=e=>{
    if(e.isComposing)return;const i=tasks.indexOf(task),caret=input.selectionStart;
+   if(i<0)return;
+   if(e.key==='Escape'&&!input.value&&!task.depth&&i===tasks.length-1&&!calendarTasks(key,w).some(row=>row.id===task.id)){
+    e.preventDefault();e.stopPropagation();tasks.pop();sync();add.focus({preventScroll:true});return;
+   }
    if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();e.stopPropagation();const was=task.depth,next=e.key==='ArrowLeft'?Math.max(0,task.depth-1):i?Math.min(16,tasks[i-1].depth+1,task.depth+1):0,delta=next-was,end=calendarSubtreeEnd(tasks,i);
    if(delta>0&&tasks.slice(i,end).some(row=>row.depth>=16))return;
    for(let j=i;j<end;j++)tasks[j].depth=Math.max(0,Math.min(16,tasks[j].depth+delta));if(next>was&&tasks[i-1])calendarStepState(w).add(tasks[i-1].id);save();sync();}
