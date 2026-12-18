@@ -11227,6 +11227,7 @@ function mountCanvas(view){
   card._canvasItem=item;card.style.setProperty('--canvas-image-radius',imageRadiusValue(item.borderRadius||0)+'px');
   if(isPdf)card.classList.add('canvas-card-pdf');
   card.tabIndex=0;
+  card.setAttribute('aria-description',isText?'Double-click to edit text. Drag the card to move it.':'Double-click to open. Drag the card to move it.');
   card.oncontextmenu=event=>{if(event.target.closest('input,textarea,.editor')&&!(selected.has(item)&&selected.size>1))return;const unit=selectionUnit(item),members=selected.size===1&&selected.has(item)?[item]:unit;selectionContextMenu(event,members);};
   card.setAttribute('aria-label',isText?'Text card':asset?.name||(isImage?'Image card':'PDF card'));
   let header='',tools;
