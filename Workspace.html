@@ -3634,7 +3634,7 @@ function inlineSource(e) {
         if ("[" === t[n] && o++, "]" === t[n] && 0 === --o) break;
       } else n++;
       const id=/^(?:note:|#note-)([\w-]+)$/i.exec(e.href)?.[1];
-      const a=id?' data-note-link="'+esc(id)+'" data-quiet-link-source="'+esc(t)+'"'+(!quietNoteAvailable(noteBy(id))?' data-link-broken="true"':''):'';
+      const a=id?' data-note-link="'+esc(id)+'" data-quiet-link-source="'+esc(t)+'"'+(!quietNoteAvailable(noteBy(id))?' data-link-broken="true"':''):' data-quiet-link-source="'+esc(t)+'"';
       return '<span class="md-inline">' + marker("[") + '<a class="md-link" target="_blank" rel="noopener noreferrer" href="'+esc(e.href)+'"' + a + ">" + inlineSource(t.slice(1, n)) + "</a>" + marker(t.slice(n)) + "</span>";
     }
     return esc(t);
@@ -14308,7 +14308,15 @@ document.addEventListener('contextmenu',e=>{
  if(e.defaultPrevented)return;const documentBody=e.target.closest('.document'),root=e.target.closest('.source-editor')||(documentBody&&!e.target.closest('input,textarea,button,select,.media,.math-widget')?$('.source-editor',documentBody):null),engine=root&&sourceEditors.get(root);if(!engine)return;
  const actions=[],selected=getSelection(),canExtract=!!selectionExtractionOwner(engine)&&selected.rangeCount&&!selected.isCollapsed&&root.contains(selected.anchorNode)&&root.contains(selected.focusNode);
  if(canExtract){const range=engine.extractionSelection();if(range.from<range.to)actions.push({text:'Extract selection to note…',run:()=>extractNoteSelection(engine,range)});}
- const linkNav=navigationFor(e.target);if(linkNav&&navigationNote(linkNav))actions.push({text:workspace().panes.length<2?'Open link in split':'Open link in other split',icon:'split',run:()=>openNavigationInSplit(linkNav)});
+ const linkNav=navigationFor(e.target);
+ if(linkNav&&!engine.isReadOnly()&&root.contains(linkNav.element)){
+  const source=engine.source(),range=engine.quietLinkRange(linkNav.element);
+  if(range)actions.push({text:'Edit link text and destination',icon:'link',run:()=>{
+   if(!root.isConnected||engine.isReadOnly()||source!==engine.source())return;
+   root.focus({preventScroll:true});engine.setSelection(range);
+  }});
+ }
+ if(linkNav&&navigationNote(linkNav))actions.push({text:workspace().panes.length<2?'Open link in split':'Open link in other split',icon:'split',run:()=>openNavigationInSplit(linkNav)});
  const task=engine.checklistText(e.target);if(task)actions.push({text:'Schedule task…',icon:'calendar',run:()=>scheduleNoteChecklist(task)});
  const checklist=e.target.closest('.md-task-line,.checklist-filter-toggle')?engine.checklistActions(e.target):[];
  if(checklist.length){if(actions.length)actions.push('-');actions.push(...checklist);}
