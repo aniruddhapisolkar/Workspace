@@ -14537,7 +14537,8 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
    block.onpointerdown=e=>{
     if(locked||e.button!==0||e.target.closest('button,.cal-block-steps'))return;
     cancelGesture?.();block.focus({preventScroll:true});const pointer=e.pointerId,edge=e.target.closest('[data-resize]')?.dataset.resize,origin={x:e.clientX,y:e.clientY,top:body.scrollTop},originalColumn=column;
-    let next={...range},targetKey=key,dragging=false,latest=e,frame=0;block.setPointerCapture(pointer);
+    let next={...range},targetKey=key,dragging=false,latest=e,frame=0;
+    const hint=calElement('output','cal-drag-hint');hint.style.cssText='position:fixed;pointer-events:none;z-index:100;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-md);padding:6px 10px;max-width:calc(100vw - 16px);font-size:12px';block.setPointerCapture(pointer);
     function update(event){
      latest=event;if(!dragging&&Math.hypot(event.clientX-origin.x,event.clientY-origin.y)<4)return;
      dragging=true;draggedBlock=true;block.classList.add('dragging');
@@ -14547,10 +14548,14 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
      else if(edge==='top')next={start:Math.max(0,Math.min(range.end-1,range.start+delta)),end:range.end};
      else{const from=Math.max(0,Math.min(1440-(range.end-range.start),range.start+delta));next={start:from,end:from+range.end-range.start};if(!task.rule){const target=columns.find(col=>{const r=col.getBoundingClientRect();return event.clientX>=r.left&&event.clientX<r.right;});if(target){targetKey=target.dataset.timeDate;block.style.transform='translateX('+(target.getBoundingClientRect().left-originalColumn.getBoundingClientRect().left)+'px)';}}block.style.left='3px';block.style.width='calc(100% - 6px)';}
      position(next,targetKey);
+    if(!hint.isConnected)document.body.append(hint);
+    hint.textContent=calendarDate(targetKey).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+calendarTimeSpan(next);
+    hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,event.clientX+14))+'px';
+    hint.style.top=Math.max(8,event.clientY-hint.offsetHeight-16)+'px';
     }
     function autoScroll(){if(!dragging)return;const rect=body.getBoundingClientRect();if(latest.clientY>rect.bottom-38)body.scrollTop+=10;else if(latest.clientY<rect.top+65)body.scrollTop-=10;if(keys.length>1){if(latest.clientX>rect.right-25)body.scrollLeft+=8;else if(latest.clientX<rect.left+25)body.scrollLeft-=8;}update(latest);frame=requestAnimationFrame(autoScroll);}
     function move(event){if(event.pointerId!==pointer)return;event.preventDefault();update(event);if(dragging&&!frame)frame=requestAnimationFrame(autoScroll);}
-    function cleanup(){cancelAnimationFrame(frame);block.removeEventListener('pointermove',move);block.removeEventListener('pointerup',up);block.removeEventListener('pointercancel',cancel);block.removeEventListener('lostpointercapture',cancel);document.removeEventListener('keydown',escape,true);if(block.hasPointerCapture(pointer))block.releasePointerCapture(pointer);cancelGesture=null;}
+    function cleanup(){hint.remove();cancelAnimationFrame(frame);block.removeEventListener('pointermove',move);block.removeEventListener('pointerup',up);block.removeEventListener('pointercancel',cancel);block.removeEventListener('lostpointercapture',cancel);document.removeEventListener('keydown',escape,true);if(block.hasPointerCapture(pointer))block.releasePointerCapture(pointer);cancelGesture=null;}
     function up(event){if(event.pointerId!==pointer)return;cleanup();if(dragging){event.preventDefault();if(!saveBlock(key,task,targetKey,next)){originalColumn.append(block);position(range);block.classList.remove('dragging');block.style.transform='';block.style.left='calc('+placement.lane/placement.count*100+'% + 3px)';block.style.width='calc('+100/placement.count+'% - 6px)';}}}
     function cancel(){cleanup();if(dragging){originalColumn.append(block);position(range);block.classList.remove('dragging');block.style.transform='';block.style.left='calc('+placement.lane/placement.count*100+'% + 3px)';block.style.width='calc('+100/placement.count+'% - 6px)';}}
     function escape(event){if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();cancel();}}
