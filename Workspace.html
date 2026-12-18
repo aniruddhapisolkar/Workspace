@@ -12164,7 +12164,7 @@ function askName(title,value,callback,{blankExportName=''}={}){
  showDialog(title,'<label for="name-field">Name</label><input id="name-field" name="name" value="'+esc(value)+'"'+(blankExportName?' aria-describedby="name-field-help"':' required')+' maxlength="500">'+(blankExportName?'<p id="name-field-help">Leave blank to export as '+esc(blankExportName)+'.</p>':''),data=>{
   const name=data.get('name').trim();if(!name&&!blankExportName)return;$('#dialog').close();callback(name);
  });
- setTimeout(()=>$('#name-field')?.select(),0);
+ const field=$('#name-field');setTimeout(()=>{if(field?.isConnected&&document.activeElement===field)field.select();},0);
 }
 function suggestedNoteTitle(source){return (String(source||'').split(/\r?\n/).find(line=>line.trim())||'New Note').replace(/^\s*(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s*)?)/,'').replace(/[*_`]/g,'').trim().slice(0,100)||'New Note';}
 function createStandaloneSourceNote(w,folder,title,source,formatting={}){
