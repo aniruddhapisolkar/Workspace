@@ -16014,9 +16014,12 @@ function calendarUpdateOptions(button,w,key,task){const reminder=taskReminder(w,
 function calendarRolloverDialog(w){
  const today=calendarKey(),days=calendarOverdueDays(today,w),selection=days.flatMap(day=>day.rows.map(({task})=>({key:day.key,task})));
  if(!selection.length){flash('No overdue tasks.');return;}
+ const reviewed=JSON.stringify(selection);
  const d=showDialog('Move overdue tasks','<p class="cal-feature-note">Move all '+selection.length+' unfinished overdue tasks. Completed steps move with a selected parent. Repeating series are unchanged.</p><p class="cal-feature-note">Moving to Inbox removes dates, time blocks and reminders; steps become individual tasks.</p><div class="cal-feature-actions"><button type="button" data-roll="today">Today</button><button type="button" data-roll="tomorrow">Tomorrow</button><button type="button" data-roll="inbox">Inbox</button></div><p class="cal-feature-note" data-roll-error role="status"></p>');
  for(const b of $$('[data-roll]',d))b.onclick=()=>{
   if(workspace()!==w||calendarKey()!==today){$('[data-roll-error]',d).textContent='The day or workspace changed. Close and try again.';return;}
+  const current=calendarOverdueDays(today,w).flatMap(day=>day.rows.map(({task})=>({key:day.key,task})));
+  if(JSON.stringify(current)!==reviewed){$('[data-roll-error]',d).textContent='Overdue tasks changed. Reopen to review them.';return;}
   const action=b.dataset.roll==='inbox'?'inbox':'move',target=b.dataset.roll==='tomorrow'?moveCalendarDate(today,'day',1):today;
   const plan=calendarManageCleanupPlan(w,selection,action,target);
   if(plan.error||!calendarManageCommit(w,plan)){$('[data-roll-error]',d).textContent=plan.error||'Tasks changed. Close and try again.';return;}d.close();
