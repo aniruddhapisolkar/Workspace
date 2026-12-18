@@ -15965,7 +15965,9 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   const row=calElement('div','cal-task-row'),check=calElement('input'),input=calElement('textarea','cal-task-text'),steps=calButton('',null,'cal-step-toggle'),time=timeBadge(),options=calButton('⋯',null,'icon cal-task-options');
   check.type='checkbox';input.rows=1;input.autocomplete='off';input.title=quickTaskHelp;input.setAttribute('aria-description',quickTaskHelp);input.dataset.calTaskText='';row.dataset.calendarTaskId=task.id;steps.hidden=true;row.append(check,input,steps,time,options);
   steps.onclick=()=>{const current=tasks.find(item=>item.id===task.id);if(!current)return;if(calendarStepExpanded(w,current.id))calendarStepState(w).delete(current.id);else calendarStepState(w).add(current.id);sync();};
-  check.onchange=()=>{task.done=check.checked;row.classList.toggle('done',task.done);save();};
+  check.onchange=()=>{task.done=check.checked;row.classList.toggle('done',task.done);save();
+   if(task.depth>0)sync();
+  };
   let edited=false;
   function commitQuick(plan){if(task.depth>0||!plan.range)return;applyQuickCalendarTask(w,task,plan);if(plan.nextKey)flash('Continues on '+plan.nextKey+' as a separate time block.');}
   input.oninput=()=>{edited=true;task.text=input.value;check.setAttribute('aria-label','Complete '+(task.text.trim()||'task'));calendarUpdateOptions(options,w,key,task);updateDraftTime(time,input,task);fit(input);save();};
