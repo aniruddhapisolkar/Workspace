@@ -274,3 +274,18 @@ test('day checklist creates tasks without a dialog and retains the detailed form
   await page.locator('.cal-day-actions button').nth(1).click();
   assert.ok(await page.locator('#task-editor-name').isVisible());
 });
+
+test('step completion refreshes its parent and reminder bell opens the correct editor',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    const w=workspace(),key='2029-07-10',host=document.createElement('div');
+    host.style.cssText='position:fixed;inset:0;z-index:60;background:white';document.body.append(host);
+    writeCalendarDay(key,[{id:'p',depth:0,text:'Work',reminder:{at:Date.now()+3600000}},{id:'c',depth:1,text:'Step'}],w);
+    mountCalendarDay(w,key,host,document.querySelector('.pane'),()=>{});
+  });
+  const steps=page.locator('.cal-step-toggle').first();
+  await steps.click();await page.locator('.cal-task-step input[type=checkbox]').click();
+  assert.equal(await steps.textContent(),'1/1');
+  await page.locator('.cal-direct-reminder').first().click();
+  assert.ok(await page.locator('#reminder-at').isVisible());
+});
