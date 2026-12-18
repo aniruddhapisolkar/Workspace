@@ -13,7 +13,7 @@ async function open(t,options={}){
   page.on('pageerror',error=>errors.push(error.message));
   t.after(async()=>{await page.close();assert.deepEqual(errors,[]);});
   await page.goto(pathToFileURL(resolve(__dirname,'../Workspace.html')).href);
-  await page.locator('#new-note-btn').waitFor();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
   await page.evaluate(()=>saveNow());
   return page;
 }
@@ -69,7 +69,7 @@ test('long review content fits mobile in both themes',async t=>{
       return [d.scrollWidth<=d.clientWidth+1,b.offsetHeight>=44,getComputedStyle(b).transitionDuration,document.activeElement.tagName];
     },theme),[true,true,'0s','SELECT']);
     await page.keyboard.press('Escape');
-    await page.locator('#dialog').waitFor({state:'hidden'});
+    await page.locator('#dialog[open]').waitFor({state:'detached',timeout:2000});
   }
 });
 
@@ -104,7 +104,7 @@ test('failed database write keeps text for a successful retry and reload',async 
     return [failed,pending,await saveNow(),n.id];
   });
   assert.deepEqual(result.slice(0,3),[false,true,true]);
-  await page.reload();await page.locator('#new-note-btn').waitFor();
+  await page.reload();await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
   assert.equal(await page.evaluate(async id=>{
     const n=noteBy(id);await wsLoadNote(n);return sourceForNote(n);
   },result[3]),'recover me');
