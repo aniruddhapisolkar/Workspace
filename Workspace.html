@@ -12153,7 +12153,11 @@ function wireDurationPresets(dialog){
  }
 }
 function showDialog(title,body,submit=null,label='Save',className=''){const active=document.activeElement;closeNoteFind();for(const view of documentOutlineViews.values())view.close();hideFloating();closeMenu();const d=$('#dialog'),opener=d.contains(active)?d._opener:active;
- if(d.open)d.close();d._opener=opener;releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const values=new FormData(e.currentTarget);try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}}};wireDurationPresets(d);wireCustomTimePickers(d);d.showModal();
+ if(d.open)d.close();d._opener=opener;releaseAttachmentImages(d);d.className=className;$('#dialog-content').innerHTML='<header class="dialog-header"><h2 id="dialog-title">'+esc(title)+'</h2><button class="dialog-close" aria-label="Close dialog" type="button">'+icon('close')+'</button></header><form>'+body+(submit?'<div class="buttons"><button type="button" class="secondary" data-cancel>Cancel</button><button class="primary" type="submit">'+label+'</button></div>':'')+'</form>';$('.dialog-close',d).onclick=()=>d.close();$('[data-cancel]',d)?.addEventListener('click',()=>d.close());$('form',d).onsubmit=async e=>{e.preventDefault();if(submit){const form=e.currentTarget;
+ if(form.getAttribute('aria-busy')==='true')return;
+ const values=new FormData(form);form.setAttribute('aria-busy','true');
+ try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}
+ finally{form.removeAttribute('aria-busy');}}};wireDurationPresets(d);wireCustomTimePickers(d);d.showModal();
  const first=[...d.querySelectorAll('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary')].find(field=>!field.disabled&&field.getClientRects().length);
  (first||$('.dialog-close',d))?.focus({preventScroll:true});return d;}
 function askName(title,value,callback,{blankExportName=''}={}){
