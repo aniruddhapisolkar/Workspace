@@ -254,3 +254,23 @@ test('canvas search does not move the camera for a fully visible hit',async t=>{
   await input.press('Escape');
   assert.ok(await page.locator('.canvas-surface').evaluate(el=>document.activeElement===el));
 });
+
+test('day checklist creates tasks without a dialog and retains the detailed form',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    const host=document.createElement('div');
+    host.style.cssText='position:fixed;inset:0;z-index:60;background:white';document.body.append(host);
+    mountCalendarDay(workspace(),'2028-09-12',host,document.querySelector('.pane'),()=>{});
+  });
+  await page.locator('.cal-first-task').click();
+  const input=page.locator('.cal-task-text').first();
+  assert.ok(await input.evaluate(el=>el===document.activeElement));
+  await input.press('Escape');
+  assert.equal(await page.locator('.cal-task-text').count(),0);
+  await page.locator('.cal-day-actions button').first().click();
+  await input.fill('Buy paper');await input.press('Enter');
+  assert.equal(await page.evaluate(()=>calendarTasks('2028-09-12')[0].text),'Buy paper');
+  assert.equal(await page.locator('#dialog[open]').count(),0);
+  await page.locator('.cal-day-actions button').nth(1).click();
+  assert.ok(await page.locator('#task-editor-name').isVisible());
+});
