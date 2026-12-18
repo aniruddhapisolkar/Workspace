@@ -9938,6 +9938,7 @@ function mountCanvas(view){
  surface.append(findBar);const findInput=$('input',findBar),findOutput=$('output',findBar);let findIndex=0,findMatches=[];
  function stepCanvasFind(step=0){
   const term=findInput.value.trim().toLocaleLowerCase();findMatches=term?items.filter(item=>[item.text,item.caption,w.assets[item.asset]?.name,groups.get(item.groupId)?.model.label].some(value=>String(value||'').toLocaleLowerCase().includes(term))):[];
+  for(const button of $$('[data-prev],[data-next]',findBar))button.disabled=!findMatches.length;
   if(!findMatches.length){findIndex=0;findOutput.textContent=term?'0 matches':'';return;}
   findIndex=(findIndex+step+findMatches.length)%findMatches.length;const item=findMatches[findIndex],box=visualBox(item);
   cancelCameraFlight();setSelection([item],true);
