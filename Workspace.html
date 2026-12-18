@@ -12223,7 +12223,9 @@ function showDialog(title,body,submit=null,label='Save',className=''){const acti
  (first||$('.dialog-close',d))?.focus({preventScroll:true});return d;}
 function askName(title,value,callback,{blankExportName=''}={}){
  showDialog(title,'<label for="name-field">Name</label><input id="name-field" name="name" value="'+esc(value)+'"'+(blankExportName?' aria-describedby="name-field-help"':' required')+' maxlength="500">'+(blankExportName?'<p id="name-field-help">Leave blank to export as '+esc(blankExportName)+'.</p>':''),data=>{
-  const name=data.get('name').trim();if(!name&&!blankExportName)return;$('#dialog').close();callback(name);
+  const name=data.get('name').trim();if(!name&&!blankExportName){
+   const field=$('#name-field');field.setCustomValidity('Enter a name.');field.reportValidity();field.oninput=()=>field.setCustomValidity('');return;
+  }$('#dialog').close();callback(name);
  });
  const field=$('#name-field');setTimeout(()=>{if(field?.isConnected&&document.activeElement===field)field.select();},0);
 }
