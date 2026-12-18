@@ -15039,6 +15039,7 @@ maintainWikiReferences=function(rows){
    const parsed=parseWikiLink(span.raw);if(!parsed.file||!span.target)continue;
    if(wikiNotePath(span.target)===span.path&&resolveWikiLink(span.raw,row.owner).note===span.target)continue;
    const path=wikiLinkPath(span.target),dest=path+(/\.md$/i.test(parsed.file)&&!isMediaFile(span.target)&&!/\.md$/i.test(path)?'.md':'')+parsed.suffix;
+if(span.target.type!=='image'&&resolveWikiLink(dest,row.owner).note!==span.target)continue;
    const direct=span.target.type==='image'&&(/[\[\]#|]/.test(path)||resolveWikiLink(dest,row.owner).note!==span.target);
    edits.push({...span,text:direct?'['+(parsed.alias??wikiFileName(span.target)).replace(/[\\\[\]]/g,'\\$&')+'](note:'+span.target.id+')':'[['+dest+(parsed.alias===null?'':'|'+parsed.alias)+']]'});
   }
