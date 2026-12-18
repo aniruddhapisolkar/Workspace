@@ -1698,6 +1698,12 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 #dialog .dialog-header h2{min-width:0;overflow-wrap:anywhere}
 #dialog .dialog-close{flex:none}
 #dialog .buttons{flex-wrap:wrap;row-gap:var(--space-2)}
+#dialog :is(.quiet-context,.cal-context-date,.quiet-task-name,.cal-setting-error){overflow-wrap:anywhere}
+@media(max-width:480px){
+ #dialog .quiet-import-row{flex-wrap:wrap;align-items:flex-start;gap:var(--space-2)}
+ #dialog .quiet-import-row>div{flex-basis:100%}
+ #dialog .quiet-import-row select{max-width:100%}
+}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
