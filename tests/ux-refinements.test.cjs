@@ -2091,6 +2091,7 @@ test('the storage bar ends match: sub-visible segments are not rendered after th
   assert.ok(html.includes('.storage-segment:first-child{border-top-left-radius:inherit;border-bottom-left-radius:inherit}') && html.includes('.storage-segment:last-child{border-top-right-radius:inherit;border-bottom-right-radius:inherit}'), 'the first and last visible segments mirror each other with inherited end radii');
   assert.ok(html.includes('.storage-segment:last-child{border-right:0}'), 'the last visible segment carries no divider line at the right end');
   assert.ok(!/\.title\s*=/.test(mount), 'storage segments carry no native tooltip');
+  assert.ok(html.includes(".workspace-tooltip,.storage-bar,#tree .tree-row"), 'the storage bar is excluded from the shared hover tooltip');
 });
 
 test('dragging from a divider, equation or preview at the end of a note extends the selection', () => {

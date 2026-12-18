@@ -17365,7 +17365,7 @@ init=async function(){
   if(workspaceMotion.matches&&!tooltip.hidden)hideTimer=setTimeout(finish,120);else finish();
  }
  function candidate(node){
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,.storage-bar,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn'))return null;
   if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
   const action=node.closest('button,[role=button]');if(action){const title=action.getAttribute('title')?.trim(),aria=action.getAttribute('aria-label')?.trim();if(title)return {node:action,content:title};if(aria&&action.textContent.trim().length<=2)return {node:action,content:aria};}
