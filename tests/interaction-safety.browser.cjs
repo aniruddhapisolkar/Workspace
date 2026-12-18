@@ -214,3 +214,23 @@ test('timeline shows a provisional duration and Escape leaves storage untouched'
   assert.equal(await hint.count(),0);
   assert.equal(await page.evaluate(()=>JSON.stringify(workspace().calendar)),before);
 });
+
+test('table resize follows pointer displacement and Escape restores original widths',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    newNote();
+    paneViews.get(pane()).engine.replace('| First column title | Second column title |\n| --- | --- |\n| a | b |\n\nAfter the table',{from:0,to:0});
+  });
+  const divider=page.locator('.table-column-resize').first();
+  await page.getByText("After the table",{exact:true}).click({timeout:2000});
+  await divider.waitFor({timeout:3000});
+  const cell=page.locator('.source-editor table th').first();
+  const width=async()=>(await cell.boundingBox()).width;
+  const before=await width(),box=await divider.boundingBox();
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+30,y,{steps:6});
+  const delta=(await width())-before;
+  assert.ok(Math.abs(delta-30)<6,'Expected a 30px change, got '+delta);
+  await page.keyboard.press('Escape');await page.mouse.up();
+  assert.ok(Math.abs((await width())-before)<1);
+});
