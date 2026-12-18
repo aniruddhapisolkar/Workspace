@@ -13028,10 +13028,10 @@ function cropImageDialog(w,asset){
   for(const field of fields)field.value=rect[field.dataset.cropField];status.textContent=rect.w+' × '+rect.h+' px · crop applies wherever used';
  }
  const point=event=>{const b=wrap.getBoundingClientRect();return {x:Math.round(Math.max(0,Math.min(1,(event.clientX-b.left)/b.width))*width),y:Math.round(Math.max(0,Math.min(1,(event.clientY-b.top)/b.height))*height)};};
- wrap.onpointerdown=event=>{if(!rect||busy||event.button!==0)return;event.preventDefault();const origin=point(event),handle=event.target.closest('[data-crop-handle]')?.dataset.cropHandle,full=rect.w===width&&rect.h===height;
+ wrap.onpointerdown=event=>{if(drag||!rect||busy||event.button!==0)return;event.preventDefault();const origin=point(event),handle=event.target.closest('[data-crop-handle]')?.dataset.cropHandle,full=rect.w===width&&rect.h===height;
   drag={pointer:event.pointerId,origin,start:{...rect},mode:handle||(!event.shiftKey&&!full&&selection.contains(event.target)?'move':'new')};wrap.setPointerCapture(event.pointerId);};
  wrap.onpointermove=event=>{if(!drag||event.pointerId!==drag.pointer)return;const target=point(event);if(!drag.moved&&target.x===drag.origin.x&&target.y===drag.origin.y)return;drag.moved=true;rect=dragImageCrop(drag.start,drag.origin,target,drag.mode,width,height);paint();};
- wrap.onpointerup=event=>{if(drag?.pointer===event.pointerId)drag=null;};wrap.onpointercancel=wrap.onlostpointercapture=()=>{if(drag){rect=drag.start;drag=null;paint();}};
+ wrap.onpointerup=event=>{if(drag?.pointer===event.pointerId)drag=null;};wrap.onpointercancel=wrap.onlostpointercapture=event=>{if(drag?.pointer===event.pointerId){rect=drag.start;drag=null;paint();}};
  for(const field of fields)field.onchange=()=>{
   const key=field.dataset.cropField,value=Math.round(Number(field.value));if(busy||!field.value||!Number.isFinite(value)){paint();return;}
   if(key==='x')rect.x=Math.max(0,Math.min(width-rect.w,value));if(key==='y')rect.y=Math.max(0,Math.min(height-rect.h,value));if(key==='w')rect.w=Math.max(1,Math.min(width-rect.x,value));if(key==='h')rect.h=Math.max(1,Math.min(height-rect.y,value));paint();
