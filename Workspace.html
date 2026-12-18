@@ -14641,7 +14641,9 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
     if(stepRows.length)hint.textContent+=' · '+stepRows.length+(stepRows.length===1?' step':' steps');
     const workload=calendarWorkload(w,targetKey);
     if(workload.applicable){
-     const remaining=workload.remaining-(next.end-next.start)+(targetKey===key?range.end-range.start:0);
+     const options=capacitySettings();
+     const buffer=targetKey!==key&&options.enabled&&workload.count?Math.min(workload.available,options.bufferMinutes):0;
+     const remaining=workload.remaining-buffer-(next.end-next.start)+(targetKey===key?range.end-range.start:0);
      hint.textContent+=' · '+planningMinutes(Math.abs(remaining))+(remaining<0?' over capacity':' free');
     }
     if(taskReminder(w,key,task)&&!taskReminder(w,key,task).firedAt)hint.textContent+=' · Reminder '+(targetKey===key?'unchanged':'moves with date');
