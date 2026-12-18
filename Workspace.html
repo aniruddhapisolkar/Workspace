@@ -4527,6 +4527,8 @@ function indentMarkdownList(unindent = false) {
   const listLine = /^([ \t]*)([-+*]|\d+[.)])(?=[ \t]|$)/;
   const lines = src.slice(first, end).split("\n");
   const isAtomicBlock = startBlockIdx === endBlockIdx && startBlock && multiLineTypes.includes(startBlock.token.type);
+  const listOnly=lines.length>1&&lines.every(line=>listLine.test(line));
+  let sharedIndent=null;
 
   let lineStart = first;
   const edits = [];
@@ -4560,6 +4562,10 @@ function indentMarkdownList(unindent = false) {
         } else {
           inserted = "    ";
         }
+      }
+      if(listOnly&&!unindent){
+        sharedIndent??=inserted;
+        inserted=sharedIndent;
       }
       if (removed || inserted) edits.push({ start: lineStart, removed, inserted });
     }
