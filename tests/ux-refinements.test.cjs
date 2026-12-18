@@ -1269,14 +1269,15 @@ test('adaptive compact controls preserve primary actions and build labeled overf
     {spec:{selector:'[data-viewer="facing"]',priority:9,label:'Facing pages',icon:'book'},el:toggleEl},
     {spec:{selector:'[data-media-action="remove"]',priority:1,label:'Remove PDF',danger:true},el:disabledEl}
   ],overflowBtn);
-  assert.equal(items.length,4);
+  assert.equal(items.length,5);
   assert.deepEqual(plain(items[0]),{label:'Zoom: 125%'});
   assert.equal(items[1],'-');
   assert.equal(items[2].text,'Facing pages');
   assert.equal(items[2].icon,'book');
   assert.equal(items[2].checked(),true);
-  assert.equal(items[3].disabled,true);
-  assert.equal(items[3].danger,true);
+  assert.equal(items[3],'-');
+  assert.equal(items[4].disabled,true);
+  assert.equal(items[4].danger,true);
   items[2].run();
   assert.equal(clicked,true);
   assert.equal(seenAnchor,overflowBtn);

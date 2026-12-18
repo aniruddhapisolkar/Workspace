@@ -17963,7 +17963,7 @@ const wsAdaptiveConfigs=[
   {selector:'[data-viewer="numbering"]',priority:1,label:'Page numbering',icon:'numbering'},
   {selector:'[data-viewer="bookmarks"]',priority:2,label:'Saved bookmarks',icon:'bookmark'},
   {selector:'[data-viewer="bookmark"]',priority:3,label:'Bookmark current page',icon:'bookmark'},
-  {selector:'[data-viewer="compare"]',priority:4,label:'Compare PDF in split',icon:'compare'},
+  {selector:'[data-viewer="compare"]',priority:2,label:'Compare PDF in split',icon:'compare'},
   {selector:'[data-viewer="export-pages"]',priority:4,label:'Export selected pages…',icon:'pdf'},
   {selector:'[data-viewer="download"]',priority:5,label:'Download original',icon:'download'},
   {selector:'.file-zoom-label',priority:6,info:true,prefix:'Zoom: '},
@@ -18068,7 +18068,8 @@ function adaptiveOverflowMenuItems(entries,overflowButton){
   if(el.hasAttribute('aria-pressed'))item.checked=()=>el.getAttribute('aria-pressed')==='true';
   actions.push(item);
  }
- return info.length&&actions.length?[...info,'-',...actions]:[...info,...actions];
+ const normal=actions.filter(action=>!action.danger),danger=actions.filter(action=>action.danger);
+ return [info,normal,danger].filter(group=>group.length).flatMap((group,i)=>i?['-',...group]:group);
 }
 function installWorkspaceControls(){
  const states=new Map(),pending=new Set();let frame=0;
