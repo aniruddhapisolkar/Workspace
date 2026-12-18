@@ -16062,6 +16062,17 @@ function calendarSearchRows(w,query){
 function calendarSearchDialog(w,openDate,openInbox){
  const d=showDialog('Find calendar tasks','<input type="search" data-cal-search placeholder="Search all tasks…" aria-label="Search all calendar tasks" autocomplete="off"><p class="cal-feature-note">Searches dated tasks, Inbox and repeating series.</p><div class="cal-feature-list" data-cal-results></div>');
  const input=$('[data-cal-search]',d),list=$('[data-cal-results]',d);
+  input.onkeydown=e=>{
+   if(e.isComposing||!['Enter','ArrowDown'].includes(e.key))return;
+   e.preventDefault();const first=list.querySelector('button');
+   if(e.key==='Enter')first?.click();else first?.focus();
+  };
+  list.onkeydown=e=>{
+   if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+   e.preventDefault();const rows=[...list.querySelectorAll('button')],index=rows.indexOf(document.activeElement);
+   if(index===0&&e.key==='ArrowUp')input.focus();
+   else rows[index+(e.key==='ArrowUp'?-1:1)]?.focus();
+  };
  input.oninput=()=>{list.replaceChildren();const rows=calendarSearchRows(w,input.value);for(const row of rows){const button=calButton('',()=>{d.close();if(row.inbox)openInbox();else openDate(row.key);});button.append(calElement('span','',row.text),calElement('small','',row.detail));list.append(button);}if(input.value.trim()&&!rows.length)list.append(calElement('p','cal-feature-note','No matching tasks.'));};
 }
 function calendarOverdueDisclosure(w,key,openDate){
