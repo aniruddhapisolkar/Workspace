@@ -17065,7 +17065,12 @@ function pdfBookmarksDialog(asset,page,count,goTo,labels,labelStart){
 // Routine imports skip review. Review is kept only for name conflicts, encrypted files and separately-handled backups/data.
 async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaultCreationFolder(w)){
  const plan=new Map();plan.replacements=[];
- const names=new Map(visibleNotes().map(n=>[(indexedFolderPath(n.folder,w)+'\0'+n.title).toLowerCase(),n]));
+ const names=new Map(),ambiguous=new Set();
+ for(const n of visibleNotes()){
+  const key=(indexedFolderPath(n.folder,w)+'\0'+n.title).toLowerCase();
+  if(names.has(key))ambiguous.add(key);
+  names.set(key,n);
+ }
  const rows=[],claimed=new Set();
  for(const f of files){
   const path=pathOf(f),ext=f.name.split('.').pop().toLowerCase(),folder=importDestinationPath(path,w,folderBase);
@@ -17079,7 +17084,7 @@ async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaul
   }catch{}
   const key=(folder+'\0'+title).toLowerCase(),existing=separate?null:names.get(key),duplicate=claimed.has(key)&&!separate;
   const item={action:'keep',title,folder,existing,duplicate,separate,opaque};
-  if(existing)item.reviewedUpdate=existing.updated;plan.set(f,item);rows.push([f,item]);if(!separate)claimed.add(key);
+  if(existing){item.reviewedUpdate=existing.updated;item.ambiguous=ambiguous.has(key);}plan.set(f,item);rows.push([f,item]);if(!separate)claimed.add(key);
  }
  const needsReview=rows.filter(([,item])=>item.separate||item.existing||item.duplicate);
  if(!needsReview.length)return plan;
@@ -17095,7 +17100,7 @@ async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaul
    if(item.existing||item.duplicate)label.append(calElement('small','','Name already exists'+(item.duplicate?' in this selection':'')));
    const choice=calElement('select');choice.setAttribute('aria-label','Import action for '+f.name);
    if(item.existing||item.duplicate){choice.append(new Option('Rename','rename'),new Option('Keep both','keep'));item.action='rename';}else choice.append(new Option('Import','keep'));choice.append(new Option('Skip','skip'));
-   if(item.existing&&!item.duplicate)choice.append(new Option('Replace','replace'));
+   if(item.existing&&!item.duplicate&&!item.ambiguous)choice.append(new Option('Replace','replace'));
    choice.onchange=()=>{item.action=choice.value;item.replace=choice.value==='replace'?item.existing:null;};
    row.append(label,choice);list.append(row);
   }
