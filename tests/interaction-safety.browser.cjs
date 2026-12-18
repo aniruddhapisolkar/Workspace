@@ -359,3 +359,19 @@ test('large note editing and offline reload',async t=>{
   const text=await page.evaluate(async id=>{const n=noteBy(id);await wsLoadNote(n);return sourceForNote(n);},result.id);
   assert.ok(text.length===result.length&&text.endsWith('Last word'));
 });
+
+test('500 calendar rows retain edits and completion',async t=>{
+  const page=await open(t);
+  const ms=await page.evaluate(()=>{
+    const w=workspace(),key='2029-03-05',host=document.createElement('div');
+    host.style.cssText='position:fixed;inset:0;overflow:auto;z-index:60;background:white';document.body.append(host);
+    writeCalendarDay(key,Array.from({length:500},(_,i)=>({id:'r'+i,text:'Item '+i,depth:0,done:false})),w);
+    const start=performance.now();
+    mountCalendarDay(w,key,host,document.querySelector('.pane'),()=>{});
+    return Math.round(performance.now()-start);
+  });
+  console.log('500 task day mount, milliseconds',ms);
+  await page.locator('.cal-task-text').last().fill('Last item');
+  await page.locator('.cal-task-row input[type=checkbox]').last().check();
+  assert.deepEqual(await page.evaluate(()=>{const tasks=calendarTasks('2029-03-05');return [tasks.length,tasks[499].text,tasks[499].done];}),[500,'Last item',true]);
+});
