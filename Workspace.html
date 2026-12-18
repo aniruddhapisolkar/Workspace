@@ -1789,6 +1789,9 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .format-toolbar-row{max-width:100%;flex-wrap:wrap;row-gap:var(--space-1)}
 #selection-toolbar .format-toolbar-row button:focus-visible,#format-menu-panel button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media(max-width:560px){#selection-toolbar .format-toolbar-row{justify-content:center}#selection-toolbar .divider{display:none}}
+.source-editor .md-heading:is(:hover,:focus-within,.md-active) .section-toggle,.source-editor [data-callout=head]:is(:hover,:focus-within,.md-active) .section-toggle{opacity:1}
+.source-editor [data-callout=head].callout-untitled:hover{background:var(--hover);cursor:text}
+.source-editor .md-heading,.source-editor [data-callout=head]{scroll-margin-block:var(--space-6)}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
