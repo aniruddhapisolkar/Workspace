@@ -14320,6 +14320,15 @@ document.addEventListener('contextmenu',e=>{
  const task=engine.checklistText(e.target);if(task)actions.push({text:'Schedule task…',icon:'calendar',run:()=>scheduleNoteChecklist(task)});
  const checklist=e.target.closest('.md-task-line,.checklist-filter-toggle')?engine.checklistActions(e.target):[];
  if(checklist.length){if(actions.length)actions.push('-');actions.push(...checklist);}
+ const callout=e.target.closest('[data-callout=head]');
+ if(callout&&!engine.isReadOnly()){
+  const start=Number(callout.dataset.mdSourceStart),source=engine.source();
+  const match=Number.isInteger(start)&&source.slice(start).match(/^([ \t]*>[ \t]*\[!callout\][ \t]*)([^\n]*)/i);
+  if(match)actions.push({text:'Edit callout title',icon:'edit',run:()=>{
+   if(source!==engine.source()||!root.isConnected)return;
+   root.focus({preventScroll:true});engine.setSelection({from:start+match[1].length,to:start+match[0].length});
+  }});
+ }
  const heading=e.target.closest('.md-heading');if(heading?.parentElement===root&&!engine.isReadOnly()&&!e.target.closest('a,[data-wiki-name]')){
   const entry=engine.documentHeadings().find(item=>item.index===+heading.dataset.mdBlock&&item.structural);
   const section=entry?sectionMenuActions(engine,entry.from):[];if(section.length){if(actions.length)actions.push('-');actions.push(...section);}
