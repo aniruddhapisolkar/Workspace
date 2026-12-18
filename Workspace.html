@@ -10079,7 +10079,7 @@ function mountCanvas(view){
   queueCameraUpdate();
  }
  minimap.onpointerdown=event=>{
-  if(event.button!==0||drag||mapDrag||!mapView)return;cancelCameraFlight(true);
+  if(event.button!==0||drag||mapDrag||!mapView||!event.isPrimary)return;cancelCameraFlight(true);
   event.preventDefault();event.stopPropagation();minimap.focus({preventScroll:true});
   mapDrag={pointer:event.pointerId,view:{...mapView},origin:{x:camera.x,y:camera.y}};minimap.setPointerCapture(event.pointerId);navigateMap(event);
  };
@@ -11883,7 +11883,7 @@ function mountCanvas(view){
  surface.addEventListener('selectstart',event=>{if(drag)event.preventDefault();});
  surface.addEventListener('wheel',event=>{
   event.preventDefault();
-  if(drag)return;
+  if(drag||mapDrag)return;
   if(!navigationTimer)invalidateSurfaceRect();
   const metrics=surfaceMetrics();
   const delta=event.deltaMode===1?16:event.deltaMode===2?metrics.height:1;
