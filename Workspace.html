@@ -17078,7 +17078,8 @@ async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaul
    }
   }catch{}
   const key=(folder+'\0'+title).toLowerCase(),existing=separate?null:names.get(key),duplicate=claimed.has(key)&&!separate;
-  const item={action:'keep',title,folder,existing,duplicate,separate,opaque};plan.set(f,item);rows.push([f,item]);if(!separate)claimed.add(key);
+  const item={action:'keep',title,folder,existing,duplicate,separate,opaque};
+  if(existing)item.reviewedUpdate=existing.updated;plan.set(f,item);rows.push([f,item]);if(!separate)claimed.add(key);
  }
  const needsReview=rows.filter(([,item])=>item.separate||item.existing||item.duplicate);
  if(!needsReview.length)return plan;
@@ -17106,7 +17107,7 @@ async function commitReviewedImport(w,n,file,plan){
  // Only replace the reviewed matching destination; if metadata differs, keep both.
  if(!old||!w.notes.includes(old)||old.deleted||n.title.toLowerCase()!==item.title.toLowerCase()||indexedFolderPath(n.folder,w)!==item.folder){if(w.notes.some(existing=>existing.id===n.id))n.id=uid();w.notes.push(n);return;}
  await wsLoadNote(old,w);
- if(workspace()!==w||!w.notes.includes(old)||old.deleted||old.title.toLowerCase()!==item.title.toLowerCase()||indexedFolderPath(old.folder,w)!==item.folder){
+ if(workspace()!==w||!w.notes.includes(old)||old.deleted||old.updated!==item.reviewedUpdate||old.title.toLowerCase()!==item.title.toLowerCase()||indexedFolderPath(old.folder,w)!==item.folder){
   throw Error('The replacement destination changed. Review the import again.');
  }
  const archive={...structuredClone(old),id:uid(),deleted:Date.now()};delete archive.trashBatch;
