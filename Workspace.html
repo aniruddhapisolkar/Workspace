@@ -11174,7 +11174,10 @@ function mountCanvas(view){
   const panRequested=forcedType==='pan'||spaceHeld||event.button===1;
   if(drag||(!panRequested&&event.button!==0)||(!panRequested&&resizeItem?.locked))return;
   const startSelection=new Set(selected),startEdge=selectedEdge;cancelCameraFlight(true);spotlightFor(null);
-  if(!panRequested&&members){if(!members.every(item=>selected.has(item)))setSelection(isAdditive(event)?[...selected,...members]:members);if([...selected].some(item=>item.locked)){event.preventDefault();target.focus({preventScroll:true});return;}}
+  if(!panRequested&&members){if(!members.every(item=>selected.has(item)))setSelection(isAdditive(event)?[...selected,...members]:members);if([...selected].some(item=>item.locked)){
+    if(isAdditive(event)&&members.every(item=>startSelection.has(item)))setSelection([...startSelection].filter(item=>!members.includes(item)));
+    event.preventDefault();target.focus({preventScroll:true});return;
+   }}
   const type=panRequested?'pan':resizeItem?'resize':members?'move':'select';
   edgeLabelEditor?.finish(true);
   if(type!=='resize'||inlineText?.item!==resizeItem)closeInlineText();
