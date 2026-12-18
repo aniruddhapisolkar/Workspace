@@ -125,3 +125,22 @@ test('password deletion respects only the reviewed trash state',async t=>{
     return [kept,count,data.entries.length];
   }),[true,2,0]);
 });
+
+test('a newer disk revision survives a competing tab save',async t=>{
+  const first=await open(t),second=await first.context().newPage();
+  await second.goto(first.url());
+  await second.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  const update=async text=>{
+    newNote();paneViews.get(pane()).engine.replace(text,{from:0,to:0});
+    return await saveNow();
+  };
+  assert.equal(await first.evaluate(update,'winner'),true);
+  assert.equal(await second.evaluate(update,'unsaved'),false);
+  assert.equal(await second.evaluate(()=>wsConcurrent&&dirty),true);
+  await first.reload();
+  await first.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  const texts=await first.evaluate(async()=>{
+    const w=workspace();await wsLoadMany(w.notes,w);return w.notes.map(n=>n.source);
+  });
+  assert.ok(texts.includes('winner')&&!texts.includes('unsaved'));
+});
