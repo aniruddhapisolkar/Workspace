@@ -88,3 +88,24 @@ test('replacement rejects a newer note without archiving it',async t=>{
   });
   assert.equal(result,true);
 });
+
+test('failed database write keeps text for a successful retry and reload',async t=>{
+  const page=await open(t);
+  const result=await page.evaluate(async()=>{
+    const n=newNote(),editor=paneViews.get(pane()).engine;
+    editor.replace('recover me',{from:0,to:0});
+    const original=db.transaction;
+    db.transaction=function(stores,mode,...args){
+      if(mode==='readwrite')throw new Error('Test write failure');
+      return original.call(this,stores,mode,...args);
+    };
+    const failed=await saveNow(),pending=dirty&&!document.querySelector('#save-warning').hidden;
+    db.transaction=original;
+    return [failed,pending,await saveNow(),n.id];
+  });
+  assert.deepEqual(result.slice(0,3),[false,true,true]);
+  await page.reload();await page.locator('#new-note-btn').waitFor();
+  assert.equal(await page.evaluate(async id=>{
+    const n=noteBy(id);await wsLoadNote(n);return sourceForNote(n);
+  },result[3]),'recover me');
+});
