@@ -340,3 +340,22 @@ test('canvas Edit text opens inline, Escape returns to the card, arrows stay in 
   await action.focus();await page.keyboard.press('ArrowRight');
   assert.ok(await page.evaluate(()=>!!document.activeElement.closest('.canvas-floating-bar')&&!document.activeElement.matches('.canvas-primary-action')));
 });
+
+test('large note editing and offline reload',async t=>{
+  const page=await open(t);
+  await page.context().setOffline(true);
+  const result=await page.evaluate(async()=>{
+    const n=newNote(),engine=paneViews.get(pane()).engine;
+    const start=performance.now();
+    engine.replace('A paragraph of text. '.repeat(10).concat(String.fromCharCode(10,10)).repeat(500),{from:0,to:0});
+    const ready=performance.now(),end=engine.source().length;
+    engine.replace('Last word',{from:end,to:end});
+    const edit=performance.now()-ready;
+    if(!await saveNow())throw Error('write failed');
+    return {id:n.id,length:engine.source().length,load:Math.round(ready-start),edit:Math.round(edit)};
+  });
+  console.log('Large note, milliseconds',result.load,result.edit);
+  await page.reload();await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  const text=await page.evaluate(async id=>{const n=noteBy(id);await wsLoadNote(n);return sourceForNote(n);},result.id);
+  assert.ok(text.length===result.length&&text.endsWith('Last word'));
+});
