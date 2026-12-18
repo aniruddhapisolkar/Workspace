@@ -17191,6 +17191,9 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
    const row=calElement('div','cal-inbox-row'),label=calElement('span','',task.text);label.draggable=true;paintTaskColor(row,task);row.classList.toggle('done',task.done===true);
    label.ondragstart=e=>{e.dataTransfer.setData(INBOX_DRAG,task.id);e.dataTransfer.effectAllowed='move';};
    row.append(label,calButton('Date…',()=>{const d=showDialog('Schedule task','<p class="quiet-context">'+esc(task.text)+'</p><label>Date<input type="date" name="date" value="'+calendarState(w).date+'" required min="1000-01-01" max="9999-12-31"></label>',data=>{if(placeInboxTask(w,task.id,data.get('date')))d.close();},'Schedule','cal-edit-dialog');}),calButton('⋯',e=>menuAt([{text:'Edit…',run:()=>askName('Edit task',task.text,text=>{task.text=text;changed(null,false);refreshInboxPanels(w);})},{text:'Delete…',run:()=>confirmAction('Delete undated task?',task.text,()=>{const i=inboxTasks(w).indexOf(task);if(i>=0)inboxTasks(w).splice(i,1);changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);},'Delete')}],e)));
+   label.title='Drag to a day or choose Date';
+   row.children[1].setAttribute('aria-label','Schedule '+task.text);
+   row.children[2].setAttribute('aria-label','Actions for '+task.text);
    list.append(row);
   }
   if(!list.children.length)list.append(calElement('p','quiet-context','No undated tasks.'));
