@@ -1994,7 +1994,7 @@ test('Canvas card previews show working heading and list toggles with the editor
 test('Home has no New note button and Scratchpad takes its place', () => {
   const home=section('function mountHome(', 'function newCanvas(');
   assert.ok(!home.includes('home-new-note') && !home.includes("calButton('New note'"), 'the Home New note button is gone');
-  assert.ok(home.includes('actions.append(scratch,wallpaperButton);'), 'Scratchpad is the first Home action where New note used to be');
+  assert.ok(home.includes('actions.append(scratch,wallpaperButton,fullscreen);'), 'Scratchpad is the first Home action where New note used to be');
   assert.ok(!html.includes('home-new-note'), 'no dead Home New note styles or hooks remain');
   assert.ok(html.includes("['Create a note from Home','N']"), 'shortcut help no longer points at the removed button');
 });
