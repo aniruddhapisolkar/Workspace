@@ -30,3 +30,18 @@ test('conflict reload offers Cancel first and retains unsaved text',async t=>{
   await page.keyboard.press('Enter');
   assert.deepEqual(await page.evaluate(()=>[paneViews.get(pane()).engine.source(),dirty,document.querySelector('#save-warning').hidden]),['pending',true,false]);
 });
+
+test('move keeps steps and wall time across DST and refuses missing IDs',async t=>{
+  const page=await open(t);
+  const result=await page.evaluate(()=>{
+    const w=workspace(),a='2027-03-13',b='2027-03-14';
+    writeCalendarDay(a,[{id:'task',depth:0,text:'Parent',timeBlock:{start:600,end:660},reminder:{at:new Date(2027,2,13,9).getTime()}},{id:'step',depth:1,text:'Child'}],w);
+    const before=JSON.stringify(w.calendar);
+    const stale=calendarMoveTasks(w,a,b,new Set(['task','gone']));
+    const intact=before===JSON.stringify(w.calendar);
+    const moved=calendarMoveTasks(w,a,b,new Set(['task']));
+    const rows=calendarTasks(b,w);
+    return [stale,intact,moved,rows.map(r=>r.id),reminderDateValue(rows[0].reminder.at),rows[0].timeBlock.end];
+  });
+  assert.deepEqual(result,[false,true,true,['task','step'],'2027-03-14T09:00',660]);
+});
