@@ -1755,6 +1755,7 @@ test('duplicating a file uses the folder copy naming rule, numbers repeats and a
   ]};
   const ctx=vm.createContext({
     workspace:()=>w,noteBy:id=>w.notes.find(note=>note.id===id),uid:()=>'new-'+(++nextId),
+    treeEntries:[],selected:new Set(),clearSelections(){ctx.selected.clear();},
     wikiKey:value=>String(value||'').trim().toLowerCase(),structuredClone,Date,
     changed:()=>{},renderTree:()=>{},flash:message=>flashes.push(message),
     inArchive:()=>false,isCanvasFile:()=>false,isMediaFile:()=>false,favoriteAction:()=>({text:'Favorite'}),
@@ -1766,6 +1767,7 @@ test('duplicating a file uses the folder copy naming rule, numbers repeats and a
   // First repeat avoids copy/copy 2 in the same folder (the f2 and trashed Study copy 3 do not count).
   duplicateItem(w.notes[0],[w.notes[0].id]).run();
   assert.equal(w.notes.at(-1).title,'Study copy 3');
+  assert.deepEqual([...ctx.selected],[w.notes.at(-1).id]);
   assert.deepEqual(flashes.at(-1),'Duplicated as Study copy 3.');
   // Duplicating again never reuses a name already shown.
   duplicateItem(w.notes[0],[w.notes[0].id]).run();
