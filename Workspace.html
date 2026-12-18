@@ -14550,6 +14550,10 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
      position(next,targetKey);
     if(!hint.isConnected)document.body.append(hint);
     hint.textContent=calendarDate(targetKey).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+calendarTimeSpan(next);
+    const count=calendarConflicts(tasksByDay.get(targetKey),calendarBlockId(task),next).length;
+    if(stepRows.length)hint.textContent+=' · '+stepRows.length+(stepRows.length===1?' step':' steps');
+    if(count)hint.textContent+=' · '+count+(count===1?' overlap':' overlaps');
+    hint.style.borderColor=count?'var(--warning)':'var(--line)';
     hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,event.clientX+14))+'px';
     hint.style.top=Math.max(8,event.clientY-hint.offsetHeight-16)+'px';
     }
