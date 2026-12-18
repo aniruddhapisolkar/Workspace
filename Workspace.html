@@ -1752,6 +1752,9 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .tree-row,.tab{scroll-margin:var(--space-1)}
 .cal-task-time.quick-preview:disabled{color:var(--accent);opacity:1;background:transparent;border:1px dashed currentColor;cursor:default}
 .cal-task-time,.cal-block-time,.cal-task-count,.cal-schedule-summary{font-variant-numeric:tabular-nums}
+.cal-task-row:focus-within,.cal-repeat-row:focus-within{background:var(--hover);border-radius:var(--radius-sm)}
+.cal-task-step{background-image:linear-gradient(var(--line),var(--line));background-position:calc(var(--task-depth)*22px - 9px) center;background-size:1px 100%;background-repeat:no-repeat}
+.cal-step-toggle{font-variant-numeric:tabular-nums}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
