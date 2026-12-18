@@ -375,3 +375,18 @@ test('500 calendar rows retain edits and completion',async t=>{
   await page.locator('.cal-task-row input[type=checkbox]').last().check();
   assert.deepEqual(await page.evaluate(()=>{const tasks=calendarTasks('2029-03-05');return [tasks.length,tasks[499].text,tasks[499].done];}),[500,'Last item',true]);
 });
+
+test('1000 canvas cards support search across the whole scene',async t=>{
+  const page=await open(t,{reducedMotion:'reduce'});
+  const result=await page.evaluate(()=>{
+    newCanvas();const view=paneViews.get(pane()),n=activeNote();
+    for(let i=0;i<1000;i++)n.canvas.items.push({id:'card'+i,type:'text',text:'Entry '+i,width:240,x:(i%40)*320,y:Math.floor(i/40)*240});
+    const start=performance.now();view.refreshCanvas();
+    const rendered=performance.now();view.openCanvasFind();
+    const input=document.querySelector('.canvas-find input');input.value='Entry 999';input.dispatchEvent(new Event('input'));
+    return [Math.round(rendered-start),Math.round(performance.now()-rendered),view.canvasSelectionCount()];
+  });
+  console.log('1000 cards mount and search, milliseconds',result[0],result[1]);
+  assert.equal(result[2],1);
+  await page.locator('.canvas-card[data-selected=true]').waitFor({timeout:3000});
+});
