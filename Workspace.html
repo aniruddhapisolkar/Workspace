@@ -1801,6 +1801,8 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-card:not(.editing-text):not([data-locked=true]) :is(.canvas-text-preview,.canvas-preview){cursor:grab}
 .canvas-card .canvas-text-preview :is(a,button,[data-wiki-name]){cursor:pointer}
 .canvas-group[data-membership]::after{content:attr(data-membership);position:absolute;top:100%;left:0;padding:4px 8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius-sm);white-space:nowrap;pointer-events:none}
+.source-editor .editor-block.md-code.md-active{box-shadow:inset 3px 0 var(--accent)}
+.source-editor .editor-block.md-code.md-active :is(.code-fold,.code-copy){opacity:1}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -3577,7 +3579,7 @@ function toggleCodeBlockWrap(el){
 function codeLanguageMenu(button){
  const block=editorBlocks[+button.closest('[data-md-block]')?.dataset.mdBlock];if(!block?.token||block.token.type!=='code')return;
  const current=normalizedCodeLanguage(block.token.lang),codeEl=button.closest('[data-code-fold-key]');
- menuAt([{text:'Soft wrap',checked:()=>codeBlockWrapped(codeEl),run:()=>toggleCodeBlockWrap(codeEl)},'-',{label:'Code language'},...codeLanguageChoices.map(([value,label])=>({text:label+(value===current?' (current)':''),run:()=>setCodeBlockLanguage(block,value)}))],button);
+ menuAt([{text:'Soft wrap',checked:()=>codeBlockWrapped(codeEl),run:()=>toggleCodeBlockWrap(codeEl)},'-',{label:'Code language'},...[...codeLanguageChoices].sort(([a],[b])=>Number(b===current)-Number(a===current)).map(([value,label])=>({text:label+(value===current?' (current)':''),run:()=>setCodeBlockLanguage(block,value)}))],button);
 }
 function setCodeBlockLanguage(block,language){
  const source=editorSource,blockSource=source.slice(block.start,block.start+block.source.length),line=/^([ \t]*)(`{3,}|~{3,})([^\n]*)/.exec(blockSource);
