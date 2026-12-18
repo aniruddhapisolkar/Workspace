@@ -5527,9 +5527,9 @@ function growMarkdownTable(block, axis) {
   const item=imageItem(media),wrap=item&&model.imageWraps?.[item.ref];if(!item||!validImageTextWrap(wrap))return false;
   if(readOnly)return true;event.preventDefault();const wrapper=media.closest('.md-image-inline'),width=item.block.getBoundingClientRect().width||root.clientWidth||700,start=event.clientX,source=editorSource;
   let next={...wrap};
-  const move=e=>{const diff=(e.clientX-start)/width;next={...wrap,width:Math.max(.08,Math.min(imageWrapLimit(width),.86-wrap.offset,1-138/width-wrap.offset,wrap.width+diff))};applyImageTextWrap(wrapper,next);positionMediaTools(media);};
+  const move=e=>{if(e.pointerId!==event.pointerId)return;const diff=(e.clientX-start)/width;next={...wrap,width:Math.max(.08,Math.min(imageWrapLimit(width),.86-wrap.offset,1-138/width-wrap.offset,wrap.width+diff))};applyImageTextWrap(wrapper,next);positionMediaTools(media);};
   const stop=cancel=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',cancelled);document.removeEventListener('keydown',escape,true);if(cancel||disposed||source!==editorSource){if(wrapper.isConnected)applyImageTextWrap(wrapper,wrap);return;}commitImageEdit([],()=>{model.imageWraps[item.ref]=next;model.imageWidths??={};model.imageWidths[item.ref]=Math.round(next.width*width);});};
-  const up=()=>stop(false),cancelled=()=>stop(true),escape=e=>{if(e.key==='Escape')stop(true);};document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cancelled);document.addEventListener('keydown',escape,true);return true;
+  const up=e=>{if(e.pointerId===event.pointerId)stop(false);},cancelled=e=>{if(e.pointerId===event.pointerId)stop(true);},escape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop(true);}};document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cancelled);document.addEventListener('keydown',escape,true);return true;
  }
  function alignRowImage(media){
   if(!media.closest('.image-row'))return false;
