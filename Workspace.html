@@ -5527,11 +5527,11 @@ function growMarkdownTable(block, axis) {
   const pasted=editorSource,inputSize=html.length+markdown.length+text.length;
   if(before===pasted||inputSize>262144||(!html&&!markdown&&!quietLooksLikeMarkdown(text)))return;
   const formats=[],prefix=before.slice(0,selection.from),suffix=before.slice(selection.to);
-  const offer=(label,value)=>{if(value)value=calloutPasteText(value,selection,pasteBlocks,pasteIndexAt);if(value&&!formats.some(row=>row[1]===value))formats.push([label,value]);};
+  const offer=(label,value)=>{if(value)value=calloutPasteText(value,selection,pasteBlocks,pasteIndexAt);if(value&&prefix+value+suffix!==pasted&&!formats.some(row=>row[1]===value))formats.push([label,value]);};
   offer('Plain text',quietMarkdownLiteral(text||markdown));offer('Markdown',normalize(markdown||text));
   if(html)offer('Clean formatting',quietCleanPaste(html,model));
   if(!markdown&&!quietLooksLikeMarkdown(text)&&suffix===pasted.slice(prefix.length+text.length)&&pasted.startsWith(prefix+text))return;
-  if(!formats.some(([,value])=>prefix+value+suffix!==pasted))return;
+  if(!formats.length)return;
   clearPasteChoice=showPasteChoice(root,formats,value=>{
    if(disposed||readOnly||!root.isConnected||editorSource!==pasted)return;
    mayFocus=true;const span=textDifference(pasted,prefix+value+suffix);
