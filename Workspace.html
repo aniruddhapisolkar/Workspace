@@ -11724,13 +11724,12 @@ function mountCanvas(view){
   menuAt([{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection(point)},{text:'Find on canvas…',shortcut:'Ctrl/⌘ F',run:view.openCanvasFind},canvasUploadAction(event)],event);
  };
  surface.ondblclick=event=>{
-  // A double-click on a bent line clears its waypoint; on a straight line, edits its label.
+  // Reset route remains available in the connector menu and toolbar.
   const target=document.elementFromPoint(event.clientX,event.clientY);
   if(target?.closest('.canvas-edge-hit')){
    event.preventDefault();event.stopPropagation();
    const nodes=[...edgeElements.values()].find(nodes=>nodes.hit===target);
-   if(nodes?.edge?.via)changeCanvasEdges(w,n,(n.canvas.edges||[]).map(edge=>edge===nodes.edge?{...edge,via:undefined}:edge));
-   else if(nodes?.edge&&canDoubleClick(event))editEdgeLabel(nodes.edge);
+   if(nodes?.edge&&canDoubleClick(event))editEdgeLabel(nodes.edge);
    return;
   }
   if(event.target===surface&&canDoubleClick(event))addText(pointAt(event.clientX,event.clientY),true);
