@@ -1780,6 +1780,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-card .canvas-resize:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 .canvas-group[data-drop-target=true]{outline:2px dashed var(--accent);outline-offset:4px;background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .canvas-group[data-drop-target=true] .canvas-group-header{color:var(--accent)}
+.canvas-card.connection-target{outline:2px dashed var(--accent);outline-offset:5px}.canvas-port:is(:focus-visible,:hover){opacity:1;cursor:crosshair}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -10164,6 +10165,12 @@ function mountCanvas(view){
   lastHandleZoom=camera.zoom;
   for(const handle of $$('.canvas-edge-handle',edgeHandles)){$('.canvas-edge-end-hit',handle).setAttribute('r',12/camera.zoom);$('.canvas-edge-end-dot',handle).setAttribute('r',5/camera.zoom);}
  }
+ let connectorTarget=null;
+ function markConnectorTarget(next){
+  if(next===connectorTarget)return;
+  connectorTarget?.classList.remove('connection-target');
+  connectorTarget=next;next?.classList.add('connection-target');
+ }
  function paintConnectionPreview(){
   if(drag?.type==='connect'&&drag.end){
    if(!edgePreview){
@@ -10171,6 +10178,7 @@ function mountCanvas(view){
     edgeTip=svgElement('circle');edgeTip.setAttribute('class','canvas-edge-tip');edgeHandles.append(edgePreview,edgeTip);
    }
    const start=drag.start,target=hitCanvasItem(drag.end,12/camera.zoom,drag.item);
+   markConnectorTarget(target&&canLinkCards(drag.item,target)?cards.get(target.id):null);
    let end=drag.end,path;
    if(target){
     const box=visualBox(target),toAnchor=canvasNearestAnchor(box,drag.end);end=canvasAnchorPoint(box,toAnchor);
@@ -11171,7 +11179,7 @@ function mountCanvas(view){
    if(marqueeFrame){cancelAnimationFrame(marqueeFrame);marqueeFrame=0;if(drag.type==='select'&&drag.marqueePoint)drawMarquee(drag.marqueePoint);}
   }
   if(marqueeFrame){cancelAnimationFrame(marqueeFrame);marqueeFrame=0;}
-  const current=drag;drag=null;stopCanvasAutoPan();if(current.autoPanX||current.autoPanY)changed(null,false);hideDimensions();marquee.hidden=true;clearCanvasGuides();surface.classList.remove('canvas-dragging','canvas-resizing','canvas-connecting');current.port?.classList.remove('is-connecting');for(const box of groupCards.values())delete box.dataset.dropTarget;
+  const current=drag;drag=null;stopCanvasAutoPan();if(current.autoPanX||current.autoPanY)changed(null,false);hideDimensions();marquee.hidden=true;clearCanvasGuides();surface.classList.remove('canvas-dragging','canvas-resizing','canvas-connecting');markConnectorTarget(null);current.port?.classList.remove('is-connecting');for(const box of groupCards.values())delete box.dataset.dropTarget;
   if(current.moved)lastDrag={target:current.target,ended:Date.now()};
   if(current.captureTarget.hasPointerCapture(current.pointer))current.captureTarget.releasePointerCapture(current.pointer);
   if(current.type==='connect'||current.type==='edge'){
