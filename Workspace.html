@@ -4529,6 +4529,7 @@ function indentMarkdownList(unindent = false) {
 
   const listLine = /^([ \t]*)([-+*]|\d+[.)])(?=[ \t]|$)/;
   const lines = src.slice(first, end).split("\n");
+  let priorList = src.slice(0, first).split("\n").reverse().find(text => listLine.test(text));
   const isAtomicBlock = startBlockIdx === endBlockIdx && startBlock && multiLineTypes.includes(startBlock.token.type);
   const listOnly=lines.length>1&&lines.every(line=>listLine.test(line));
   let sharedIndent=null;
@@ -4543,8 +4544,7 @@ function indentMarkdownList(unindent = false) {
       const currentIndent = indentCols(available);
       let removed = 0, inserted = "";
       if (match) {
-        const priorLines = src.slice(0, lineStart).split("\n").slice(0, -1).reverse();
-        const priorList = priorLines.find(text => listLine.test(text));
+// Track the previous item once while traversing this selection.
         const parent = priorList?.match(listLine);
         const parentIndent = parent ? indentCols(parent[1]) : void 0;
         const step = Math.max(2, (match[2] || "-").length + 1);
@@ -4572,6 +4572,7 @@ function indentMarkdownList(unindent = false) {
       }
       if (removed || inserted) edits.push({ start: lineStart, removed, inserted });
     }
+    if(listLine.test(line))priorList=line;
     lineStart += line.length + 1;
   }
 
