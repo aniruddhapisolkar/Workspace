@@ -14373,6 +14373,10 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
  const snap=minute=>Math.round(minute/15)*15;
  const minuteAt=(column,clientY)=>Math.min(1425,snap(scale.minute(clientY-column.getBoundingClientRect().top)));
  function saveBlock(key,task,target,range){
+  const current=w===workspace()&&calendarTaskFor(w,key,calendarBlockId(task));
+  if(!current||current.timeBlock?.start!==task.timeBlock?.start||current.timeBlock?.end!==task.timeBlock?.end||current.timeBlock?.locked!==task.timeBlock?.locked){
+   flash('The time block changed. Try again.');return false;
+  }
   if(target!==key)return calendarMoveTasks(w,key,target,new Set([calendarBlockId(task)]),range);
   if(storeCalendarTimeBlock(w,key,task,target,range)){refreshCalendarViews(w,key);return true;}return false;
  }
