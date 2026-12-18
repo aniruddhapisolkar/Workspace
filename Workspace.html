@@ -13743,7 +13743,8 @@ function openNoteFind(){
   else if(action==='toggle-replace'){const row=$('.note-replace-row',bar);row.hidden=!row.hidden;button.setAttribute('aria-expanded',String(!row.hidden));if(!row.hidden)replace.focus({preventScroll:true});}
  };
  bar.onkeydown=event=>{
-  if(event.key==='Enter'){event.preventDefault();if(event.target===replace)replaceNoteFind(event.ctrlKey||event.metaKey);else stepNoteFind(event.shiftKey?-1:1);}
+  if(event.isComposing)return;
+  if(event.key==='Enter'&&(event.target===replace||event.target===find)){event.preventDefault();if(event.target===replace)replaceNoteFind(event.ctrlKey||event.metaKey);else stepNoteFind(event.shiftKey?-1:1);}
   const mod=event.ctrlKey||event.metaKey,key=event.key.toLowerCase();
   if(mod&&['z','y'].includes(key)&&noteFindSession?.canUndo){event.preventDefault();event.stopPropagation();engine.undo(event.shiftKey||key==='y');refreshNoteFind(true);}
  };
