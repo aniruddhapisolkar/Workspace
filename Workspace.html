@@ -14639,6 +14639,12 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
     hint.textContent=calendarDate(targetKey).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+calendarTimeSpan(next);
     const count=calendarConflicts(tasksByDay.get(targetKey),calendarBlockId(task),next).length;
     if(stepRows.length)hint.textContent+=' · '+stepRows.length+(stepRows.length===1?' step':' steps');
+    const workload=calendarWorkload(w,targetKey);
+    if(workload.applicable){
+     const remaining=workload.remaining-(next.end-next.start)+(targetKey===key?range.end-range.start:0);
+     hint.textContent+=' · '+planningMinutes(Math.abs(remaining))+(remaining<0?' over capacity':' free');
+    }
+    if(taskReminder(w,key,task)&&!taskReminder(w,key,task).firedAt)hint.textContent+=' · Reminder '+(targetKey===key?'unchanged':'moves with date');
     if(count)hint.textContent+=' · '+count+(count===1?' overlap':' overlaps');
     hint.style.borderColor=count?'var(--warning)':'var(--line)';
     hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,event.clientX+14))+'px';
