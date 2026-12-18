@@ -15433,7 +15433,11 @@ function calendarTaskEditor(w,key,task=null,{focusTime=false,creationStart=null}
   $('[data-task-move]',form).onclick=()=>commit((saved,date)=>calendarMoveDialog(w,date,saved));
   const more=$('.cal-task-advanced',form);for(const item of calendarTaskMoreItems(w,key,current,fn=>fn)){const button=calButton(item.text,()=>commit(saved=>{const action=calendarTaskMoreItems(w,key,saved,fn=>()=>fn(saved)).find(option=>(option.key||option.text)===(item.key||item.text));if(action)action.run();else flash('Task updated; this action is no longer available.');}),item.danger?'danger':'');more.append(button);}
  }
- preview();setTimeout(()=>{if(d.open&&mode.isConnected)(focusTime?(timeFields.hidden?mode:$('[name=start]',form)):$('#task-editor-name',form)).focus();},0);
+ preview();setTimeout(()=>{if(!d.open||!mode.isConnected)return;
+ const name=$('#task-editor-name',form);
+ if(focusTime)(timeFields.hidden?mode:$('[name=start]',form)).focus();
+ else if(document.activeElement===name&&current)name.select();
+ else if(!current)name.focus();},0);
 }
 function calendarTaskActions(w,key,task,event){
  const id=calendarBlockId(task),live=calendarTaskFor(w,key,id),anchor=event?.currentTarget;if(!live)return;
