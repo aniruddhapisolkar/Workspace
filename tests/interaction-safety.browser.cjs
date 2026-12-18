@@ -45,3 +45,16 @@ test('move keeps steps and wall time across DST and refuses missing IDs',async t
   });
   assert.deepEqual(result,[false,true,true,['task','step'],'2027-03-14T09:00',660]);
 });
+
+test('dialog ignores duplicate submits during async work',async t=>{
+  const page=await open(t);
+  assert.deepEqual(await page.evaluate(async()=>{
+    let calls=0,release;
+    const d=showDialog('Save','',()=>{calls++;return new Promise(r=>release=r);});
+    const form=d.querySelector('form');
+    form.requestSubmit();form.requestSubmit();
+    const busy=form.getAttribute('aria-busy');
+    release();await new Promise(r=>setTimeout(r,0));
+    return [calls,busy,form.hasAttribute('aria-busy')];
+  }),[1,'true',false]);
+});
