@@ -12158,7 +12158,7 @@ function showDialog(title,body,submit=null,label='Save',className=''){const acti
  const values=new FormData(form);form.setAttribute('aria-busy','true');
  try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}
  finally{form.removeAttribute('aria-busy');}}};wireDurationPresets(d);wireCustomTimePickers(d);d.showModal();
- const first=[...d.querySelectorAll('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary')].find(field=>!field.disabled&&field.getClientRects().length);
+ const first=[...d.querySelectorAll('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary')].find(field=>!field.matches(':disabled,[readonly],[inert]')&&!field.closest('[inert]')&&field.getClientRects().length);
  (first||$('.dialog-close',d))?.focus({preventScroll:true});return d;}
 function askName(title,value,callback,{blankExportName=''}={}){
  showDialog(title,'<label for="name-field">Name</label><input id="name-field" name="name" value="'+esc(value)+'"'+(blankExportName?' aria-describedby="name-field-help"':' required')+' maxlength="500">'+(blankExportName?'<p id="name-field-help">Leave blank to export as '+esc(blankExportName)+'.</p>':''),data=>{
