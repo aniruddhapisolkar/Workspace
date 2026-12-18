@@ -8869,7 +8869,10 @@ function wireScratchpadMove(home,card,model){
  const moveTo=(x,y)=>{const width=home.clientWidth,height=home.clientHeight,w=card.offsetWidth,h=card.offsetHeight,pos=scratchpadPosition(x,y,width,height,w,h);model.scratchPosition={x:width?(pos.x+w/2)/width:.5,y:height?(pos.y+h/2)/height:.5};paint();};
  header.onpointerdown=e=>{if(e.button!==0||e.target.closest('button'))return;const rect=card.getBoundingClientRect(),parent=home.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left-parent.left,top:rect.top-parent.top,old:model.scratchPosition};e.preventDefault();header.setPointerCapture(e.pointerId);};
  header.onpointermove=e=>{if(drag?.id===e.pointerId)moveTo(drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y);};
- const finish=e=>{if(drag?.id===e.pointerId){drag=null;if(header.hasPointerCapture(e.pointerId))header.releasePointerCapture(e.pointerId);}};header.onpointerup=finish;header.onlostpointercapture=finish;header.onpointercancel=finish;
+ const finish=e=>{if(drag?.id===e.pointerId){drag=null;if(header.hasPointerCapture(e.pointerId))header.releasePointerCapture(e.pointerId);}};header.onpointerup=finish;header.onlostpointercapture=header.onpointercancel=e=>{
+  if(drag?.id!==e.pointerId)return;
+  model.scratchPosition=drag.old;finish(e);paint();
+ };
  header.onkeydown=e=>{if(e.target!==header)return;const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];if(delta){e.preventDefault();moveTo(card.offsetLeft+delta[0],card.offsetTop+delta[1]);}};
  const handles=[];
  const applySize=(left,top,width,height)=>{const W=home.clientWidth,H=home.clientHeight;card.style.left=left+'px';card.style.top=top+'px';card.style.width=width+'px';card.style.height=height+'px';card.style.transform='none';model.scratchPosition={x:W?(left+width/2)/W:.5,y:H?(top+height/2)/H:.5};};
