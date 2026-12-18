@@ -13058,8 +13058,12 @@ function cropImageDialog(w,asset){
  if(!asset?.mime?.startsWith('image/')||w!==workspace()||w.assets[asset.id]!==asset)return;
  const d=showDialog('Crop image','<div class="crop-loading" role="status">Loading image…</div><div class="crop-stage" hidden><div class="crop-image-wrap"><img alt="Original image" draggable="false"><div class="crop-selection" aria-hidden="true"><i data-crop-handle="nw"></i><i data-crop-handle="ne"></i><i data-crop-handle="sw"></i><i data-crop-handle="se"></i></div></div></div><div class="crop-controls" hidden><div class="crop-fields">'+[['x','Left'],['y','Top'],['w','Width'],['h','Height']].map(([key,label])=>'<label>'+label+'<input type="number" min="'+(['x','y'].includes(key)?0:1)+'" step="1" data-crop-field="'+key+'" aria-label="'+label+' in pixels"></label>').join('')+'</div><div class="crop-caption"><span>Drag to crop · original is kept</span><button type="button" data-crop-reset>Reset</button></div><p class="crop-status" role="status"></p></div>',async()=>{
   if(!rect||busy||!image.isConnected||workspace()!==w||w.assets[asset.id]!==asset)return;
-  const crop=normalizedImageCrop(rect,width,height);apply.disabled=true;busy=true;
-  try{const rendered=crop.w<1||crop.h<1?await displayAttachmentBlob(asset,crop):null;if(image.isConnected&&d.open&&saveImageCrop(w,asset,crop,rendered))d.close();}catch{if(image.isConnected)status.textContent='Could not apply this crop. The original is unchanged.';}finally{apply.disabled=false;busy=false;}
+  const before=JSON.stringify(asset.imageCrop),crop=normalizedImageCrop(rect,width,height);apply.disabled=true;busy=true;
+  try{const rendered=crop.w<1||crop.h<1?await displayAttachmentBlob(asset,crop):null;if(!image.isConnected||!d.open)return;
+   if(before!==JSON.stringify(asset.imageCrop)||!saveImageCrop(w,asset,crop,rendered)){
+    status.textContent='Image changed. Reopen it to crop.';return;
+   }
+   d.close();}catch{if(image.isConnected)status.textContent='Could not apply this crop. The original is unchanged.';}finally{apply.disabled=false;busy=false;}
  },'Apply','image-crop-dialog');
  const stage=$('.crop-stage',d),wrap=$('.crop-image-wrap',d),image=$('img',wrap),selection=$('.crop-selection',wrap),fields=$$('[data-crop-field]',d),apply=$('button.primary',d),status=$('.crop-status',d);
  let width=0,height=0,rect=null,url=null,drag=null,closed=false,busy=false;apply.disabled=true;
