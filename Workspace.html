@@ -11060,14 +11060,14 @@ function mountCanvas(view){
  function startDrag(event,members=null,target=event.currentTarget,resizeItem=null,forcedType=null){
   const panRequested=forcedType==='pan'||spaceHeld||event.button===1;
   if(drag||(!panRequested&&event.button!==0)||(!panRequested&&resizeItem?.locked))return;
-  const startSelection=new Set(selected);cancelCameraFlight(true);spotlightFor(null);
+  const startSelection=new Set(selected),startEdge=selectedEdge;cancelCameraFlight(true);spotlightFor(null);
   if(!panRequested&&members){if(!members.every(item=>selected.has(item)))setSelection(isAdditive(event)?[...selected,...members]:members);if([...selected].some(item=>item.locked)){event.preventDefault();target.focus({preventScroll:true});return;}}
   const type=panRequested?'pan':resizeItem?'resize':members?'move':'select';
   edgeLabelEditor?.finish(true);
   if(type!=='resize'||inlineText?.item!==resizeItem)closeInlineText();
   event.preventDefault();target.focus({preventScroll:true});
   const additive=isAdditive(event);
-  drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target,captureTarget:target,startSelection,additive,moved:false,dx:0,dy:0,cardItem:target?._canvasItem||null};
+  drag={type,pointer:event.pointerId,clientX:event.clientX,clientY:event.clientY,zoom:camera.zoom,target,captureTarget:target,startSelection,startEdge,additive,moved:false,dx:0,dy:0,cardItem:target?._canvasItem||null};
   if(type==='resize'){
    const card=cards.get(resizeItem.id),width=canvasCardWidth(resizeItem.width,resizeItem.type);
    Object.assign(drag,{resizeCard:card,item:resizeItem,width,noteResize:resizeItem.type==='text'&&resizeItem.collapsed!==true,height:canvasNoteHeight(card.offsetHeight),slope:($('.canvas-preview',card)?.offsetHeight||0)/Math.max(1,$('.canvas-preview',card)?.offsetWidth||width-22)});
@@ -11188,7 +11188,9 @@ function mountCanvas(view){
    else if(current.moved)changed(null,false);
    scheduleCanvasPdfPump();
   }else if(cancel){
-   renderItems();setSelection([...current.startSelection].filter(item=>items.includes(item)));
+   renderItems();const previousEdge=(n.canvas.edges||[]).find(edge=>edge.id===current.startEdge);
+   if(previousEdge)selectConnection(previousEdge,false);
+   else setSelection([...current.startSelection].filter(item=>items.includes(item)));
   }else if(current.type==='move'){
    if(current.moved){
     const moved=[...current.positions.keys()];
