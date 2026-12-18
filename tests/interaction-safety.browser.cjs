@@ -322,3 +322,21 @@ test('selected list items stay nested through Tab and undo',async t=>{
   await page.evaluate(()=>paneViews.get(pane()).engine.undo(true));
   assert.equal(await read(),indented);
 });
+
+test('canvas Edit text opens inline, Escape returns to the card, arrows stay in tools',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    newCanvas();activeNote().canvas.items.push({id:'n',type:'text',x:-80,y:-50,width:300,text:'Draft'});
+    paneViews.get(pane()).refreshCanvas();
+  });
+  const card=page.locator('.canvas-card').first();
+  await card.click();
+  const action=page.locator('.canvas-primary-action');
+  assert.equal(await action.innerText(),'Edit text');
+  await action.click();
+  await page.locator('.canvas-inline-editor').waitFor({timeout:1800});
+  await page.keyboard.press('Escape');
+  assert.ok(await card.evaluate(el=>document.activeElement===el));
+  await action.focus();await page.keyboard.press('ArrowRight');
+  assert.ok(await page.evaluate(()=>!!document.activeElement.closest('.canvas-floating-bar')&&!document.activeElement.matches('.canvas-primary-action')));
+});
