@@ -5256,7 +5256,7 @@ function growMarkdownTable(block, axis) {
   const key=markdownTableDisplayKey(block,editorBlocks),widths=model.tableDisplays?.[key]?.widths;
   if(Array.isArray(widths)&&widths.length===block.token.header.length){const columns='<colgroup>'+widths.map(width=>'<col style="width:'+Math.max(0,Math.min(100,+width||0))+'%">').join('')+'</colgroup>';rendered=rendered.replace(/<table([^>]*)>/,'<table$1 style="table-layout:fixed;width:'+(Number.isFinite(model.tableDisplays[key].displayWidth)&&model.tableDisplays[key].displayWidth>0?model.tableDisplays[key].displayWidth+'px':'100%')+'" data-table-display="'+esc(key)+'">'+columns);}
   let column=0;rendered=rendered.replace(/<\/th>/g,()=>'<span class="table-column-resize" data-table-column="'+(column++)+'" role="separator" aria-label="Resize column '+column+'" aria-orientation="vertical" tabindex="0"></span></th>');
-  return '<div class="md-table-source" spellcheck="false">'+esc(block.source)+'</div><div class="md-table-preview" data-md-preview contenteditable="false">'+rendered+'</div>'+tableGrowControls();
+  return '<div class="md-table-source" spellcheck="false">'+esc(block.source)+'</div><div class="md-table-preview" title="Click a cell to edit · Alt-click for Markdown" data-md-preview contenteditable="false">'+rendered+'</div>'+tableGrowControls();
  }
  function tableGrowControls(){return '<button type="button" class="table-grow table-grow-column" data-table-grow="column" data-md-preview contenteditable="false" aria-label="Add column" title="Add column">+</button><button type="button" class="table-grow table-grow-row" data-table-grow="row" data-md-preview contenteditable="false" aria-label="Add row" title="Add row">+</button><div class="table-actions" data-md-preview contenteditable="false"><button type="button" class="table-edit" data-table-edit aria-label="Edit table cells">Edit cells</button><button type="button" class="table-equal" data-table-equal aria-label="Make all columns equal width" title="Make all columns equal width">Equal widths</button></div>';}
  function commitTableWidths(block,widths,displayWidth=null){if(readOnly)return;const before=editorFrame(),key=markdownTableDisplayKey(block,editorBlocks);model.tableDisplays??={};model.tableDisplays[key]={displayWidth,widths:(Array.isArray(widths)?widths:[]).map(width=>{const value=+width;return +(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0).toFixed(3);})};recordEditorFrame(before);editorLastKind='';syncEditor();}
@@ -5806,6 +5806,10 @@ function growMarkdownTable(block, axis) {
    e.preventDefault();const block=editorBlocks[+rule.dataset.mdBlock];
    if(block){const end=block.start+block.source.length;setEditorSelection({from:end,to:end});dragSelectFrom(end,e);}
    return;
+  }
+  const cell=e.target.closest('.md-table-preview :is(td,th)');
+  if(cell&&!readOnly&&e.button===0&&!e.altKey&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+   e.preventDefault();editTableCells(cell);return;
   }
   const previewEl=e.target.closest('[data-md-preview]');
   if(previewEl){
