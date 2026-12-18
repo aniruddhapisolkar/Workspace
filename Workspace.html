@@ -12153,7 +12153,7 @@ async function cleanClosedNewNotes(w,ids){
 function newNote(folder=defaultCreationFolder()){if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;const n={id:uid(),title:'New Note',html:'',source:'',sourceHtmlHash:sourceHash(''),folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);untouchedNewNotes.set(n,noteStorageStamp(n));openCreatedFile(n);
  const opened=pane();setTimeout(()=>{
   if(pane()!==opened||activeNote()!==n||$('#dialog').open||!$('#menu').hidden)return;
-  const editor=$('.pane.focused .editor');if(editor&&!document.activeElement.closest('.note-title,input,textarea'))focusEditor(editor);
+  const editor=$('.pane.focused .editor');if(editor&&!editor.contains(document.activeElement)&&!document.activeElement.closest('.note-title,input,textarea,.editor'))focusEditor(editor);
  },0);return n;}
 function closeTabs(i,ids){
  const p=workspace().panes[i];if(!p||!ids.length)return;
