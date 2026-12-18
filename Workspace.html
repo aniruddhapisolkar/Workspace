@@ -10397,7 +10397,8 @@ function mountCanvas(view){
   surface.dataset.multiSelect=String(chosen.length>1);
   selectionTools.hidden=!hasSelection;connectorTools.hidden=!hasEdge;
   if(!hasSelection&&!hasEdge)floatingBar.hidden=true;
-  const count=chosen.length+' selected';
+  const lockedCount=chosen.filter(item=>item.locked).length;
+  const count=chosen.length+' selected'+(lockedCount&&chosen.length>1?' · '+lockedCount+' locked':'');
   if(selectionCount.textContent!==count)selectionCount.textContent=count;
   groupButton.disabled=units.size<2;groupButton.hidden=units.size<2;
   ungroupButton.disabled=![...selected].some(item=>groups.has(item.groupId));ungroupButton.hidden=ungroupButton.disabled;
