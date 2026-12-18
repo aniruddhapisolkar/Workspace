@@ -1769,6 +1769,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 #dialog :is(.cal-move-list label,.cal-rehearsal-row,.cal-shift-row){padding-block:var(--space-1);border-radius:var(--radius-sm)}
 #dialog :is(.cal-move-list label,.cal-rehearsal-row,.cal-shift-row):focus-within{background:var(--hover)}
 .cal-rehearsal-preview,.cal-time-dialog-summary,.cal-schedule-summary{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.canvas-surface[data-empty=true]:not(.canvas-file-drop):not(.canvas-dragging)::after{content:"Double-click or press Enter to add text";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;color:var(--muted);font-size:13px}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -11509,6 +11510,7 @@ function mountCanvas(view){
   if(editor)editor.engine.receive(canvasTextModel(n,item).source);
  }
  function renderItems(changedItem=null){
+  surface.dataset.empty=String(items.length===0);
   if(changedItem&&cards.has(changedItem.id)){syncCard(cards.get(changedItem.id),changedItem);queueCanvasChrome();return;}
   if(!(n.canvas.edges||[]).some(edge=>edge.id===selectedEdge))selectedEdge=null;
   const ids=new Set(items.map(item=>item.id));
