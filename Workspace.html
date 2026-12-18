@@ -15956,7 +15956,8 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   updateTime(button,task);
   if(task.depth>0){input.title='A step follows its parent’s time.';return;}
   const plan=parseQuickCalendarTask(task.text,key);input.title=plan.error||quickTaskHelp+' Enter adds a task; Alt + ←/→ changes nesting.';
-  if(plan.range){button.hidden=false;button.disabled=true;button.classList.add('quick-preview');button.textContent=quickTaskPreview(plan);button.title='Press Enter to schedule';button.setAttribute('aria-label','Time preview: '+button.textContent);}
+  input.setAttribute('aria-description',plan.range?quickTaskPreview(plan)+'. Applies on Enter or when leaving this task.':input.title);
+  if(plan.range){button.hidden=false;button.disabled=true;button.classList.add('quick-preview');button.textContent=quickTaskPreview(plan);button.title='Time applies on Enter or when you leave this task';button.setAttribute('aria-label','Time preview: '+button.textContent);}
  }
  function regular(task){
   const row=calElement('div','cal-task-row'),check=calElement('input'),input=calElement('textarea','cal-task-text'),steps=calButton('',null,'cal-step-toggle'),time=timeBadge(),options=calButton('⋯',null,'icon cal-task-options');
