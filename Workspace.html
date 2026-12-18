@@ -14854,8 +14854,9 @@ function reminderDialog(w,key,task){
   if(saveTaskReminder(w,key,task,{at})){dialog.close();checkTaskReminders();}else{$('.reminder-error',dialog).textContent='This task has changed. Close this dialog and try again.';}
  },'Save reminder');
  $('.quiet-task-name',dialog).textContent=task.text;
+ $('#reminder-at',dialog).oninput=()=>{$('.reminder-error',dialog).textContent='';};
  for(const button of $$('[data-reminder-minutes]',dialog))button.onclick=()=>{$('#reminder-at',dialog).value=reminderDateValue(Date.now()+Number(button.dataset.reminderMinutes)*60000);$('.reminder-error',dialog).textContent='';};
- $('[data-reminder-tomorrow]',dialog).onclick=()=>{const next=new Date();next.setDate(next.getDate()+1);next.setHours(9,0,0,0);$('#reminder-at',dialog).value=reminderDateValue(next.getTime());};
+ $('[data-reminder-tomorrow]',dialog).onclick=()=>{const next=new Date();next.setDate(next.getDate()+1);next.setHours(9,0,0,0);$('#reminder-at',dialog).value=reminderDateValue(next.getTime());$('.reminder-error',dialog).textContent='';};
  $('.reminder-remove',dialog)?.addEventListener('click',()=>{if(!stillCurrent())return;saveTaskReminder(w,key,task,null);dialog.close();checkTaskReminders();});
 }
 function taskReminderMenuItem(w,key,task){const reminder=taskReminder(w,key,task);return {text:reminder?'Edit reminder…':'Add reminder…',icon:'bell',run:()=>reminderDialog(w,key,task)};}
