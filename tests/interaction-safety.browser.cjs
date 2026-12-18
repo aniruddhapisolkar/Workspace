@@ -304,3 +304,21 @@ test('a note table cell opens its grid directly and Cancel preserves Markdown',a
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>paneViews.get(pane()).engine.source()),before);
 });
+
+test('selected list items stay nested through Tab and undo',async t=>{
+  const page=await open(t);
+  const original=await page.evaluate(()=>{
+    newNote();const engine=paneViews.get(pane()).engine;
+    const source=['- First','- Second','  - Nested'].join(String.fromCharCode(10));
+    engine.replace(source,{from:0,to:0});engine.root.focus();engine.setSelection({from:8,to:source.length});
+    return source;
+  });
+  await page.keyboard.press('Tab');
+  const read=()=>page.evaluate(()=>paneViews.get(pane()).engine.source());
+  const indented=await read();
+  assert.deepEqual(indented.split(String.fromCharCode(10)),['- First','  - Second','    - Nested']);
+  await page.evaluate(()=>paneViews.get(pane()).engine.undo(false));
+  assert.equal(await read(),original);
+  await page.evaluate(()=>paneViews.get(pane()).engine.undo(true));
+  assert.equal(await read(),indented);
+});
