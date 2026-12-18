@@ -12851,12 +12851,33 @@ function moveDialog(ids,folderId=null){
  search.oninput=paint;search.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const buttons=$$('button:not(:disabled)',list);(e.key==='ArrowDown'?buttons[0]:buttons.at(-1))?.focus();}else if(e.key==='Enter'){e.preventDefault();if(!search.value.trim())return;const buttons=$$('button:not(:disabled)',list);if(buttons.length===1)buttons[0].click();else buttons[0]?.focus();}};
  list.onkeydown=e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const buttons=$$('button:not(:disabled)',list),index=buttons.indexOf(document.activeElement),next=index+(e.key==='ArrowDown'?1:-1);if(next<0)search.focus();else buttons[Math.min(buttons.length-1,next)]?.focus();};paint();
 }
+function emptyWorkspaceFile(note){
+ if(note.marginalia?.length||note.asset||note.source?.trim())return false;
+ if(note.type==='canvas'){
+  const c=note.canvas;
+  return Array.isArray(c?.items)&&!c.items.length&&!c.groups?.length&&!c.edges?.length&&!c.locations?.length;
+ }
+ if(note.type&&note.type!=='note'||typeof note.html!=='string')return false;
+ return !note.html.replace(/<\/?(?:p|br|div)\s*\/?>|&nbsp;|[\s\u200b]/gi,'');
+}
 async function moveToTrash(w,notes,commit){
  if(quietTrashChecks.has(w))return;
  const ids=new Set(notes.map(note=>note.id));quietTrashChecks.add(w);
  try{
-  flushPendingNoteHTML();const owners=ids.size?await prepareTrashLinkOwners(w,ids):[];
-  if(workspace()===w&&notes.every(note=>w.notes.includes(note)&&!note.deleted))commit([...ids],owners);
+  flushPendingNoteHTML();
+  await wsLoadMany(notes,w);
+  const owners=ids.size?await prepareTrashLinkOwners(w,ids):[];
+  if(workspace()!==w||!notes.every(note=>w.notes.includes(note)&&!note.deleted))return;
+  flushPendingNoteHTML();
+  const empty=new Set(notes.filter(emptyWorkspaceFile).map(note=>note.id));
+  if(empty.size){
+   const next=trashFocusTarget(empty);
+   detachTrashLinks(w,empty,owners);
+   purgeFilesForever(w,empty,new Set());
+   focusAfterTrash(next);
+   flash(empty.size===1?'Empty file deleted permanently.':empty.size+' empty files deleted permanently.');
+  }
+  commit([...ids].filter(id=>!empty.has(id)),owners);
  }catch(error){flash(error.message||'Could not move these files to Trash.',true);}
  finally{quietTrashChecks.delete(w);}
 }
