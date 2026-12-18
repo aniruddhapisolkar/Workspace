@@ -1772,6 +1772,10 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-surface[data-empty=true]:not(.canvas-file-drop):not(.canvas-dragging)::after{content:"Double-click or press Enter to add text";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;color:var(--muted);font-size:13px}
 @media(hover:hover){.canvas-surface:not(.canvas-navigating) .canvas-minimap:not(:hover):not(:focus-within){opacity:.58}}
 .canvas-minimap:is(:hover,:focus-within){opacity:1;cursor:grab}.canvas-minimap:active{cursor:grabbing}
+.canvas-card[data-locked=true] .canvas-move-grip,.canvas-card[data-locked=true] .canvas-text-preview{cursor:default}
+.canvas-card[data-locked=true] .canvas-lock-indicator{color:var(--accent);opacity:1}
+.canvas-surface.canvas-pan-ready :is(.canvas-card,.canvas-text-preview,.canvas-move-grip){cursor:grab}
+.canvas-surface.canvas-dragging .canvas-card{cursor:grabbing}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
