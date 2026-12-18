@@ -72,3 +72,19 @@ test('long review content fits mobile in both themes',async t=>{
     await page.locator('#dialog').waitFor({state:'hidden'});
   }
 });
+
+test('replacement rejects a newer note without archiving it',async t=>{
+  const page=await open(t);
+  const result=await page.evaluate(async()=>{
+    const w=workspace(),old=newNote(),file={},n={...old,id:'incoming'},plan=new Map();
+    plan.replacements=[];
+    plan.set(file,{replace:old,title:old.title,folder:indexedFolderPath(old.folder,w),reviewedUpdate:old.updated});
+    const size=w.notes.length;
+    const commit=commitReviewedImport(w,n,file,plan);
+    old.updated=(old.updated||0)+1;
+    try{await commit;return false;}catch(error){
+      return error.message.includes('destination changed')&&w.notes.includes(old)&&w.notes.length===size;
+    }
+  });
+  assert.equal(result,true);
+});
