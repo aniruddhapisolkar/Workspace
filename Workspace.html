@@ -1778,6 +1778,8 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-surface.canvas-dragging .canvas-card{cursor:grabbing}
 .canvas-surface:not([data-multi-select=true]) .canvas-card[data-selected=true]:not([data-locked=true])>.canvas-resize{opacity:1;cursor:nwse-resize}
 .canvas-card .canvas-resize:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.canvas-group[data-drop-target=true]{outline:2px dashed var(--accent);outline-offset:4px;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.canvas-group[data-drop-target=true] .canvas-group-header{color:var(--accent)}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
