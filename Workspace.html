@@ -12236,7 +12236,10 @@ function wireHighlightToolbar(){
  };
  const actions=document.createElement('button');actions.type='button';actions.className='selection-actions-trigger';actions.id='format-selection-actions';actions.title='Selection actions · Extract or add margin note';actions.setAttribute('aria-label','Selection actions');actions.setAttribute('aria-haspopup','menu');actions.innerHTML=icon('more');
  const panel=document.createElement('div');panel.id='format-menu-panel';panel.className='format-menu-panel';panel.hidden=true;panel.setAttribute('role','group');
- const row=document.createElement('div');row.className='format-toolbar-row';row.append(...bar.children,trigger,actions);bar.append(row,palette,panel);
+ const row=document.createElement('div');row.className='format-toolbar-row';row.append(...bar.children,trigger,actions);
+ const divider=$('.divider',row),link=$('[data-format=link]',row);
+ if(divider&&link)divider.before(trigger,link);
+ bar.append(row,palette,panel);
  for(const button of $$('#format-heading,#format-list,#format-selection-actions',row)){button.removeAttribute('aria-haspopup');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',panel.id);}
 }
 function openSelectionToolbarMenu(trigger,section='',keepOpen=false){
