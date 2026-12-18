@@ -8316,7 +8316,12 @@ $('[data-save-retry]').onclick=async event=>{
  button.setAttribute('aria-busy','true');
  try{await saveNow();}catch{setSaveFailure(true);}finally{button.removeAttribute('aria-busy');}
 };
-$('[data-save-export]').onclick=()=>void exportWorkspace();
+$('[data-save-export]').onclick=async event=>{
+ const button=event.currentTarget;
+ if(button.disabled)return;
+ button.disabled=true;
+ try{await exportWorkspace();}finally{button.disabled=false;}
+};
 function updateSaveLabels(){
  const pending=!saveFailure&&dirty&&pendingSince&&Date.now()-pendingSince>=savePendingDelay;
  const label=pending?'Changes pending':'';
