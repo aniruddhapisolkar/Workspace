@@ -14226,6 +14226,12 @@ $('#dialog').addEventListener('close',()=>{const dialog=$('#dialog');if(dialog.o
 function closeWorkspaceLayer(event){
  if(!$('#menu').hidden){closeMenu({restore:true,unwind:true});return true;}
  if($('#dialog').open)return false;
+ if(selectionToolbarMenu||!$('#note-highlight-colors')?.hidden){
+  const trigger=selectionToolbarMenu?.trigger||$('.highlight-trigger');
+  closeSelectionToolbarPanels();
+  if(document.activeElement.closest('#selection-toolbar'))trigger?.focus({preventScroll:true});
+  return true;
+ }
  if(!$('#slash-menu').hidden||!$('#selection-toolbar').hidden){hideFloating();return true;}
  if(!todayAgenda.inert){const hasFocus=todayAgenda.contains(document.activeElement);hideTodayAgenda();if(hasFocus)sidebarClock.focus({preventScroll:true});return true;}
  if(writingFocusPane&&!event.target.closest('.embedded-file-reader,.embedded-file-back')){toggleWritingFocus(false);return true;}
