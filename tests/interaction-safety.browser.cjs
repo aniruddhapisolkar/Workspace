@@ -109,3 +109,19 @@ test('failed database write keeps text for a successful retry and reload',async 
     const n=noteBy(id);await wsLoadNote(n);return sourceForNote(n);
   },result[3]),'recover me');
 });
+
+test('password deletion respects only the reviewed trash state',async t=>{
+  const page=await open(t);
+  assert.deepEqual(await page.evaluate(()=>{
+    const data=passwordData(),a={id:'a',deleted:1},b={id:'b',deleted:2};
+    data.entries=[a];
+    deletePasswordForever(a);a.deleted=0;
+    document.querySelector('#dialog form').requestSubmit();
+    const kept=data.entries.includes(a);
+    a.deleted=3;emptyPasswordTrash();data.entries.push(b);
+    document.querySelector('#dialog form').requestSubmit();
+    const count=data.entries.length;
+    emptyPasswordTrash();document.querySelector('#dialog form').requestSubmit();
+    return [kept,count,data.entries.length];
+  }),[true,2,0]);
+});
