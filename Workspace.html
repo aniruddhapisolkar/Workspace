@@ -1803,6 +1803,10 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-group[data-membership]::after{content:attr(data-membership);position:absolute;top:100%;left:0;padding:4px 8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius-sm);white-space:nowrap;pointer-events:none}
 .source-editor .editor-block.md-code.md-active{box-shadow:inset 3px 0 var(--accent)}
 .source-editor .editor-block.md-code.md-active :is(.code-fold,.code-copy){opacity:1}
+#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) :is(.cal-shift-summary,.cal-rehearsal-preview,.quiet-preview,.cal-time-dialog-summary):not(:empty){border-inline-start:2px solid var(--accent);padding:var(--space-2) var(--space-3);background:var(--hover);overflow-wrap:anywhere}
+#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:var(--space-2)}
+#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog){scroll-padding-bottom:72px}
+@media(max-height:380px){#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:static}}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
