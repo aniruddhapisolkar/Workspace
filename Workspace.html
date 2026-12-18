@@ -13412,7 +13412,7 @@ function positionMediaTools(media){
  tools.style.maxWidth=Math.max(0,(right-left-8)/scale)+'px';const width=tools.getBoundingClientRect().width;
  tools.style.right='auto';tools.style.left=mediaToolbarLeft(rect.left,rect.width,width,left,right)/scale+'px';
 }
-function hydrateMedia(root){for(const m of $$('.media',root)){if(m.dataset.hydrated)continue;const a=workspace().assets[m.dataset.asset];m.contentEditable='false';if(!a){m.textContent='Attachment unavailable';continue;}m.dataset.hydrated='true';m.style.width=(+m.dataset.width||650)+'px';const tools='<div class="media-tools"><button type="button" data-media-action="align" title="Cycle left, center, right">Align</button><button type="button" data-media-action="download" title="Download original">'+icon('download')+'</button><button type="button" data-media-action="remove" title="Remove attachment">'+icon('close')+'</button></div>';
+function hydrateMedia(root){for(const m of $$('.media',root)){if(m.dataset.hydrated)continue;const a=workspace().assets[m.dataset.asset];m.contentEditable='false';if(!a){m.textContent='Attachment unavailable';continue;}m.dataset.hydrated='true';m.style.width=(+m.dataset.width||650)+'px';const tools='<div class="media-tools"><button type="button" data-media-action="align" aria-haspopup="menu" title="Choose alignment">Align</button><button type="button" data-media-action="download" title="Download original">'+icon('download')+'</button><button type="button" data-media-action="remove" title="Remove attachment">'+icon('close')+'</button></div>';
  if(a.mime.startsWith('image/')){m.draggable=true;m.innerHTML=tools.replace('<div class="media-tools">','<div class="media-tools"><button type="button" data-image-drag draggable="true" aria-label="Drag image" title="Drag onto text to preview wrapping · Shift snaps to an edge · drag between paragraphs to separate">'+icon('grip')+'</button><button type="button" data-media-action="focus" aria-label="View image fullscreen" title="View image fullscreen">'+icon('expand')+'</button>')+'<img alt="'+esc(m.dataset.imageAlt||a.name)+'" draggable="false"><button type="button" class="image-name" data-media-action="rename" title="'+esc(imageLabel(a)+' · Rename image')+'" aria-label="'+esc('Rename image: '+imageLabel(a))+'">'+esc(imageLabel(a))+'</button><figcaption><textarea class="image-caption" rows="1" aria-label="Image caption" placeholder="Add a caption…" spellcheck="true"></textarea></figcaption><span class="resize-handle" aria-label="Resize image" role="button" tabindex="0"></span>';
   const cropButton=calButton('Crop',()=>{},'media-crop-button');cropButton.onclick=null;cropButton.dataset.mediaAction='crop';cropButton.title='Crop image';$('[data-media-action=focus]',m).after(cropButton);
   m.addEventListener('pointerenter',()=>positionMediaTools(m));m.addEventListener('focusin',()=>positionMediaTools(m));requestAnimationFrame(()=>positionMediaTools(m));
@@ -13456,7 +13456,18 @@ function mediaAction(m,action){const a=workspace().assets[m.dataset.asset];if(!a
  const view=paneViews.get(workspace().panes[+m.closest('.pane')?.dataset.pane]);
  if(view?.renameCanvasImage)view.renameCanvasImage(a.id);else renameImage(workspace(),a.id);
  return;
-}const editor=m.closest('.editor');if(action==='align'&&sourceEditors.get(editor)?.wrappedImageMenu(m,$('[data-media-action=align]',m)))return;if(action==='align'&&sourceEditors.get(editor)?.alignRowImage(m))return;if(action==='remove'&&sourceEditors.get(editor)){sourceEditors.get(editor).removeMedia(m);return;}if(action==='align'){const options=['left','center','right'];m.dataset.align=options[(options.indexOf(m.dataset.align)+1)%3];}if(action==='remove'){releasePdfs(m);m.remove();}if(editor)saveEditor(editor);}
+}const editor=m.closest('.editor');if(action==='align'&&sourceEditors.get(editor)?.wrappedImageMenu(m,$('[data-media-action=align]',m)))return;if(action==='align'&&sourceEditors.get(editor)?.alignRowImage(m))return;if(action==='remove'&&sourceEditors.get(editor)){sourceEditors.get(editor).removeMedia(m);return;}if(action==='align'){
+ const anchor=$('[data-media-action=align]',m);
+ const active=m.dataset.align||'left';
+ menuAt(['left','center','right'].map(side=>({
+  text:side[0].toUpperCase()+side.slice(1)+(active===side?' (current)':''),
+  run:()=>{
+   if(!m.isConnected||!editor||workspace().assets[m.dataset.asset]!==a||sourceEditors.get(editor)?.isReadOnly())return;
+   if(m.dataset.align===side)return;
+   m.dataset.align=side;saveEditor(editor);positionMediaTools(m);
+  }
+ })),anchor);return;
+}if(action==='remove'){releasePdfs(m);m.remove();}if(editor)saveEditor(editor);}
 function pdfAction(m,action){if(action==='focus'){const d=showDialog(workspace().assets[m.dataset.asset]?.name||'PDF','<div id="focus-media"></div>',null,'','pdf-focus');const clone=m.cloneNode(true);clone.removeAttribute('data-hydrated');clone.dataset.width=1000;$('#focus-media').append(clone);hydrateMedia($('#focus-media'));return;}if(action==='thumbnails'){m._showThumbs=!m._showThumbs;if(!m._showThumbs){m._pdfThumbs?.destroy();m._pdfThumbs=null;}void renderPdf(m);return;}if(action==='rotate')m.dataset.rotation=(pdfRotation(+m.dataset.rotation)+90)%360;if(action==='scroll')m.dataset.scroll=m.dataset.scroll==='continuous'?'single':'continuous';if(action==='prev')m.dataset.page=Math.max(1,+m.dataset.page-1);if(action==='next')m.dataset.page=+m.dataset.page+1;if(action==='in')m.dataset.zoom=Math.min(4,(+m.dataset.zoom||1)+.25);if(action==='out')m.dataset.zoom=Math.max(.25,(+m.dataset.zoom||1)-.25);if(action==='reset')m.dataset.zoom=1;renderPdf(m);if(m.closest('.editor'))saveEditor(m.closest('.editor'));}
 function resizeMedia(e,m){
  const engine=sourceEditors.get(m.closest('.editor'));
