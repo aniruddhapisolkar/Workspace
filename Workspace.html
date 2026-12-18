@@ -11786,7 +11786,7 @@ function mountCanvas(view){
   if(event.target!==surface||event.ctrlKey||event.metaKey||event.altKey)return;
   if(event.key==='Enter'){event.preventDefault();addText({x:camera.x,y:camera.y});return;}
   const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-  if(!Object.hasOwn(directions,event.key))return;
+  if(selected.size||drag||!Object.hasOwn(directions,event.key))return;
   const [x,y]=directions[event.key];
   event.preventDefault();cancelCameraFlight();camera.x+=x*64/camera.zoom;camera.y+=y*64/camera.zoom;updateView();changed(null,false);
  };
