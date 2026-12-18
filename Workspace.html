@@ -8308,7 +8308,11 @@ function setSaveFailure(failed){
 }
 $('[data-save-retry]').onclick=async event=>{
  const button=event.currentTarget;if(button.getAttribute('aria-busy')==='true')return;
- if(wsConcurrent){location.reload();return;}
+ if(wsConcurrent){
+  if(!dirty){location.reload();return;}
+  confirmAction('Reload this tab?', 'Reloading discards unsaved edits in this tab. Cancel to export the current workspace first.',()=>location.reload(),'Discard and reload');
+  return;
+ }
  button.setAttribute('aria-busy','true');
  await saveNow();button.removeAttribute('aria-busy');
 };
