@@ -167,3 +167,27 @@ test('pointer cancellation restores scratchpad geometry',async t=>{
     assert.deepEqual(await card.boundingBox(),before);
   }
 });
+
+test('only empty files bypass Trash even across reload',async t=>{
+  const page=await open(t);
+  const ids=await page.evaluate(async()=>{
+    const blank=newNote(),written=newNote();
+    paneViews.get(pane()).engine.replace('keep this',{from:0,to:0});
+    newCanvas();
+    const canvas=activeNote();
+    if(canvas.type!=='canvas')throw Error('Expected a canvas');
+    const ids=[blank.id,canvas.id,written.id];
+    await saveNow();await trashNotes(ids);
+    if(noteBy(blank.id)||noteBy(canvas.id)||!noteBy(written.id)?.deleted)throw Error('Unexpected trash state');
+    undoNoteDeletion();
+    while(quietTrashChecks.has(workspace()))await new Promise(resolve=>setTimeout(resolve,0));
+    if(!await saveNow())throw Error('Save failed');
+    return ids;
+  });
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  assert.deepEqual(await page.evaluate(async ([blank,canvas,written])=>{
+    const n=noteBy(written);await wsLoadNote(n);
+    return [!!noteBy(blank),!!noteBy(canvas),!!n.deleted,sourceForNote(n)];
+  },ids),[false,false,false,'keep this']);
+});
