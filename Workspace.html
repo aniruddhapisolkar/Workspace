@@ -8880,7 +8880,7 @@ function wireScratchpadMove(home,card,model){
   const handle=document.createElement('div');handle.className='scratchpad-resize scratchpad-resize-'+side;handle.dataset.side=side;handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-label','Resize scratchpad '+side+' edge');handle.setAttribute('aria-orientation',side==='left'||side==='right'?'vertical':'horizontal');card.append(handle);handles.push(handle);
   let resize=null;
   const bounds=()=>{const W=home.clientWidth,H=home.clientHeight;return {minW:Math.min(260,W),minH:Math.min(160,H),W,H};};
-  handle.onpointerdown=e=>{if(e.button!==0)return;const rect=card.getBoundingClientRect(),parent=home.getBoundingClientRect();resize={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left-parent.left,top:rect.top-parent.top,width:rect.width,height:rect.height};handle.classList.add('is-resizing');e.preventDefault();handle.setPointerCapture(e.pointerId);};
+  handle.onpointerdown=e=>{if(e.button!==0)return;const rect=card.getBoundingClientRect(),parent=home.getBoundingClientRect();resize={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left-parent.left,top:rect.top-parent.top,width:rect.width,height:rect.height,old:model.scratchPosition,cssWidth:card.style.width,cssHeight:card.style.height};handle.classList.add('is-resizing');e.preventDefault();handle.setPointerCapture(e.pointerId);};
   handle.onpointermove=e=>{if(resize?.id!==e.pointerId)return;const {minW,minH,W,H}=bounds();let left=resize.left,top=resize.top,width=resize.width,height=resize.height;
    if(side==='right')width=Math.max(minW,Math.min(W-left,resize.width+e.clientX-resize.x));
    else if(side==='left'){left=Math.max(0,Math.min(resize.left+resize.width-minW,resize.left+e.clientX-resize.x));width=resize.width-(left-resize.left);}
@@ -8888,7 +8888,11 @@ function wireScratchpadMove(home,card,model){
    else{top=Math.max(0,Math.min(resize.top+resize.height-minH,resize.top+e.clientY-resize.y));height=resize.height-(top-resize.top);}
    applySize(left,top,width,height);};
   const finishResize=e=>{if(resize?.id===e.pointerId){resize=null;handle.classList.remove('is-resizing');if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId);}};
-  handle.onpointerup=finishResize;handle.onlostpointercapture=finishResize;handle.onpointercancel=finishResize;
+  handle.onpointerup=finishResize;handle.onlostpointercapture=handle.onpointercancel=e=>{
+   if(resize?.id!==e.pointerId)return;
+   model.scratchPosition=resize.old;card.style.width=resize.cssWidth;card.style.height=resize.cssHeight;
+   finishResize(e);paint();
+  };
   handle.onkeydown=e=>{const step=e.shiftKey?48:12,rect=card.getBoundingClientRect(),parent=home.getBoundingClientRect(),{minW,minH,W,H}=bounds();let left=rect.left-parent.left,top=rect.top-parent.top,width=rect.width,height=rect.height;
    if(side==='right'&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))width=Math.max(minW,Math.min(W-left,width+(e.key==='ArrowRight'?step:-step)));
    else if(side==='left'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const next=Math.max(0,Math.min(left+width-minW,left+(e.key==='ArrowLeft'?-step:step)));width-=next-left;left=next;}
