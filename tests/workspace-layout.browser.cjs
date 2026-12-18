@@ -223,7 +223,7 @@ async function checkCalendarTaskEditor(browser) {
     await page.waitForFunction(() => typeof workspace === 'function' && !!workspace());
     await page.evaluate(() => openCalendar());
     const dialog = page.locator('#dialog');
-    const openNew = () => page.locator('.cal-day-actions').getByRole('button', { name: '+ Add task',exact:true }).click();
+    const openNew = () => page.locator('.cal-day-actions').getByRole('button', { name: 'New task with time, steps or a reminder',exact:true }).click();
     const save = () => dialog.locator('button[type=submit]').click();
     const rows = () => page.evaluate(() => calendarTasks(calendarState().date, workspace()));
 
@@ -253,6 +253,7 @@ async function checkCalendarTaskEditor(browser) {
     assert.deepEqual([step.text, step.depth], ['Solve problems', 1]);
 
     await page.getByRole('button', { name: 'Task actions for Study physics' }).click();
+    await page.getByRole('menuitem', { name: 'More actions…' }).click();
     await page.getByRole('menuitem', { name: 'Lock against dragging' }).click();
     await page.getByRole('button', { name: 'Edit time block for Study physics' }).click();
     await dialog.locator('[name=duration]').fill('60');
