@@ -3638,7 +3638,7 @@ function inlineSource(e) {
       } else n++;
       const id=/^(?:note:|#note-)([\w-]+)$/i.exec(e.href)?.[1];
       const a=id?' data-note-link="'+esc(id)+'" data-quiet-link-source="'+esc(t)+'"'+(!quietNoteAvailable(noteBy(id))?' data-link-broken="true"':''):' data-quiet-link-source="'+esc(t)+'"';
-      return '<span class="md-inline">' + marker("[") + '<a class="md-link" target="_blank" rel="noopener noreferrer" href="'+esc(e.href)+'"' + a + ">" + inlineSource(t.slice(1, n)) + "</a>" + marker(t.slice(n)) + "</span>";
+      return '<span class="md-inline">' + marker("[") + '<a class="md-link" title="Open '+esc(e.href)+' · Right-click to edit" target="_blank" rel="noopener noreferrer" href="'+esc(e.href)+'"' + a + ">" + inlineSource(t.slice(1, n)) + "</a>" + marker(t.slice(n)) + "</span>";
     }
     return esc(t);
   }).join("");
