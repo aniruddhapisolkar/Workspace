@@ -8,10 +8,11 @@ let browser;
 before(async()=>{browser=await chromium.launch();});
 after(async()=>{await browser?.close();});
 async function open(t,options={}){
-  const page=await browser.newPage({timezoneId:'America/Chicago',...options});
+  const context=await browser.newContext({timezoneId:'America/Chicago',...options});
+  const page=await context.newPage();
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  t.after(async()=>{await page.close();assert.deepEqual(errors,[]);});
+  t.after(async()=>{await context.close();assert.deepEqual(errors,[]);});
   await page.goto(pathToFileURL(resolve(__dirname,'../Workspace.html')).href);
   await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
   await page.evaluate(()=>saveNow());
