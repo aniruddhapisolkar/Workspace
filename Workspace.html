@@ -13740,7 +13740,7 @@ function openNoteFind(){
   const button=event.target.closest('[data-find]');if(!button)return;const action=button.dataset.find;
   if(action==='close')closeNoteFind(true);else if(action==='next')stepNoteFind(1);else if(action==='previous')stepNoteFind(-1);else if(action==='replace-one')replaceNoteFind();else if(action==='replace-all')replaceNoteFind(true);
   else if(action==='case'){const session=noteFindSession;session.matchCase=!session.matchCase;button.setAttribute('aria-pressed',String(session.matchCase));refreshNoteFind(true);}
-  else if(action==='toggle-replace'){const row=$('.note-replace-row',bar);row.hidden=!row.hidden;button.setAttribute('aria-expanded',String(!row.hidden));if(!row.hidden)replace.focus({preventScroll:true});}
+  else if(action==='toggle-replace'){const row=$('.note-replace-row',bar);row.hidden=!row.hidden;button.setAttribute('aria-expanded',String(!row.hidden));button.title=row.hidden?'Show replacement options':'Hide replacement options';button.setAttribute('aria-label',button.title);if(row.hidden)find.focus({preventScroll:true});if(!row.hidden)replace.focus({preventScroll:true});}
  };
  bar.onkeydown=event=>{
   if(event.isComposing)return;
