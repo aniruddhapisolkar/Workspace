@@ -14839,9 +14839,15 @@ function reminderDateValue(at){const date=new Date(at);return calendarKey(date)+
 function reminderLabel(value){return new Date(value.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(value.firedAt?' · Delivered':'');}
 function reminderDialog(w,key,task){
  const existing=taskReminder(w,key,task),block=calendarTimeTasks(key,w).find(item=>calendarBlockId(item)===calendarBlockId(task))?.timeBlock;
+ const reviewed=JSON.stringify(existing);
+ const stillCurrent=()=>{
+  if(w===workspace()&&JSON.stringify(taskReminder(w,key,task))===reviewed&&reminderTask(w,key,calendarBlockId(task)))return true;
+  $('.reminder-error',dialog).textContent='This task or reminder changed. Reopen it to continue.';return false;
+ };
  let suggested=calendarDate(key);suggested.setHours(block?Math.floor(block.start/60):9,block?block.start%60:0,0,0);
  if(suggested.getTime()<=Date.now())suggested=new Date(Math.ceil((Date.now()+600000)/60000)*60000);
  const dialog=showDialog(existing?'Edit reminder':'Add reminder','<p class="quiet-task-name"></p><label for="reminder-at">Remind me</label><input id="reminder-at" name="at" type="datetime-local" required value="'+reminderDateValue(existing?.at||suggested.getTime())+'"><div class="reminder-presets"><button type="button" data-reminder-minutes="10">In 10 min</button><button type="button" data-reminder-minutes="60">In 1 hour</button><button type="button" data-reminder-tomorrow>Tomorrow</button></div><p class="reminder-hint">A quiet toast while this workspace is open. Missed reminders appear when you return. Repeating tasks use this occurrence only.</p><p class="reminder-error" role="status"></p>'+(existing?'<button type="button" class="reminder-remove">Remove reminder</button>':''),data=>{
+  if(!stillCurrent())return;
   const input=data.get('at'),at=new Date(input).getTime();
   if(Number.isFinite(at)&&reminderDateValue(at)!==input){$('.reminder-error',dialog).textContent='Choose a valid local time.';return;}
   if(!Number.isFinite(at)||at<=Date.now()){$('.reminder-error',dialog).textContent='Choose a time in the future.';return;}
@@ -14850,7 +14856,7 @@ function reminderDialog(w,key,task){
  $('.quiet-task-name',dialog).textContent=task.text;
  for(const button of $$('[data-reminder-minutes]',dialog))button.onclick=()=>{$('#reminder-at',dialog).value=reminderDateValue(Date.now()+Number(button.dataset.reminderMinutes)*60000);$('.reminder-error',dialog).textContent='';};
  $('[data-reminder-tomorrow]',dialog).onclick=()=>{const next=new Date();next.setDate(next.getDate()+1);next.setHours(9,0,0,0);$('#reminder-at',dialog).value=reminderDateValue(next.getTime());};
- $('.reminder-remove',dialog)?.addEventListener('click',()=>{saveTaskReminder(w,key,task,null);dialog.close();checkTaskReminders();});
+ $('.reminder-remove',dialog)?.addEventListener('click',()=>{if(!stillCurrent())return;saveTaskReminder(w,key,task,null);dialog.close();checkTaskReminders();});
 }
 function taskReminderMenuItem(w,key,task){const reminder=taskReminder(w,key,task);return {text:reminder?'Edit reminder…':'Add reminder…',icon:'bell',run:()=>reminderDialog(w,key,task)};}
 function taskReminderButton(w,key,task){const button=calButton('⋯',null,'cal-task-options icon');calendarUpdateOptions(button,w,key,task);return button;}
