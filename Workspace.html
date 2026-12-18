@@ -1764,6 +1764,8 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .cal-time-block[data-locked=true]:hover{cursor:pointer;box-shadow:inset 0 0 0 1px var(--muted)}
 .cal-period,.cal-split-period,.cal-time-heading{font-variant-numeric:tabular-nums}
 .cal-navigation button:focus-visible,.cal-modes button:focus-visible,.cal-inbox-row button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cal-split.has-split .cal-split-view:focus-within .cal-split-head{box-shadow:inset 0 -1px var(--accent)}
+.cal-split .cal-split-divider:is(:hover,:active)::after{opacity:1;background:var(--accent);transition-delay:0s}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
