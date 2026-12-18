@@ -1776,6 +1776,8 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-card[data-locked=true] .canvas-lock-indicator{color:var(--accent);opacity:1}
 .canvas-surface.canvas-pan-ready :is(.canvas-card,.canvas-text-preview,.canvas-move-grip){cursor:grab}
 .canvas-surface.canvas-dragging .canvas-card{cursor:grabbing}
+.canvas-surface:not([data-multi-select=true]) .canvas-card[data-selected=true]:not([data-locked=true])>.canvas-resize{opacity:1;cursor:nwse-resize}
+.canvas-card .canvas-resize:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
