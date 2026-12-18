@@ -1796,6 +1796,10 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .canvas-floating-bar [data-danger=true]{margin-inline-start:var(--space-1);border-inline-start:1px solid var(--line)}
 .canvas-surface[data-multi-select=false] .canvas-selection-tools output{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
 .canvas-floating-bar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.canvas-floating-bar{overscroll-behavior:contain}
+.canvas-card.editing-text{outline:2px solid var(--accent);outline-offset:2px}
+.canvas-card.editing-text .canvas-inline-editor{cursor:text}
+.canvas-card:not(.editing-text):not([data-locked=true]) :is(.canvas-text-preview,.canvas-preview){cursor:grab}
+.canvas-card .canvas-text-preview :is(a,button,[data-wiki-name]){cursor:pointer}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -9899,7 +9903,7 @@ function mountCanvas(view){
  surface.addEventListener('focusin',event=>spotlightFor(event.target));
  surface.addEventListener('focusout',event=>spotlightFor(surface.contains(event.relatedTarget)?event.relatedTarget:null));
  function positionFloatingBar(){
-  if(!selected.size&&!selectedEdge){floatingBar.hidden=true;return;}
+  if(inlineText||!selected.size&&!selectedEdge){floatingBar.hidden=true;return;}
   if(drag&&drag.type!=='pan'&&drag.moved){floatingBar.hidden=true;return;}
   if(editingLabelEdgeId&&!selected.size){floatingBar.hidden=true;return;}
   const sw=surface.clientWidth,sh=surface.clientHeight;
@@ -10960,7 +10964,7 @@ function mountCanvas(view){
  }
  function closeInlineText(restoreFocus=false){
   if(!inlineText)return;
-  const {card,preview,engine,item}=inlineText;inlineText=null;
+  const {card,preview,engine,item}=inlineText;inlineText=null;card.classList.remove('editing-text');queueCanvasChrome(false);
   saveTextPosition(item,engine,engine.root,'inline');
   engine.dispose();releasePdfs(engine.root);engine.root.remove();hideFloating();
   preview.hidden=false;syncCard(card,item);
@@ -11456,7 +11460,7 @@ function mountCanvas(view){
   root.dataset.placeholder='Write here…';
   preview.hidden=true;card.append(root);
   const engine=mountCanvasTextEditor(root,item),paste=root.onpaste;
-  inlineText={card,preview,engine,item};
+  inlineText={card,preview,engine,item};card.classList.add('editing-text');queueCanvasChrome(false);
   root.onpaste=event=>{if(!view.pasteCanvas(event))return paste(event);};
   root.addEventListener('keydown',event=>{
    if(event.key==='Escape'&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeInlineText(true);}
