@@ -12700,8 +12700,9 @@ function commitInlineFileName(n,name){
 }
 function bindDocumentName(field,n,restore){
  const write=()=>'value' in field?field.value=n.title:field.textContent=n.title;
- let editing=false;
+ let editing=false,originalTitle;
  field.onfocus=()=>{
+  originalTitle=n.title;
   if(field.isContentEditable||field instanceof HTMLInputElement){
    editing=true;
    if('select' in field)field.select();else getSelection().selectAllChildren(field);
@@ -12712,6 +12713,7 @@ function bindDocumentName(field,n,restore){
  };
  wireInlineName(field,(name,keyboard)=>{
   if(!editing)return;
+  if(n.title!==originalTitle&&n.title!==name){end(keyboard);flash('Name changed. Edit the current name to rename it.');return;}
   const error=commitInlineFileName(n,name);
   if(error)return error;
   end(keyboard);
