@@ -311,8 +311,8 @@ async function checkCrossTreeDrags(browser) {
       );
       const stamp = Date.now();
       w.notes.push(
-        {id:'ct-a', title:'CT Archive Note', folder:'ct-archsub', html:'', source:'', tags:[], created:stamp, updated:stamp},
-        {id:'ct-b', title:'CT Files Note', folder:'ct-files', html:'', source:'', tags:[], created:stamp, updated:stamp},
+        {id:'ct-a', title:'CT Archive Note', folder:'ct-archsub', html:'<p>Keep me</p>', source:'Keep me', tags:[], created:stamp, updated:stamp},
+        {id:'ct-b', title:'CT Files Note', folder:'ct-files', html:'<p>Keep me</p>', source:'Keep me', tags:[], created:stamp, updated:stamp},
       );
       invalidateWorkspaceIndex(w);
       changed();
