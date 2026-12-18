@@ -1710,6 +1710,11 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 @media(forced-colors:active){:is(#menu,#dialog,#toast,#save-warning,#reminder-toast) :focus-visible{outline:2px solid Highlight}}
 :is(#toast,#save-warning,#reminder-toast) button{min-height:var(--control-size);border-radius:var(--radius-sm);padding-inline:var(--space-2)}
 :is(#toast,#save-warning,#reminder-toast) button:hover:not(:disabled){background:var(--hover)}
+@media(pointer:coarse){
+ :is(#dialog,#toast,#save-warning,#reminder-toast) :is(.buttons button,.dialog-close,button[data-save-retry],button[data-save-export]),#toast button,#reminder-toast button,.pw-field button.icon{
+  min-height:var(--touch-size);min-width:var(--touch-size)
+ }
+}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
