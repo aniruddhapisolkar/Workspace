@@ -12987,6 +12987,11 @@ function moveDialog(ids,folderId=null){
  function add(dest){const b=document.createElement('button');b.type='button';b.title=dest.path;b.disabled=sameDestination(dest.id);b.innerHTML=icon(dest.id?'folder':'folderOpen')+'<span class="move-destination-label"><span>'+esc(dest.name)+(b.disabled?' · Current':'')+'</span>'+(dest.parent?'<span class="move-destination-path">'+esc(dest.parent)+'</span>':'')+'</span>';b.onclick=()=>choose(dest);list.append(b);}
  function paint(){
   const terms=search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean),matches=rows.filter(row=>terms.every(term=>row.path.toLocaleLowerCase().includes(term)));list.replaceChildren();
+  if(terms.length){
+   const query=search.value.trim().toLocaleLowerCase();
+   const rank=row=>row.path.toLocaleLowerCase()===query?0:row.name.toLocaleLowerCase()===query?1:row.name.toLocaleLowerCase().startsWith(query)?2:3;
+   matches.sort((a,b)=>rank(a)-rank(b));
+  }
   if(!matches.length){const empty=document.createElement('div');empty.className='move-destination-empty';empty.textContent='No matching folders';list.append(empty);return;}
   const recents=!terms.length?(recentMoveFolders.get(w)||[]).map(id=>matches.find(row=>row.id===id)).filter(row=>row&&!sameDestination(row.id)):[];
   if(recents.length){heading('Recent');recents.forEach(add);heading('All folders');}
