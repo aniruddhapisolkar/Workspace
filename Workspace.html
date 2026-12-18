@@ -11427,10 +11427,10 @@ function mountCanvas(view){
     label.onblur=()=>{const current=w.assets[item.asset];if(!current||!items.includes(item))return;let name=label.value.trim();if(isImage)name=imageNameWithExtension(current,name);else{if(!name){label.value=current.name;return;}const extension=current.name.match(/\.[a-z][a-z0-9]*$/i)?.[0]||'';if(extension&&!/\.[a-z][a-z0-9]*$/i.test(name))name+=extension;}if(name!==current.name)renameCanvasAsset(w,n,item.asset,name);const updated=w.assets[item.asset];label.value=updated?(isImage?imageLabel(updated):updated.name):name;label.title=label.value;};
     download.onclick=()=>void downloadAttachment(asset);
     full.onclick=()=>openCanvasAttachment(asset,item.type,view,item.id,full);
+    card.ondblclick=event=>{if(canDoubleClick(event)&&!isControl(event.target))full.click();};
     if(isImage){
      const image=document.createElement('img');image.alt=asset.name;image.title='Double-click to open full view';preview.append(image);
      if(previewSize){image.width=previewSize.width;image.height=previewSize.height;}
-     card.ondblclick=event=>{if(canDoubleClick(event)&&!isControl(event.target))full.click();};
      cardImages.set(card,[canvasImage(image,asset)]);mediaObserver.observe(card);
     }else if(isPdf){
      const page=document.createElement('canvas'),status=document.createElement('span');
