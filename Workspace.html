@@ -15945,11 +15945,11 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
  const add=calButton('+ Add task',()=>calendarTaskEditor(w,key),'cal-add-task'),move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');add.title='Add a task for '+calendarDate(key).toLocaleDateString();tools.append(add,move);bar.append(counter,tools);
  list.setAttribute('role','group');list.setAttribute('aria-label','Daily checklist');day.append(bar,empty,list,repeating);const overdue=key===calendarKey()?calendarOverdueDisclosure(w,key,openDate):null;if(overdue)day.append(overdue.section);body.append(day);
  let tasks=calendarTasks(key,w),repeats=[];const entries=new Map(),repeatEntries=new Map();
- const fit=input=>{input.style.height='auto';input.style.height=Math.max(32,input.scrollHeight)+'px';};
+ const fit=input=>{const top=input.scrollTop;input.style.height='auto';input.style.height=Math.max(32,input.scrollHeight)+'px';if(top)input.scrollTop=top;};
  function updateCounts(){const active=[...tasks.filter(t=>t.text.trim()),...repeats];counter.textContent=active.length?active.filter(t=>t.done).length+' / '+active.length+' done':'Tasks';empty.hidden=!!(tasks.length||repeats.length);move.hidden=!active.some(t=>!t.done);}
  function updatePlanning(){bar.querySelector('.cal-workload-warning,.cal-capacity')?.remove();if(capacitySettings().enabled)appendCalendarCapacity(bar,w,key);else appendWorkloadWarning(bar,w,key);const summary=bar.querySelector('.cal-workload-warning,.cal-capacity');if(summary)bar.insertBefore(summary,tools);}
  function save(){storeCalendarTasks(key,tasks,w,paneEl);updateCounts();updatePlanning();}
- function select(i,pos){const input=entries.get(tasks[i]?.id)?.input;if(input){input.focus();input.setSelectionRange(pos,pos);}}
+ function select(i,pos){const input=entries.get(tasks[i]?.id)?.input;if(input){input.focus({preventScroll:true});input.setSelectionRange(pos,pos);input.scrollIntoView({block:'nearest',inline:'nearest'});}}
  function timeBadge(){return calButton('',null,'cal-task-time');}
  function updateTime(button,task){if(task.depth>0){button.hidden=true;button.disabled=true;button.classList.remove('quick-preview');return;}const block=task.timeBlock,scheduled=validCalendarTimeBlock(block);button.disabled=false;button.classList.remove('quick-preview');button.hidden=!task.text.trim()||!scheduled;if(button.hidden)return;button.textContent=calendarTimeLabel(block.start)+'–'+calendarTimeLabel(block.end);button.title=scheduled?'Edit time block':'Schedule task';button.setAttribute('aria-label',(scheduled?'Edit time block for ':'Schedule ')+task.text);button.onclick=()=>calendarTaskEditor(w,key,task,{focusTime:true});}
  function updateDraftTime(button,input,task){
