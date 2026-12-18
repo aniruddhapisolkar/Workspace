@@ -16264,6 +16264,7 @@ function mountCalendar(paneEl){
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
  }
  splitDivider.onpointerdown=resizeCalendarSplit;
+ splitDivider.title='Drag to resize · Double-click for equal panes';
  splitDivider.ondblclick=e=>{e.preventDefault();if(!state.split)return;state.split.ratio=.5;views[0].el.style.flexBasis='50%';views[1].el.style.flexBasis='50%';};
  function animateCalendarSplit(){
   if(!workspaceMotion.matches||innerWidth<=560||getComputedStyle(splitEl).flexDirection==='column'||!views[0].el.animate)return;
