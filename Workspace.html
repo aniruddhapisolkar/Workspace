@@ -14281,20 +14281,15 @@ function calendarBlockId(task){return task.rule?'repeat:'+task.id:task.id;}
 function calendarTimeTasks(key,w){return [...calendarTasks(key,w),...calendarRepeats(key,w)].filter(task=>task.text.trim());}
 function storeCalendarTimeBlock(w,sourceKey,task,targetKey,range){
  if(range&&!validCalendarTimeBlock(range))return false;
+ if(sourceKey!==targetKey)return !!range&&calendarMoveTasks(w,sourceKey,targetKey,new Set([calendarBlockId(task)]),range);
  if(task.rule){
   // Repeating tasks are scheduled per occurrence, without changing the series.
-  if(sourceKey!==targetKey)return false;
   const days=calendarData(w).days,day=days[sourceKey]??={markdown:'',taskIds:[],updated:Date.now()},blocks=day.blocks??={};
   if(range)blocks[calendarBlockId(task)]={...range};else blocks[calendarBlockId(task)]=null;day.updated=Date.now();
  }else{
   const tasks=calendarTasks(sourceKey,w),index=tasks.findIndex(item=>item.id===task.id);if(index<0)return false;
   if(range)tasks[index].timeBlock={...range};else delete tasks[index].timeBlock;
-  if(sourceKey===targetKey)writeCalendarDay(sourceKey,tasks,w);
-  else{
-   const end=calendarSubtreeEnd(tasks,index),depth=tasks[index].depth,moving=tasks.splice(index,end-index);
-   moving.forEach(item=>item.depth=Math.max(0,item.depth-depth));
-   writeCalendarDay(sourceKey,tasks,w);writeCalendarDay(targetKey,[...calendarTasks(targetKey,w),...moving],w);
-  }
+  writeCalendarDay(sourceKey,tasks,w);
  }
  changed(null,false);return true;
 }
