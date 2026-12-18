@@ -13401,7 +13401,40 @@ function mediaAction(m,action){const a=workspace().assets[m.dataset.asset];if(!a
  return;
 }const editor=m.closest('.editor');if(action==='align'&&sourceEditors.get(editor)?.wrappedImageMenu(m,$('[data-media-action=align]',m)))return;if(action==='align'&&sourceEditors.get(editor)?.alignRowImage(m))return;if(action==='remove'&&sourceEditors.get(editor)){sourceEditors.get(editor).removeMedia(m);return;}if(action==='align'){const options=['left','center','right'];m.dataset.align=options[(options.indexOf(m.dataset.align)+1)%3];}if(action==='remove'){releasePdfs(m);m.remove();}if(editor)saveEditor(editor);}
 function pdfAction(m,action){if(action==='focus'){const d=showDialog(workspace().assets[m.dataset.asset]?.name||'PDF','<div id="focus-media"></div>',null,'','pdf-focus');const clone=m.cloneNode(true);clone.removeAttribute('data-hydrated');clone.dataset.width=1000;$('#focus-media').append(clone);hydrateMedia($('#focus-media'));return;}if(action==='thumbnails'){m._showThumbs=!m._showThumbs;if(!m._showThumbs){m._pdfThumbs?.destroy();m._pdfThumbs=null;}void renderPdf(m);return;}if(action==='rotate')m.dataset.rotation=(pdfRotation(+m.dataset.rotation)+90)%360;if(action==='scroll')m.dataset.scroll=m.dataset.scroll==='continuous'?'single':'continuous';if(action==='prev')m.dataset.page=Math.max(1,+m.dataset.page-1);if(action==='next')m.dataset.page=+m.dataset.page+1;if(action==='in')m.dataset.zoom=Math.min(4,(+m.dataset.zoom||1)+.25);if(action==='out')m.dataset.zoom=Math.max(.25,(+m.dataset.zoom||1)-.25);if(action==='reset')m.dataset.zoom=1;renderPdf(m);if(m.closest('.editor'))saveEditor(m.closest('.editor'));}
-function resizeMedia(e,m){const engine=sourceEditors.get(m.closest('.editor'));if(engine?.resizeWrappedImage(e,m)||engine?.resizeImageRow(e,m))return;e.preventDefault();const start=e.clientX,width=m.getBoundingClientRect().width;const move=e=>{const w=Math.round(Math.max(100,Math.min(2400,width+e.clientX-start)));m.dataset.width=w;m.style.width=w+'px';positionMediaTools(m);};const end=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);if(m.dataset.kind==='pdf')renderPdf(m);const editor=m.closest('.editor');if(editor)saveEditor(editor);};document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);}
+function resizeMedia(e,m){
+ const engine=sourceEditors.get(m.closest('.editor'));
+ if(engine?.resizeWrappedImage(e,m)||engine?.resizeImageRow(e,m))return;
+ e.preventDefault();
+ const start=e.clientX,width=m.getBoundingClientRect().width,prior=m.dataset.width,style=m.style.width;
+ const move=event=>{
+  if(event.pointerId!==e.pointerId)return;
+  const next=Math.round(Math.max(100,Math.min(2400,width+event.clientX-start)));
+  m.dataset.width=next;m.style.width=next+'px';positionMediaTools(m);
+ };
+ const end=event=>{
+  if(event.type==='keydown'){
+   if(event.key!=='Escape')return;
+   event.preventDefault();event.stopImmediatePropagation();
+  }else if(event.type!=='blur'&&event.pointerId!==e.pointerId)return;
+  document.removeEventListener('pointermove',move);
+  document.removeEventListener('pointerup',end);
+  document.removeEventListener('pointercancel',end);
+  document.removeEventListener('keydown',end,true);
+  window.removeEventListener('blur',end);
+  if(event.type!=='pointerup'){
+   m.style.width=style;if(prior===undefined)delete m.dataset.width;else m.dataset.width=prior;
+   if(m.isConnected)positionMediaTools(m);return;
+  }
+  if(!m.isConnected||prior===m.dataset.width)return;
+  if(m.dataset.kind==='pdf')renderPdf(m);
+  const editor=m.closest('.editor');if(editor)saveEditor(editor);
+ };
+ document.addEventListener('pointermove',move);
+ document.addEventListener('pointerup',end);
+ document.addEventListener('pointercancel',end);
+ document.addEventListener('keydown',end,true);
+ window.addEventListener('blur',end);
+}
 function setCaretAtPoint(x,y,editor){let range;if(document.caretPositionFromPoint){const c=document.caretPositionFromPoint(x,y);if(c){range=document.createRange();range.setStart(c.offsetNode,c.offset);range.collapse(true);}}else range=document.caretRangeFromPoint?.(x,y);if(range&&editor.contains(range.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(range);editor.focus();rememberSelection();}else focusEditor(editor,true);}
 function downloadBlob(name,blob){const a=document.createElement('a'),url=URL.createObjectURL(blob);pendingDownload={name,url};a.href=url;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();flash('Ready: '+name,false,true);setTimeout(()=>{URL.revokeObjectURL(url);if(pendingDownload?.url===url)pendingDownload=null;},60000);}
 const filename=name=>(name||'Untitled').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().replace(/[. ]+$/g,'').slice(0,180)||'Untitled';
