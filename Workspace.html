@@ -10399,6 +10399,7 @@ function mountCanvas(view){
   ungroupButton.disabled=![...selected].some(item=>groups.has(item.groupId));ungroupButton.hidden=ungroupButton.disabled;
   connectButton.disabled=units.size!==2;connectButton.hidden=units.size!==2;
   arrangeButton.hidden=units.size<2;arrangeButton.disabled=chosen.some(item=>item.locked);
+  arrangeButton.title=arrangeButton.disabled?'Unlock selected cards to arrange them':'Align, distribute or equalize selected cards';
   framelessButton.hidden=!framable.length;
   if(framable.length){
    const state=canvasSelectionFlagState(framable,'frameless');
