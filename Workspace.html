@@ -1786,6 +1786,9 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .cal-direct-reminder{flex:none;color:var(--accent);width:28px;height:28px}.cal-direct-reminder svg{width:14px;height:14px}
 .cal-inbox-row .cal-place-date{order:0;white-space:nowrap;color:var(--accent)}.cal-inbox-row>button:not(.cal-place-date){order:1}.cal-inbox-row{flex-wrap:wrap}
 .cal-inbox-row>input{min-width:0;flex:1 1 100px}
+.format-toolbar-row{max-width:100%;flex-wrap:wrap;row-gap:var(--space-1)}
+#selection-toolbar .format-toolbar-row button:focus-visible,#format-menu-panel button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:560px){#selection-toolbar .format-toolbar-row{justify-content:center}#selection-toolbar .divider{display:none}}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
