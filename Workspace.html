@@ -17195,8 +17195,12 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
   }
   if(!list.children.length)list.append(calElement('p','quiet-context','No undated tasks.'));
  };
+ panel.onkeydown=e=>{
+  if(e.key!=='Escape'||e.isComposing||!$('#menu').hidden)return;
+  e.stopPropagation();e.preventDefault();$('[data-close-inbox]',panel).click();
+ };
  inboxPanels.set(panel,{w,draw});$('[data-close-inbox]',panel).onclick=()=>{panel.remove();button.setAttribute('aria-expanded','false');button.focus();};
- $('form',panel).onsubmit=e=>{e.preventDefault();const input=$('input',panel),text=input.value.trim();if(!text)return;inboxTasks(w).push({id:uid(),text,done:false});input.value='';changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);input.focus();};draw();
+ $('form',panel).onsubmit=e=>{e.preventDefault();const input=$('input',panel),text=input.value.trim();if(!text)return;inboxTasks(w).push({id:uid(),text,done:false});input.value='';changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);input.focus();};draw();$('form input',panel).focus({preventScroll:true});
 }
 function moveTaskToInbox(w,key,task){
  const tasks=calendarTasks(key,w),index=tasks.findIndex(t=>t.id===task.id);if(index<0)return;
