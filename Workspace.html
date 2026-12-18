@@ -17024,7 +17024,10 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
 function moveTaskToInbox(w,key,task){
  const tasks=calendarTasks(key,w),index=tasks.findIndex(t=>t.id===task.id);if(index<0)return;
  const end=calendarSubtreeEnd(tasks,index);
- const commit=()=>{const moving=tasks.splice(index,end-index);for(const t of moving)if(t.text.trim())inboxTasks(w).push({id:t.id,text:t.text,done:t.done,color:t.color});writeCalendarDay(key,tasks,w);changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Moved to Inbox.');};
+ const reviewed=JSON.stringify(tasks);
+ const commit=()=>{
+  if(workspace()!==w||JSON.stringify(calendarTasks(key,w))!==reviewed){flash('Tasks changed. Reopen the task and try again.');return;}
+  const moving=tasks.splice(index,end-index);for(const t of moving)if(t.text.trim())inboxTasks(w).push({id:t.id,text:t.text,done:t.done,color:t.color});writeCalendarDay(key,tasks,w);changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Moved to Inbox.');};
  if(task.timeBlock||task.reminder||end-index>1)confirmAction('Move to Inbox?','The date, time block and reminder will be removed. Subtasks become individual undated tasks.',commit,'Move');else commit();
 }
 
