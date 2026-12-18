@@ -15055,7 +15055,7 @@ async function settleExportLinks(){
  while(wsPendingRewrites.size)await Promise.all([...wsPendingRewrites]);
  flushPendingNoteHTML();
 }
-const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);await settleExportLinks();if(w!==workspace())throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
+const wsOriginalExportNotes=exportNotes;exportNotes=async function(notes,type,options){const w=workspace();await wsLoadMany(notes,w);await settleExportLinks();if(w!==workspace()||notes.some(n=>!w.notes.includes(n)))throw Error('Workspace changed. Try again.');try{return await wsOriginalExportNotes(notes,type,options);}finally{wsScheduleEvict();}};
 const wsOriginalExportWorkspace=exportWorkspace;exportWorkspace=async function(){const w=workspace();try{await wsLoadMany(w.notes,w);await settleExportLinks();if(w!==workspace()){flash('Export cancelled: the workspace changed while it was loading. Nothing was exported.',true);return;}return await wsOriginalExportWorkspace();}catch(error){flash(error.message||'Could not load all files for export.',true);}finally{wsScheduleEvict();}};
 /* Structural operations reconcile lightweight metadata; edits dirty a single record. */
 saveBinaryState=async function(){
