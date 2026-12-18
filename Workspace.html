@@ -17141,7 +17141,10 @@ function pdfBookmarksDialog(asset,page,count,goTo,labels,labelStart){
  function save(value){return savePdfBookmarks(w,asset,value);}
  function draw(){const list=$('.quiet-bookmarks',d);list.replaceChildren();
   for(const b of bookmarks().sort((a,b)=>a.page-b.page)){
-   const row=calElement('div','quiet-bookmark-row'),jump=calButton(b.label,()=>{d.close();goTo(b.page);});jump.append(calElement('small','','Page '+pdfDisplayedPage(b.page,labels,labelStart)));row.append(jump,calButton('Rename',()=>{askName('Rename bookmark',b.label,label=>{save(bookmarks().map(x=>x.id===b.id?{...x,label}:x));pdfBookmarksDialog(asset,page,count,goTo,labels,labelStart);});}),calButton('×',()=>{save(bookmarks().filter(x=>x.id!==b.id));draw();}));list.append(row);
+   const row=calElement('div','quiet-bookmark-row'),jump=calButton(b.label,()=>{d.close();goTo(b.page);});jump.append(calElement('small','','Page '+pdfDisplayedPage(b.page,labels,labelStart)));row.append(jump,calButton('Rename',()=>{askName('Rename bookmark',b.label,label=>{
+    const current=bookmarks();
+    if(!current.includes(b)||!save(current.map(x=>x===b?{...x,label}:x))){flash('The bookmark changed. Reopen the PDF.');return;}
+    pdfBookmarksDialog(asset,page,count,goTo,labels,labelStart);});}),calButton('×',()=>{save(bookmarks().filter(x=>x.id!==b.id));draw();}));list.append(row);
   }if(!list.children.length)list.append(calElement('p','quiet-context','No bookmarks yet.'));
  }draw();
 }
