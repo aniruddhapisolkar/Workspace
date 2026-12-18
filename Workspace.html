@@ -15401,6 +15401,8 @@ function calendarMoveSnapshot(w,dates,repeats,key){return {days:dates.map(date=>
 function calendarMoveTasks(w,from,to,ids,range=null){
  if(w!==workspace()||from===to||!validCalendarKey(to)||!ids.size||(range&&!validCalendarTimeBlock(range)))return false;
  const rows=calendarTasks(from,w),target=calendarTasks(to,w),repeats=calendarRepeats(from,w).filter(t=>ids.has(calendarBlockId(t))),before=calendarMoveSnapshot(w,[from,to],repeats.map(t=>t.rule),from),moving=[],kept=[];
+ const available=new Set([...rows.filter(t=>t.text.trim()),...repeats].map(calendarBlockId));
+ if([...ids].some(id=>!available.has(id)))return false;
  for(let i=0;i<rows.length;){const row=rows[i];if(row.text.trim()&&ids.has(row.id)){const end=calendarSubtreeEnd(rows,i);moving.push(...rows.slice(i,end).map((t,j)=>({...t,depth:t.depth-row.depth,...(range&&!j?{timeBlock:range}:{})})));i=end;}else{kept.push(row);i++;}}
  for(const t of repeats){const id=calendarBlockId(t),day=w.calendar.days[from],block=range||t.timeBlock,reminder=day?.reminders?.[id];t.rule.states[from]='skipped';const row={id:uid(),text:t.text,depth:0,done:t.done,color:t.color};if(validCalendarTimeBlock(block))row.timeBlock={...block};if(validTaskReminder(reminder))row.reminder=copyTaskReminder(reminder);moving.push(row);if(day?.blocks)delete day.blocks[id];if(day?.reminders)delete day.reminders[id];if(day?.colors)delete day.colors[id];}
  if(!moving.length)return false;
