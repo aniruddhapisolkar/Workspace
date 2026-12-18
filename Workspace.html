@@ -7451,9 +7451,12 @@ function restorePasswordEntry(entry,w=workspace()){
 function deletePasswordForever(entry,w=workspace()){
  if(!storeState.workspaces.includes(w))return;
  const data=passwordData(w),state=passwordView(w);
+ const deletedAt=entry.deleted;
+ if(!deletedAt||!data.entries.includes(entry))return;
  confirmAction('Delete password permanently?','Permanently delete “'+(entry.name||'Untitled entry')+'”? This cannot be undone.',()=>{
   if(!storeState.workspaces.includes(w))return;
-  data.entries=data.entries.filter(e=>e.id!==entry.id);
+  if(passwordData(w)!==data||!data.entries.includes(entry)||entry.deleted!==deletedAt){flash('Password changed. Nothing was deleted.');return;}
+  data.entries=data.entries.filter(e=>e!==entry);
   if(state.entry===entry.id)state.entry=null;
   changed(null,false);refreshPasswordManagers();flash('Password deleted permanently.');
  },'Delete permanently');
