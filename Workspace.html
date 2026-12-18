@@ -14842,7 +14842,8 @@ function reminderDialog(w,key,task){
  let suggested=calendarDate(key);suggested.setHours(block?Math.floor(block.start/60):9,block?block.start%60:0,0,0);
  if(suggested.getTime()<=Date.now())suggested=new Date(Math.ceil((Date.now()+600000)/60000)*60000);
  const dialog=showDialog(existing?'Edit reminder':'Add reminder','<p class="quiet-task-name"></p><label for="reminder-at">Remind me</label><input id="reminder-at" name="at" type="datetime-local" required value="'+reminderDateValue(existing?.at||suggested.getTime())+'"><div class="reminder-presets"><button type="button" data-reminder-minutes="10">In 10 min</button><button type="button" data-reminder-minutes="60">In 1 hour</button><button type="button" data-reminder-tomorrow>Tomorrow</button></div><p class="reminder-hint">A quiet toast while this workspace is open. Missed reminders appear when you return. Repeating tasks use this occurrence only.</p><p class="reminder-error" role="status"></p>'+(existing?'<button type="button" class="reminder-remove">Remove reminder</button>':''),data=>{
-  const at=new Date(data.get('at')).getTime();
+  const input=data.get('at'),at=new Date(input).getTime();
+  if(Number.isFinite(at)&&reminderDateValue(at)!==input){$('.reminder-error',dialog).textContent='Choose a valid local time.';return;}
   if(!Number.isFinite(at)||at<=Date.now()){$('.reminder-error',dialog).textContent='Choose a time in the future.';return;}
   if(saveTaskReminder(w,key,task,{at})){dialog.close();checkTaskReminders();}else{$('.reminder-error',dialog).textContent='This task has changed. Close this dialog and try again.';}
  },'Save reminder');
