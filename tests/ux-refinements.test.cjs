@@ -86,7 +86,7 @@ test('Canvas guides restore alignment snaps and nearest spacing measurements', (
 });
 
 test('spreadsheet paste becomes a table immediately, including quoted and piped cells', () => {
-  const ctx=vm.createContext({});vm.runInContext(section('function serializeMarkdownTable(', 'function reorderTableAxis('),ctx);
+  const ctx=vm.createContext({});vm.runInContext(section('function serializeMarkdownTable(', 'function growMarkdownTable('),ctx);
   assert.equal(ctx.spreadsheetMarkdownTable('Name\tScore\nAda\t10\nGrace\t9'),'| Name | Score |\n| --- | --- |\n| Ada | 10 |\n| Grace | 9 |\n\n');
   assert.equal(ctx.spreadsheetMarkdownTable('A\tB\n"x\ty"\tone|two'),'| A | B |\n| --- | --- |\n| x\ty | one\\|two |\n\n');
   assert.equal(ctx.spreadsheetMarkdownTable('ordinary\nmultiline text'),null);
@@ -565,19 +565,6 @@ test('list and block formatting toggles off when applied twice', () => {
   assert.equal(convert('- [x] word','checklist'),'word');
   assert.equal(ctx.clearNoteInlineMarkdown('plain **bold** and `code`'),'plain bold and code');
   assert.equal(ctx.clearNoteFormattingMarkdown('# Heading\n- item\n> quote'),'Heading\nitem\nquote');
-});
-
-test('table row and column moves preserve cells and column alignment', () => {
-  const ctx=vm.createContext({});
-  vm.runInContext(section('function reorderTableAxis(', 'function showTableCellGrid('),ctx);
-  const rows=[['A','B','C'],['1','2','3'],['4','5','6']],align=['left','center','right'];
-  ctx.reorderTableAxis(rows,align,'row',2,1);
-  ctx.reorderTableAxis(rows,align,'column',0,2);
-  assert.deepEqual(rows,[['B','C','A'],['5','6','4'],['2','3','1']]);
-  assert.deepEqual(align,['center','right','left']);
-  ctx.reorderTableAxis(rows,align,'column',2,0);
-  ctx.reorderTableAxis(rows,align,'row',1,2);
-  assert.deepEqual(rows,[['A','B','C'],['1','2','3'],['4','5','6']]);
 });
 
 test('archive moves folder subtrees and selected files in and out without deletion', () => {
