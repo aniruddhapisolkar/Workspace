@@ -106,7 +106,7 @@ test('pinned folders stay at the top without duplicating their normal tree posit
 test('unused attachment review ignores referenced notes, canvases and wallpaper', () => {
   const w={wallpaper:'wall',assets:{wall:{id:'wall'},used:{id:'used'},canvas:{id:'canvas'},orphan:{id:'orphan'}},notes:[{asset:'used'},{canvas:{items:[{type:'image',asset:'canvas'}]}},{html:'<div data-asset="canvas"></div>'}]};
   const noteAssetIds=note=>note.asset?new Set([note.asset]):note.canvas?new Set(note.canvas.items.map(item=>item.asset).filter(Boolean)):new Set([...String(note.html||'').matchAll(/data-asset="([^"]+)"/g)].map(match=>match[1]));
-  const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function unusedAttachmentAssets(', 'function attachmentSizeLabel('),ctx);
+  const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function attachmentIndexNeedsRefresh(', 'function attachmentSizeLabel('),ctx);
   assert.deepEqual(plain(ctx.unusedAttachmentAssets(w).map(asset=>asset.id)),['orphan']);
   assert.ok(section('function filesMenu(', 'function emptyFolderCandidates(').includes("{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog}"), 'Clean up Workspace is offered from the sidebar menu');
 });
@@ -1375,7 +1375,7 @@ test('Clean up Workspace auto-clean leaves broken links for review, deletes unus
   };
   const ctx=vm.createContext(sandbox);
   const normalizeCode=section('function rewriteMarkdownReferences(', 'function normalizeSourceEmbeds(');
-  const folderCode=section('function unusedAttachmentAssets(', 'function attachmentSizeLabel(')+section('function emptyFolderCandidates(', 'function createFolder(');
+  const folderCode=section('function attachmentIndexNeedsRefresh(', 'function attachmentSizeLabel(')+section('function emptyFolderCandidates(', 'function createFolder(');
   const cleanupCode=section('function checkPdfHeaderBytes(', 'function cleanUpWorkspaceDialog(');
   vm.runInContext(
     'function normalizeIndentedMarkdown(s){return s;}' +

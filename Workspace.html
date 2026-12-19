@@ -980,7 +980,9 @@ dialog.clean-workspace-dialog{width:min(680px,calc(100vw - 32px));max-width:none
 .clean-folder-row:hover{background:var(--hover)}.clean-folder-row input{margin:0;width:auto}
 .clean-integrity-list{display:flex;flex-direction:column;gap:8px;max-height:min(34vh,300px);overflow:auto;margin-top:8px}
 .clean-integrity-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel)}
-.clean-integrity-meta{min-width:0;display:grid;gap:4px}
+.clean-integrity-meta{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.clean-integrity-title>span:first-child{min-width:0;overflow-wrap:anywhere}
+.clean-integrity-row>.clean-relink-btn{justify-self:start}
 .clean-integrity-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--text)}
 .clean-integrity-status{font-size:12px;font-weight:500;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--warning)}
 .clean-integrity-reason{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
@@ -6065,7 +6067,7 @@ function undoFileImport(w,redo=false){
  const h=workspaceFileTimelines.get(w),from=redo?h?.redo:h?.undo,to=redo?h?.undo:h?.redo,step=from?.pop();if(!step)return false;
  if(redo){for(const old of step.replacements||[])w.notes=w.notes.filter(n=>n!==old);for(const [id,a]of step.assets)if(!w.assets[id])w.assets[id]=a;for(const f of step.folders)if(!w.folders.includes(f))w.folders.push(f);for(const n of step.notes)if(!w.notes.includes(n))w.notes.push(n);}
  else{const ids=new Set(step.notes.map(n=>n.id));w.notes=w.notes.filter(n=>!ids.has(n.id));for(const p of w.panes){normalizePaneTabs(p);p.tabs=p.tabs.filter(id=>!ids.has(id));if(ids.has(p.active))p.active=p.tabs[0]||null;}w.folders=w.folders.filter(f=>!step.folders.includes(f)||w.notes.some(n=>n.folder===f.id)||w.folders.some(c=>c.parent===f.id&&!step.folders.includes(c)));}
- if(!redo){for(const old of step.replacements||[]){if(!w.notes.includes(old))w.notes.push(old);wsTrackNote(w,old);}const used=new Set(w.notes.flatMap(n=>[...noteAssetIds(n)]));if(w.wallpaper)used.add(w.wallpaper);for(const [id]of step.assets)if(!used.has(id))delete w.assets[id];}
+ if(!redo){for(const old of step.replacements||[]){if(!w.notes.includes(old))w.notes.push(old);wsTrackNote(w,old);}const used=workspaceUsedAssetIds(w);for(const [id]of step.assets)if(!used.has(id))delete w.assets[id];}
  if(redo)for(const n of step.notes)wsTrackNote(w,n);step.order=++fileHistoryOrder;to.push(step);invalidateWorkspaceIndex();changed();render();return true;
 }
 function bindFileUndo(root){
@@ -8980,7 +8982,7 @@ function setWorkspaceWallpaper(w,asset=null){
  if(asset){w.assets[asset.id]=asset;w.wallpaper=asset.id;}else delete w.wallpaper;
  if(previous&&previous!==w.wallpaper){
   flushPendingNoteHTML();
-  if(!w.notes.some(note=>noteAssetIds(note).has(previous)))delete w.assets[previous];
+  if(!workspaceUsedAssetIds(w).has(previous))delete w.assets[previous];
  }
  changed(null,false);
  refreshWorkspaceWallpaper(w);
@@ -12697,8 +12699,18 @@ function documentMenu(e){
 function collapseSidebarFolders(){
  const w=workspace();if(trashMode){const state=trashFolds(w);for(const entry of trashTreeEntries(w.notes.filter(n=>n.deleted),w))if(entry.kind==='folder')state.add(entry.item.id);}else{const focus=activeSidebarFocus(),within=focus?descendants(focus.id):null;for(const folder of w.folders)if(!folder.deleted&&inArchive(folder.id,w)===archiveMode&&(!within||within.has(folder.id)))setSidebarFolderClosed(folder,true);if(!focus)changed(null,false);}renderTree();
 }
+function attachmentIndexNeedsRefresh(note){
+ return typeof wsLazy!=='undefined'&&wsLazy.has(note)&&wsRef.get(note)?.assetIndexVersion!==1;
+}
+function workspaceUsedAssetIds(w){
+ // Older summaries can omit Markdown links. Keep all assets until those notes have been read.
+ if(w.notes.some(attachmentIndexNeedsRefresh))return new Set(Object.keys(w.assets));
+ const used=new Set(w.wallpaper?[w.wallpaper]:[]);
+ for(const note of w.notes)for(const id of noteAssetIds(note))used.add(id);
+ return used;
+}
 function unusedAttachmentAssets(w=workspace()){
- const used=new Set(w.wallpaper?[w.wallpaper]:[]);for(const note of w.notes)for(const id of noteAssetIds(note))used.add(id);
+ const used=workspaceUsedAssetIds(w);
  return Object.values(w.assets).filter(asset=>!used.has(asset.id)).sort((a,b)=>(a.name||'').localeCompare(b.name||'',undefined,{numeric:true}));
 }
 function attachmentSizeLabel(bytes){if(!Number.isFinite(bytes)||bytes<=0)return 'Size unavailable';if(bytes>=1048576)return (bytes/1048576).toFixed(1)+' MB';if(bytes>=1024)return Math.round(bytes/1024)+' KB';return bytes+' B';}
@@ -13172,7 +13184,7 @@ function purgeFilesForever(w,removed,removedFolders){
  for(const id of removed){sourceHistory.delete(w.id+':'+id);notePositions(w).delete(id);}
  dirtyResumeWorkspaces.add(w);flushResumePositions();deletionHistories.delete(w.id);w.notes=w.notes.filter(note=>!removed.has(note.id));w.folders=w.folders.filter(folder=>!removedFolders.has(folder.id));clearSelections();if(removedFolders.has(activeFolder))activeFolder=null;
  w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!removed.has(id));if(removed.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();
- const used=new Set(w.wallpaper?[w.wallpaper]:[]);for(const note of w.notes)for(const id of noteAssetIds(note))used.add(id);for(const id of Object.keys(w.assets))if(!used.has(id)){delete w.assets[id];void pdfEngine.forget(id);}changed();render();
+ const used=workspaceUsedAssetIds(w);for(const id of Object.keys(w.assets))if(!used.has(id)){delete w.assets[id];void pdfEngine.forget(id);}changed();render();
 }
 function deleteForever(ids,folderIds=[]){
  flushPendingNoteHTML();const w=workspace(),removedFolders=new Set();for(const id of folderIds)if(w.folders.some(folder=>folder.id===id&&folder.deleted))for(const child of descendants(id))removedFolders.add(child);const removed=new Set([...ids,...w.notes.filter(note=>removedFolders.has(note.folder)).map(note=>note.id)]);if(!removed.size&&!removedFolders.size)return;
@@ -13538,17 +13550,14 @@ function folderPath(id){const parts=[],seen=new Set();while(id&&!seen.has(id)){s
 function htmlToMarkdown(html,{relativeAssets=false}={}){const d=document.createElement('div');d.innerHTML=safeHTML(html);const walk=(n,depth=0)=>{if(n.nodeType===3)return n.textContent.replace(/([\\`*_{}\[\]])/g,'\\$1');if(n.nodeType!==1)return '';const tag=n.tagName.toLowerCase(),inner=()=>[...n.childNodes].map(x=>walk(x,depth)).join('');if(n.matches('.math-widget'))return (n.dataset.display==='1'?'\n\n$$\n':'$')+(n.dataset.tex||'')+(n.dataset.display==='1'?'\n$$\n\n':'$');if(n.matches('.media')){const a=workspace().assets[n.dataset.asset];if(!a)return '';const src=relativeAssets?encodeURI('assets/'+a.id+'-'+filename(a.name)).replace(/[()]/g,c=>'%'+c.charCodeAt(0).toString(16)):(typeof a.data==='string'?a.data:'cnvx:'+a.id);return '\n\n'+(a.mime.startsWith('image/')?'!':'')+'['+a.name.replace(/[\[\]]/g,'')+']('+src+')\n\n';}if(tag==='br')return '\n';if(/^h[1-6]$/.test(tag))return '\n\n'+'#'.repeat(+tag[1])+' '+inner()+'\n\n';if(['p','div'].includes(tag))return inner()+'\n\n';if(tag==='strong'||tag==='b')return '**'+inner()+'**';if(tag==='em'||tag==='i')return '*'+inner()+'*';if(['s','strike','del'].includes(tag))return '~~'+inner()+'~~';if(tag==='pre')return '\n\n```'+(n.dataset.lang||$('code',n)?.className.match(/language-([\w+-]+)/)?.[1]||'')+'\n'+n.textContent.replace(/\n$/,'')+'\n```\n\n';if(tag==='code')return '`'+n.textContent.replace(/`/g,'\\`')+'`';if(tag==='a')return '['+inner()+']('+(n.dataset.note?'note:'+n.dataset.note:n.getAttribute('href')||'')+')';if(tag==='img')return '!['+(n.alt||'image')+']('+n.getAttribute('src')+')';if(tag==='hr')return '\n\n---\n\n';if(tag==='blockquote')return '\n\n'+inner().trim().split('\n').map(t=>'> '+t).join('\n')+'\n\n';if(tag==='ul'||tag==='ol')return '\n'+[...n.children].filter(x=>x.tagName==='LI').map((li,i)=>{const cb=$('input[type=checkbox]',li),prefix=tag==='ol'?i+1+'. ':'- ';return '  '.repeat(depth)+prefix+(cb?'['+(cb.checked?'x':' ')+'] ':'')+[...li.childNodes].filter(x=>x!==cb).map(x=>walk(x,depth+1)).join('').trim();}).join('\n')+'\n';if(tag==='table'){const rows=$$('tr',n).map(r=>[...r.cells].map(c=>[...c.childNodes].map(x=>walk(x)).join('').trim().replace(/\|/g,'\\|').replace(/\n/g,'<br>')));if(!rows.length)return '';return '\n\n| '+rows[0].join(' | ')+' |\n| '+rows[0].map(()=>'---').join(' | ')+' |\n'+rows.slice(1).map(r=>'| '+r.join(' | ')+' |').join('\n')+'\n\n';}if(tag==='input')return '';return inner();};return [...d.childNodes].map(n=>walk(n)).join('').replace(/\n{3,}/g,'\n\n').trim();}
 function canvasItemAssetIds(item){
  const ids=new Set(item.asset?[item.asset]:[]);
- if(item.type==='text'&&/(?:cnvx|asset):/i.test(item.text))sourceParser.walkTokens(sourceParser.lexer(normalizeIndentedMarkdown(item.text)),token=>{
-  if(token.type!=='image'&&token.type!=='link')return;
-  const id=/^(?:cnvx|asset):([\w-]+)$/i.exec(token.href||'')?.[1];
-  if(id)ids.add(id);
- });
+ if(item.type==='text')for(const id of markdownReferencedAssetIds(item.text))ids.add(id);
  return ids;
 }
 function noteAssetIds(note){
  if(isCanvasFile(note))return new Set(note.canvas.items.flatMap(item=>[...canvasItemAssetIds(item)]));
  const ids=new Set(note.asset?[note.asset]:[]),root=new DOMParser().parseFromString(String(note.html||''),'text/html').body;
  for(const media of $$('[data-asset]',root))ids.add(media.dataset.asset);
+ for(const id of markdownReferencedAssetIds(note.source))ids.add(id);
  return ids;
 }
 function noteAssets(notes){
@@ -14298,21 +14307,28 @@ function showTodayAgenda(){
  refreshTodayAgenda();todayAgenda.classList.add('is-visible');
 }
 function hideTodayAgenda(){
- clearTimeout(todayAgendaCloseTimer);
  todayAgenda.classList.remove('is-visible');todayAgenda.inert=true;
  sidebarClock.setAttribute('aria-expanded','false');
+ if(!todayAddForm.hidden)resetTodayTaskDraft();
+ clearTimeout(todayAgendaCloseTimer);
 }
 function initTodayAgenda(){
- function scheduleClose(){
+ function scheduleClose(pointerLeft=false){
   clearTimeout(todayAgendaCloseTimer);
   todayAgendaCloseTimer=setTimeout(()=>{
-   if(!sidebarClock.matches(':hover,:focus-visible')&&!todayAgenda.matches(':hover')&&!todayAgenda.contains(document.activeElement))hideTodayAgenda();
+   if(sidebarClock.matches(':hover,:focus-visible')||todayAgenda.matches(':hover'))return;
+   const focus=document.activeElement;
+   const leavingDraft=pointerLeft&&!todayAddForm.hidden&&todayAddForm.contains(focus);
+   if(leavingDraft||!todayAgenda.contains(focus))hideTodayAgenda();
   },200);
  }
- sidebarClock.addEventListener('mouseenter',showTodayAgenda);sidebarClock.addEventListener('mouseleave',scheduleClose);
- sidebarClock.addEventListener('focus',showTodayAgenda);sidebarClock.addEventListener('blur',scheduleClose);
- todayAgenda.addEventListener('mouseenter',()=>clearTimeout(todayAgendaCloseTimer));todayAgenda.addEventListener('mouseleave',scheduleClose);
- todayAgenda.addEventListener('focusout',scheduleClose);
+ sidebarClock.addEventListener('mouseenter',showTodayAgenda);
+ sidebarClock.addEventListener('mouseleave',()=>scheduleClose(true));
+ sidebarClock.addEventListener('focus',showTodayAgenda);
+ sidebarClock.addEventListener('blur',()=>scheduleClose());
+ todayAgenda.addEventListener('mouseenter',()=>clearTimeout(todayAgendaCloseTimer));
+ todayAgenda.addEventListener('mouseleave',()=>scheduleClose(true));
+ todayAgenda.addEventListener('focusout',()=>scheduleClose());
  sidebarClock.addEventListener('wheel',event=>{
   if(todayAgenda.inert||todayAgendaBody.scrollHeight<=todayAgendaBody.clientHeight+1)return;
   event.preventDefault();
@@ -15335,9 +15351,9 @@ function wsMarkAsset(w,id){wsDirtyAssets.set(w.id+':'+id,{w,id,seq:changeGenerat
 function wsSummary(w,n){
  const prior=wsRef.get(n),meta=wsMeta(n);
  if(wsLazy.has(n))return {...prior,meta};
- if(isCanvasFile(n)||isMediaFile(n))return {id:n.id,meta,kind:'file',assets:[...wsIn(w,()=>noteAssetIds(n))]};
+ if(isCanvasFile(n)||isMediaFile(n))return {id:n.id,meta,kind:'file',assetIndexVersion:1,assets:[...wsIn(w,()=>noteAssetIds(n))]};
  const source=typeof n.source==='string'?n.source:wsIn(w,()=>sourceForNote(n));
- return {id:n.id,meta,kind:'note',wiki:wikiScan(source),directLinks:quietDirectLinks(source),assets:[...wsIn(w,()=>noteAssetIds(n))]};
+ return {id:n.id,meta,kind:'note',wiki:wikiScan(source),directLinks:quietDirectLinks(source),assetIndexVersion:1,assets:[...wsIn(w,()=>noteAssetIds(n))]};
 }
 const wsOldReadNotes=readStoredNotes;
 readStoredNotes=async function(state){
@@ -15363,7 +15379,13 @@ async function wsLoadNote(n,w=workspace()){
  if(!n||!wsLazy.has(n))return n;
  if(wsLoading.has(n))return wsLoading.get(n);
  const p=(async()=>{const row=await request(db.transaction('notes').objectStore('notes').get(w.id+':'+n.id));if(!row?.note)throw Error('This note could not be loaded.');
-  const meta=wsMeta(n);Object.assign(n,row.note,meta);for(const k of wsMetaKeys)if(!Object.hasOwn(meta,k))delete n[k];wsLazy.delete(n);wsLoaded.delete(n);wsLoaded.add(n);return n;
+  const meta=wsMeta(n);Object.assign(n,row.note,meta);for(const k of wsMetaKeys)if(!Object.hasOwn(meta,k))delete n[k];wsLazy.delete(n);
+  const ref=wsRef.get(n);
+  if(ref&&ref.assetIndexVersion!==1){
+   ref.assets=[...noteAssetIds(n)];
+   ref.assetIndexVersion=1;
+  }
+  wsLoaded.delete(n);wsLoaded.add(n);return n;
  })().finally(()=>wsLoading.delete(n));wsLoading.set(n,p);return p;
 }
 async function wsLoadMany(notes,w=workspace()){await Promise.all(notes.map(n=>wsLoadNote(n,w)));}
@@ -16624,11 +16646,6 @@ function markdownReferencedAssetIds(source){
  });
  return ids;
 }
-function noteAllAssetIds(note){
- const ids=new Set(noteAssetIds(note));
- if(!isMediaFile(note)&&!isCanvasFile(note)&&typeof note.source==='string')for(const id of markdownReferencedAssetIds(note.source))ids.add(id);
- return ids;
-}
 function canvasCardSummary(item){
  if(!item)return 'Card';
  if(item.type==='image'){const label=(item.caption||item.title||'').trim();return label?'Image card: '+label.slice(0,36):'Image card';}
@@ -16643,7 +16660,7 @@ function collectWorkspaceAssetRefs(w){
  for(const note of w.notes){
   const suffix=note.deleted||folderInTrash(note.folder,w)?' (in Trash)':inArchive(note.folder,w)?' (Archive)':'';
   const notePath=(typeof wikiNotePath==='function'?wikiNotePath(note):note.title||'Untitled')+suffix;
-  if(isCanvasFile(note)){
+  if(isCanvasFile(note)&&Array.isArray(note.canvas?.items)){
    const seen=new Set();
    for(const item of note.canvas?.items||[]){
     for(const id of canvasItemAssetIds(item)){
@@ -16653,7 +16670,7 @@ function collectWorkspaceAssetRefs(w){
    }
    continue;
   }
-  for(const id of noteAllAssetIds(note))add(id,{kind:'note',note,label:notePath});
+  for(const id of noteAssetIds(note))add(id,{kind:'note',note,label:notePath});
  }
  return refs;
 }
@@ -16683,38 +16700,38 @@ async function checkWorkspaceAssetIntegrity(asset,options={}){
  }
  return null;
 }
+async function prepareAttachmentIndex(w,stillOpen=()=>true){
+ for(const note of w.notes){
+  if(!stillOpen()||workspace()!==w)return false;
+  if(attachmentIndexNeedsRefresh(note))await wsLoadNote(note,w);
+ }
+ return stillOpen()&&workspace()===w;
+}
 async function scanAttachmentIntegrity(w,stillOpen=()=>true,options={}){
  if(typeof flushPendingNoteHTML==='function')flushPendingNoteHTML();
- if(typeof wsLazy!=='undefined'){
-  let preliminary=collectWorkspaceAssetRefs(w);
-  for(const [id,list]of preliminary){
-   const asset=w.assets?.[id];
-   if(asset&&validateAsset(asset))continue;
-   for(const ref of list)if(ref.note&&wsLazy.has(ref.note)){
-    if(!stillOpen()||workspace()!==w)return null;
-    try{await wsLoadNote(ref.note,w);}catch{}
-   }
-  }
-  for(const note of w.notes){
-   if(!stillOpen()||workspace()!==w)return null;
-   if(wsLazy.has(note)&&!note.deleted&&(isCanvasFile(note)||!isMediaFile(note))&&wsRef?.get(note)?.assets?.some(id=>!w.assets?.[id]))try{await wsLoadNote(note,w);}catch{}
-  }
- }
+ if(!await prepareAttachmentIndex(w,stillOpen))return null;
  const refs=collectWorkspaceAssetRefs(w),rows=[];
  let failures=0;
  const entries=[...refs.entries()];
  for(let i=0;i<entries.length;i++){
   if(!stillOpen()||workspace()!==w)return null;
   const [assetId,refList]=entries[i],asset=w.assets?.[assetId]||null;
-  if(asset&&typeof wsLazy!=='undefined')for(const ref of refList)if(ref.note&&wsLazy.has(ref.note))try{await wsLoadNote(ref.note,w);}catch{}
   try{
    const issue=await checkWorkspaceAssetIntegrity(asset,options);
-   if(issue)rows.push({assetId,asset,status:issue.status,reason:issue.reason,refs:refList});
+   if(!issue)continue;
+   rows.push({assetId,asset,status:issue.status,reason:issue.reason,refs:refList});
+   if(typeof wsLazy!=='undefined')for(const {note} of refList){
+    if(note&&isCanvasFile(note)&&wsLazy.has(note))await wsLoadNote(note,w);
+   }
   }catch{failures++;}
   if(i%10===9&&typeof yieldToUI==='function')await yieldToUI();
  }
  const refreshed=collectWorkspaceAssetRefs(w);
- for(const row of rows)row.refs=refreshed.get(row.assetId)||row.refs;
+ for(let i=rows.length-1;i>=0;i--){
+  const refs=refreshed.get(rows[i].assetId);
+  if(refs)rows[i].refs=refs;
+  else rows.splice(i,1);
+ }
  rows.sort((a,b)=>(a.status===b.status?0:a.status==='missing'?-1:1)||(a.asset?.name||a.assetId).localeCompare(b.asset?.name||b.assetId,undefined,{numeric:true}));
  return {rows,failures};
 }
@@ -16773,13 +16790,19 @@ async function relinkWorkspaceAsset(w,oldId,file,options={}){
   const candidateReuse=await (options.reusableImageAsset||reusableImageAsset)(w,candidate);
   if(candidateReuse&&candidateReuse.id!==oldId&&!(await checkWorkspaceAssetIntegrity(candidateReuse,options)))reused=candidateReuse;
  }catch{}
+ if(!await prepareAttachmentIndex(w))throw Error('The workspace changed. Open Clean up Workspace and try again.');
+ const notes=w.notes.filter(note=>noteAssetIds(note).has(oldId));
+ if(typeof wsLazy!=='undefined')await wsLoadMany(notes,w);
+ if(typeof flushPendingNoteHTML==='function')flushPendingNoteHTML();
+ if(workspace()!==w)throw Error('The workspace changed. Open Clean up Workspace and try again.');
+ if(w.wallpaper!==oldId&&!notes.some(note=>w.notes.includes(note)&&noteAssetIds(note).has(oldId)))throw Error('This attachment reference has changed. Refresh Clean up Workspace.');
  const nextAsset=reused||candidate;
  if(!reused)w.assets[nextAsset.id]=nextAsset;
  const newId=nextAsset.id,assetsMap={[oldId]:newId};
  let updatedCount=0;
  if(w.wallpaper===oldId){w.wallpaper=newId;updatedCount++;if(typeof refreshWorkspaceWallpaper==='function')refreshWorkspaceWallpaper(w);}
- for(const note of w.notes){
-  if(typeof wsLazy!=='undefined'&&wsLazy.has(note)&&noteAssetIds(note).has(oldId))await wsLoadNote(note,w);
+ for(const note of notes){
+  if(!w.notes.includes(note)||!noteAssetIds(note).has(oldId))continue;
   if(isCanvasFile(note)){
    let touched=false;
    for(const item of note.canvas?.items||[]){
@@ -16801,9 +16824,6 @@ async function relinkWorkspaceAsset(w,oldId,file,options={}){
    if(note.asset===oldId){note.asset=newId;note.type=kind==='pdf'?'pdf':'image';note.updated=Date.now();changed(note);updatedCount++;}
    continue;
   }
-  const hadHtmlAsset=typeof note.html==='string'&&note.html.includes(oldId);
-  const hadSourceAsset=typeof note.source==='string'&&new RegExp('(?:cnvx|asset):'+oldId.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(note.source);
-  if(!hadHtmlAsset&&!hadSourceAsset&&!noteAllAssetIds(note).has(oldId))continue;
   if(typeof note.source==='string'){
    const mapped=remapSourceMetadata(note,assetsMap,{});
    for(const field of ['imageWidths','imageCaptions','imageNames','imageAlignments','imageBorderRadii','pdfEmbeds','tableDisplays','imageWraps','imageRows','marginalia'])if(mapped[field])note[field]=mapped[field];
@@ -16814,7 +16834,7 @@ async function relinkWorkspaceAsset(w,oldId,file,options={}){
   }
   note.updated=Date.now();changed(note);updatedCount++;
  }
- if(oldId!==newId&&w.assets?.[oldId]&&w.wallpaper!==oldId&&!w.notes.some(n=>noteAllAssetIds(n).has(oldId))){
+ if(oldId!==newId&&w.assets?.[oldId]&&!workspaceUsedAssetIds(w).has(oldId)){
   delete w.assets[oldId];
   pdfEngine?.forget?.(oldId);
  }
@@ -16825,7 +16845,7 @@ async function relinkWorkspaceAsset(w,oldId,file,options={}){
 async function autoCleanWorkspace(w,stillOpen=()=>true){
  const brokenResult=await scanBrokenNoteLinks(w,stillOpen);
  if(!brokenResult)return null;
- if(!stillOpen()||workspace()!==w)return null;
+ if(!await prepareAttachmentIndex(w,stillOpen))return null;
  const unused=unusedAttachmentAssets(w);
  for(const asset of unused){delete w.assets[asset.id];pdfEngine?.forget?.(asset.id);}
  if(unused.length)changed(null,false);
@@ -16863,7 +16883,7 @@ function cleanUpWorkspaceDialog(){
  const listEls={links:$('[data-clean-list="links"]',d),unused:$('[data-clean-list="unused"]',d),folders:$('[data-clean-list="folders"]',d),integrity:$('[data-clean-list="integrity"]',d)};
  const countEls={links:$('[data-clean-count="links"]',d),unused:$('[data-clean-count="unused"]',d),folders:$('[data-clean-count="folders"]',d),integrity:$('[data-clean-count="integrity"]',d)};
  const actionBtns={links:$('[data-clean-action="links"]',d),unused:$('[data-clean-action="unused"]',d),folders:$('[data-clean-action="folders"]',d)};
- let generation=0,busy=false,current={links:[],unused:[],folders:[],integrity:[]},pendingRelinkId=null;
+ let generation=0,busy=false,current={links:[],unused:[],folders:[],integrity:[],integrityFailures:0},pendingRelinkId=null;
  const revokeUrls=()=>{while(urls.length)URL.revokeObjectURL(urls.pop());};
  const countText=(n,singular,plural)=>n?n+' '+(n===1?singular:plural):'None';
  const setControlsDisabled=disabled=>{
@@ -16933,10 +16953,10 @@ function cleanUpWorkspaceDialog(){
     listEls.folders.append(row);
    }
   }
-  countEls.integrity.textContent=current.integrity.length?countText(current.integrity.length,'issue','issues'):'All readable';
+  countEls.integrity.textContent=current.integrity.length?countText(current.integrity.length,'issue','issues'):current.integrityFailures?'Scan incomplete':'All readable';
   listEls.integrity.replaceChildren();
   if(!current.integrity.length){
-   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent='All referenced attachments are present and readable.';listEls.integrity.append(empty);
+   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent=current.integrityFailures?'Some attachments could not be checked. Refresh to try again.':'All referenced attachments are present and readable.';listEls.integrity.append(empty);
   }else{
    for(const issue of current.integrity){
     const row=document.createElement('div');row.className='clean-integrity-row';row.dataset.assetId=issue.assetId;
@@ -16945,7 +16965,8 @@ function cleanUpWorkspaceDialog(){
     const name=document.createElement('span');name.textContent=issue.asset?.name||('Missing attachment ('+issue.assetId+')');
     const badge=document.createElement('span');badge.className='clean-integrity-status';badge.textContent=issue.status==='missing'?'Missing':'Unreadable';
     title.append(name,badge);
-    const reason=document.createElement('div');reason.className='clean-integrity-reason';reason.textContent=issue.reason;
+    const reason=document.createElement('div');reason.className='clean-integrity-reason';
+    reason.textContent=issue.status==='missing'?'Choose the original file or a replacement to restore this attachment.':issue.reason;
     const refs=document.createElement('div');refs.className='clean-integrity-refs';
     for(const ref of issue.refs){
      if(ref.kind==='wallpaper'){const chip=document.createElement('span');chip.className='clean-ref-chip';chip.textContent=ref.label;refs.append(chip);continue;}
@@ -16971,11 +16992,11 @@ function cleanUpWorkspaceDialog(){
   try{
    const [brokenResult,integrityResult]=await Promise.all([scanBrokenNoteLinks(w,active),scanAttachmentIntegrity(w,active)]);
    if(!active()||!brokenResult||!integrityResult)return;
-   current={links:brokenResult.rows,unused:unusedAttachmentAssets(w),folders:emptyFolderCandidates(w),integrity:integrityResult.rows};
+   current={links:brokenResult.rows,unused:unusedAttachmentAssets(w),folders:emptyFolderCandidates(w),integrity:integrityResult.rows,integrityFailures:integrityResult.failures};
    renderLists();
    const totalClean=current.links.length+current.unused.length+current.folders.length;
    const failures=brokenResult.failures+integrityResult.failures;
-   status.textContent=banner||(totalClean||current.integrity.length?(totalClean+' cleanup item'+(totalClean===1?'':'s')+' · '+current.integrity.length+' integrity issue'+(current.integrity.length===1?'':'s')):'Workspace looks clean.')+(failures?' ('+failures+' item(s) could not be scanned.)':'');
+   status.textContent=(banner||(totalClean||current.integrity.length?(totalClean+' cleanup item'+(totalClean===1?'':'s')+' · '+current.integrity.length+' integrity issue'+(current.integrity.length===1?'':'s')):'Workspace looks clean.'))+(failures?' ('+failures+' item(s) could not be scanned.)':'');
   }catch(error){if(active())status.textContent='Could not scan workspace: '+error.message;}
   finally{if(active()){busy=false;setControlsDisabled(false);}}
  }
@@ -17010,6 +17031,7 @@ function cleanUpWorkspaceDialog(){
  actionBtns.unused.onclick=()=>{
   if(busy||workspace()!==w)return;
   const ids=new Set($$('input[name="unused-asset"]:checked',listEls.unused).map(cb=>cb.value));
+  flushPendingNoteHTML();
   const live=new Set(unusedAttachmentAssets(w).map(a=>a.id)),removed=[...ids].filter(id=>live.has(id));
   if(!removed.length){flash('Select at least one unused attachment.');return;}
   for(const id of removed){delete w.assets[id];void pdfEngine.forget(id);}
@@ -17783,8 +17805,7 @@ function purgeExpiredTrash(now=Date.now()){
    for(const id of expiredFolders)selectedFolders.delete(id);
    if(expiredFolders.has(activeFolder))activeFolder=null;
   }
-  const used=new Set(w.wallpaper?[w.wallpaper]:[]);
-  for(const note of w.notes)for(const id of noteAssetIds(note))used.add(id);
+  const used=workspaceUsedAssetIds(w);
   for(const id of Object.keys(w.assets))if(!used.has(id)){delete w.assets[id];void pdfEngine.forget(id);}
  }
  if(modified){flushResumePositions();changed();render();if(passwordsModified)refreshPasswordManagers();}

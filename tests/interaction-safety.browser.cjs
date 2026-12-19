@@ -390,3 +390,91 @@ test('1000 canvas cards support search across the whole scene',async t=>{
   assert.equal(result[2],1);
   await page.locator('.canvas-card[data-selected=true]').waitFor({timeout:3000});
 });
+
+test('attachment cleanup protects Markdown links in archived notes and can relink a missing file',async t=>{
+  const page=await open(t,{viewport:{width:730,height:880}});
+  page.setDefaultTimeout(7000);
+  const id=await page.evaluate(async()=>{
+    const w=workspace(),id=crypto.randomUUID();
+    const bytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN4l9bxHwAG/gLcnhA37wAAAABJRU5ErkJggg=='),c=>c.charCodeAt(0));
+    for(const assetId of ['keep-png','orphan-png']){
+      w.assets[assetId]={id:assetId,name:assetId+'.png',mime:'image/png',size:bytes.length,data:new Blob([bytes],{type:'image/png'})};
+    }
+    newNote();
+    const note=activeNote();
+    note.folder=w.archiveFolder;
+    note.title='Cabin Plan';
+    setSourceNote(note,'[Original](cnvx:keep-png)\n\n![Missing](cnvx:'+id+')');
+    changed(note);
+    await saveNow();
+    newNote();
+    await saveNow();
+    return id;
+  });
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  assert.deepEqual(await page.evaluate(()=>{
+    const w=workspace(),note=w.notes.find(n=>n.title==='Cabin Plan'),ref=wsRef.get(note);
+    // Simulate a summary written by an older version that only indexed rendered HTML.
+    ref.assets=[];
+    delete ref.assetIndexVersion;
+    return [wsLazy.has(note),unusedAttachmentAssets(w).length];
+  }),[true,0]);
+  await page.evaluate(()=>cleanUpWorkspaceDialog());
+  const issue=page.locator('.clean-integrity-row[data-asset-id="'+id+'"]');
+  await issue.locator('.clean-relink-btn').waitFor();
+  for(const width of [730,430]){
+    await page.setViewportSize({width,height:880});
+    assert.ok(await issue.evaluate(row=>{
+      const badge=row.querySelector('.clean-integrity-status').getBoundingClientRect();
+      const button=row.querySelector('.clean-relink-btn').getBoundingClientRect();
+      return badge.right<=button.left||badge.bottom<=button.top;
+    }));
+  }
+  await page.locator('.clean-auto-btn').click();
+  await page.waitForFunction(()=>!workspace().assets['orphan-png']);
+  assert.ok(await page.evaluate(()=>!!workspace().assets['keep-png']));
+  const chooser=page.waitForEvent('filechooser');
+  await issue.locator('.clean-relink-btn').click();
+  await (await chooser).setFiles({
+    name:'replacement.png',mimeType:'image/png',
+    buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN4l9bxHwAG/gLcnhA37wAAAABJRU5ErkJggg==','base64')
+  });
+  await issue.waitFor({state:'detached'});
+  await page.waitForFunction(()=>document.querySelector('[data-clean-count="integrity"]').textContent==='All readable');
+  await page.evaluate(()=>saveNow());
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  assert.ok(await page.evaluate(async()=>{
+    const w=workspace(),note=w.notes.find(n=>n.title==='Cabin Plan');
+    await wsLoadNote(note,w);
+    return [...noteAssetIds(note)].every(id=>Object.hasOwn(w.assets,id));
+  }));
+});
+
+test('leaving the clock preview drops an unsaved task draft and keeps submitted tasks',async t=>{
+  const page=await open(t);
+  page.setDefaultTimeout(7000);
+  const clock=page.locator('#sidebar-clock'),agenda=page.locator('#today-agenda'),add=page.locator('.today-task-add-button'),input=agenda.locator('form input');
+  await clock.hover();
+  await agenda.hover();
+  await add.click();
+  await input.fill('Discard this draft');
+  await page.mouse.move(750,60,{steps:10});
+  await page.waitForFunction(()=>document.querySelector('#today-agenda').inert);
+  await clock.hover();
+  await agenda.hover();
+  await add.waitFor();
+  assert.equal(await input.inputValue(),'');
+  await add.click();
+  await input.fill('Keep this task');
+  await input.press('Enter');
+  await page.getByText('Keep this task',{exact:true}).waitFor();
+  await page.mouse.move(750,60,{steps:10});
+  await page.waitForFunction(()=>document.querySelector('#today-agenda').inert);
+  await clock.hover();
+  await agenda.hover();
+  await add.waitFor();
+  assert.equal(await page.getByText('Keep this task',{exact:true}).count(),1);
+  assert.equal(await page.getByText('Discard this draft',{exact:true}).count(),0);
+});
