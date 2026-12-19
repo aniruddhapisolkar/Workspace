@@ -271,7 +271,7 @@ test('day checklist creates tasks without a dialog and retains the detailed form
   await input.fill('Buy paper');await input.press('Enter');
   assert.equal(await page.evaluate(()=>calendarTasks('2028-09-12')[0].text),'Buy paper');
   assert.equal(await page.locator('#dialog[open]').count(),0);
-  await page.locator('.cal-day-actions button').nth(1).click();
+  await page.locator('.cal-day-actions').getByRole('button',{name:'New task with time, steps or a reminder',exact:true}).click();
   assert.ok(await page.locator('#task-editor-name').isVisible());
 });
 
@@ -477,4 +477,65 @@ test('leaving the clock preview drops an unsaved task draft and keeps submitted 
   await add.waitFor();
   assert.equal(await page.getByText('Keep this task',{exact:true}).count(),1);
   assert.equal(await page.getByText('Discard this draft',{exact:true}).count(),0);
+});
+
+test('delete all tasks unlocks in both Today views and preserves other dates and future repeats',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>sidebarClock.click());
+  const clock=page.locator('#sidebar-clock'),agenda=page.locator('#today-agenda');
+  const calendar=page.locator('.cal-day'),dayDelete=calendar.getByRole('button',{name:'Delete all tasks'});
+  const hoverDelete=agenda.getByRole('button',{name:'Delete all tasks'});
+  await clock.hover();
+  await agenda.hover();
+  assert.equal(await dayDelete.isVisible(),false);
+  assert.equal(await hoverDelete.isVisible(),false);
+  await page.evaluate(()=>{
+    const w=workspace(),key=calendarKey(),date=calendarDate(key);
+    const previous=new Date(date),next=new Date(date);
+    previous.setDate(date.getDate()-1);
+    next.setDate(date.getDate()+1);
+    const yesterday=calendarKey(previous),tomorrow=calendarKey(next);
+    storeCalendarTasks(yesterday,[{id:'past',text:'Past task',depth:0,done:true}],w);
+    storeCalendarTasks(key,[
+      {id:'parent',text:'Finished task',depth:0,done:true},
+      {id:'step',text:'Finish this step',depth:1,done:false}
+    ],w);
+    storeCalendarTasks(tomorrow,[{id:'future',text:'Future task',depth:0,done:false}],w);
+    calendarData(w).repeats=[{id:'daily',text:'Daily task',start:key,frequency:'daily',
+      states:{[key]:'done',[tomorrow]:'done'},occurrences:{[key]:{text:'Daily today'},[tomorrow]:{text:'Daily tomorrow'}}}];
+    changed(null,false);
+    refreshCalendarViews(w,key);
+  });
+  assert.equal(await dayDelete.isVisible(),false);
+  assert.equal(await hoverDelete.isVisible(),false);
+  await agenda.getByRole('checkbox',{name:'Finish this step'}).check();
+  await hoverDelete.waitFor({state:'visible'});
+  await dayDelete.waitFor({state:'visible'});
+  assert.equal(await hoverDelete.getAttribute('title'),'Delete all tasks');
+  assert.equal(await dayDelete.getAttribute('title'),'Delete all tasks');
+  await hoverDelete.click();
+  await page.getByText("Today's tasks deleted.",{exact:false}).waitFor();
+  assert.equal(await dayDelete.isVisible(),false);
+  assert.equal(await hoverDelete.isVisible(),false);
+  await page.locator('#toast').getByRole('button',{name:'Undo'}).click();
+  await dayDelete.waitFor({state:'visible'});
+  await page.locator('[data-cal-nav="-1"]').click();
+  assert.equal(await dayDelete.isVisible(),false);
+  await page.locator('[data-cal-nav="1"]').click();
+  await dayDelete.click();
+  await page.evaluate(()=>saveNow());
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  assert.deepEqual(await page.evaluate(()=>{
+    const w=workspace(),key=calendarKey(),date=calendarDate(key);
+    const previous=new Date(date),next=new Date(date);
+    previous.setDate(date.getDate()-1);
+    next.setDate(date.getDate()+1);
+    return {
+      today:calendarTimeTasks(key,w).map(task=>task.text),
+      yesterday:calendarTimeTasks(calendarKey(previous),w).map(task=>task.text),
+      tomorrow:calendarTimeTasks(calendarKey(next),w).map(task=>[task.text,task.done]),
+      occurrence:w.calendar.repeats[0].states[key]
+    };
+  }),{today:[],yesterday:['Past task'],tomorrow:[['Future task',false],['Daily tomorrow',true]],occurrence:'skipped'});
 });

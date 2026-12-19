@@ -576,6 +576,8 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .today-overdue{padding:8px 0}.today-overdue summary{cursor:pointer;color:var(--text)}.today-overdue-date{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}
 .today-agenda-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding-top:8px;border-top:1px solid var(--line);flex-shrink:0;color:var(--faint);font-size:12px}
 .today-agenda-footer button{padding:2px 4px;color:var(--text);font-size:12px}
+button.cal-delete-all{color:var(--danger);flex:none}
+.today-agenda-footer .cal-delete-all{margin-inline-start:auto;padding:0}
 @media(prefers-reduced-motion:reduce){.today-agenda,.today-agenda.is-visible{transition:none;transform:none}.today-progress-fill{transition:none}}
 @media print{.today-agenda{display:none!important}}
 
@@ -7964,6 +7966,17 @@ function calendarAgendaDay(key,w,isToday=false){
  if(isToday)rows.sort((a,b)=>Number(a.task.done)-Number(b.task.done));
  return {key,tasks,rows};
 }
+function canDeleteAllTodayTasks(key,tasks){
+ return key===calendarKey()&&tasks.length>0&&tasks.every(task=>task.done);
+}
+function calendarDeleteAllButton(run){
+ const button=calButton('',run,'icon danger cal-delete-all');
+ button.innerHTML=icon('trash');
+ button.title='Delete all tasks';
+ button.setAttribute('aria-label',button.title);
+ button.hidden=true;
+ return button;
+}
 function calendarOverdueDays(key,w){
  return Object.keys(w.calendar?.days||{}).filter(date=>date<key&&validCalendarKey(date)).sort().reverse()
   .map(date=>calendarAgendaDay(date,w)).filter(day=>day.rows.length);
@@ -14248,6 +14261,14 @@ function renderAgendaRows(day,w){
  }
  return rows;
 }
+const todayDeleteAll=calendarDeleteAllButton(()=>{
+ const w=workspace(),key=todayAgendaDate;
+ if(deleteAllTodayTasks(w,key)){
+  if(todayAddForm.hidden)todayAddButton.focus({preventScroll:true});
+  else todayAddInput.focus({preventScroll:true});
+ }
+});
+$('.today-agenda-footer',todayAgenda).append(todayDeleteAll);
 function refreshTodayAgenda(){
  if(todayAgenda.inert||!storeState)return;
  const w=workspace(),key=calendarKey();refreshTodayTaskDraft(w);const sameDay=todayAgendaDate===key&&todayAgendaWorkspace===w;
@@ -14290,6 +14311,7 @@ function refreshTodayAgenda(){
  renderOverdue();
  const move=$('[data-today-move]',todayAgenda);
  move.hidden=!today.rows.some(({task})=>!task.done);
+ todayDeleteAll.hidden=!canDeleteAllTodayTasks(key,today.rows.map(({task})=>task));
  $('[data-today-hint]',todayAgenda).hidden=!move.hidden;
  move.onclick=()=>{sidebarClock.focus({preventScroll:true});hideTodayAgenda();moveUnfinishedCalendarTasks(w,key);};
  positionTodayAgenda();
@@ -14348,7 +14370,10 @@ function updateSidebarClock(){
  const date=pad(now.getDate())+'/'+pad(now.getMonth()+1)+'/'+now.getFullYear();
  sidebarClock.textContent=time+' | '+date;
  sidebarClock.setAttribute('aria-label','Open calendar. '+time+' on '+date+'. '+sidebarTimeZone+'.');
- if(!todayAgenda.inert&&todayAgendaDate!==calendarKey(now))refreshTodayAgenda();
+ const day=calendarKey(now),previousDay=updateSidebarClock.day;
+ updateSidebarClock.day=day;
+ if(storeState&&previousDay&&previousDay!==day)refreshCalendarViews(workspace(),[previousDay,day]);
+ else if(!todayAgenda.inert&&todayAgendaDate!==day)refreshTodayAgenda();
  updateSidebarClock._timer=setTimeout(updateSidebarClock,1000-(now.getTime()%1000)+5);
 }
 updateSidebarClock();
@@ -15561,6 +15586,42 @@ const calendarOpenCountCache=new WeakMap();
 function calendarOverdueCount(key,w){let count=0;for(const [date,day] of Object.entries(w.calendar?.days||{})){if(date>=key||!day?.markdown||!validCalendarKey(date))continue;const known=calendarOpenCountCache.get(day);if(known?.source===day.markdown){count+=known.count;continue;}const n=day.markdown.split(/\r?\n/).reduce((total,line)=>{const match=line.match(/^\s*(?:[-*+]\s+|\d+\.\s+)(?:\[([ xX])\]\s*)?(.*)$/);return total+Number(match?!/[xX]/.test(match[1]||'')&&!!match[2].trim():!!line.trim());},0);calendarOpenCountCache.set(day,{source:day.markdown,count:n});count+=n;}return count;}
 function calendarTaskCount(key,w){const day=w.calendar?.days?.[key];return (day?readCalendarDayRecord(day).count:0)+calendarRepeats(key,w).length;}
 function calendarTaskFor(w,key,id){return calendarTimeTasks(key,w).find(task=>calendarBlockId(task)===id);}
+function deleteAllTodayTasks(w,key){
+ if(workspace()!==w||key!==calendarKey())return false;
+ const tasks=calendarTimeTasks(key,w);
+ if(!canDeleteAllTodayTasks(key,tasks))return false;
+
+ const {days}=calendarData(w),day=days[key];
+ const occurrences=tasks.filter(task=>task.rule).map(({rule})=>({rule,override:rule.occurrences?.[key]}));
+ for(const {rule} of occurrences){
+  rule.states[key]='skipped';
+  if(rule.occurrences)delete rule.occurrences[key];
+ }
+ delete days[key];
+
+ changed(null,false);
+ refreshCalendarViews(w,key);
+ if(activeTaskReminder)checkTaskReminders();
+ flash("Today's tasks deleted.",true);
+ $('#toast').append(calButton('Undo',()=>{
+  if(workspace()!==w||w.calendar?.days!==days||Object.hasOwn(days,key)||occurrences.some(({rule})=>
+   !w.calendar.repeats?.includes(rule)||rule.states[key]!=='skipped'||rule.occurrences?.[key]!==undefined)){
+   flash('The affected tasks changed. Deletion not undone.');
+   return;
+  }
+  if(day)days[key]=day;
+  for(const {rule,override} of occurrences){
+   rule.states[key]='done';
+   if(override)(rule.occurrences??={})[key]=override;
+  }
+  changed(null,false);
+  refreshCalendarViews(w,key);
+  if(activeTaskReminder)checkTaskReminders();
+  flash('Tasks restored.');
+ },'cal-move-undo'));
+ toastTimer=setTimeout(()=>{$('#toast').hidden=true;},10000);
+ return true;
+}
 function deleteCalendarTask(w,key,task){
  if(workspace()!==w)return false;
  const tasks=calendarTasks(key,w),index=tasks.findIndex(t=>t.id===task.id);if(index<0)return false;
@@ -16273,12 +16334,13 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
  const details=calButton('Details…',()=>calendarTaskEditor(w,key),'cal-add-task');
  details.title='New task with time, steps or a reminder';
  details.setAttribute('aria-label',details.title);
- const add=calButton('+ Add task',startTask,'cal-add-task'),move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');add.title='Add a task for '+calendarDate(key).toLocaleDateString();tools.append(add,details,move);bar.append(counter,tools);
+ const add=calButton('+ Add task',startTask,'cal-add-task'),move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');add.title='Add a task for '+calendarDate(key).toLocaleDateString();const deleteAll=calendarDeleteAllButton(()=>{if(deleteAllTodayTasks(w,key))add.focus({preventScroll:true});});
+ tools.append(add,deleteAll,details,move);bar.append(counter,tools);
  empty.replaceChildren(calButton('Type your first task…',startTask,'cal-first-task'));
  list.setAttribute('role','group');list.setAttribute('aria-label','Daily checklist');day.append(bar,empty,list,repeating);const overdue=key===calendarKey()?calendarOverdueDisclosure(w,key,openDate):null;if(overdue)day.append(overdue.section);body.append(day);
  let tasks=calendarTasks(key,w),repeats=[];const entries=new Map(),repeatEntries=new Map();
  const fit=input=>{const top=input.scrollTop;input.style.height='auto';input.style.height=Math.max(32,input.scrollHeight)+'px';if(top)input.scrollTop=top;};
- function updateCounts(){const active=[...tasks.filter(t=>t.text.trim()),...repeats];counter.textContent=active.length?active.filter(t=>t.done).length+' / '+active.length+' done':'Tasks';empty.hidden=!!(tasks.length||repeats.length);move.hidden=!active.some(t=>!t.done);}
+ function updateCounts(){const active=[...tasks.filter(t=>t.text.trim()),...repeats];counter.textContent=active.length?active.filter(t=>t.done).length+' / '+active.length+' done':'Tasks';empty.hidden=!!(tasks.length||repeats.length);move.hidden=!active.some(t=>!t.done);deleteAll.hidden=!canDeleteAllTodayTasks(key,active);}
  function updatePlanning(){bar.querySelector('.cal-workload-warning,.cal-capacity')?.remove();if(capacitySettings().enabled)appendCalendarCapacity(bar,w,key);else appendWorkloadWarning(bar,w,key);const summary=bar.querySelector('.cal-workload-warning,.cal-capacity');if(summary)bar.insertBefore(summary,tools);}
  function save(){storeCalendarTasks(key,tasks,w,paneEl);updateCounts();updatePlanning();}
  function select(i,pos){const input=entries.get(tasks[i]?.id)?.input;if(input){input.focus({preventScroll:true});input.setSelectionRange(pos,pos);input.scrollIntoView({block:'nearest',inline:'nearest'});}}
