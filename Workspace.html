@@ -5546,9 +5546,9 @@ function growMarkdownTable(block, axis) {
   const stop=cancel=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',cancelled);document.removeEventListener('keydown',escape,true);if(cancel||disposed||source!==editorSource){if(wrapper.isConnected)applyImageTextWrap(wrapper,wrap);return;}commitImageEdit([],()=>{model.imageWraps[item.ref]=next;model.imageWidths??={};model.imageWidths[item.ref]=Math.round(next.width*width);});};
   const up=e=>{if(e.pointerId===event.pointerId)stop(false);},cancelled=e=>{if(e.pointerId===event.pointerId)stop(true);},escape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop(true);}};document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cancelled);document.addEventListener('keydown',escape,true);return true;
  }
- function alignRowImage(media){
+ function alignRowImage(media,align){
   if(!media.closest('.image-row'))return false;
-  const item=imageItem(media);if(!item)return false;const options=['left','center','right'],align=options[(options.indexOf(media.dataset.align||'left')+1)%3];
+  const item=imageItem(media);if(!item)return false;
   separateImage({item,source:editorSource,width:media.getBoundingClientRect().width},{from:item.blockEnd,to:item.blockEnd},align);return true;
  }
  function equalImages(block){
@@ -13462,13 +13462,14 @@ function mediaAction(m,action){const a=workspace().assets[m.dataset.asset];if(!a
  const view=paneViews.get(workspace().panes[+m.closest('.pane')?.dataset.pane]);
  if(view?.renameCanvasImage)view.renameCanvasImage(a.id);else renameImage(workspace(),a.id);
  return;
-}const editor=m.closest('.editor');if(action==='align'&&sourceEditors.get(editor)?.wrappedImageMenu(m,$('[data-media-action=align]',m)))return;if(action==='align'&&sourceEditors.get(editor)?.alignRowImage(m))return;if(action==='remove'&&sourceEditors.get(editor)){sourceEditors.get(editor).removeMedia(m);return;}if(action==='align'){
+}const editor=m.closest('.editor');if(action==='align'&&sourceEditors.get(editor)?.wrappedImageMenu(m,$('[data-media-action=align]',m)))return;if(action==='remove'&&sourceEditors.get(editor)){sourceEditors.get(editor).removeMedia(m);return;}if(action==='align'){
  const anchor=$('[data-media-action=align]',m);
  const active=m.dataset.align||'left';
  menuAt(['left','center','right'].map(side=>({
-  text:side[0].toUpperCase()+side.slice(1)+(active===side?' (current)':''),
+  text:m.closest('.image-row')?'Separate and align '+side:side[0].toUpperCase()+side.slice(1)+(active===side?' (current)':''),
   run:()=>{
    if(!m.isConnected||!editor||workspace().assets[m.dataset.asset]!==a||sourceEditors.get(editor)?.isReadOnly())return;
+   if(sourceEditors.get(editor)?.alignRowImage(m,side))return;
    if(m.dataset.align===side)return;
    m.dataset.align=side;saveEditor(editor);positionMediaTools(m);
   }
