@@ -337,7 +337,7 @@ test('canvas Edit text opens inline, Escape returns to the card, arrows stay in 
   await page.locator('.canvas-inline-editor').waitFor({timeout:1800});
   await page.keyboard.press('Escape');
   assert.ok(await card.evaluate(el=>document.activeElement===el));
-  await action.focus();await page.keyboard.press('ArrowRight');
+  await action.waitFor({state:"visible"});await action.focus();await page.keyboard.press('ArrowRight');
   assert.ok(await page.evaluate(()=>!!document.activeElement.closest('.canvas-floating-bar')&&!document.activeElement.matches('.canvas-primary-action')));
 });
 
