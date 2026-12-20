@@ -901,8 +901,20 @@ test('trash removes exact incoming wiki and direct links, not literals or unrela
   const rows=[],ids=new Set(['a']),spans=ctx.trashLinkSpans(source,{id:'owner'},ids);
   assert.deepEqual(plain(spans).map(s=>source.slice(s.start,s.end)),['[[a#Heading|alias]]','[label](note:a)','[old](#note-a)','[ref][x]']);
   const cleaned=ctx.detachTrashLinkTokens(source,rows,spans,'owner');
-  assert.equal(cleaned,'See ,  and . [[b]]\n`[[a]] [label](note:a)`\n```\n[[a]]\n```\n\n\n[x]: note:a');
+  assert.equal(cleaned,'See ,  and . [[b]]\n`[[a]] [label](note:a)`\n```\n[[a]]\n```\n\n[x]: note:a');
   assert.equal(ctx.reattachTrashLinkTokens(cleaned,rows,ids),source);assert.equal(rows.length,0);
+});
+
+test('a deleted file link alone on a line removes the line, while other content keeps it', () => {
+  const ctx=trashLinkHelpers(),ids=new Set(['a']);
+  const run=source=>{const rows=[],spans=ctx.trashLinkSpans(source,{id:'owner'},ids);const cleaned=ctx.detachTrashLinkTokens(source,rows,spans,'owner');return {cleaned,restored:ctx.reattachTrashLinkTokens(cleaned,rows,ids)};};
+  assert.equal(run('keep [[a]] here\n[[a]]\nnext').cleaned,'keep  here\nnext','only the line holding just the link goes');
+  assert.equal(run('before\n  [[a]]  \nafter').cleaned,'before\nafter','surrounding whitespace goes with the line');
+  assert.equal(run('[[a]]\nnext').cleaned,'next','a link on the first line takes its newline');
+  assert.equal(run('text\n[[a]]').cleaned,'text','the last line goes without leaving a trailing empty line');
+  assert.equal(run('x [[a]] y').cleaned,'x  y','a line with other content only loses the link');
+  for(const source of ['keep [[a]] here\n[[a]]\nnext','before\n  [[a]]  \nafter','[[a]]\nnext','text\n[[a]]','x [[a]] y'])
+    assert.equal(run(source).restored,source,'undo restores the exact source');
 });
 
 test('trash links survive serialization, edits and partial restores in either order', () => {

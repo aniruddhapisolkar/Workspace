@@ -17158,11 +17158,22 @@ function trashLinkSpans(source,owner,ids){const spans=wikiScan(source).spans.fla
  const result=[];for(const span of [...spans,...trashDirectSpans(source,ids).filter(span=>span.target!==owner.id)].sort((a,b)=>a.start-b.start||b.end-a.end))if(!result.length||span.start>=result.at(-1).end)result.push(span);return result;
 }
 function detachTrashLinkTokens(source,rows,spans,owner){
- for(const span of [...spans].reverse()){
-  const {start,end,target}=span,text=source.slice(start,end);if(!text)continue;
-  let index=rows.findIndex(row=>row.at>start);if(index<0)index=rows.length;
-  for(const row of rows)if(row.at>start)row.at=Math.max(start,row.at-(end-start));
-  rows.splice(index,0,{owner,target,at:start,text});source=source.slice(0,start)+source.slice(end);
+ const ordered=[...spans].sort((a,b)=>a.start-b.start),lineStartAt=at=>source.lastIndexOf('\n',at-1)+1;
+ function cut(from,to,target){
+  let index=rows.findIndex(row=>row.at>from);if(index<0)index=rows.length;
+  for(const row of rows)if(row.at>from)row.at=Math.max(from,row.at-(to-from));
+  rows.splice(index,0,{owner,target,at:from,text:source.slice(from,to)});
+  source=source.slice(0,from)+source.slice(to);
+ }
+ for(let i=ordered.length-1;i>=0;){
+  const lineStart=lineStartAt(ordered[i].start);
+  let first=i;while(first>0&&lineStartAt(ordered[first-1].start)===lineStart)first--;
+  const group=ordered.slice(first,i+1);i=first-1;
+  const lineEnd=source.indexOf('\n',lineStart),endOfLine=lineEnd<0?source.length:lineEnd;
+  // A link alone on its line takes the whole line; any other content keeps the line.
+  if(group.length===1&&!(source.slice(lineStart,group[0].start)+source.slice(group[0].end,endOfLine)).trim())
+   cut(lineEnd<0?Math.max(0,lineStart-1):lineStart,lineEnd<0?source.length:lineEnd+1,group[0].target);
+  else for(const span of group.reverse())if(source.slice(span.start,span.end))cut(span.start,span.end,span.target);
  }
  return source;
 }
