@@ -630,6 +630,12 @@ test('all three tree buttons show the drag-over border', () => {
   assert.match(html, /#archive-nav\.drag-over,#files-nav\.drag-over,#trash-toggle\.drag-over\{outline:1px solid var\(--muted\);background:var\(--select\)\}/);
 });
 
+test('the sidebar edge glow sits on the border itself, like the scratchpad edges', () => {
+  assert.match(html, /#sidebar:has\(#sidebar-resizer:hover\),body\.sidebar-resizing #sidebar\{border-right-color:var\(--muted\)\}/);
+  assert.doesNotMatch(html, /#sidebar-resizer[^\{]*::after/);
+  assert.match(html, /\.pane-divider:hover::after/);
+});
+
 test('polish pass: 12px text floor, readable faint text, grouped settings, single calendar add', () => {
   const smallFonts = [...html.matchAll(/font-size:([0-9.]+)px|font:[^;}]*?(?<![\d.])([0-9.]+)px/g)]
     .filter(m => !html.slice(html.lastIndexOf('}', m.index), m.index).includes('.katex'))
