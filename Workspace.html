@@ -15865,13 +15865,18 @@ function checkTaskReminders(){
  const w=workspace();
  if(activeTaskReminder){
   const current=w.id===activeTaskReminder.workspace&&reminderTask(w,activeTaskReminder.key,activeTaskReminder.id),value=current&&taskReminder(w,activeTaskReminder.key,current);
-  if(!current||current.done||!value||value.at!==activeTaskReminder.at)closeTaskReminder();else return;
+  if(!current||current.done||!value||value.at!==activeTaskReminder.at)closeTaskReminder();
  }
  if($('#dialog').open)return;
  const due=[];
  for(const [key,day]of Object.entries(w.calendar?.days||{})){
   const pending=Object.entries(day.reminders||{}).filter(([,value])=>validTaskReminder(value)&&!value.firedAt&&value.at<=Date.now());if(!pending.length)continue;
   for(const [id,value]of pending){const task=reminderTask(w,key,id);if(task&&!task.done)due.push({key,task,value});}
+ }
+ if(activeTaskReminder){
+  const caption=$('#reminder-toast .reminder-toast-caption');
+  if(caption)caption.textContent='Reminder'+(due.length>1?' · '+(due.length-1)+' more':'');
+  return;
  }
  due.sort((a,b)=>a.value.at-b.value.at);
  if(due.length){const {key,task,value}=due[0];showTaskReminder(w,key,task,value,due.length-1);}
