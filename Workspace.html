@@ -1848,6 +1848,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .clean-sections{display:flex;flex-direction:column}.clean-section.empty-review{order:2}.empty-review.clean-section>:not(.clean-section-head),.empty-review .clean-section-action{display:none}
 .bulk-rename-row{overflow-wrap:anywhere;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:560px){.cal-load-legend{font-size:11px;padding:5px 8px}}
+#dialog-title:focus{outline:none}#dialog button:focus-visible{outline:1px solid var(--muted);outline-offset:2px}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -12876,7 +12877,8 @@ function showDialog(title,body,submit=null,label='Save',className=''){const acti
  try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}
  finally{form.removeAttribute('aria-busy');}}};wireDurationPresets(d);wireCustomTimePickers(d);d.showModal();
  const first=[...d.querySelectorAll('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary')].find(field=>!field.matches(':disabled,[readonly],[inert]')&&!field.closest('[inert]')&&field.getClientRects().length);
- (first||$('.dialog-close',d))?.focus({preventScroll:true});return d;}
+ const heading=$('#dialog-title',d);heading.tabIndex=-1;
+ (first||heading).focus({preventScroll:true});return d;}
 function askName(title,value,callback,{blankExportName=''}={}){
  showDialog(title,'<label for="name-field">Name</label><input id="name-field" name="name" value="'+esc(value)+'"'+(blankExportName?' aria-describedby="name-field-help"':' required')+' maxlength="500">'+(blankExportName?'<p id="name-field-help">Leave blank to export as '+esc(blankExportName)+'.</p>':''),data=>{
   const name=data.get('name').trim();if(!name&&!blankExportName){
