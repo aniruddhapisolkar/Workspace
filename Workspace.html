@@ -1852,6 +1852,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .image-drop-overlay{object-fit:contain;object-position:top left;opacity:.78;border-radius:4px}
 @media(prefers-reduced-motion:no-preference){.image-drop-overlay{transition:width 90ms ease-out,left 70ms ease-out}}
 .canvas-nav .ws-toolbar-overflow span{display:none}.canvas-nav .ws-toolbar-overflow{padding-inline:5px}
+.cal-time-axis,.cal-time-headings .cal-time-corner{position:sticky;left:0;background:var(--bg);z-index:5}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -17133,17 +17134,22 @@ function mountCalendar(paneEl){
   const date=calendarDate(dateKey);let title=mode==='day'?(dateKey===calendarKey()?'Today · ':'')+label(dateKey):mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   if(mode==='week'){const start=calendarWeekStart(dateKey),end=new Date(start);end.setDate(end.getDate()+6);title=start.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+end.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
   const heading=state.split?v.period:$('.cal-period',shell);
+  const longTitle=title;
   if(v.side===0||state.split){
    heading.title=title;
-   if(mode==='day'&&v.el.clientWidth<860)title=date.toLocaleDateString(undefined,{month:'short',day:'numeric'});
-   if(mode==='week'&&v.el.clientWidth<860){
+   if(mode==='day')title=date.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+   if(mode==='week'){
     const from=calendarWeekStart(dateKey),to=new Date(from);to.setDate(to.getDate()+6);
     const short=d=>d.toLocaleDateString(undefined,{month:'numeric',day:'numeric'});
     title=short(from)+'–'+short(to);
    }
-   heading.textContent=title;
-  }
-  v.period.textContent=title;
+   const compact=title;
+   v.fitHeading=()=>{
+    const next=v.el.clientWidth<860?compact:longTitle;
+    if(heading.textContent!==next)heading.textContent=next;
+   };
+   v.fitHeading();
+  }else v.fitHeading=null;
   let centered=null;
   if(mode==='day'){v.updateDay=mountCalendarDay(w,dateKey,body,paneEl,key=>selectCalendarDate(v,key));v.cleanup=v.updateDay.cleanup;}
   else if(mode==='week')v.cleanup=mountCalendarTimeline(w,v.state,body,paneEl,key=>selectCalendarDate(v,key));
@@ -17154,6 +17160,9 @@ function mountCalendar(paneEl){
   else body.scrollTop=0;
   if(navigate&&(mode==='month'||mode==='year'))requestAnimationFrame(()=>syncScrollPeriod(v));
  }
+ const resizeHeadings=new ResizeObserver(()=>{for(const v of views)if(!v.el.hidden)v.fitHeading?.();});
+ for(const v of views)resizeHeadings.observe(v.el);
+ owner?.cleanups.push(()=>resizeHeadings.disconnect());
  function paintAll(navigate=false){applySplitUi();paintView(views[0],navigate);if(state.split)paintView(views[1],navigate);}
  for(const v of views){
   v.body.addEventListener('scroll',()=>{if(!['month','year'].includes(v.state.mode)||v.scrollFrame)return;v.scrollFrame=requestAnimationFrame(()=>{v.scrollFrame=0;syncScrollPeriod(v);});},{passive:true});
@@ -18227,6 +18236,7 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
    row.children[2].setAttribute('aria-label','Actions for '+task.text);
    list.append(row);
   }
+  $('small.quiet-context',panel).hidden=!list.children.length;
   if(!list.children.length)list.append(calElement('p','quiet-context','No undated tasks.'));
  };
  panel.onkeydown=e=>{
