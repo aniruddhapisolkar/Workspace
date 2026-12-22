@@ -235,6 +235,70 @@ test('table resize follows pointer displacement and Escape restores original wid
   assert.ok(Math.abs((await width())-before)<1);
 });
 
+test('table edits and full-length resize grips highlight only their borders',async t=>{
+  const page=await open(t,{reducedMotion:'reduce'});
+  page.setDefaultTimeout(5000);
+  await page.evaluate(()=>{
+    newNote();
+    paneViews.get(pane()).engine.replace('Before\n\n| First | Second | Third |\n| --- | --- | --- |\n| Apple | Banana | Cherry |\n| Pear | Peach | Plum |\n\nAfter',{from:0,to:0});
+  });
+  await page.getByText('Before',{exact:true}).click();
+  const table=page.locator('.md-table-preview table');
+  await page.waitForFunction(()=>document.querySelector('.md-table-preview table')?.style.getPropertyValue('--table-grid-height'));
+  await page.locator('#sidebar-resizer').hover();
+  const sidebarEdge=await page.locator('#sidebar').evaluate(el=>getComputedStyle(el).borderRightColor);
+  const column=table.locator('.table-column-resize').first(),row=table.locator('.table-row-resize').nth(1);
+  let grid=await table.boundingBox();
+  const colBox=await column.boundingBox(),rowBox=await row.boundingBox();
+  assert.ok(Math.abs(colBox.height-grid.height)<2);
+  assert.ok(Math.abs(rowBox.width-grid.width)<2);
+
+  async function dragEdge(handle,x,y,dx,dy,width,height){
+    await page.mouse.move(x,y);
+    assert.ok(await handle.evaluate((el,[x,y])=>document.elementFromPoint(x,y)===el,[x,y]));
+    const line=await handle.evaluate(el=>{
+      const line=getComputedStyle(el,'::after'),style=getComputedStyle(el);
+      return {color:line.backgroundColor,width:parseFloat(line.width),height:parseFloat(line.height),shadow:style.boxShadow,fill:style.backgroundImage};
+    });
+    assert.equal(line.color,sidebarEdge);
+    assert.equal(line.shadow,'none');
+    assert.equal(line.fill,'none');
+    assert.ok(Math.abs(line.width-width)<.1&&Math.abs(line.height-height)<.1);
+    await page.mouse.down();
+    await page.mouse.move(x+dx,y+dy,{steps:4});
+    assert.equal(await handle.getAttribute('data-resizing'),'');
+    await page.mouse.up();
+    assert.equal(await handle.getAttribute('data-resizing'),null);
+  }
+  const first=table.locator('th').first(),firstBox=await first.boundingBox();
+  assert.ok(Math.abs(colBox.x+colBox.width-firstBox.x-firstBox.width)<1.5);
+  await dragEdge(column,colBox.x+colBox.width/2,grid.y+grid.height-14,32,0,1,colBox.height);
+  assert.ok((await first.boundingBox()).width>firstBox.width+25);
+  grid=await table.boundingBox();
+  const newRowBox=await row.boundingBox();
+  assert.ok(Math.abs(newRowBox.width-grid.width)<2);
+  const bodyRow=table.locator('tbody tr').first(),bodyBox=await bodyRow.boundingBox();
+  assert.ok(Math.abs(newRowBox.y+newRowBox.height-bodyBox.y-bodyBox.height)<1.5);
+  await dragEdge(row,grid.x+grid.width-18,newRowBox.y+newRowBox.height/2,0,36,newRowBox.width,1);
+  assert.ok((await bodyRow.boundingBox()).height>bodyBox.height+28);
+  grid=await table.boundingBox();
+  assert.ok(Math.abs((await column.boundingBox()).height-grid.height)<2);
+
+  const cell=table.locator('tbody tr').first().locator('td').first();
+  const apple=cell.locator('.table-cell-content');
+  const before=await cell.boundingBox();
+  await apple.click();
+  const editor=cell.getByRole('textbox');
+  assert.equal(await editor.inputValue(),'Apple');
+  assert.deepEqual(await cell.boundingBox(),before);
+  assert.deepEqual(await editor.evaluate(el=>{
+    const style=getComputedStyle(el),edge=getComputedStyle(el.closest('td'),'::after');
+    return [style.backgroundColor,style.outlineStyle,style.boxShadow,edge.borderTopWidth,edge.borderTopColor,el.selectionStart===el.selectionEnd];
+  }),['rgba(0, 0, 0, 0)','none','none','1px',sidebarEdge,true]);
+  await editor.press('Escape');
+  assert.equal(await apple.textContent(),'Apple');
+});
+
 test('table rows and columns resize independently and equalize below the grid',async t=>{
   const page=await open(t);
   page.setDefaultTimeout(5000);
