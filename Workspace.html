@@ -8055,9 +8055,13 @@ function generatePassword(prefs){
  return characters.join('');
 }
 function passwordGeneratorDialog(w,entry,input,onApply){
+ const reviewed=entry.password,version=entry.updated;
  const prefs=passwordGeneratorPrefs();
  const d=showDialog('Generate password','<div class="pw-generator"><div class="pw-length"><label for="pw-length">Length</label><output for="pw-length"></output></div><input id="pw-length" type="range" min="8" max="128" step="1" value="'+prefs.length+'"><div class="pw-sets" role="group" aria-label="Character types">'+Object.keys(passwordCharacterSets).map(key=>'<label><input type="checkbox" name="'+key+'"'+(prefs[key]?' checked':'')+'>'+({uppercase:'Uppercase',lowercase:'Lowercase',numbers:'Numbers',special:'Special characters'})[key]+'</label>').join('')+'</div><div class="pw-result"><input aria-label="Generated password" readonly autocomplete="off" spellcheck="false"><button type="button" class="icon" title="Generate another" aria-label="Generate another">'+icon('refresh')+'</button></div><p class="pw-hint" role="status"></p></div>',()=>{
   if(workspace()!==w||!passwordData(w).entries.includes(entry)||!result.value)return;
+  if(entry.deleted||entry.updated!==version||entry.password!==reviewed||passwordView(w).entry!==entry.id){
+   hint.textContent='Entry changed. Reopen the generator from the current entry.';use.disabled=true;return;
+  }
   entry.password=result.value;entry.passwordChangedAt=Date.now();entry.updated=entry.passwordChangedAt;changed(null,false);persistSoon();if(input.isConnected){input.value=entry.password;onApply?.();}else refreshPasswordManagers();d.close();
  },'Use password','pw-generator-dialog');
  const slider=$('#pw-length',d),result=$('.pw-result input',d),hint=$('.pw-hint',d),use=$('button.primary',d),regenerate=$('.pw-result button',d);
