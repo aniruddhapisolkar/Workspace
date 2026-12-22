@@ -1843,6 +1843,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 #dialog.cal-edit-dialog{scroll-padding-block:48px 96px}#dialog.cal-edit-dialog form{padding-bottom:6px}#dialog.cal-edit-dialog :is(input,select,button){scroll-margin-block:6px}
 .rehearsal-duration{display:flex;align-items:center;gap:4px;font-size:12px}.rehearsal-duration input{padding-inline:3px}
 #dialog :is(.cal-rehearsal-name,.cal-shift-row span,.quiet-task-name){white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#dialog :is(.cal-rehearsal-row,.cal-shift-row):is(:hover,:focus-within) span,#dialog .quiet-task-name:hover{display:block}
+.today-agenda-task label>span:first-of-type{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.today-agenda-task:focus-within label>span:first-of-type{display:block}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -14666,7 +14667,7 @@ function renderAgendaRows(day,w){
   const row=document.createElement('li'),label=document.createElement('label'),check=document.createElement('input'),text=document.createElement('span'),stats=calendarStepStats(day.tasks||[],index);
   row.className='today-agenda-task'+(task.done?' done':'')+(task.depth>0?' today-agenda-step':'')+(stats.total?' today-agenda-parent':'');paintTaskColor(row,task);
   row.style.paddingInlineStart=Math.min(task.depth,8)*14+'px';
-  check.type='checkbox';check.checked=task.done;check.dataset.agendaTask=day.key+'-'+calendarBlockId(task);text.textContent=task.text;
+  check.type='checkbox';check.checked=task.done;check.dataset.agendaTask=day.key+'-'+calendarBlockId(task);text.textContent=task.text;text.title=task.text;
   check.onchange=()=>{
    task.done=check.checked;
    if(task.rule){setCalendarRepeatDone(task,day.key,task.done);changed(null,false);refreshCalendarViews(w,day.key);}
