@@ -519,13 +519,22 @@ test('day checklist creates tasks without a dialog and retains the detailed form
     host.style.cssText='position:fixed;inset:0;z-index:60;background:white';document.body.append(host);
     mountCalendarDay(workspace(),'2028-09-12',host,document.querySelector('.pane'),()=>{});
   });
-  await page.locator('.cal-first-task').click();
-  const input=page.locator('.cal-task-text').first();
+  const input=page.getByRole('textbox',{name:'New task',exact:true});
+  await input.click();
   assert.ok(await input.evaluate(el=>el===document.activeElement));
+  assert.deepEqual(await input.evaluate(el=>{
+    const style=getComputedStyle(el);
+    return [style.borderTopWidth,style.borderBottomWidth,style.backgroundColor];
+  }),['0px','0px','rgba(0, 0, 0, 0)']);
   await input.press('Escape');
-  assert.equal(await page.locator('.cal-task-text').count(),0);
-  await page.locator('.cal-day-actions button').first().click();
-  await input.fill('Buy paper');await input.press('Enter');
+  assert.equal(await input.inputValue(),'');
+  assert.equal(await page.getByRole('button',{name:'+ Add task',exact:true}).count(),0);
+  await input.fill('Buy paper');
+  const first=page.locator('.cal-task-text').first();
+  assert.equal(await first.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
+  await first.press('Enter');
+  await input.fill('Buy ink');await page.locator('.cal-task-text').last().press('Enter');
+  assert.equal(await input.getAttribute('placeholder'),'Type another task…');
   assert.equal(await page.evaluate(()=>calendarTasks('2028-09-12')[0].text),'Buy paper');
   assert.equal(await page.locator('#dialog[open]').count(),0);
   await page.locator('.cal-day-actions').getByRole('button',{name:'New task with time, steps or a reminder',exact:true}).click();
@@ -668,8 +677,8 @@ test('500 calendar rows retain edits and completion',async t=>{
     return Math.round(performance.now()-start);
   });
   console.log('500 task day mount, milliseconds',ms);
-  await page.locator('.cal-task-text').last().fill('Last item');
-  await page.locator('.cal-task-row input[type=checkbox]').last().check();
+  await page.locator('[data-calendar-task-id=r499] .cal-task-text').fill('Last item');
+  await page.locator('[data-calendar-task-id=r499] input[type=checkbox]').check();
   assert.deepEqual(await page.evaluate(()=>{const tasks=calendarTasks('2029-03-05');return [tasks.length,tasks[499].text,tasks[499].done];}),[500,'Last item',true]);
 });
 
@@ -841,7 +850,6 @@ test('delete all tasks unlocks in both Today views and preserves other dates and
 test('Enter followed by immediate reload preserves the submitted Calendar task',async t=>{
   const page=await open(t);
   await page.evaluate(async()=>{openCalendar();await saveNow();});
-  await page.click('.cal-first-task');
   await page.fill('.cal-task-text','Buy paper');
   await page.press('.cal-task-text','Enter');
   await page.reload();
@@ -934,4 +942,18 @@ test('shared tooltip fades on entry and exit without waiting for native title',a
   await page.mouse.move(300,400);
   assert.equal(await tip.evaluate(el=>el.hidden),false);
   await tip.waitFor({state:'hidden',timeout:1200});
+});
+
+
+test('month grids show only in-month dates and the required week rows',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{calendarState().mode='month';calendarState().date='2026-02-01';openCalendar();});
+  const months=[['2026-02',28,0,4],['2024-02',29,4,5],['2026-05',31,5,6]];
+  for(const [month,count,leading,weeks] of months){
+    const grid=page.locator('[data-cal-period="'+month+'-01"] .cal-month-grid');
+    assert.deepEqual(await grid.locator('button').evaluateAll(days=>days.map(day=>day.dataset.calDate)),
+      Array.from({length:count},(_,i)=>month+'-'+String(i+1).padStart(2,'0')));
+    assert.equal(await grid.locator(':scope > span[aria-hidden=true]').count(),leading);
+    assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateRows.split(' ').length),weeks);
+  }
 });
