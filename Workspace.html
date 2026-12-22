@@ -8255,6 +8255,7 @@ function calendarColorMenu(w,key,task,anchor){
  menu.append(colors);positionWorkspaceMenu(menu);setTimeout(()=>{if(colors.isConnected&&!menu.hidden)colors.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});},0);
 }
 function writeCalendarDay(key,tasks,w){
+ if(typeof persistSoon==="function"&&w===workspace())persistSoon();
 
  const markdown=serializeCalendarTasks(tasks),days=calendarData(w).days,previous=days[key];
  const count=markdown?markdown.split('\n').length:0,stored=tasks.slice(0,count),blocks={},reminders={},colors={};
