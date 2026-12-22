@@ -290,43 +290,59 @@ test('step completion refreshes its parent and reminder bell opens the correct e
   assert.ok(await page.locator('#reminder-at').isVisible());
 });
 
-test('clicking a note table opens its Markdown inline and keeps edits and undo in the note',async t=>{
+test('a table cell edits in place and a double-click opens the Markdown source',async t=>{
   const page=await open(t);
+  page.setDefaultTimeout(5000);
   const before=await page.evaluate(()=>{
     newNote();
     const editor=paneViews.get(pane()).engine;
-    editor.replace(['| Item | Count |','| --- | ---: |','| Apple | 5 |','','After'].join('\n'),{from:0,to:0});
+    editor.replace(['| **Item**  | Count |','| --- | ---: |','| **Apple** | 5 |','| Plum |','','After'].join('\n'),{from:0,to:0});
     return editor.source();
   });
   const after=page.getByText('After',{exact:true});
-  const inline=page.locator('.md-table-source');
-  const preview=page.locator('.md-table-preview');
+  const inline=page.locator('.md-table-source'),preview=page.locator('.md-table-preview'),input=preview.locator('.table-cell-editor');
+  const firstCell=preview.locator('tbody tr').nth(0).locator('td').nth(0);
+  const countCell=preview.locator('tbody tr').nth(0).locator('td').nth(1);
+  const emptyCell=preview.locator('tbody tr').nth(1).locator('td').nth(1);
+  const read=()=>page.evaluate(()=>paneViews.get(pane()).engine.source());
   await after.click();
+  await firstCell.locator('strong').click();
+  assert.equal(await input.inputValue(),'**Apple**');
   assert.equal(await inline.isVisible(),false);
-  await preview.locator('td').first().click();
+  assert.equal(await preview.isVisible(),true);
+  assert.equal(await page.locator('#dialog[open]').count(),0);
+  await input.fill('Pear | fresh');
+  await countCell.click();
+  assert.equal(await input.inputValue(),'5');
+  await input.fill('99');
+  await input.press('Escape');
+  const updated=before.replace('**Apple**','Pear \\| fresh');
+  assert.equal(await read(),updated);
+  assert.equal(await firstCell.textContent(),'Pear | fresh');
+  await emptyCell.click();
+  await input.fill('8');
+  await input.press('Enter');
+  assert.equal(await emptyCell.textContent(),'8');
+  await page.evaluate(()=>paneViews.get(pane()).engine.undo(false));
+  assert.equal(await read(),updated);
+  await after.click();
+  await inline.waitFor({state:'hidden'});
+  await preview.locator('th strong').dblclick();
   await inline.waitFor({state:'visible'});
+  assert.equal(await input.count(),0);
   assert.equal(await preview.isVisible(),false);
   assert.equal(await page.locator('#dialog[open]').count(),0);
   assert.equal(await inline.evaluate(el=>el.isContentEditable&&el.contains(getSelection().anchorNode)),true);
-  assert.equal(await page.locator('.md-table .table-actions').isVisible(),false);
-  await page.evaluate(()=>{
-    const editor=paneViews.get(pane()).engine;
-    const from=editor.source().indexOf('Apple');
-    editor.setSelection({from,to:from+'Apple'.length});
-  });
-  await page.keyboard.insertText('Pear');
-  const read=()=>page.evaluate(()=>paneViews.get(pane()).engine.source());
-  assert.equal(await read(),before.replace('Apple','Pear'));
-  await page.evaluate(()=>paneViews.get(pane()).engine.undo(false));
-  assert.equal(await read(),before);
-  await page.evaluate(()=>paneViews.get(pane()).engine.undo(true));
   await after.click();
-  await inline.waitFor({state:'hidden',timeout:2500});
-  assert.equal(await preview.locator('td').first().textContent(),'Pear');
+  await inline.waitFor({state:'hidden'});
+  await countCell.click();
+  await input.fill('12');
+  await after.click();
+  assert.equal(await read(),updated.replace('| 5 |','| 12 |'));
   await page.evaluate(()=>saveNow());
   await page.reload();
   await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
-  await preview.getByText('Pear',{exact:true}).waitFor();
+  await preview.getByText('Pear | fresh',{exact:true}).waitFor();
 });
 
 test('selected list items stay nested through Tab and undo',async t=>{
