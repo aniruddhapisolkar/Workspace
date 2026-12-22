@@ -9551,7 +9551,7 @@ function mountHome(paneEl,w){
  const startNote=w.notes.find(n=>n.startHere&&!n.deleted);
  const hasUserFiles=w.notes.some(n=>!n.startHere&&!n.deleted&&(n.title!=='New Note'||n.html||n.source||n.type||n.folder));
  if(startNote&&!hasUserFiles){
-  const start=document.createElement('a');start.className='home-start';start.href='#note-'+startNote.id;start.textContent='Start here';
+  const start=document.createElement('a');start.className='home-start';start.href='#note-'+startNote.id;start.textContent='Open Start here';start.title='Open the introduction note';
   start.onclick=event=>{event.preventDefault();openNote(startNote.id,+paneEl.dataset.pane);};home.append(start);
  }
  const scratch=calButton('',()=>{focusPane(+paneEl.dataset.pane);openScratchpad(home,w,paneEl);},'home-scratch-trigger');
