@@ -8746,7 +8746,21 @@ function seedStartHereNote(w){
  w.notes.push(note);setSourceNote(note,startHereNoteSource);invalidateWorkspaceIndex(w);
  return note;
 }
-function flash(message,sticky=false,withDownload=false){clearTimeout(toastTimer);$('#toast').innerHTML=keyHintHTML(message);if(pendingDownload&&withDownload){const a=document.createElement('a');a.href=pendingDownload.url;a.download=pendingDownload.name;a.textContent=' Download';a.style.marginLeft='10px';$('#toast').append(a);}$('#toast').hidden=false;if(!sticky)toastTimer=setTimeout(()=>$('#toast').hidden=true,pendingDownload&&withDownload?15000:4000);}
+function flash(message,sticky=false,withDownload=false){
+ const toast=$('#toast');
+ if(!sticky&&!withDownload&&!toast.hidden&&toast.querySelector('button,a[download]')){
+  // Let callers attach an action before deciding whether to retain the prior toast.
+  const prior=[...toast.childNodes],deadline=toast.dataset.until;
+  queueMicrotask(()=>{
+   if(toast.hidden||toast.querySelector('button,a[download]')||!toast.contains(first))return;
+   toast.replaceChildren(...prior);clearTimeout(toastTimer);
+   toastTimer=setTimeout(()=>toast.hidden=true,Math.max(0,Number(deadline)-Date.now()));
+   toast.dataset.until=deadline;
+  });
+  var first;
+ }
+ toast.dataset.until=Date.now()+(withDownload?15000:10000);
+ clearTimeout(toastTimer);$('#toast').innerHTML=keyHintHTML(message);first=toast.firstChild;if(pendingDownload&&withDownload){const a=document.createElement('a');a.href=pendingDownload.url;a.download=pendingDownload.name;a.textContent=' Download';a.style.marginLeft='10px';$('#toast').append(a);}$('#toast').hidden=false;if(!sticky)toastTimer=setTimeout(()=>$('#toast').hidden=true,pendingDownload&&withDownload?15000:4000);}
 function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function init(){
  try{db=await new Promise((resolve,reject)=>{const r=indexedDB.open('workspace-notes',4);r.onupgradeneeded=()=>{for(const name of ['state','assets','notes','attachment-blobs'])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name);};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();resolve(r.result);};r.onerror=()=>reject(r.error);r.onblocked=()=>flash('Close other Workspace tabs, then reload to finish opening your saved files.',true);});}
