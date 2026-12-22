@@ -1845,6 +1845,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 #dialog :is(.cal-rehearsal-name,.cal-shift-row span,.quiet-task-name){white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#dialog :is(.cal-rehearsal-row,.cal-shift-row):is(:hover,:focus-within) span,#dialog .quiet-task-name:hover{display:block}
 .today-agenda-task label>span:first-of-type{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.today-agenda-task:focus-within label>span:first-of-type{display:block}
 #dialog:has(#font-setting){scroll-padding-bottom:80px}#dialog:has(#font-setting) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--side);padding-block:10px}
+.clean-sections{display:flex;flex-direction:column}.clean-section.empty-review{order:2}.empty-review.clean-section>:not(.clean-section-head),.empty-review .clean-section-action{display:none}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -17410,7 +17411,7 @@ function cleanUpWorkspaceDialog(){
  flushPendingNoteHTML?.();
  const w=workspace(),urls=[];
  const d=showDialog('Clean up Workspace',
-  '<div class="clean-hero"><p class="quiet-context">Review broken links, unused attachments, empty folders, and attachment integrity manually below, or automatically clean only the unused attachments and empty folders. Broken links are found for you but never deleted automatically.</p><button type="button" class="primary clean-auto-btn" title="Deletes unused attachments and moves empty folders to Trash. Broken links are shown for review, not deleted">auto-clean Workspace</button></div>'+
+  '<div class="clean-hero"><p class="quiet-context">Auto-clean deletes unused attachments and trashes empty folders. Broken links stay for review.</p><button type="button" class="primary clean-auto-btn" title="Deletes unused attachments and moves empty folders to Trash. Broken links are shown for review, not deleted">auto-clean Workspace</button></div>'+
   '<div class="clean-workspace-status" role="status">Scanning workspace…</div>'+
   '<div class="clean-sections">'+
    '<section class="clean-section" data-clean-section="links"><div class="clean-section-head"><div class="clean-section-title"><h3>Broken links</h3><span class="clean-badge" data-clean-count="links"></span></div><button type="button" class="clean-section-action" data-clean-action="links" disabled>Delete selected</button></div><p class="quiet-context">Internal note links and missing heading or block references, including Archive.</p><div class="broken-links-list" data-clean-list="links"></div></section>'+
@@ -17537,6 +17538,9 @@ function cleanUpWorkspaceDialog(){
    if(!active()||!brokenResult||!integrityResult)return;
    current={links:brokenResult.rows,unused:unusedAttachmentAssets(w),folders:emptyFolderCandidates(w),integrity:integrityResult.rows,integrityFailures:integrityResult.failures};
    renderLists();
+   for(const [key,list] of Object.entries(listEls)){
+    list.closest('.clean-section').classList.toggle('empty-review',!current[key].length&&!(key==='integrity'&&current.integrityFailures));
+   }
    const totalClean=current.links.length+current.unused.length+current.folders.length;
    const failures=brokenResult.failures+integrityResult.failures;
    status.textContent=(banner||(totalClean||current.integrity.length?(totalClean+' cleanup item'+(totalClean===1?'':'s')+' · '+current.integrity.length+' integrity issue'+(current.integrity.length===1?'':'s')):(failures?'Scan incomplete.':'Workspace looks clean.')))+(failures?' ('+failures+' item(s) could not be scanned.)':'');
