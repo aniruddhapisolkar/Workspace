@@ -467,7 +467,7 @@ test('arrows move between table cells and enter and leave through the surroundin
   await page.getByText('Before',{exact:true}).click();
   const active=()=>page.evaluate(()=>document.activeElement.matches('th,td')?document.activeElement.textContent:null);
   const line=()=>page.evaluate(()=>getSelection().focusNode?.parentElement?.closest('[data-md-block]')?.textContent);
-  await page.keyboard.press('Home');
+  await page.getByText('Before',{exact:true}).evaluate(el=>getSelection().collapse(el.firstChild,0));
   await page.keyboard.press('ArrowDown');
   assert.equal(await active(),'A');
   await page.keyboard.press('ArrowRight');
