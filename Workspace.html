@@ -591,7 +591,7 @@ button.cal-delete-all{color:var(--danger);flex:none}
 /* Optional image rows. Standalone images retain their original alignment. */
 .source-editor .image-row{display:flex;align-items:flex-start;position:relative;gap:0;padding:28px 0 0;margin:1em 0;min-width:0;white-space:normal}
 .source-editor .image-row>.md-image-inline{display:block;flex-shrink:0;min-width:0;margin-top:0;margin-bottom:0;transition:width 160ms var(--motion-ease),margin-left 160ms var(--motion-ease)}
-.image-row-dragging .image-row>.md-image-inline,.image-row-resizing>.md-image-inline{transition:none}
+.image-row-resizing>.md-image-inline{transition:none}
 @media(prefers-reduced-motion:reduce){.source-editor .image-row>.md-image-inline{transition:none}}
 .source-editor .image-row>.md-image-inline>.md-marker,.source-editor .image-row>.md-indent-prefix{display:none!important}
 .source-editor .image-row .media{width:100%!important;max-width:100%;margin:0!important;clear:none}
@@ -607,12 +607,7 @@ button.cal-delete-all{color:var(--danger);flex:none}
 .media[data-kind=image] button,.media[data-kind=image] textarea{cursor:auto}
 .media [data-image-drag]{cursor:grab;touch-action:none}
 .image-drop-overlay{position:fixed;z-index:36;pointer-events:none;overflow:visible}
-.image-parking-spot{position:absolute;top:0;border:2px dotted var(--muted);border-radius:var(--radius-md);background:color-mix(in srgb,var(--side) 82%,transparent);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;pointer-events:none;box-sizing:border-box;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
-.image-parking-spot.active{border-color:var(--accent);background:color-mix(in srgb,var(--select) 90%,transparent);color:var(--text);box-shadow:0 0 0 1px var(--bg)}
-.image-parking-spot span{pointer-events:none;padding:8px;line-height:1.4}
 .image-row-dragging .image-row-tools{opacity:0;pointer-events:none}
-.image-row-newline-marker{position:fixed;z-index:36;border-top:2px dotted var(--accent);pointer-events:none;height:0}
-.image-row-newline-marker span{position:absolute;right:0;bottom:4px;font:12px/1.5 var(--font);color:var(--text);background:var(--side);border:1px solid var(--line);border-radius:var(--radius-sm);padding:2px 8px;white-space:nowrap}
 @media print{.image-row-newline-marker{display:none!important}}
 @media print{.image-row-tools,.image-drop-overlay,[data-image-drag]{display:none!important}.source-editor .image-row{padding-top:0;break-inside:avoid}}
 
@@ -1773,7 +1768,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .source-editor :is(a[href],.md-link):is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px;text-decoration-color:var(--accent)}
 .source-editor pre:focus-within,.source-editor .canvas-code-block:focus-within{outline:1px solid var(--accent);outline-offset:-1px}
 .source-editor pre{scroll-margin-block:var(--space-6);tab-size:4}
-.image-wrap-preview,.image-row-newline-marker{pointer-events:none;outline:1px dashed var(--accent);outline-offset:2px}
+.image-wrap-preview{pointer-events:none}
 .image-row-tools button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .pdf-page-label,.pdf-selection-summary{font-variant-numeric:tabular-nums}
 .pdf-selection-actions{flex-wrap:wrap;gap:var(--space-1)}.pdf-control:focus-visible,.pdf-thumbnail:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -1851,6 +1846,11 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 #dialog-title:focus{outline:none}#dialog button:focus-visible{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-nav{max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none}.canvas-nav>button{flex-shrink:0}
 .workspace-tooltip{max-width:min(260px,calc(100vw - 16px))}
+.source-editor[contenteditable=true] .media[data-kind=image]>img{cursor:grab}
+.source-editor[contenteditable=true] .media[data-kind=image]>img:active{cursor:grabbing}
+.md-paragraph:not(.image-row) .media[data-align^="offset:"]:not([data-wrap-side]){left:var(--image-offset);translate:calc(-1 * var(--image-offset)) 0}
+.image-drop-overlay{object-fit:contain;object-position:top left;opacity:.78;border-radius:4px}
+@media(prefers-reduced-motion:no-preference){.image-drop-overlay{transition:width 90ms ease-out,left 70ms ease-out}}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -2700,6 +2700,10 @@ function sourceMediaHTML(ref,alt='',title='',n=sourceRenderNote){
  const width=Math.max(100,+n?.imageWidths?.[ref]||650),align=n?.imageAlignments?.[ref]||'left',pdf=n?.pdfEmbeds?.[ref]||{};
  let html=mediaHTML(id,width,n?.imageCaptions?.[ref]||'').replace('data-align="left"','data-align="'+esc(align)+'"').replace('data-kind=', (imageRadiusValue(n?.imageBorderRadii?.[ref]||0)?' data-image-radius="'+imageRadiusValue(n?.imageBorderRadii?.[ref]||0)+'"':'')+' data-image-ref="'+esc(ref)+'" data-image-alt="'+esc(alt)+'" data-page="'+(+pdf.page||1)+'" data-zoom="'+(+pdf.zoom||1)+'" data-scroll="'+(pdf.continuous?'continuous':'single')+'" data-rotation="'+pdfRotation(pdf.rotation)+'" data-kind=');
  const wrap=n?.imageWraps?.[ref];
+ if(/^offset:/.test(align)){
+  const ratio=Number(align.slice(7));
+  if(ratio>=0&&ratio<=1)html=html.replace('style="','style="--image-offset:'+ratio*100+'%;');
+ }
  if(workspace().assets[id].mime?.startsWith('image/')&&validImageTextWrap(wrap))html=html.replace('data-kind=',`data-wrap-side="${wrap.side}" data-wrap-width="${wrap.width}" data-wrap-offset="${wrap.offset}" data-kind=`).replace('style="',`style="${imageTextWrapStyle(wrap)};`);
  return html;
 }
@@ -2851,9 +2855,25 @@ function wireImageRowInteractions(root,engine){
   detachWrapPreview();
   try{const range=engine.sourceRange(at),node=range.startContainer;if(target.contains(node)){let child=node.nodeType===1?node:node.parentElement;while(child!==target&&child.parentElement!==target)child=child.parentElement;if(child!==target)target.insertBefore(figure,child);else range.insertNode(figure);}else target.prepend(figure);}catch{target.prepend(figure);}previewAnchor={target,at};
  }
+ function ghost(x,y,width,media){
+  const img=media?.querySelector('img');
+  if(!overlay){
+   overlay=document.createElement('img');overlay.className='image-drop-overlay';
+   overlay.alt='';overlay.draggable=false;document.body.append(overlay);
+  }
+  const url=img?.currentSrc||img?.src||externalPreviewURL;
+  if(url&&overlay.src!==url)overlay.src=url;
+  overlay.style.left=x+'px';overlay.style.top=y+'px';overlay.style.width=width+'px';
+ }
+ function freeOffset(event,bounds,drag){
+  const space=Math.max(0,bounds.width-drag.width);
+  const left=Math.max(0,Math.min(space,event.clientX-bounds.left-drag.grabOffset));
+  return space?left/space:0;
+ }
  const clear=()=>{
   clearWrapPreview();
   overlay?.remove();overlay=null;activeSpot=-1;
+  if(plan?.excluded)plan.excluded.closest('.md-image-inline')?.style.removeProperty('display');
   if(plan?.preview&&plan.block.isConnected)decorateImageRows(root,engine.model);
   plan=null;textPlan=null;root.classList.remove('image-row-dragging','drag-over');
  };
@@ -2872,40 +2892,39 @@ function wireImageRowInteractions(root,engine){
   const geo=geometry(block,excluded),total=geo.rows.length+count;if(!geo.rows.length||total>IMAGE_ROW_LIMIT)return null;
   const width=geo.bounds.width;
   const typical=geo.rows.map(r=>r.width).sort((a,b)=>a-b)[Math.floor(geo.rows.length/2)];
-  const each=internal?internal.width:typical,incoming=each*count+IMAGE_ROW_GAP*(count-1);
-  let spots=imageParkingSpots(geo.rows,width,incoming,IMAGE_ROW_LIMIT-total+1),positions=geo.rows.map(r=>({left:r.left,width:r.width})),preview=false;
-  if(!spots.length){
-   // A deliberate drop can also make room by scaling the whole row proportionally.
-   const scale=(width-IMAGE_ROW_GAP*(total-1))/(geo.rows.reduce((sum,p)=>sum+p.width,0)+each*count);
-   if(scale<=0)return null;
-   const placeBefore=geo.all.length===1&&geo.all[0].dataset.align==='right';
-   if(excluded)return null;
-   let left=placeBefore?each*scale*count+IMAGE_ROW_GAP*count:0;
-   positions=geo.rows.map(p=>{const next={left,width:p.width*scale};left+=next.width+IMAGE_ROW_GAP;return next;});
-   spots=[{left:placeBefore?0:left,width:each*scale*count+IMAGE_ROW_GAP*(count-1)}];
-   if(spots[0].left+spots[0].width>width+.1)return null;
-   preview=true;
-   applyImageRowLayout(block,geo.rows.map(r=>r.media),{positions:positions.map(p=>({left:p.left/width,width:p.width/width}))});
-  }
-  return {block,rows:geo.rows,positions,spots,width,count,internal,preview,source:engine.source()};
+  const each=internal?internal.width:typical;
+  const scale=Math.min(1,(width-IMAGE_ROW_GAP*(total-1))/(geo.rows.reduce((sum,p)=>sum+p.width,0)+each*count));
+  if(!(scale>0))return null;
+  if(excluded)excluded.closest('.md-image-inline').style.display='none';
+  return {block,rows:geo.rows,excluded,width,count,internal,scale,each,preview:true,source:engine.source()};
  }
  function paint(event){
-  if(!plan)return;const bounds=plan.block.getBoundingClientRect(),media=plan.rows[0]?.media;
-  const top=Math.min(...plan.rows.map(p=>p.media.getBoundingClientRect().top)),height=Math.max(60,Math.min(280,...plan.rows.map(p=>p.media.querySelector('img')?.getBoundingClientRect().height||100)));
-  if(!overlay){overlay=document.createElement('div');overlay.className='image-drop-overlay';overlay.setAttribute('aria-hidden','true');document.body.append(overlay);}
-  overlay.style.left=bounds.left+'px';overlay.style.top=top+'px';overlay.style.width=bounds.width+'px';overlay.style.height=height+'px';
-  const x=event.clientX-bounds.left,y=event.clientY-top;
-  const inRow=y>=-24&&y<=Math.max(height,media?.getBoundingClientRect().height||height);
-  activeSpot=plan.spots.findIndex(p=>inRow&&x>=p.left-5&&x<=p.left+p.width+5);
-  // Dropping anywhere on the row uses the nearest slot rather than requiring
-  // the pointer to land exactly on the dashed placeholder.
-  if(activeSpot<0&&inRow&&plan.spots.length)activeSpot=plan.spots.reduce((best,p,index)=>{const distance=Math.abs(x-(p.left+p.width/2));return distance<best.distance?{index,distance}:best;},{index:0,distance:Infinity}).index;
-  const signature=height+'|'+plan.spots.map(p=>p.left+':'+p.width).join('|');
-  if(overlay.dataset.signature!==signature){
-   overlay.dataset.signature=signature;
-   overlay.replaceChildren(...plan.spots.map(p=>{const box=document.createElement('div');box.className='image-parking-spot';box.style.left=p.left+'px';box.style.width=p.width+'px';box.style.height=height+'px';box.innerHTML='<span>Drop image'+(plan.count>1?'s':'')+' here</span>';return box;}));
+  if(!plan)return;
+  const {block,rows,scale,width,each,count,internal}=plan,bounds=block.getBoundingClientRect();
+  const x=event.clientX-bounds.left;
+  // Keep thresholds stable as the original images make room for the incoming one.
+  let index=rows.filter(row=>x>row.left+row.width/2).length;
+  if(plan.index!=null&&index!==plan.index){
+   const row=rows[Math.min(index,plan.index)];
+   if(Math.abs(x-row.left-row.width/2)<9)index=plan.index;
   }
-  [...overlay.children].forEach((box,index)=>box.classList.toggle('active',index===activeSpot));
+  if(index!==plan.index){
+   plan.index=index;let left=0;
+   const slot={width:each*scale*count+IMAGE_ROW_GAP*(count-1)};
+   plan.positions=rows.map((row,i)=>{
+    if(i===index){slot.left=left;left+=slot.width+IMAGE_ROW_GAP;}
+    const pos={left,width:row.width*scale};left+=pos.width+IMAGE_ROW_GAP;return pos;
+   });
+   if(index===rows.length)slot.left=left;
+   plan.spots=[slot];activeSpot=0;
+   applyImageRowLayout(block,rows.map(r=>r.media),{positions:plan.positions.map(p=>({left:p.left/width,width:p.width/width}))});
+  }
+  const spot=plan.spots[0];
+  if(!internal&&!externalPreviewURL){
+   const file=[...event.dataTransfer.items].find(i=>i.type.startsWith('image/'))?.getAsFile?.();
+   if(file)externalPreviewURL=URL.createObjectURL(file);
+  }
+  ghost(bounds.left+spot.left,rows[0].media.getBoundingClientRect().top,spot.width,internal?.item.media);
  }
  function over(event){
   if(engine.isReadOnly()||engine.model.ephemeral)return;
@@ -2930,12 +2949,20 @@ function wireImageRowInteractions(root,engine){
   if(internal){
    const boundary=engine.imageDropBoundary(event.clientX,event.clientY);
    if(boundary){
-    clear();overlay=document.createElement('div');overlay.className='image-row-newline-marker';overlay.setAttribute('aria-hidden','true');overlay.style.left=boundary.left+'px';overlay.style.top=boundary.top+'px';overlay.style.width=boundary.width+'px';overlay.innerHTML='<span>Move image to a new line</span>';document.body.append(overlay);
+    if(plan||textPlan)clear();
+    const drag=imageRowDrag,width=Math.min(boundary.width,drag.width);
+    ghost(boundary.left+freeOffset(event,boundary,drag)*(boundary.width-width),boundary.top,width,drag.item.media);
     event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';return;
    }
   }
   let block=event.target.closest('[data-md-block]');
   if(!block||!imageBlockMembers(block).length){block=[...root.children].find(el=>{if(!imageBlockMembers(el).length)return false;const r=el.getBoundingClientRect();return event.clientY>=r.top-14&&event.clientY<=r.bottom+14;});}
+  if(internal&&block&&imageBlockMembers(block).length===1&&block.contains(imageRowDrag.item.media)){
+   const drag=imageRowDrag,b=block.getBoundingClientRect();
+   if(plan)clear();
+   ghost(b.left+freeOffset(event,b,drag)*(b.width-drag.width),drag.item.media.getBoundingClientRect().top,drag.width,drag.item.media);
+   event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';return;
+  }
   if(!block||!root.contains(block)){clear();if(internal){event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';}return;}
   if(plan?.block!==block||plan?.source!==engine.source()){clear();plan=makePlan(block,event);}
   if(plan){event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect=internal?'move':'copy';root.classList.add('image-row-dragging');paint(event);}
@@ -2957,7 +2984,11 @@ function wireImageRowInteractions(root,engine){
   }
   if(internal){
    const boundary=engine.imageDropBoundary(event.clientX,event.clientY);
-   if(boundary){clear();imageRowDrag=null;engine.separateImage(internal,{from:boundary.from,to:boundary.from});return;}
+   if(boundary){clear();imageRowDrag=null;engine.separateImage(internal,{from:boundary.from,to:boundary.from},null,freeOffset(event,boundary,internal));return;}
+  }
+  if(internal&&!plan&&internal.item.block?.isConnected&&imageBlockMembers(internal.item.block).length===1){
+   const block=internal.item.block,offset=freeOffset(event,block.getBoundingClientRect(),internal);
+   clear();imageRowDrag=null;engine.positionImage(internal,offset);return;
   }
   if(plan){paint(event);}
   const current=plan,slot=activeSpot>=0?current?.spots[activeSpot]:null;
@@ -5881,8 +5912,8 @@ function growMarkdownTable(block, axis) {
    const r=row.rect;if(y<r.top)return boundary(row,false);
    if(y<=r.bottom){
     if(imageBlockMembers(row.element).length){
-     if(y<r.top+18)return boundary(row,false);
-     if(y>r.bottom-18)return boundary(row,true);
+     if(y<r.top+Math.min(10,r.height*.12))return boundary(row,false);
+     if(y>r.bottom-Math.min(10,r.height*.12))return boundary(row,true);
      if(x<r.left||x>r.left+r.width)return boundary(row,y>(r.top+r.bottom)/2);
      return null;
     }
@@ -5891,12 +5922,16 @@ function growMarkdownTable(block, axis) {
   }
   return {...boundary(blocks.at(-1),true),from:editorSource.length};
  }
- function separateImage(drag,selection,alignment=null){
+ function positionImage(drag,offset){
+  if(disposed||drag.source!==editorSource)return;
+  commitImageEdit([],()=>{model.imageAlignments??={};model.imageAlignments[drag.item.ref]='offset:'+offset;});
+ }
+ function separateImage(drag,selection,alignment=null,offset=0){
   const item=drag.item;if(disposed||drag.source!==editorSource)return;
   if(!alignment&&selection.from>item.blockStart&&selection.from<item.blockEnd)return;
   const at=alignment?item.blockEnd:selection.from,before=captureImageRects(root);
   commitImageEdit([{from:item.from,to:item.to,text:''},{from:at,to:at,text:'\n\n'+item.raw+'\n\n'}],()=>{
-   preserveRemainingImages(item);model.imageWidths??={};model.imageAlignments??={};model.imageWidths[item.ref]=Math.round(drag.width);model.imageAlignments[item.ref]=alignment||'left';if(model.imageWraps)delete model.imageWraps[item.ref];
+   preserveRemainingImages(item);model.imageWidths??={};model.imageAlignments??={};model.imageWidths[item.ref]=Math.round(drag.width);model.imageAlignments[item.ref]=alignment||(offset?'offset:'+offset:'left');if(model.imageWraps)delete model.imageWraps[item.ref];
   },Math.max(0,at-(at>item.to?item.raw.length:0))+2);
   animateImageReflow(root,before);
  }
@@ -6251,7 +6286,7 @@ function growMarkdownTable(block, axis) {
  root.addEventListener('click',e=>{const fold=e.target.closest('.code-fold');if(fold){e.preventDefault();e.stopImmediatePropagation();if(e.target.closest('span'))codeLanguageMenu(fold);else toggleCodeFold(fold);return;}const button=e.target.closest('[data-code-copy]');if(button){e.preventDefault();e.stopImmediatePropagation();const block=editorBlocks[+button.closest('[data-md-block]').dataset.mdBlock];if(block?.token.type==='code')copyCodeText(block.token.text,button);return;}const section=e.target.closest('[data-section-toggle]'),grow=e.target.closest('[data-table-grow]');if(!section&&!grow)return;e.preventDefault();e.stopImmediatePropagation();if(section)toggleSection(section);else growTable(grow);},true);
 
  mayFocus=false;renderEditor({from:0,to:0});mayFocus=true;model.source=editorSource;rememberSourceNote(model);scheduleHTML();
- const api={root,model,historyKey:key,remember:rememberRange,setSelection:selection=>{mayFocus=true;setEditorSelection(selection);},selection:editorSelection,source:()=>editorSource,replace:(text,selection)=>replaceEditorText(text,selection||sourceSavedRange||editorSelection()),insertHTML:html=>replaceEditorText(htmlToSource(html,model),sourceSavedRange||editorSelection()),command,onKey,onPaste,quietLinkRange,save:snapshotMedia,undo:redo=>undoEditor(redo),editEquation,removeMedia,setCaption,sourceRange,revealMatch,replaceMatches,documentHeadings,jumpToHeading,reorderSection,setReadOnly,isReadOnly:()=>readOnly,blockIndex:editorBlockAt,imageItem,placeImages,imageDropBoundary,separateImage,alignRowImage,equalImages,resizeImageRow,contextTable,chooseMenu,showMenu:updateSlash,focus:end=>setEditorSelection({from:end?editorSource.length:0,to:end?editorSource.length:0}),checkTask,receive:(source,record=false)=>{const metadataChanged=lastMediaStamp!==mediaStamp();if(source===editorSource&&!metadataChanged)return;if(record&&source!==editorSource){sourceHistoryPull();const before=editorFrame();recordEditorFrame(before,{...before,source});editorLastKind='';sourceHistoryPush();}const previous=editorSource,ownsFocus=document.activeElement===root;
+ const api={root,model,historyKey:key,remember:rememberRange,setSelection:selection=>{mayFocus=true;setEditorSelection(selection);},selection:editorSelection,source:()=>editorSource,replace:(text,selection)=>replaceEditorText(text,selection||sourceSavedRange||editorSelection()),insertHTML:html=>replaceEditorText(htmlToSource(html,model),sourceSavedRange||editorSelection()),command,onKey,onPaste,quietLinkRange,save:snapshotMedia,undo:redo=>undoEditor(redo),editEquation,removeMedia,setCaption,sourceRange,revealMatch,replaceMatches,documentHeadings,jumpToHeading,reorderSection,setReadOnly,isReadOnly:()=>readOnly,blockIndex:editorBlockAt,imageItem,placeImages,imageDropBoundary,positionImage,separateImage,alignRowImage,equalImages,resizeImageRow,contextTable,chooseMenu,showMenu:updateSlash,focus:end=>setEditorSelection({from:end?editorSource.length:0,to:end?editorSource.length:0}),checkTask,receive:(source,record=false)=>{const metadataChanged=lastMediaStamp!==mediaStamp();if(source===editorSource&&!metadataChanged)return;if(record&&source!==editorSource){sourceHistoryPull();const before=editorFrame();recordEditorFrame(before,{...before,source});editorLastKind='';sourceHistoryPush();}const previous=editorSource,ownsFocus=document.activeElement===root;
  const position={selection:{...editorCursor}};
  editorSource=source;mayFocus=false;renderEditor(editorCursor,metadataChanged?undefined:previous);mayFocus=true;
  if(ownsFocus&&source===previous)api.restorePosition(position,true);
@@ -13906,7 +13941,7 @@ function positionMediaTools(media){
  tools.style.right='auto';tools.style.left=mediaToolbarLeft(rect.left,rect.width,width,left,right)/scale+'px';
 }
 function hydrateMedia(root){for(const m of $$('.media',root)){if(m.dataset.hydrated)continue;const a=workspace().assets[m.dataset.asset];m.contentEditable='false';if(!a){m.textContent='Attachment unavailable';continue;}m.dataset.hydrated='true';m.style.width=(+m.dataset.width||650)+'px';const tools='<div class="media-tools"><button type="button" data-media-action="align" aria-haspopup="menu" title="Choose alignment">Align</button><button type="button" data-media-action="download" title="Download original">'+icon('download')+'</button><button type="button" data-media-action="remove" title="Remove attachment">'+icon('close')+'</button></div>';
- if(a.mime.startsWith('image/')){m.draggable=true;m.innerHTML=tools.replace('<div class="media-tools">','<div class="media-tools"><button type="button" data-image-drag draggable="true" aria-label="Drag image" title="Drag onto text to preview wrapping · Shift snaps to an edge · drag between paragraphs to separate">'+icon('grip')+'</button><button type="button" data-media-action="focus" aria-label="View image fullscreen" title="View image fullscreen">'+icon('expand')+'</button>')+'<img alt="'+esc(m.dataset.imageAlt||a.name)+'" draggable="false"><button type="button" class="image-name" data-media-action="rename" title="'+esc(imageLabel(a)+' · Rename image')+'" aria-label="'+esc('Rename image: '+imageLabel(a))+'">'+esc(imageLabel(a))+'</button><figcaption><textarea class="image-caption" rows="1" aria-label="Image caption" placeholder="Add a caption…" spellcheck="true"></textarea></figcaption><span class="resize-handle" aria-label="Resize image" role="button" tabindex="0"></span>';
+ if(a.mime.startsWith('image/')){m.draggable=true;m.innerHTML=tools.replace('<div class="media-tools">','<div class="media-tools"><button type="button" data-media-action="focus" aria-label="View image fullscreen" title="View image fullscreen">'+icon('expand')+'</button>')+'<img alt="'+esc(m.dataset.imageAlt||a.name)+'" draggable="false"><button type="button" class="image-name" data-media-action="rename" title="'+esc(imageLabel(a)+' · Rename image')+'" aria-label="'+esc('Rename image: '+imageLabel(a))+'">'+esc(imageLabel(a))+'</button><figcaption><textarea class="image-caption" rows="1" aria-label="Image caption" placeholder="Add a caption…" spellcheck="true"></textarea></figcaption><span class="resize-handle" aria-label="Resize image" role="button" tabindex="0"></span>';
   const cropButton=calButton('Crop',()=>{},'media-crop-button');cropButton.onclick=null;cropButton.dataset.mediaAction='crop';cropButton.title='Crop image';$('[data-media-action=focus]',m).after(cropButton);
   m.addEventListener('pointerenter',()=>positionMediaTools(m));m.addEventListener('focusin',()=>positionMediaTools(m));requestAnimationFrame(()=>positionMediaTools(m));
   const image=$('img',m);setAttachmentImage(image,a);image.style.borderRadius=imageRadiusValue(m.dataset.imageRadius||0)+'px';
