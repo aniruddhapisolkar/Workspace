@@ -1846,6 +1846,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .today-agenda-task label>span:first-of-type{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.today-agenda-task:focus-within label>span:first-of-type{display:block}
 #dialog:has(#font-setting){scroll-padding-bottom:80px}#dialog:has(#font-setting) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--side);padding-block:10px}
 .clean-sections{display:flex;flex-direction:column}.clean-section.empty-review{order:2}.empty-review.clean-section>:not(.clean-section-head),.empty-review .clean-section-action{display:none}
+.bulk-rename-row{overflow-wrap:anywhere;grid-template-columns:repeat(2,minmax(0,1fr))}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -17759,10 +17760,11 @@ function bulkRenameDialog(ids){
   $('.bulk-replacement',d).hidden=mode.value!=='replace';
   const rows=plan(),errors=rows.filter(row=>row.issue).length,count=rows.filter(row=>row.modified).length;
   shown=signature(rows);$('button[type=submit]',d).disabled=!count||!!errors;list.replaceChildren();list.scrollTop=0;
+  list.innerHTML='<div class="bulk-rename-row"><strong>Before</strong><strong>After</strong></div>';
   if(errors)rows.sort((a,b)=>Number(!!b.issue)-Number(!!a.issue));
   const size=60,start=page*size,end=Math.min(start+size,rows.length);nav.hidden=rows.length<=size;prev.disabled=page===0;next.disabled=end>=rows.length;$('span',nav).textContent=(start+1)+'–'+end+' of '+rows.length;
   for(const row of rows.slice(start,end)){const pair=document.createElement('div');pair.className='bulk-rename-row';const was=document.createElement('span'),next=document.createElement('span');
-   was.textContent=row.n.type==='image'&&row.asset?imageLabel(row.asset):row.before;next.textContent=row.n.type==='image'&&row.asset?imageLabel({...row.asset,name:row.after}):row.after;pair.append(was,next);
+   was.textContent=row.n.type==='image'&&row.asset?imageLabel(row.asset):row.before;next.textContent=row.n.type==='image'&&row.asset?imageLabel({...row.asset,name:row.after}):row.after;if(row.modified)next.style.fontWeight='bold';pair.append(was,next);
    if(row.issue){const error=document.createElement('small');error.className='quiet-warning';error.textContent=row.issue;pair.append(error);}list.append(pair);
   }
   $('.bulk-rename-status',d).textContent=errors?errors+' file'+(errors===1?' needs':'s need')+' attention.':count?count+' of '+rows.length+' names will change.':'Type above to preview changes.';
