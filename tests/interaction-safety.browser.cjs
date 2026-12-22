@@ -762,18 +762,21 @@ test('attachment cleanup protects Markdown links in archived notes and can relin
 test('leaving the clock preview drops an unsaved task draft and keeps submitted tasks',async t=>{
   const page=await open(t);
   page.setDefaultTimeout(7000);
-  const clock=page.locator('#sidebar-clock'),agenda=page.locator('#today-agenda'),add=page.locator('.today-task-add-button'),input=agenda.locator('form input');
+  const clock=page.locator('#sidebar-clock'),agenda=page.locator('#today-agenda'),input=agenda.getByRole('textbox',{name:'New task for today'});
   await clock.hover();
   await agenda.hover();
-  await add.click();
+  assert.equal(await agenda.getByRole('button',{name:/add task/i}).count(),0);
   await input.fill('Discard this draft');
+  assert.deepEqual(await input.evaluate(el=>{
+    const style=getComputedStyle(el);
+    return [style.borderBottomWidth,style.backgroundColor];
+  }),['0px','rgba(0, 0, 0, 0)']);
   await page.mouse.move(750,60,{steps:10});
   await page.waitForFunction(()=>document.querySelector('#today-agenda').inert);
   await clock.hover();
   await agenda.hover();
-  await add.waitFor();
+  await input.waitFor();
   assert.equal(await input.inputValue(),'');
-  await add.click();
   await input.fill('Keep this task');
   await input.press('Enter');
   await page.getByText('Keep this task',{exact:true}).waitFor();
@@ -781,7 +784,7 @@ test('leaving the clock preview drops an unsaved task draft and keeps submitted 
   await page.waitForFunction(()=>document.querySelector('#today-agenda').inert);
   await clock.hover();
   await agenda.hover();
-  await add.waitFor();
+  await input.waitFor();
   assert.equal(await page.getByText('Keep this task',{exact:true}).count(),1);
   assert.equal(await page.getByText('Discard this draft',{exact:true}).count(),0);
 });
@@ -945,15 +948,38 @@ test('shared tooltip fades on entry and exit without waiting for native title',a
 });
 
 
-test('month grids show only in-month dates and the required week rows',async t=>{
-  const page=await open(t);
+test('month navigation renders exactly one month with the required week rows',async t=>{
+  const page=await open(t,{viewport:{width:1440,height:900}});
   await page.evaluate(()=>{calendarState().mode='month';calendarState().date='2026-02-01';openCalendar();});
-  const months=[['2026-02',28,0,4],['2024-02',29,4,5],['2026-05',31,5,6]];
-  for(const [month,count,leading,weeks] of months){
-    const grid=page.locator('[data-cal-period="'+month+'-01"] .cal-month-grid');
-    assert.deepEqual(await grid.locator('button').evaluateAll(days=>days.map(day=>day.dataset.calDate)),
+  const body=page.locator('.cal-body[data-cal-view=month]');
+  async function assertMonth(month,count,leading,weeks){
+    assert.equal(await body.locator('.cal-month').count(),1);
+    const grid=body.locator('[data-cal-period="'+month+'-01"] .cal-month-grid');
+    assert.deepEqual(await body.locator('button[data-cal-date]').evaluateAll(days=>days.map(day=>day.dataset.calDate)),
       Array.from({length:count},(_,i)=>month+'-'+String(i+1).padStart(2,'0')));
     assert.equal(await grid.locator(':scope > span[aria-hidden=true]').count(),leading);
     assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateRows.split(' ').length),weeks);
   }
+  await assertMonth('2026-02',28,0,4);
+  await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await assertMonth('2026-02',28,0,4);
+  await page.getByRole('button',{name:'Next period',exact:true}).click();
+  await assertMonth('2026-03',31,0,5);
+  await page.getByRole('button',{name:'Previous period',exact:true}).click();
+  await assertMonth('2026-02',28,0,4);
+  await page.getByRole('button',{name:'Go to date…',exact:true}).click();
+  await page.locator('#dialog input[type=date]').fill('2026-05-01');
+  await page.locator('#dialog button[type=submit]').click();
+  await assertMonth('2026-05',31,5,6);
+  await page.getByRole('button',{name:'Go to date…',exact:true}).click();
+  await page.locator('#dialog input[type=date]').fill('2024-02-01');
+  await page.locator('#dialog button[type=submit]').click();
+  await assertMonth('2024-02',29,4,5);
+  await page.getByRole('button',{name:'Split calendar view',exact:true}).click();
+  await assertMonth('2024-02',29,4,5);
+  await body.locator('[data-cal-date="2024-02-29"]').click();
+  assert.equal(await page.evaluate(()=>calendarState().date),'2024-02-29');
+  await assertMonth('2024-02',29,4,5);
+  await page.locator('.cal-toolbar').getByRole('button',{name:'Close split view',exact:true}).click();
+  await assertMonth('2024-02',29,4,5);
 });

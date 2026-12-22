@@ -234,21 +234,22 @@ test('the Unscheduled tray keeps its label clear of the gutter and runs the day 
   assert.match(html,/\.cal-unscheduled-day:nth-of-type\(7\)\{grid-column:8\}/,'the seven day cells fill the seven day columns in order');
 });
 
-test('the quick task placeholder fits its input, with the time hint kept below', () => {
+test('quick task time syntax stays available without a permanent preview hint', () => {
   assert.ok(html.includes("const quickTaskPlaceholder='Task @ 09:15-13:40';"),'the placeholder shows the format without the trailing note');
   assert.ok(!html.includes("(time optional)'"),'the optional-time note is not repeated in the placeholder');
-  assert.ok(html.includes("preview.textContent=quickTaskPreview(plan)||'Time optional · 24-hour format';"),'the hint below the input still explains that time is optional');
+  assert.match(html,/todayAddInput.title=quickTaskHelp/);
+  assert.match(html,/const hint=quickTaskPreview\(plan\);\s*preview.textContent=hint;\s*preview.hidden=!hint/);
 });
 
-test('calendar month and year views scroll vertically with titles following the visible period', () => {
+test('Calendar shows a single month and still follows the visible year while scrolling', () => {
   assert.match(html,/\.cal-now-line\{[^}]*border-top:1px dashed var\(--accent\)/);
   assert.doesNotMatch(html,/\.cal-now-line\{background:var\(--now\)/);
-  assert.match(html,/for\(let offset=-24;offset<=24;offset\+\+\)/);
+  assert.match(html,/function paintMonth\(v,key\)/);
   assert.match(html,/for\(let offset=-10;offset<=10;offset\+\+\)/);
-  assert.match(html,/dataset\.calPeriod=calendarKey\(monthStart\)/);
+  assert.match(html,/dataset\.calPeriod=calendarKey\(first\)/);
   assert.match(html,/dataset\.calPeriod=year\+'-01-01'/);
   assert.match(html,/panelOffset\(candidate\)<=anchor/);
-  assert.match(html,/\$\('\.cal-period',shell\)\.textContent=state\.mode==='year'/);
+  assert.match(html,/\$\('\.cal-period',shell\)\.textContent=year/);
   assert.match(html,/body\.addEventListener\('scroll'/);
 });
 

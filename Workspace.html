@@ -531,8 +531,8 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .calendar-pane>.pane-top{display:none}.calendar-pane>.tabs>.show-sidebar{order:-1}
 .calendar-shell{display:flex;flex-direction:column;flex:1;min-height:0;container-type:inline-size}
 .cal-toolbar{display:flex;align-items:center;gap:16px;padding:12px 20px;min-height:58px;border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow:hidden}.cal-navigation{display:flex;align-items:center;gap:4px;flex:none}.cal-navigation>button:not(.icon){font-size:12px;color:var(--muted)}.cal-period{font-size:15px;line-height:1.5;font-weight:500;flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal-modes{display:flex;gap:2px;flex:none;flex-wrap:nowrap}.cal-modes button{font-size:12px;color:var(--muted);padding:8px 8px}.cal-modes [aria-pressed=true]{color:var(--text);background:var(--select)}
-.cal-body{flex:1;min-height:0;overflow:auto}.cal-body[data-cal-view=month],.cal-body[data-cal-view=year]{overscroll-behavior:contain}.cal-month{height:100%;min-height:390px;display:flex;flex-direction:column}.cal-month+.cal-month,.cal-year-grid+.cal-year-grid{border-top:1px solid var(--line)}.cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}.cal-weekdays span{padding:8px 12px;color:var(--faint);font-size:12px;text-align:right}.cal-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(var(--month-weeks),minmax(50px,1fr));flex:1;min-height:0}
-.cal-month-day{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:12px;padding:12px;border-radius:0;min-width:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px}.cal-month-day:nth-child(7n){border-right:0}.cal-month-day:hover{background:var(--panel)}.cal-outside{color:var(--faint)}.cal-today>span:first-child{color:var(--bg);background:var(--text);border-radius:50%;width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;margin:-4px -5px -1px 0}.cal-dot{display:block;width:5px;height:5px;border-radius:50%;background:var(--muted);flex-shrink:0;margin-right:4px}
+.cal-body{flex:1;min-height:0;overflow:auto}.cal-body[data-cal-view=month],.cal-body[data-cal-view=year]{overscroll-behavior:contain}.cal-month{height:100%;min-height:390px;display:flex;flex-direction:column}.cal-year-grid+.cal-year-grid{border-top:1px solid var(--line)}.cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}.cal-weekdays span{padding:8px 12px;color:var(--faint);font-size:12px;text-align:right}.cal-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(var(--month-weeks),minmax(50px,1fr));flex:1;min-height:0}
+.cal-month-day{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:12px;padding:12px;border-radius:0;min-width:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px}.cal-month-day:nth-child(7n){border-right:0}.cal-month-day:hover{background:var(--panel)}.cal-today>span:first-child{color:var(--bg);background:var(--text);border-radius:50%;width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;margin:-4px -5px -1px 0}.cal-dot{display:block;width:5px;height:5px;border-radius:50%;background:var(--muted);flex-shrink:0;margin-right:4px}
 .cal-year-grid{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:24px 36px;padding:24px 32px 32px;max-width:1200px;margin:0 auto}.cal-mini-title{display:block;font-size:12px;font-weight:600;padding:0 0 8px;color:var(--text)}.cal-mini-weekdays,.cal-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.cal-mini-weekdays{font-size:12px;color:var(--faint);margin-bottom:4px}.cal-mini-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:12px;min-width:0;height:25px;padding:2px 0 0;gap:2px;position:relative}.cal-mini-day .cal-dot{width:3px;height:3px;margin:0}.cal-mini-day.cal-today>span:first-child{width:17px;height:17px;margin:0}
 .cal-week-grid{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));height:100%;min-height:300px}.cal-week-day{display:flex;flex-direction:column;overflow:hidden;min-width:0;min-height:0;border-right:1px solid var(--line);padding:16px 12px;cursor:pointer}.cal-week-day:last-child{border-right:0}.cal-week-day:hover{background:var(--panel)}.cal-week-today .cal-week-heading strong{color:var(--text)}.cal-week-heading{display:flex;flex-direction:column;gap:4px;padding-bottom:16px;font-size:12px;color:var(--muted)}.cal-week-heading strong{font-size:19px;font-weight:500;color:var(--muted)}.cal-week-preview{overflow:hidden;min-height:0;flex:1}.cal-preview-task{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.65;margin-bottom:8px;overflow-wrap:anywhere}.cal-preview-check{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--faint);border-radius:var(--radius-sm);width:10px;height:10px;min-width:10px;margin-top:4px;font-size:12px;line-height:1}.cal-preview-task.done{color:var(--faint)}.cal-preview-task.done>span:last-child{text-decoration:line-through}
 .cal-day{max-width:880px;margin:0 auto;padding:28px 32px 52px}.cal-day-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--faint);margin-bottom:20px;flex-wrap:wrap}.cal-task-row{display:flex;align-items:flex-start;gap:12px;padding:4px 0 4px calc(var(--task-depth)*22px);min-height:37px}.cal-task-row>input[type=checkbox]{margin:8px 0 0;width:13px;height:13px;flex-shrink:0}.cal-task-text{resize:none;overflow:hidden;min-height:32px;min-width:0;width:100%;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;padding:4px 0;font-size:14px;line-height:1.65;outline:none}.cal-task-text:focus-visible{outline:none;border-bottom-color:var(--line)}.cal-task-text::placeholder{color:var(--faint)}.cal-task-row.done .cal-task-text{color:var(--faint);text-decoration:line-through}.cal-add-task{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:16px}.cal-add-task svg{width:14px;height:14px}.crypto-error{color:var(--danger);min-height:1em}
@@ -641,10 +641,9 @@ button.cal-delete-all{color:var(--danger);flex:none}
 
 .content-reader{display:flex;flex-direction:column;flex:1;min-height:0}.content-body{flex:1;min-height:0;overflow:auto;padding:16px}.content-tools{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;overflow:hidden}.content-tools button,.content-tools select{padding:4px 8px;border:1px solid var(--line)}.content-tools input{width:75px;padding:4px}.content-filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;color:var(--muted)}.content-hint{font-size:12px;color:var(--muted);line-height:1.6}.stored-file-card{display:block;width:100%;min-height:70px;padding:12px;text-align:left;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.local-attachment-body{padding:8px}.diagram-preview-button{font:12px var(--font);border:1px solid var(--line);margin:4px;padding:4px 8px;color:var(--muted)}.diagram-dialog{width:min(1000px,95vw)}.diagram-output{overflow:auto;--pele-bg:var(--side);--pele-fg:var(--text);--pele-muted:var(--muted);--pele-line:var(--muted);--pele-surface:var(--panel);--pele-surface-alt:var(--bg);--pele-border:var(--line);--pele-font:var(--font)}.diagram-output svg{width:100%;height:auto;pointer-events:auto}
 
-.today-agenda-tasks{min-width:0}.today-task-add{min-height:29px;margin:0 0 4px}.today-task-add-button{display:block;width:100%;padding:2px 0 4px 20px;text-align:left;font-size:12px;color:var(--muted);opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease)}
-.today-agenda:is(:hover,:focus-within) .today-task-add-button{opacity:.7;pointer-events:auto}.today-task-add-button:is(:hover,:focus-visible){opacity:1!important;background:transparent}
-.today-task-add form{display:flex;gap:4px;align-items:center;padding-left:20px}.today-task-add input{min-width:0;width:100%;padding:4px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:12px}.today-task-add form button{padding:4px 4px;color:var(--muted);font-size:12px}
-@media(hover:none){.today-task-add-button{opacity:.7;pointer-events:auto}}
+.today-agenda-tasks{min-width:0}
+.today-task-add{margin:0 0 4px;padding-left:20px}
+.today-task-add input,.today-task-add input:focus-visible{display:block;min-width:0;width:100%;padding:4px 0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;font-size:12px}
 /* Quiet navigation, reading comfort, and planning details. */
 
 
@@ -1106,7 +1105,6 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .document .editor .md-hr .md-rule{border-color:var(--soft-line)}
 .quick-task-preview{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.4;padding:0 0 var(--space-1)}
 .quick-task-preview.invalid{color:var(--muted)}
-.today-task-add form:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-1)}
 .today-task-add input::placeholder,.cal-task-text::placeholder{color:var(--muted);font-size:.86em;opacity:.78}
 .cal-task-time.quick-preview{border-style:dashed;opacity:.85;color:var(--muted)}
 .pw-generate-button{align-self:center;flex:none;color:var(--muted);font-size:12px;padding:4px 8px;white-space:nowrap}.pw-generate-button:hover,.pw-generate-button:focus-visible{color:var(--text)}
@@ -1358,7 +1356,7 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .cal-time-heading,.cal-unscheduled-day,.cal-time-column{border-color:var(--cal-grid)}
 .cal-time-column{background-image:linear-gradient(to bottom,var(--cal-grid) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--cal-grid) 60%,var(--bg)) 1px,transparent 1px)}
 .cal-time-tick.full-hour{border-color:var(--cal-grid)}
-.cal-month-day.cal-outside,.cal-time-axis,.cal-weekdays,.cal-mini-weekdays{color:var(--muted)}
+.cal-time-axis,.cal-weekdays,.cal-mini-weekdays{color:var(--muted)}
 .cal-time-heading.today .cal-week-open-day,.cal-today>span:first-child{outline:1px solid var(--muted);outline-offset:1px;border-radius:4px}
 .cal-now-line{height:0;background:none;border-top:1px dashed var(--accent);opacity:1;z-index:5}
 .cal-now-line::before{content:'';position:absolute;width:7px;height:7px;left:0;top:-4px;background:var(--accent);border-radius:50%}
@@ -1871,7 +1869,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 <div class="today-agenda-heading"><strong id="today-agenda-title">Today</strong><time></time></div>
 <div class="today-agenda-body">
 <div class="today-agenda-today">
-<div class="today-agenda-tasks"><ul class="today-agenda-list today-task-list" role="list"></ul><div class="today-task-add"><button type="button" class="today-task-add-button" title="Add a task to today">+ Add task</button><form hidden><input type="text" aria-label="New task for today" placeholder="New task…" autocomplete="off"><button type="submit" title="Add task · Enter">Add</button></form></div></div>
+<div class="today-agenda-tasks"><ul class="today-agenda-list today-task-list" role="list"></ul><form class="today-task-add"><input type="text" aria-label="New task for today" placeholder="Type a task…" autocomplete="off"></form></div>
 <div class="today-progress" role="progressbar" aria-label="Today's task completion" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="today-progress-track" aria-hidden="true"><div class="today-progress-fill"></div></div><span class="today-progress-value" aria-hidden="true">0%</span></div>
 </div>
 <details class="today-overdue" hidden><summary></summary><div class="today-overdue-days"></div></details>
@@ -14689,7 +14687,7 @@ const todayAgendaBody=$('.today-agenda-body',todayAgenda),todayTasks=$('.today-t
 const todayProgress=$('.today-progress',todayAgenda),todayProgressValue=$('.today-progress-value',todayProgress);
 const todayOverdue=$('.today-overdue',todayAgenda),todayOverdueDays=$('.today-overdue-days',todayOverdue);
 let todayAgendaDate=null,todayAgendaWorkspace=null,todayAgendaCloseTimer=0;
-const todayAddRow=$('.today-task-add',todayAgenda),todayAddButton=$('.today-task-add-button',todayAddRow),todayAddForm=$('form',todayAddRow),todayAddInput=$('input',todayAddForm);
+const todayAddForm=$('.today-task-add',todayAgenda),todayAddInput=$('input',todayAddForm);
 const todayAdditionHistories=new WeakMap();let todayTaskDraftWorkspace=null;
 const quickTaskPlaceholder='Task @ 09:15-13:40';
 const quickTaskHelp='Optional time: Task @ HH:MM-HH:MM (24-hour clock). Earlier end times continue into the next day.';
@@ -14715,8 +14713,9 @@ function applyQuickCalendarTask(w,task,plan){
  if(plan.nextRange){const next=calendarTasks(plan.nextKey,w);next.push({id:uid(),text:plan.text,depth:0,done:task.done,color:task.color,timeBlock:{...plan.nextRange}});writeCalendarDay(plan.nextKey,next,w);}
 }
 function resetTodayTaskDraft(focus=false){
- todayAddInput.value='';todayAddInput.dispatchEvent(new Event('input'));todayAddForm.hidden=true;todayAddButton.hidden=false;todayTaskDraftWorkspace=null;
- if(focus)todayAddButton.focus({preventScroll:true});positionTodayAgenda();
+ todayAddInput.value='';
+ todayAddInput.dispatchEvent(new Event('input'));
+ if(focus)todayAddInput.focus({preventScroll:true});
 }
 function refreshTodayTaskDraft(w){if(todayTaskDraftWorkspace&&todayTaskDraftWorkspace!==w)resetTodayTaskDraft();}
 function undoTodayTaskAddition(redo=false){
@@ -14730,11 +14729,18 @@ function undoTodayTaskAddition(redo=false){
  changed(null,false);refreshCalendarViews(w,expected.map(([key])=>key));return true;
 }
 function initTodayTaskEntry(){
- todayAddInput.placeholder=quickTaskPlaceholder;todayAddInput.title=quickTaskHelp;
+ todayAddInput.title=quickTaskHelp;
  const preview=calElement('output','quick-task-preview');preview.id='today-quick-task-preview';todayAddForm.append(preview);todayAddInput.setAttribute('aria-describedby',preview.id);
- todayAddInput.addEventListener('input',()=>{const plan=parseQuickCalendarTask(todayAddInput.value,calendarKey());preview.textContent=quickTaskPreview(plan)||'Time optional · 24-hour format';preview.classList.toggle('invalid',!!plan.error);positionTodayAgenda();});
+ todayAddInput.addEventListener('input',()=>{
+  todayTaskDraftWorkspace=todayAddInput.value?workspace():null;
+  const plan=parseQuickCalendarTask(todayAddInput.value,calendarKey());
+  const hint=quickTaskPreview(plan);
+  preview.textContent=hint;
+  preview.hidden=!hint;
+  preview.classList.toggle('invalid',!!plan.error);
+  positionTodayAgenda();
+ });
  todayAddInput.dispatchEvent(new Event('input'));
- todayAddButton.onclick=()=>{todayTaskDraftWorkspace=workspace();todayAddButton.hidden=true;todayAddForm.hidden=false;positionTodayAgenda();todayAddInput.focus({preventScroll:true});};
  todayAddForm.onsubmit=event=>{
   event.preventDefault();const w=workspace(),text=todayAddInput.value.trim();
   if(todayTaskDraftWorkspace!==w){resetTodayTaskDraft();return;}if(!text){todayAddInput.focus();return;}
@@ -14747,9 +14753,9 @@ function initTodayTaskEntry(){
   todayAddInput.value='';todayAddInput.dispatchEvent(new Event('input'));changed(null,false);refreshCalendarViews(w,keys);todayAddInput.focus({preventScroll:true});
   todayAgendaBody.scrollTop=todayAgendaBody.scrollHeight;
  };
- todayAddRow.addEventListener('keydown',event=>{
+ todayAddForm.addEventListener('keydown',event=>{
   if(event.isComposing)return;
-  if(event.key==='Escape'&&!todayAddForm.hidden){event.preventDefault();event.stopPropagation();resetTodayTaskDraft(true);return;}
+  if(event.key==='Escape'&&todayAddInput.value){event.preventDefault();event.stopPropagation();resetTodayTaskDraft(true);return;}
   if((event.ctrlKey||event.metaKey)&&!event.altKey&&!todayAddInput.value&&['z','y'].includes(event.key.toLowerCase())&&undoTodayTaskAddition(event.shiftKey||event.key.toLowerCase()==='y')){event.preventDefault();event.stopPropagation();}
  });
 }
@@ -14787,10 +14793,7 @@ function renderAgendaRows(day,w){
 }
 const todayDeleteAll=calendarDeleteAllButton(()=>{
  const w=workspace(),key=todayAgendaDate;
- if(deleteAllTodayTasks(w,key)){
-  if(todayAddForm.hidden)todayAddButton.focus({preventScroll:true});
-  else todayAddInput.focus({preventScroll:true});
- }
+ if(deleteAllTodayTasks(w,key))todayAddInput.focus({preventScroll:true});
 });
 $('.today-agenda-footer',todayAgenda).append(todayDeleteAll);
 function refreshTodayAgenda(){
@@ -14855,7 +14858,7 @@ function showTodayAgenda(){
 function hideTodayAgenda(){
  todayAgenda.classList.remove('is-visible');todayAgenda.inert=true;
  sidebarClock.setAttribute('aria-expanded','false');
- if(!todayAddForm.hidden)resetTodayTaskDraft();
+ if(todayAddInput.value)resetTodayTaskDraft();
  clearTimeout(todayAgendaCloseTimer);
 }
 function initTodayAgenda(){
@@ -14864,7 +14867,7 @@ function initTodayAgenda(){
   todayAgendaCloseTimer=setTimeout(()=>{
    if(sidebarClock.matches(':hover,:focus-visible')||todayAgenda.matches(':hover'))return;
    const focus=document.activeElement;
-   const leavingDraft=pointerLeft&&!todayAddForm.hidden&&todayAddForm.contains(focus);
+   const leavingDraft=pointerLeft&&todayAddForm.contains(focus);
    if(leavingDraft||!todayAgenda.contains(focus))hideTodayAgenda();
   },200);
  }
@@ -17043,28 +17046,31 @@ function mountCalendar(paneEl){
  }
  function openDate(key){selectCalendarDate(views[state.split?.focus??0],key);}
  function updateDate(button,key){if(button.classList.contains('cal-month-day')){const load=calendarWorkload(w,key),over=load.planned>load.available;button.dataset.load=load.planned?(over?'3':load.available&&load.planned/load.available>=.75?'2':'1'):'0';button.title=label(key)+' · '+planningMinutes(load.planned)+' planned / '+planningMinutes(load.available)+' capacity'+(over?' · over capacity':'')+'. Scheduled blocks count, including overlaps; unscheduled tasks are excluded.';}const n=calendarTaskCount(key,w);button.classList.toggle('cal-has-tasks',n>0);button.classList.toggle('cal-today',key===calendarKey());if(key===calendarKey())button.setAttribute('aria-current','date');else button.removeAttribute('aria-current');button.setAttribute('aria-label',(button.classList.contains('cal-month-day')?button.title:label(key))+(n?', '+n+' task'+(n===1?'':'s'):''));$('.cal-dot',button).hidden=!n;}
- function dateButton(v,key,mini=false,outside=false){const button=calButton('',()=>selectCalendarDate(v,key),(mini?'cal-mini-day':'cal-month-day')+(outside?' cal-outside':''));button.dataset.calDate=key;button.classList.toggle('weekend',[0,6].includes(calendarDate(key).getDay()));button.title=label(key);const dot=calElement('span','cal-dot');dot.setAttribute('aria-hidden','true');button.append(calElement('span','',String(calendarDate(key).getDate())),dot);if(!v.dates.has(key))v.dates.set(key,new Set());v.dates.get(key).add(button);updateDate(button,key);return button;}
+ function dateButton(v,key,mini=false){const button=calButton('',()=>selectCalendarDate(v,key),mini?'cal-mini-day':'cal-month-day');button.dataset.calDate=key;button.classList.toggle('weekend',[0,6].includes(calendarDate(key).getDay()));button.title=label(key);const dot=calElement('span','cal-dot');dot.setAttribute('aria-hidden','true');button.append(calElement('span','',String(calendarDate(key).getDate())),dot);if(!v.dates.has(key))v.dates.set(key,new Set());v.dates.get(key).add(button);updateDate(button,key);return button;}
  function dayLabels(root,mini=false){const row=calElement('div',mini?'cal-mini-weekdays':'cal-weekdays');for(const name of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])row.append(calElement('span','',mini?name[0]:name));root.append(row);}
- function paintMonth(v,centerKey=state.date){
-   const body=v.body,center=calendarDate(centerKey);center.setDate(1);let current=null;
-   for(let offset=-24;offset<=24;offset++){
-    const monthStart=new Date(center.getFullYear(),center.getMonth()+offset,1),month=monthStart.getMonth(),grid=calElement('div','cal-month cal-scroll-period');
-    grid.dataset.calPeriod=calendarKey(monthStart);grid.setAttribute('role','group');grid.setAttribute('aria-label',monthStart.toLocaleDateString(undefined,{month:'long',year:'numeric'}));
-    const days=calElement('div','cal-month-grid'),day=new Date(monthStart);
-    const leading=monthStart.getDay();
-    const count=new Date(monthStart.getFullYear(),month+1,0).getDate();
-    days.style.setProperty('--month-weeks',Math.ceil((leading+count)/7));
-    dayLabels(grid);
-    for(let i=0;i<leading;i++){
-     const blank=calElement('span');blank.setAttribute('aria-hidden','true');days.append(blank);
-    }
-    for(let d=1;d<=count;d++){
-     day.setDate(d);days.append(dateButton(v,calendarKey(day)));
-    }
-    grid.append(days);body.append(grid);if(!offset)current=grid;
-   }
-   return current;
+ function paintMonth(v,key){
+  const first=calendarDate(key);
+  first.setDate(1);
+  const year=first.getFullYear(),month=first.getMonth();
+  const panel=calElement('div','cal-month'),grid=calElement('div','cal-month-grid');
+  panel.dataset.calPeriod=calendarKey(first);
+  panel.setAttribute('role','group');
+  panel.setAttribute('aria-label',first.toLocaleDateString(undefined,{month:'long',year:'numeric'}));
+  const leading=first.getDay(),count=new Date(year,month+1,0).getDate();
+  grid.style.setProperty('--month-weeks',Math.ceil((leading+count)/7));
+  dayLabels(panel);
+  for(let i=0;i<leading;i++){
+   const blank=calElement('span');
+   blank.setAttribute('aria-hidden','true');
+   grid.append(blank);
   }
+  for(let day=1;day<=count;day++){
+   const date=new Date(year,month,day,12);
+   grid.append(dateButton(v,calendarKey(date)));
+  }
+  panel.append(grid);
+  v.body.append(panel);
+ }
  function paintYear(v,centerKey=state.date){
    const body=v.body,center=calendarDate(centerKey).getFullYear();let current=null;
    for(let offset=-10;offset<=10;offset++){
@@ -17121,22 +17127,22 @@ function mountCalendar(paneEl){
   }else{
    if(!state.split)return;
    clearTimeout(views[1].peerTimer);views[1].cleanup?.();views[1].cleanup=null;views[1].updateDay=null;views[1].dates.clear();views[1].body.replaceChildren();
-   if(['month','year'].includes(views[0].state.mode)&&views[0].viewDate)state.date=views[0].viewDate;
+   if(views[0].state.mode==='year'&&views[0].viewDate)state.date=views[0].viewDate;
    state.split=null;calendarSplitShells.delete(shell);applySplitUi();paintView(views[0],false);
   }
  }
  function syncScrollPeriod(v){
-   const mode=v.state.mode,body=v.body;
-   if(!['month','year'].includes(mode))return;
+   if(v.state.mode!=='year')return;
+   const body=v.body;
    const panels=$$('.cal-scroll-period',body);if(!panels.length)return;
    const panelOffset=panel=>panel.offsetTop-body.offsetTop;
    const anchor=body.scrollTop+body.clientHeight*.45;let panel=panels[0];
    for(const candidate of panels){if(panelOffset(candidate)<=anchor)panel=candidate;else break;}
-   const date=calendarDate(panel.dataset.calPeriod),periodDate=mode==='year'?String(date.getFullYear())+'-01-01':calendarKey(new Date(date.getFullYear(),date.getMonth(),1));
-   if(state.split){v.viewDate=periodDate;v.period.textContent=mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});return;}
-   state.date=periodDate;v.lastDate=state.date;v.lastPeriod=periodKeyFor(mode,state.date);
-   if(v.side===0)$('.cal-period',shell).textContent=state.mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-   v.period.textContent=mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+   const periodDate=panel.dataset.calPeriod,year=periodDate.slice(0,4);
+   if(state.split){v.viewDate=periodDate;v.period.textContent=year;return;}
+   state.date=periodDate;v.lastDate=state.date;v.lastPeriod=periodKeyFor('year',state.date);
+   if(v.side===0)$('.cal-period',shell).textContent=year;
+   v.period.textContent=year;
  }
  function paintView(v,navigate=false){
   const mode=v.state.mode,dateKey=state.date,body=v.body;
@@ -17144,8 +17150,15 @@ function mountCalendar(paneEl){
   const visualStart=mode==='day'||mode==='week'?(v.state.showEarlyHours?'full':calendarDayStart()):null;if(v.lastVisualStart!==visualStart){navigate=true;v.lastVisualStart=visualStart;}
   const top=body.scrollTop,left=body.scrollLeft,focus=document.activeElement?.closest('[data-calendar-task-id],[data-block-id]'),id=focus&&body.contains(focus)?focus.dataset.calendarTaskId||focus.dataset.blockId:null;
   const previousMode=v.lastMode;
-  let windowDate=navigate||!v.scrollWindowDate?dateKey:v.scrollWindowDate;if(navigate||!v.scrollWindowDate)v.scrollWindowDate=dateKey;
-  if(state.split&&(mode==='month'||mode==='year')){windowDate=navigate||previousMode!==mode||!v.viewDate?dateKey:v.viewDate;if(navigate||previousMode!==mode||!v.viewDate)v.viewDate=dateKey;}
+  let windowDate=dateKey;
+  if(mode==='year'){
+   if(navigate||previousMode!=='year'||!v.scrollWindowDate)v.scrollWindowDate=dateKey;
+   windowDate=v.scrollWindowDate;
+   if(state.split){
+    if(navigate||previousMode!=='year'||!v.viewDate)v.viewDate=dateKey;
+    windowDate=v.viewDate;
+   }
+  }
   v.cleanup?.();v.cleanup=null;v.updateDay=null;v.dates.clear();body.replaceChildren();body.dataset.calView=mode;v.legend.hidden=mode!=='month';v.lastMode=mode;v.lastDate=dateKey;v.lastPeriod=periodKeyFor(mode,dateKey);
   for(const button of $$('[data-cal-mode]',v.el))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode&&(mode!=='day'||dateKey===calendarKey())));
   if(v.side===0)for(const button of $$('.cal-toolbar [data-cal-mode]',shell))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode&&(mode!=='day'||dateKey===calendarKey())));
@@ -17172,18 +17185,18 @@ function mountCalendar(paneEl){
   if(mode==='day'){v.updateDay=mountCalendarDay(w,dateKey,body,paneEl,key=>selectCalendarDate(v,key));v.cleanup=v.updateDay.cleanup;}
   else if(mode==='week')v.cleanup=mountCalendarTimeline(w,v.state,body,paneEl,key=>selectCalendarDate(v,key));
   else if(mode==='year')centered=paintYear(v,windowDate);
-  else centered=paintMonth(v,windowDate);
+  else paintMonth(v,dateKey);
   if(!navigate){body.scrollTop=top;body.scrollLeft=left;if(id)body.querySelector('[data-calendar-task-id="'+CSS.escape(id)+'"] textarea,[data-block-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
-  else if(mode==='month'||mode==='year'){body.scrollTop=centered?panelOffsetAt(centered,v):0;body.scrollLeft=0;}
+  else if(mode==='year'){body.scrollTop=centered?panelOffsetAt(centered,v):0;body.scrollLeft=0;}
   else body.scrollTop=0;
-  if(navigate&&(mode==='month'||mode==='year'))requestAnimationFrame(()=>syncScrollPeriod(v));
+  if(navigate&&mode==='year')requestAnimationFrame(()=>syncScrollPeriod(v));
  }
  const resizeHeadings=new ResizeObserver(()=>{for(const v of views)if(!v.el.hidden)v.fitHeading?.();});
  for(const v of views)resizeHeadings.observe(v.el);
  owner?.cleanups.push(()=>resizeHeadings.disconnect());
  function paintAll(navigate=false){applySplitUi();paintView(views[0],navigate);if(state.split)paintView(views[1],navigate);}
  for(const v of views){
-  v.body.addEventListener('scroll',()=>{if(!['month','year'].includes(v.state.mode)||v.scrollFrame)return;v.scrollFrame=requestAnimationFrame(()=>{v.scrollFrame=0;syncScrollPeriod(v);});},{passive:true});
+  v.body.addEventListener('scroll',()=>{if(v.state.mode!=='year'||v.scrollFrame)return;v.scrollFrame=requestAnimationFrame(()=>{v.scrollFrame=0;syncScrollPeriod(v);});},{passive:true});
  }
  shell.onclick=e=>{
   if(e.target.closest('[data-cal-split-toggle]')){setCalendarSplit(!state.split);return;}
