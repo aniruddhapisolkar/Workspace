@@ -2087,7 +2087,7 @@ test('.pass export and import treat the password as optional, like workspaces', 
   const exportFn=section('function protectedExport(', 'function unlockImport(');
   assert.ok(exportFn.includes("const optional=['workspace','passwords'].includes(kind)"), 'both export kinds share the optional-password path');
   assert.ok(exportFn.includes("kind==='workspace'?'Export workspace':'Export passwords'"), 'the dialog is titled for passwords too');
-  assert.ok(exportFn.includes('or choose a password to encrypt this passwords file. You will need the password to import an encrypted .pass file.'), 'the .pass dialog explains the blank-password choice');
+  assert.ok(exportFn.includes('A blank password leaves all exported passwords unencrypted. You will need the password to import an encrypted .pass file.'), 'the .pass dialog explains the blank-password choice');
   assert.ok(exportFn.includes("const unencrypted=optional&&!password&&!confirm;"), 'a blank password exports plainly for both kinds');
   assert.ok(exportFn.includes("if(password.length<8){error.textContent='Use at least 8 characters.';return;}"), 'a chosen password still needs 8 characters and matching confirmation');
   const importFn=section('async function importFiles(', '/* In-note find/replace');
@@ -2292,12 +2292,12 @@ test('recovery journal application strips the routing workspace field instead of
   assert.ok(!init.includes('Object.assign(n,journal)'), 'the raw journal record is never assigned onto the note');
 });
 
-test('the recovery journal keeps every pending note, drops oldest first when storage is full, and still reads the legacy single-note format', () => {
+test('the recovery journal keeps every pending note, retains entries when storage is full, and still reads the legacy single-note format', () => {
   const writer=section('function writeRecoveryJournal(){', 'let saveFailure=false');
-  assert.ok(writer.includes('const pending=[...pendingJournalNotes.entries()];pendingJournalNotes.clear();'), 'all pending journal notes are taken, not only the last one');
+  assert.ok(writer.includes('const pending=[...pendingJournalNotes.entries()];'), 'all pending journal notes are taken, not only the last one');
   assert.ok(writer.includes('for(const [n,wid] of pending)'), 'every pending note gets a journal entry');
-  assert.ok(writer.includes('while(entries.length)'), 'writing retries with fewer entries when localStorage refuses the payload');
-  assert.ok(writer.includes("localStorage.setItem('workspace-notes-journal',JSON.stringify({entries}))"), 'the journal stores the entry list under the existing key');
+  assert.ok(!writer.includes('entries.shift()'), 'never discard older edits on quota failure');
+  assert.ok(writer.includes("localStorage.setItem('workspace-notes-journal',JSON.stringify({entries,revision:wsDiskRevision}))"), 'the journal stores the entry list under the existing key');
   const init=section("if(!storeState){", 'function initStatic(){');
   assert.ok(init.includes('for(const entry of journalEntries(journal))'), 'recovery applies every journaled note on load');
   const lazy=section("let journal;try{journal=JSON.parse(localStorage.getItem('workspace-notes-journal')", 'async function wsLoadNote(');
@@ -2435,8 +2435,8 @@ test('a copied password is cleared from the clipboard after a timeout, while oth
   const writes=[],timers=[];
   const ctx=vm.createContext({
     passwordFields:[['password','Password'],['username','Username']],
-    navigator:{clipboard:{writeText:async text=>{writes.push(text);}}},
-    document:{activeElement:null},
+    navigator:{permissions:{query:async()=>({state:'granted'})},clipboard:{readText:async()=>writes.at(-1),writeText:async text=>{writes.push(text);}}},
+    document:{activeElement:null,hasFocus:()=>true},
     flash:()=>{},icon:()=>'',
     setTimeout:(run,ms)=>{timers.push({run,ms});return timers.length;},
     clearTimeout:()=>{},
@@ -2450,7 +2450,8 @@ test('a copied password is cleared from the clipboard after a timeout, while oth
   assert.deepEqual(plain(writes),['s3cret!','ada'],'the username is copied too');
   assert.equal(timers.filter(t=>t.ms===30000).length,1,'copying a non-password field does not schedule a clipboard clear');
   await clear.run();
-  assert.equal(writes.at(-1),'','the scheduled clear overwrites the clipboard with empty text');
+  assert.equal(writes.at(-1),'ada','a newer clipboard value survives');
+  writes.push('s3cret!');await clear.run();assert.equal(writes.at(-1),'');
 });
 
 test('a save rejected because another tab changed the workspace shows a persistent reload warning, not just a toast', () => {

@@ -728,6 +728,7 @@ test('attachment cleanup protects Markdown links in archived notes and can relin
       return badge.right<=button.left||badge.bottom<=button.top;
     }));
   }
+  page.once('dialog',d=>d.accept());
   await page.locator('.clean-auto-btn').click();
   await page.waitForFunction(()=>!workspace().assets['orphan-png']);
   assert.ok(await page.evaluate(()=>!!workspace().assets['keep-png']));
