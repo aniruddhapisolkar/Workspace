@@ -8819,7 +8819,13 @@ async function init(){
   w.panes[0]={tabs:[start.id],active:start.id,history:[start.id],pos:0};
   storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{theme:'dark',fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560}};
  }
- try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');for(const entry of journalEntries(journal)){if(journal.revision!=null&&journal.revision!==wsDiskRevision)continue;const w=storeState.workspaces.find(w=>w.id===entry.workspace),n=w?.notes.find(n=>n.id===entry.id);if(n&&entry.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof entry.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,entry.source);const {workspace:_journalWorkspace,...journalNote}=entry;Object.assign(n,journalNote);wsTrackNote(w,n);pendingJournalNotes.set(n,w.id);dirty=true;}}}catch{}
+ try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');for(const entry of journalEntries(journal)){if(journal.revision!=null&&journal.revision!==wsDiskRevision)continue;const w=storeState.workspaces.find(w=>w.id===entry.workspace);
+  let n=w?.notes.find(n=>n.id===entry.id);
+  if(w&&!n&&entry.pendingCreation&&journal.revision===wsDiskRevision&&(!entry.folder||w.folders.some(f=>f.id===entry.folder&&!f.deleted))&&[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id))){
+   n={id:entry.id,updated:0};w.notes.push(n);wsStructural=true;invalidateWorkspaceIndex(w);
+  }
+  if(n&&!n.deleted&&entry.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof entry.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,entry.source);const {workspace:_journalWorkspace,pendingCreation,...journalNote}=entry;Object.assign(n,journalNote);wsTrackNote(w,n);pendingJournalNotes.set(n,w.id);dirty=true;changeGeneration++;}}}catch{}
+ resumePendingCalendar();
  storeState.settings={fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560,...storeState.settings};
  if(Object.hasOwn(storeState.settings,'marginalia')){delete storeState.settings.marginalia;dirty=true;}
  if(!storeState.settings.editorialScale){if(storeState.settings.fontSize===18)storeState.settings.fontSize=16;storeState.settings.editorialScale=true;dirty=true;}
@@ -8854,9 +8860,9 @@ function writeRecoveryJournal(){
    if(!urgentWrite)persistSoon();
    continue;
   }
-  entries.push({...n,workspace:wid});
+  entries.push({...n,workspace:wid,pendingCreation:!persistedNotes.has(wid+":"+n.id)});
  }
- while(entries.length){
+ if(entries.length){
   try{localStorage.setItem('workspace-notes-journal',JSON.stringify({entries,revision:wsDiskRevision}));return; }catch{
    flash('Recovery space unavailable. Keep this tab open until saving finishes.');
    return;
@@ -8865,11 +8871,28 @@ function writeRecoveryJournal(){
 }
 let saveFailure=false,pendingSince=0,pendingStatusTimer=0;
 const savePendingDelay=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)persistSoon();});
-window.addEventListener('beforeunload',event=>{
- if(!dirty)return;
- persistSoon();event.preventDefault();event.returnValue='';
-});
+// Only the originating tab can resume pending Calendar writes. A concurrent
+// window's revision must never be replaced by this tab's navigation snapshot.
+const reloadKey='workspace-pending-reload',writerId=crypto.randomUUID();
+function snapshotBeforeExit(){
+ if(!dirty||wsConcurrent||workspaceBatchDepth)return;
+ try{
+  const calendars=storeState.workspaces.filter(w=>w.calendar).map(w=>[w.id,w.calendar]);
+  sessionStorage.setItem(reloadKey,JSON.stringify({revision:wsDiskRevision,writerId,calendars}));
+ }catch{setSaveFailure(true);}
+}
+function resumePendingCalendar(){
+ try{
+  const pending=JSON.parse(sessionStorage.getItem(reloadKey)||'null');
+  if(!pending)return;
+  sessionStorage.removeItem(reloadKey);
+  if(pending.revision!==wsDiskRevision&&!(pending.revision+1===wsDiskRevision&&pending.writerId===storeState.writerId))return;
+  for(const [id,calendar] of pending.calendars){
+   const w=storeState.workspaces.find(w=>w.id===id);
+   if(w&&calendar?.days){w.calendar=calendar;dirty=true;changeGeneration++;}
+  }
+ }catch{flash('Could not recover pending calendar changes.',true);}
+}
 function scheduleStatus(){if(!statusTimer)statusTimer=setTimeout(()=>{statusTimer=0;updateStatus();},150);}
 function changed(journalNote=null,structure=true){
  if(journalNote)untouchedNewNotes.delete(journalNote);
@@ -15151,7 +15174,7 @@ document.addEventListener('dragend',()=>{stopTreeDragScroll();clearTreeButtonSwi
 window.addEventListener('blur',stopTreeDragScroll);
 document.addEventListener('copy',event=>{if(!event.defaultPrevented&&!$('#dialog').open)paneViews.get(pane())?.copyCanvas?.(event);});
 document.addEventListener('paste',event=>{if(event.defaultPrevented||$('#dialog').open||event.target.closest('#sidebar,.embedded-file-reader,.embedded-file-back'))return;if(paneViews.get(pane())?.pasteCanvas?.(event)||isEditableTarget(event.target))return;const engine=activeSourceEditor();if(engine&&!engine.isReadOnly()){engine.focus(true);engine.onPaste(event);}});
-window.addEventListener('pagehide',()=>{for(const view of paneViews.values())capturePanePosition(view);flushResumePositions();flushPendingNoteHTML();writeRecoveryJournal();saveNow();pdfEngine.shutdown();});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const view of paneViews.values())capturePanePosition(view);flushResumePositions();saveNow();}});window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('pagehide',()=>{for(const view of paneViews.values())capturePanePosition(view);flushResumePositions();flushPendingNoteHTML();snapshotBeforeExit();writeRecoveryJournal();saveNow();pdfEngine.shutdown();});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const view of paneViews.values())capturePanePosition(view);flushResumePositions();saveNow();}});window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 window.addEventListener('resize',()=>{hideFloating();for(const media of $$('.media[data-kind=image]:is(:hover,:focus-within)'))positionMediaTools(media);for(const field of $$('.cal-task-text')){field.style.height='auto';field.style.height=Math.max(32,field.scrollHeight)+'px';}clearTimeout(window._mediaResize);window._mediaResize=setTimeout(()=>$$('.media[data-kind=pdf]').forEach(renderPdf),250);});
 // View modes share one control; focus is temporary and preserves the file's
 // specialized tools, layout and underlying read/write state.
@@ -15968,13 +15991,13 @@ function wsReconcile(w,full=false){
   ref=ref?{...ref,meta:wsMeta(n)}:{id:n.id,meta:wsMeta(n),kind:isMediaFile(n)||isCanvasFile(n)?'file':'note'};
   wsRef.set(n,ref);return ref;});t.notes=w.notes;t.count=w.notes.length;
 }
-let urgentWrite=false;
+let urgentWrite=false,writeAgain=false;
 function persistSoon(){
- if(urgentWrite)return;
+ if(urgentWrite){writeAgain=true;return;}
  urgentWrite=true;
  queueMicrotask(async()=>{
   try{if(dirty&&!workspaceBatchDepth&&!wsConcurrent)await saveNow();}
-  finally{urgentWrite=false;}
+  finally{urgentWrite=false;if(writeAgain&&dirty&&!saveFailure)persistSoon();writeAgain=false;}
  });
 }
 const wsOriginalChanged=changed;
@@ -16067,7 +16090,7 @@ saveBinaryState=async function(){
  const noteRemovals=full?[...persistedNotes.keys()].filter(key=>!currentKeys.has(key)):[],assetRemovals=full?[...persistedAssets.keys()].filter(key=>!currentAssetKeys.has(key)):[...assetDeletions];
  const assetsChanged=full||assetRemovals.length||assetRows.length;let usedHashes=persistedBlobKeys;
  if(assetsChanged){const refs=new Map(persistedAssetRefs);for(const k of assetRemovals)refs.delete(k);for(const a of assetRows)refs.set(a.key,a.hash);usedHashes=new Set(refs.values());}
- const snapshot={...storeState,storageVersion:4,wsRevision:wsDiskRevision+1,workspaces:storeState.workspaces.map(w=>{const t=wsSetup(w);return {...w,panes:w.panes.map(p=>persistentPane(p,w)),notes:t.refs,assets:assetMetadata.get(w)||{}};})};
+ const snapshot={...storeState,writerId,storageVersion:4,wsRevision:wsDiskRevision+1,workspaces:storeState.workspaces.map(w=>{const t=wsSetup(w);return {...w,panes:w.panes.map(p=>persistentPane(p,w)),notes:t.refs,assets:assetMetadata.get(w)||{}};})};
  const metadata=structuredClone(snapshot);
  try{await new Promise((resolve,reject)=>{
   const tx=db.transaction(['state','notes','assets','attachment-blobs'],'readwrite'),notes=tx.objectStore('notes'),assets=tx.objectStore('assets'),blobs=tx.objectStore('attachment-blobs');
