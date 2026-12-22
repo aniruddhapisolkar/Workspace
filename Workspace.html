@@ -10165,6 +10165,7 @@ function canvasFloatingBarPosition(anchor,barSize,surfaceSize,exclusions=[],pref
  const area=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
  const guard=anchor.w>0||anchor.h>0?{x:anchor.x-4,y:anchor.y-4,w:anchor.w+8,h:anchor.h+8}:{x:anchor.x-28,y:anchor.y-6,w:56,h:12};
  const obstacles=[guard,...exclusions];
+ candidates.splice(2,0,clamp(anchor.x-w-gap,anchor.y),clamp(anchor.x+anchor.w+gap,anchor.y));
  let best=candidates[0],bestPenalty=Infinity;
  for(const pos of candidates){
   const rect={x:pos.x,y:pos.y,w,h};
@@ -10358,7 +10359,8 @@ function mountCanvas(view){
   for(const item of items){
    if(selected.has(item))continue;
    const box=visualBox(item),x=sw/2+(box.x+box.w/2-camera.x)*camera.zoom,y=sh/2+(box.y+box.h/2-camera.y)*camera.zoom;
-   if(x>=0&&x<=sw&&y>=0&&y<=sh)exclusions.push({x:x-14,y:y-14,w:28,h:28});
+   const w=box.w*camera.zoom,h=box.h*camera.zoom;
+   if(x+w/2>=0&&x-w/2<=sw&&y+h/2>=0&&y-h/2<=sh)exclusions.push({x:x-w/2,y:y-h/2,w,h});
   }
   const pos=canvasFloatingBarPosition(anchor,{w:floatingBar.offsetWidth,h:floatingBar.offsetHeight},{w:sw,h:sh},exclusions,preferAbove);
   const transform='translate3d('+Math.round(pos.x)+'px,'+Math.round(pos.y)+'px,0)';
