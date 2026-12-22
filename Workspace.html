@@ -16698,7 +16698,8 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
   function updateCount(){count.textContent=selection.size+' selected · '+rows.length+' matching';preview.disabled=!selection.size||!action.value;destination.hidden=action.value!=='move';error.textContent='';}
   function draw(){
    list.replaceChildren();
-   if(!rows.length)list.append(calElement('p','manage-empty','Nothing matches these filters.'));
+   for(const el of $$('.manage-actions,.manage-selection',container))el.hidden=!rows.length;
+   if(!rows.length)list.append(calElement('p','manage-empty',view==='series'&&!w.calendar?.repeats?.length?'No recurring tasks yet.':'Nothing matches these filters.'));
    for(const row of rows.slice(0,limit)){
     const item=calElement('div','manage-row'),label=calElement('label'),check=calElement('input'),info=calElement('span','manage-row-info');
     check.type='checkbox';check.checked=selection.has(row.id);check.setAttribute('aria-label','Select '+row.task.text);
