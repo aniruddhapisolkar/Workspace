@@ -17353,14 +17353,14 @@ async function relinkWorkspaceAsset(w,oldId,file,options={}){
  if(typeof render==='function')render();
  return {oldId,newId,asset:nextAsset,updatedCount};
 }
-async function autoCleanWorkspace(w,stillOpen=()=>true){
+async function autoCleanWorkspace(w,stillOpen=()=>true,allowed=null){
  const brokenResult=await scanBrokenNoteLinks(w,stillOpen);
  if(!brokenResult)return null;
  if(!await prepareAttachmentIndex(w,stillOpen))return null;
- const unused=unusedAttachmentAssets(w);
+ const unused=unusedAttachmentAssets(w).filter(a=>!allowed||allowed.has(a.id));
  for(const asset of unused){delete w.assets[asset.id];pdfEngine?.forget?.(asset.id);}
  if(unused.length)changed(null,false);
- const folderCandidates=emptyFolderCandidates(w),folderRoots=emptyFolderRoots(w,new Set(folderCandidates.map(f=>f.id)));
+ const folderCandidates=emptyFolderCandidates(w),folderRoots=emptyFolderRoots(w,new Set(folderCandidates.filter(f=>!allowed||allowed.has(f.id)).map(f=>f.id)));
  if(folderRoots.length)trashWorkspaceFolders(folderRoots,true);
  // Broken links are only detected here. Whether one was kept on purpose for a future note is the user's call, so they stay listed for review instead of being deleted.
  return {
@@ -17513,10 +17513,13 @@ function cleanUpWorkspaceDialog(){
  }
  autoBtn.onclick=async()=>{
   if(busy||workspace()!==w)return;
+  const assets=current.unused.length,folders=current.folders.length;
+  if((assets||folders)&&!confirm('Auto-clean ignores individual selections. Permanently delete all unused attachments ('+assets+') and trash all empty folders ('+folders+')?'))return;
   busy=true;setControlsDisabled(true);status.textContent='Cleaning workspace…';
   const active=()=>d.open&&status.isConnected&&workspace()===w;
   try{
-   const result=await autoCleanWorkspace(w,active);
+   const allowed=new Set([...current.unused,...current.folders].map(item=>item.id));
+   const result=await autoCleanWorkspace(w,active,allowed);
    if(!active()||!result)return;
    const parts=[];
    if(result.unusedAttachmentsRemoved)parts.push(result.unusedAttachmentsRemoved+' unused attachment'+(result.unusedAttachmentsRemoved===1?'':'s')+' deleted');
