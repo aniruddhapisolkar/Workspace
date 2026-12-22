@@ -886,3 +886,52 @@ test('dragging the image itself positions it, joins a row, and reorders without 
   assert.deepEqual(await order(),['bb','aa']);
   assert.equal(await page.locator('.image-drop-overlay').count(),0);
 });
+
+test('new notes and two successive pending edits survive reload',async t=>{
+  const page=await open(t);
+  const ids=await page.evaluate(async()=>{
+    const first=activeNote().id;
+    newNote();
+    const second=activeNote().id;
+    paneViews.get(pane()).engine.replace('Second draft',{from:0,to:0});
+    writeRecoveryJournal();
+    await openNote(first);
+    paneViews.get(pane()).engine.replace('First draft',{from:0,to:0});
+    writeRecoveryJournal();
+    return [first,second];
+  });
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  assert.deepEqual(await page.evaluate(async ids=>{
+    const rows=ids.map(id=>noteBy(id));
+    await wsLoadMany(rows,workspace());
+    return rows.map(n=>sourceForNote(n).startsWith(n.id===ids[0]?'First draft':'Second draft'));
+  },ids),[true,true]);
+});
+
+test('vault change survives a short reload without entering the note journal',async t=>{
+  const page=await open(t);
+  await page.evaluate(async()=>{openPasswordManager();addPasswordEntry();await saveNow();});
+  await page.fill('[data-password-field=password]','dummy-vault-value');
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}).includes('dummy-vault-value')),false);
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  assert.equal(await page.evaluate(()=>passwordData().entries[0].password==='dummy-vault-value'),true);
+});
+
+test('shared tooltip fades on entry and exit without waiting for native title',async t=>{
+  const page=await open(t,{reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+    const button=document.createElement('button');button.id='probe-tip';button.title='Probe title';
+    button.style.cssText='position:fixed;top:20px;left:100px;z-index:2000;width:50px;height:50px';
+    document.body.append(button);
+  });
+  await page.hover('#probe-tip');
+  const tip=page.locator('.workspace-tooltip');
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.workspace-tooltip')).opacity==='1');
+  assert.equal(await tip.evaluate(el=>getComputedStyle(el).transitionDuration),'0.09s');
+  await page.mouse.move(300,400);
+  assert.equal(await tip.evaluate(el=>el.hidden),false);
+  await tip.waitFor({state:'hidden',timeout:1200});
+});
