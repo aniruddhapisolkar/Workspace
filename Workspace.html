@@ -1847,7 +1847,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 #dialog:has(#font-setting){scroll-padding-bottom:80px}#dialog:has(#font-setting) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--side);padding-block:10px}
 .clean-sections{display:flex;flex-direction:column}.clean-section.empty-review{order:2}.empty-review.clean-section>:not(.clean-section-head),.empty-review .clean-section-action{display:none}
 .bulk-rename-row{overflow-wrap:anywhere;grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:560px){.cal-load-legend{font-size:11px;padding:5px 8px}}
+@media(max-width:560px){.cal-load-legend{font-size:12px;padding:5px 8px}}
 #dialog-title:focus{outline:none}#dialog button:focus-visible{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-nav{max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none}.canvas-nav>button{flex-shrink:0}
 </style></head><body>
@@ -17460,7 +17460,7 @@ function cleanUpWorkspaceDialog(){
  flushPendingNoteHTML?.();
  const w=workspace(),urls=[];
  const d=showDialog('Clean up Workspace',
-  '<div class="clean-hero"><p class="quiet-context">Auto-clean deletes unused attachments and trashes empty folders. Broken links stay for review.</p><button type="button" class="primary clean-auto-btn" title="Deletes unused attachments and moves empty folders to Trash. Broken links are shown for review, not deleted">auto-clean Workspace</button></div>'+
+  '<div class="clean-hero"><p class="quiet-context">Auto-clean deletes unused attachments and trashes empty folders. Broken links are never deleted automatically.</p><button type="button" class="primary clean-auto-btn" title="Deletes unused attachments and moves empty folders to Trash. Broken links are shown for review, not deleted">auto-clean Workspace</button></div>'+
   '<div class="clean-workspace-status" role="status">Scanning workspace…</div>'+
   '<div class="clean-sections">'+
    '<section class="clean-section" data-clean-section="links"><div class="clean-section-head"><div class="clean-section-title"><h3>Broken links</h3><span class="clean-badge" data-clean-count="links"></span></div><button type="button" class="clean-section-action" data-clean-action="links" disabled>Delete selected</button></div><p class="quiet-context">Internal note links and missing heading or block references, including Archive.</p><div class="broken-links-list" data-clean-list="links"></div></section>'+
