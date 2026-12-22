@@ -884,12 +884,16 @@ test('split PDF views are independent and only single-pane PDF state is persiste
   assert.match(html,/pdfControl\('compare','Compare PDF in split'/);
 });
 
-test('table display widths stay proportional, support equal sizing and preserve Markdown alignment', () => {
-  const ctx=vm.createContext({});vm.runInContext(section('function equalTableWidths(','function serializeMarkdownTable('),ctx);
-  assert.deepEqual(Array.from(ctx.equalTableWidths(4)),[25,25,25,25]);
-  const resized=ctx.resizeTableWidths([25,25,25,25],1,100,400);assert.equal(resized.reduce((a,b)=>a+b,0),100);assert.equal(resized[1],38);assert.equal(resized[2],12);
-  const clamped=ctx.resizeTableWidths([25,25,25,25],1,10000,400);assert.ok(clamped.every(width=>width>=12));assert.equal(clamped.reduce((a,b)=>a+b,0),100);
-  assert.match(html,/data-table-equal/);assert.match(html,/\.table-equal\{[^}]*opacity:0;transition:opacity/);assert.match(html,/\.source-editor \.table-actions\{/);assert.match(html,/tableDisplays/);assert.match(html,/align\[colIndex\]=operation\.slice\(6\)/);
+test('table sizing changes just one dimension at a time and supports equal sizing', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('function tableDimension(', 'function serializeMarkdownTable('),ctx);
+  assert.deepEqual(plain(ctx.resizeTableDimension([40,80,120],1,500,'column')),[40,580,120]);
+  assert.deepEqual(plain(ctx.resizeTableDimension([40,80,120],1,-500,'column')),[40,24,120]);
+  assert.deepEqual(plain(ctx.resizeTableDimension([null,24,48],2,-500,'row')),[null,24,20]);
+  assert.deepEqual(plain(ctx.equalTableDimensions([30,60,90],'column')),[60,60,60]);
+  assert.deepEqual(plain(ctx.equalTableDimensions([20,40,60],'row')),[40,40,40]);
+  assert.match(html,/data-table-equal/);
+  assert.match(html,/align\[colIndex\]=operation\.slice\(6\)/);
 });
 
 test('callout checklists render interactive controls with correct source positions', () => {
@@ -2336,12 +2340,14 @@ test('the password folder tree walks folders with an explicit stack instead of r
   assert.ok(!branch.includes('branch(f.id,depth+1)'), 'the per-folder recursive call that overflowed on deep nesting is gone');
 });
 
-test('table column resizing tolerates non-numeric widths saved by an imported workspace', () => {
+test('imported table dimensions are clamped and invalid values fall back safely', () => {
   const ctx=vm.createContext({});
-  vm.runInContext(section('function equalTableWidths(count)', 'function serializeMarkdownTable('),ctx);
-  const resized=ctx.resizeTableWidths(['x',50],0,10,100);
-  assert.ok(resized.every(value=>Number.isFinite(value)),'resizing coerces non-numeric saved widths to numbers instead of producing NaN strings');
-  assert.ok(html.includes("widths:(Array.isArray(widths)?widths:[]).map(width=>{const value=+width;return +(Number.isFinite(value)?Math.max(0,Math.min(100,value)):0).toFixed(3);})"),'committing widths coerces and clamps each value instead of calling toFixed on whatever was saved');
+  vm.runInContext(section('function tableDimension(', 'function serializeMarkdownTable('),ctx);
+  assert.equal(ctx.tableDimension('x','column',24),24);
+  assert.equal(ctx.tableDimension('400','column',24),400);
+  assert.equal(ctx.tableDimension(8000,'column',24),4096);
+  assert.equal(ctx.tableDimension(null,'row',null),null);
+  assert.equal(ctx.tableDimension(5,'row',null),20);
 });
 
 test('deeply nested Markdown degrades to escaped plain text instead of throwing RangeError through the editor', () => {

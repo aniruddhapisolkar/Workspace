@@ -235,6 +235,85 @@ test('table resize follows pointer displacement and Escape restores original wid
   assert.ok(Math.abs((await width())-before)<1);
 });
 
+test('table rows and columns resize independently and equalize below the grid',async t=>{
+  const page=await open(t);
+  page.setDefaultTimeout(5000);
+  await page.evaluate(()=>{
+    newNote();
+    paneViews.get(pane()).engine.replace('Before\n\n| First column | Second column |\n| --- | --- |\n| a | b |\n| c | d |\n\nAfter',{from:0,to:0});
+  });
+  await page.getByText('Before',{exact:true}).click();
+  const preview=page.locator('.md-table-preview'),rows=preview.locator('tr');
+  const columns=rows.first().locator('th');
+  async function drag(handle,dx,dy,cancel=false){
+    const box=await handle.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x+dx,y+dy,{steps:6});
+    if(cancel)await page.keyboard.press('Escape');
+    await page.mouse.up();
+  }
+  const otherWidth=(await columns.nth(1).boundingBox()).width;
+  const columnHandle=preview.locator('.table-column-resize').first();
+  await drag(columnHandle,-(await columnHandle.boundingBox()).x+5,0);
+  assert.ok(Math.abs((await columns.first().boundingBox()).width-24)<2);
+  assert.ok(Math.abs((await columns.nth(1).boundingBox()).width-otherWidth)<2);
+  const otherHeight=(await rows.nth(2).boundingBox()).height;
+  const height=(await rows.nth(1).boundingBox()).height;
+  const rowHandle=preview.locator('.table-row-resize').nth(1);
+  await drag(rowHandle,0,50,true);
+  assert.equal((await rows.nth(1).boundingBox()).height,height);
+  await drag(rowHandle,0,50);
+  assert.ok(Math.abs((await rows.nth(1).boundingBox()).height-height-50)<2);
+  assert.ok(Math.abs((await rows.nth(2).boundingBox()).height-otherHeight)<2);
+  const equal=page.getByRole('button',{name:'Equal Widths & Heights'});
+  assert.ok((await equal.boundingBox()).y>=(await preview.boundingBox()).y+(await preview.boundingBox()).height);
+  await equal.click();
+  assert.ok(Math.abs((await columns.first().boundingBox()).width-(await columns.nth(1).boundingBox()).width)<2);
+  const heights=await rows.evaluateAll(elements=>elements.map(el=>el.offsetHeight));
+  assert.ok(heights.every(value=>Math.abs(value-heights[0])<=1));
+  await page.evaluate(()=>saveNow());
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  await preview.waitFor();
+  assert.deepEqual(await rows.evaluateAll(elements=>elements.map(el=>el.offsetHeight)),heights);
+});
+
+test('arrows move between table cells and enter and leave through the surrounding lines',async t=>{
+  const page=await open(t);
+  page.setDefaultTimeout(5000);
+  await page.evaluate(()=>{
+    newNote();
+    paneViews.get(pane()).engine.replace('Before\n\n| A | B |\n| --- | --- |\n| first | second |\n| third | fourth |\n\nAfter',{from:0,to:0});
+  });
+  await page.getByText('Before',{exact:true}).click();
+  const active=()=>page.evaluate(()=>document.activeElement.matches('th,td')?document.activeElement.textContent:null);
+  const line=()=>page.evaluate(()=>getSelection().focusNode?.parentElement?.closest('[data-md-block]')?.textContent);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(),'A');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await active(),'B');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await line(),'Before');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(),'B');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(),'second');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await active(),'first');
+  await page.keyboard.press('Enter');
+  await page.locator('.table-cell-editor').fill('edited');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await active(),'third');
+  assert.ok(await page.locator('.md-table-preview').getByText('edited',{exact:true}).isVisible());
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await line(),'After');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await active(),'third');
+  assert.equal(await page.locator('.md-table-source').isVisible(),false);
+});
+
 test('canvas search does not move the camera for a fully visible hit',async t=>{
   const page=await open(t);
   await page.evaluate(()=>{
