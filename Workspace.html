@@ -1840,6 +1840,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 @media(max-height:380px){#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:static}}
 .md-table-preview table:not([data-table-sized]) .table-cell-content{overflow-wrap:break-word;padding-inline:10px}
 .cal-unscheduled-day button:is(:focus,:hover){white-space:normal;overflow-wrap:anywhere}.cal-unscheduled-label{position:sticky;left:0;width:max-content}
+#dialog.cal-edit-dialog{scroll-padding-block:48px 96px}#dialog.cal-edit-dialog form{padding-bottom:6px}#dialog.cal-edit-dialog :is(input,select,button){scroll-margin-block:6px}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -16162,7 +16163,7 @@ function calendarTaskEditor(w,key,task=null,{focusTime=false,creationStart=null}
   (rule?'<p class="quiet-context">This date only · Name, time, completion and reminder. Color affects the whole series.</p>':'')+
   '<label for="task-editor-time">Time</label><select name="timeMode" id="task-editor-time">'+(rule?option('inherit','Use series schedule'):'')+option('flexible','Any time')+option('scheduled','Scheduled time')+'</select><fieldset class="cal-form-pair cal-editor-time" style="border:0;padding:8px 0;margin:0;min-width:0"><label>Start<input type="time" name="start" step="60" value="'+calendarTimeLabel(start)+'" required></label><label>Minutes<input type="number" name="duration" min="1" max="1440" step="1" value="'+duration+'" required></label></fieldset><p class="cal-time-dialog-summary" aria-live="polite"></p>'+
   (block?'<div class="cal-form-options"><button type="button" data-editor-clear-time>Remove time block</button></div>':'')+
-  '<details class="quiet-details cal-task-details"'+(current&&!focusTime?' open':'')+'><summary>Task details'+(rule?' · Repeats':initialSteps.length?' · '+initialSteps.length+' steps':'')+'</summary>'+
+  '<details class="quiet-details cal-task-details"'+(current&&!focusTime&&(rule||initialSteps.length||current.reminder||current.color)?' open':'')+'><summary>Task details'+(rule?' · Repeats':initialSteps.length?' · '+initialSteps.length+' steps':'')+'</summary>'+
   '<div class="cal-form-options"><label><input type="checkbox" name="done"'+checked(current?.done)+'> Done</label></div>'+
   '<div class="cal-task-field"><span>Repeat'+(rule?' · '+esc(calendarRepeatLabel(rule)):'')+'</span><button type="button" data-task-repeat>'+(current?'Save &amp; edit repeat…':'Add &amp; set repeat…')+'</button></div>'+
   (!rule?'<details class="quiet-details"><summary>Steps'+(initialSteps.length?' · '+initialSteps.filter(t=>t.done).length+'/'+initialSteps.length:'')+'</summary><div class="cal-editor-steps"></div><button type="button" class="cal-add-task" data-add-editor-step>+ Add step</button></details>':'')+
