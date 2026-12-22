@@ -8744,7 +8744,7 @@ async function init(){
   w.panes[0]={tabs:[start.id],active:start.id,history:[start.id],pos:0};
   storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{theme:'dark',fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560}};
  }
- try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');for(const entry of journalEntries(journal)){const w=storeState.workspaces.find(w=>w.id===entry.workspace),n=w?.notes.find(n=>n.id===entry.id);if(n&&entry.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof entry.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,entry.source);const {workspace:_journalWorkspace,...journalNote}=entry;Object.assign(n,journalNote);dirty=true;}}}catch{}
+ try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');for(const entry of journalEntries(journal)){if(journal.revision!=null&&journal.revision!==wsDiskRevision)continue;const w=storeState.workspaces.find(w=>w.id===entry.workspace),n=w?.notes.find(n=>n.id===entry.id);if(n&&entry.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof entry.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,entry.source);const {workspace:_journalWorkspace,...journalNote}=entry;Object.assign(n,journalNote);wsTrackNote(w,n);pendingJournalNotes.set(n,w.id);dirty=true;}}}catch{}
  storeState.settings={fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560,...storeState.settings};
  if(Object.hasOwn(storeState.settings,'marginalia')){delete storeState.settings.marginalia;dirty=true;}
  if(!storeState.settings.editorialScale){if(storeState.settings.fontSize===18)storeState.settings.fontSize=16;storeState.settings.editorialScale=true;dirty=true;}
@@ -8768,17 +8768,18 @@ function sameNoteStamp(a,b){return !!a&&a.html===b.html&&a.source===b.source&&a.
 function journalEntries(raw){if(!raw||typeof raw!=='object')return[];if(Array.isArray(raw.entries))return raw.entries.filter(entry=>entry&&typeof entry==='object');return raw.id&&raw.workspace?[raw]:[];}
 function writeRecoveryJournal(){
  clearTimeout(journalTimer);journalTimer=0;if(!pendingJournalNotes.size)return;
- const pending=[...pendingJournalNotes.entries()];pendingJournalNotes.clear();
+ const pending=[...pendingJournalNotes.entries()];
  // A file's deletion flag, its removed links and the source changes commit
  // together in IndexedDB. Never journal half of that transaction alone.
  const entries=[];
  for(const [n,wid] of pending){
-  if(trashLinkJournalBlocked.has(n))continue;
+  const owner=storeState.workspaces.find(w=>w.id===wid);
+  if(!owner?.notes.includes(n)||n.deleted||trashLinkJournalBlocked.has(n))continue;
   if((n.html?.length||0)+(n.source?.length||0)>=700000)continue;
   entries.push({...n,workspace:wid});
  }
  while(entries.length){
-  try{localStorage.setItem('workspace-notes-journal',JSON.stringify({entries}));return;}catch{entries.shift();}
+  try{localStorage.setItem('workspace-notes-journal',JSON.stringify({entries,revision:wsDiskRevision}));return;}catch{entries.shift();}
  }
 }
 let saveFailure=false,pendingSince=0,pendingStatusTimer=0;
