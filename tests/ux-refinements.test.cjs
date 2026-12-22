@@ -182,6 +182,29 @@ test('fixed sidebar toggle preserves its frame while the inner panel contracts a
   assert.doesNotMatch(html,/music|YouTube|youtube/i);
 });
 
+test('narrowing the sidebar eases toward its minimum while widening stays freely resizable', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(section('const SIDEBAR_MIN_WIDTH=','$(\'#sidebar-resizer\').onpointerdown='),ctx);
+  assert.equal(ctx.sidebarResizeWidth(300,true),300);
+  assert.equal(ctx.sidebarResizeWidth(300,false),300);
+  assert.equal(ctx.sidebarResizeWidth(160,true),200);
+  assert.equal(ctx.sidebarResizeWidth(160,false),200);
+  assert.equal(ctx.sidebarResizeWidth(600,true),480);
+  assert.equal(ctx.sidebarResizeWidth(240,true),240,'the snap zone begins without a jump');
+  const near=ctx.sidebarResizeWidth(230,true);
+  assert.ok(near<230&&near>200,'narrowing inside the zone is pulled toward the minimum');
+  let previous=240;
+  for(let x=239;x>=190;x--){const width=ctx.sidebarResizeWidth(x,true);assert.ok(width<=previous+1e-9&&width>=200,x);previous=width;}
+  assert.equal(ctx.sidebarResizeWidth(230,false),230,'widening inside the zone stays under direct pointer control');
+  assert.equal(ctx.sidebarReleaseWidth(212,true),200,'releasing just above the minimum settles on it when narrowing');
+  assert.equal(ctx.sidebarReleaseWidth(212,false),212,'releasing after widening keeps the chosen width');
+  assert.equal(ctx.sidebarReleaseWidth(230,true),ctx.sidebarResizeWidth(230,true),'releasing further away keeps the magnetic target');
+  const resizer=section('$(\'#sidebar-resizer\').onpointerdown=','// File-tree drops');
+  assert.match(resizer,/settings\(\)\.sidebarWidth=sidebarResizeWidth\(x,direction<0\)/);
+  assert.match(resizer,/settings\(\)\.sidebarWidth=sidebarReleaseWidth\(event\.clientX,direction<0\)/);
+  assert.match(resizer,/removeEventListener\('pointercancel',end\)/);
+});
+
 test('the sidebar collapses and expands as one composited slide without restyling the document', () => {
   const motion=section('function setSidebarHidden(', 'function toggleSidebar(');
   assert.match(html,/#sidebar\.sidebar-transitioning\{[^}]*position:absolute[^}]*transition:none!important;will-change:transform/,'the sidebar becomes a fixed-width sliding layer during motion');

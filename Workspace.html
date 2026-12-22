@@ -14388,7 +14388,43 @@ document.addEventListener('contextmenu',e=>{
  if(actions.length){e.preventDefault();menuAt(actions,e);}
 });
 
-$('#sidebar-resizer').onpointerdown=e=>{e.preventDefault();document.body.classList.add('sidebar-resizing');const move=e=>{settings().sidebarWidth=Math.max(200,Math.min(480,e.clientX));applySettings();};const end=()=>{document.body.classList.remove('sidebar-resizing');document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);changed();};document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);};
+// Narrowing near the minimum eases into it like a magnet; widening stays under direct pointer control.
+const SIDEBAR_MIN_WIDTH=200,SIDEBAR_MAX_WIDTH=480,SIDEBAR_SNAP_DISTANCE=40,SIDEBAR_SNAP_RELEASE=14;
+function sidebarResizeWidth(x,decreasing=false){
+ const raw=Math.max(SIDEBAR_MIN_WIDTH,Math.min(SIDEBAR_MAX_WIDTH,x));
+ if(!decreasing)return raw;
+ const distance=raw-SIDEBAR_MIN_WIDTH;
+ if(distance>=SIDEBAR_SNAP_DISTANCE)return raw;
+ const t=distance/SIDEBAR_SNAP_DISTANCE;
+ return SIDEBAR_MIN_WIDTH+SIDEBAR_SNAP_DISTANCE*t*t*(2-t);
+}
+function sidebarReleaseWidth(x,decreasing=false){
+ const raw=Math.max(SIDEBAR_MIN_WIDTH,Math.min(SIDEBAR_MAX_WIDTH,x));
+ return decreasing&&raw-SIDEBAR_MIN_WIDTH<=SIDEBAR_SNAP_RELEASE?SIDEBAR_MIN_WIDTH:sidebarResizeWidth(x,decreasing);
+}
+$('#sidebar-resizer').onpointerdown=e=>{
+ e.preventDefault();
+ document.body.classList.add('sidebar-resizing');
+ let direction=0,anchorX=e.clientX;
+ const move=event=>{
+  const x=event.clientX;
+  if(x<anchorX-1){direction=-1;anchorX=x;}
+  else if(x>anchorX+1){direction=1;anchorX=x;}
+  settings().sidebarWidth=sidebarResizeWidth(x,direction<0);
+  applySettings();
+ };
+ const end=event=>{
+  document.body.classList.remove('sidebar-resizing');
+  document.removeEventListener('pointermove',move);
+  document.removeEventListener('pointerup',end);
+  document.removeEventListener('pointercancel',end);
+  if(direction&&Number.isFinite(event?.clientX)){settings().sidebarWidth=sidebarReleaseWidth(event.clientX,direction<0);applySettings();}
+  changed();
+ };
+ document.addEventListener('pointermove',move);
+ document.addEventListener('pointerup',end);
+ document.addEventListener('pointercancel',end);
+};
 // File-tree drops use the flattened hierarchy, not the header DOM nodes. This
 // keeps both the hit area and its highlight correct while rows are virtualized.
 const fileTree=$('#tree'),fileTreeSurface=fileTree.closest('.tree-scroll'),treeDragType='text/workspace-notes';
