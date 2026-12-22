@@ -8775,6 +8775,7 @@ async function init(){
  }
  if(!storeState){
   const w=newWorkspace(),start=seedStartHereNote(w);
+  w.notes=[start];invalidateWorkspaceIndex(w);
   w.panes[0]={tabs:[start.id],active:start.id,history:[start.id],pos:0};
   storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{theme:'dark',fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560}};
  }
