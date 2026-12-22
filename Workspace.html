@@ -1576,12 +1576,20 @@ body:not(.light) #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){ba
 /* Sidebar collapse motion. */
 #sidebar{transition:width var(--motion-sidebar) var(--motion-ease),min-width var(--motion-sidebar) var(--motion-ease),max-width var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) ease,transform var(--motion-sidebar) var(--motion-ease),border-color var(--motion-sidebar) ease,visibility 0s;overflow:hidden;contain:layout style}
 body.sidebar-hidden #sidebar{display:flex!important;width:0!important;min-width:0!important;max-width:0!important;opacity:0;transform:translateX(-10px);border-right-color:transparent;visibility:hidden;pointer-events:none;transition:width var(--motion-sidebar) var(--motion-ease),min-width var(--motion-sidebar) var(--motion-ease),max-width var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) ease,transform var(--motion-sidebar) var(--motion-ease),border-color var(--motion-sidebar) ease,visibility 0s linear var(--motion-sidebar)}
+/* While collapsing or expanding, the sidebar and panes slide together as composited layers, so the document is laid out once instead of on every frame. */
+body.sidebar-transitioning #sidebar{position:absolute;left:0;top:0;bottom:0;z-index:20;height:100%;width:var(--side-width)!important;min-width:var(--side-width)!important;max-width:var(--side-width)!important;opacity:1!important;visibility:visible!important;transform:none;border-right-color:var(--line)!important;pointer-events:none;transition:none!important;will-change:transform}
+body.sidebar-transitioning:not(.sidebar-hidden) #sidebar{pointer-events:auto}
+body.sidebar-transitioning #panes{will-change:transform;pointer-events:none}
+body.sidebar-transitioning #panes .show-sidebar{pointer-events:auto}
+@media(max-width:560px){body.sidebar-transitioning #sidebar{width:240px!important;min-width:0!important;max-width:80vw!important}}
 body.sidebar-hidden #sidebar-resizer{display:none}#sidebar-resizer{right:0}
 body.sidebar-hidden .show-sidebar,body.sidebar-animating .show-sidebar{display:inline-flex!important}
-.ws-sidebar-toggle-panel{fill:currentColor;stroke:none;transform-box:fill-box;transform-origin:center;transition:transform var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) ease}
+.ws-sidebar-toggle-panel{fill:currentColor;stroke:none;transform-box:fill-box;transform-origin:center;transition:transform 240ms cubic-bezier(.3,1.35,.5,1),opacity 140ms ease}
 body.sidebar-hidden .ws-sidebar-toggle-panel{transform:scaleX(.16);opacity:.55}
-.sidebar-toggle-fixed{position:absolute;z-index:30;top:16px;right:12px;width:30px;height:30px;padding:5px;display:grid;place-items:center;background:var(--side);border:1px solid var(--line);border-radius:8px;color:var(--muted);opacity:.72;box-shadow:var(--shadow-small);transition:opacity var(--motion-fast) ease,color var(--motion-fast) ease,background-color var(--motion-fast) ease}
+.sidebar-toggle-fixed{position:absolute;z-index:30;top:16px;right:12px;width:30px;height:30px;padding:5px;display:grid;place-items:center;background:var(--side);border:1px solid var(--line);border-radius:8px;color:var(--muted);opacity:.72;box-shadow:var(--shadow-small);transition:opacity var(--motion-fast) ease,color var(--motion-fast) ease,background-color var(--motion-fast) ease,transform var(--motion-fast) var(--motion-ease)}
 .sidebar-toggle-fixed:hover,.sidebar-toggle-fixed:focus-visible{opacity:1;color:var(--text)}
+.sidebar-toggle-fixed:active,.show-sidebar:active{transform:scale(.9)}
+.show-sidebar{transition:transform var(--motion-fast) var(--motion-ease)}
 body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 @media(max-width:560px){.sidebar-toggle-fixed{right:10px}}
 @media print{.sidebar-toggle-fixed{display:none!important}}
@@ -17894,27 +17902,44 @@ init=async function(){
  document.addEventListener('keydown',event=>{if(event.key==='Escape')hide();},true);window.addEventListener('resize',hide);window.addEventListener('blur',hide);
  // A tooltip should never survive removal of its triggering row, menu or dialog (handled in main observer).
 }
-let sidebarMotionTimer=0,sidebarTransitionUntil=0;
+let sidebarMotionTimer=0,sidebarTransitionUntil=0,sidebarAnimations=[];
 function setSidebarHidden(hidden){
  const target=!!hidden;if(settings().sidebarHidden===target)return;
- const sidebar=$('#sidebar'),hadFocus=sidebar.contains(document.activeElement);
+ const sidebar=$('#sidebar'),panes=$('#panes'),hadFocus=sidebar.contains(document.activeElement);
  if(target&&sidebar.contains(currentMenuModel?.opener))closeMenu();
+ const interrupted=document.body.classList.contains('sidebar-transitioning');
+ const overlay=innerWidth<=560;
+ const side=overlay?Math.min(240,innerWidth*.8):Number(settings().sidebarWidth)||256;
+ const liveLeft=interrupted?Math.max(-side,Math.min(0,sidebar.getBoundingClientRect().left)):target?0:-side;
  clearTimeout(sidebarMotionTimer);
- const duration=workspaceMotion.matches?180:0;
+ for(const animation of sidebarAnimations)animation.cancel();
+ sidebarAnimations=[];
+ const duration=workspaceMotion.matches?240:0;
+ const animate=duration>0&&typeof sidebar.animate==='function'&&typeof panes.animate==='function';
  sidebarTransitionUntil=performance.now()+duration;
  document.body.classList.toggle('sidebar-animating',target&&duration>0);
  settings().sidebarHidden=target;applySettings();changed(null,false);
  if(target&&hadFocus)$$('.pane.focused .show-sidebar').find(button=>button.getClientRects().length)?.focus({preventScroll:true});
  const finish=()=>{
-  sidebarTransitionUntil=0;document.body.classList.remove('sidebar-animating');
+  sidebarMotionTimer=0;sidebarTransitionUntil=0;
+  for(const animation of sidebarAnimations)animation.cancel();
+  sidebarAnimations=[];
+  document.body.classList.remove('sidebar-transitioning','sidebar-animating');
   window.dispatchEvent(new Event('resize'));
  };
- if(duration)sidebarMotionTimer=setTimeout(finish,duration);else finish();
+ if(animate){
+  document.body.classList.add('sidebar-transitioning');
+  const options={duration,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'};
+  sidebarAnimations.push(sidebar.animate([{transform:'translate3d('+liveLeft+'px,0,0)'},{transform:target?'translate3d('+(-side)+'px,0,0)':'translate3d(0,0,0)'}],options));
+  if(!overlay)sidebarAnimations.push(panes.animate([{transform:'translate3d('+(liveLeft+side)+'px,0,0)'},{transform:target?'translate3d(0,0,0)':'translate3d('+side+'px,0,0)'}],options));
+  sidebarMotionTimer=setTimeout(finish,duration);
+ }else finish();
 }
 function toggleSidebar(){setSidebarHidden(!settings().sidebarHidden);}
 workspaceMotion.addEventListener('change',()=>{
  if(workspaceMotion.matches)return;
- clearTimeout(sidebarMotionTimer);sidebarTransitionUntil=0;document.body.classList.remove('sidebar-animating');
+ clearTimeout(sidebarMotionTimer);sidebarTransitionUntil=0;sidebarAnimations=[];
+ document.body.classList.remove('sidebar-animating','sidebar-transitioning');
  for(const animation of document.getAnimations())animation.cancel();
  window.dispatchEvent(new Event('resize'));
 });

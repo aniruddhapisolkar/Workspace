@@ -180,6 +180,19 @@ test('fixed sidebar toggle preserves its frame while the inner panel contracts a
   assert.doesNotMatch(html,/music|YouTube|youtube/i);
 });
 
+test('the sidebar collapses and expands as one composited slide with press feedback', () => {
+  const motion=section('function setSidebarHidden(', 'function toggleSidebar(');
+  assert.match(html,/body\.sidebar-transitioning #sidebar\{[^}]*position:absolute[^}]*transition:none!important;will-change:transform/,'the sidebar becomes a fixed-width sliding layer during motion');
+  assert.match(html,/body\.sidebar-transitioning #panes\{will-change:transform;pointer-events:none\}/,'the panes slide with it on the compositor');
+  assert.match(motion,/const liveLeft=interrupted\?[^;]*getBoundingClientRect\(\)\.left[^;]*;[\s\S]*?clearTimeout\(sidebarMotionTimer\)/,'a mid-flight reversal continues from the live position');
+  assert.match(motion,/sidebar\.animate\(\[\{transform:'translate3d\('\+liveLeft\+'px,0,0\)'\},\{transform:target\?'translate3d\('\+\(-side\)\+'px,0,0\)':'translate3d\(0,0,0\)'\}\],options\)\)/);
+  assert.match(motion,/panes\.animate\(\[\{transform:'translate3d\('\+\(liveLeft\+side\)\+'px,0,0\)'\},\{transform:target\?'translate3d\(0,0,0\)':'translate3d\('\+side\+'px,0,0\)'\}\],options\)\)/);
+  assert.match(motion,/duration=workspaceMotion\.matches\?240:0/);
+  assert.match(motion,/easing:'cubic-bezier\(\.22,1,\.36,1\)'/);
+  assert.match(html,/\.sidebar-toggle-fixed:active,\.show-sidebar:active\{transform:scale\(\.9\)\}/);
+  assert.match(html,/\.ws-sidebar-toggle-panel\{[^}]*transition:transform 240ms cubic-bezier\(\.3,1\.35,\.5,1\)/,'the toggle icon settles with a slight spring');
+});
+
 test('today agenda popup sits outside the sidebar so its fixed panel is not clipped', () => {
   assert.doesNotMatch(html,/<aside id="sidebar"(?:(?!<\/aside>)[\s\S])*?id="today-agenda"/);
   assert.ok(html.indexOf('<section id="today-agenda"')>html.indexOf('</aside>'));
