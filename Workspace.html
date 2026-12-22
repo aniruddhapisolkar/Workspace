@@ -18524,6 +18524,14 @@ function setSidebarHidden(hidden){
   sidebarMotionTimer=setTimeout(finish,duration);
  }else finish();
 }
+let restoreDockedSidebar=false;
+matchMedia('(max-width:560px)').addEventListener('change',({matches})=>{
+ if(!storeState)return;
+ if(matches){
+  restoreDockedSidebar=!settings().sidebarHidden&&!$('#sidebar').contains(document.activeElement);
+  if(restoreDockedSidebar)setSidebarHidden(true);
+ }else if(restoreDockedSidebar){restoreDockedSidebar=false;setSidebarHidden(false);}
+});
 function toggleSidebar(){setSidebarHidden(!settings().sidebarHidden);}
 workspaceMotion.addEventListener('change',()=>{
  if(workspaceMotion.matches)return;
