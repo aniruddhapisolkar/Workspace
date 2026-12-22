@@ -837,3 +837,52 @@ test('delete all tasks unlocks in both Today views and preserves other dates and
     };
   }),{today:[],yesterday:['Past task'],tomorrow:[['Future task',false],['Daily tomorrow',true]],occurrence:'skipped'});
 });
+
+test('Enter followed by immediate reload preserves the submitted Calendar task',async t=>{
+  const page=await open(t);
+  await page.evaluate(async()=>{openCalendar();await saveNow();});
+  await page.click('.cal-first-task');
+  await page.fill('.cal-task-text','Buy paper');
+  await page.press('.cal-task-text','Enter');
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  assert.deepEqual(await page.evaluate(()=>calendarTasks(calendarKey()).map(t=>t.text)),['Buy paper']);
+});
+
+test('dragging the image itself positions it, joins a row, and reorders without a bar',async t=>{
+  const page=await open(t,{reducedMotion:'reduce'});
+  page.setDefaultTimeout(3000);
+  await page.evaluate(()=>{
+    newNote();
+    const n=activeNote();
+    n.imageWidths={'cnvx:aa':140,'cnvx:bb':140};
+    const bytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN4l9bxHwAG/gLcnhA37wAAAABJRU5ErkJggg=='),c=>c.charCodeAt(0));
+    for(const id of ['aa','bb'])workspace().assets[id]={id,name:id+'.png',mime:'image/png',size:bytes.length,data:new Blob([bytes],{type:'image/png'})};
+    paneViews.get(pane()).engine.replace('![](cnvx:aa)\n\n![](cnvx:bb)\n\nEnd',{from:0,to:0});
+  });
+  const img=id=>page.locator('.source-editor .media[data-asset="'+id+'"]>img');
+  await page.waitForFunction(()=>[...document.querySelectorAll('.source-editor .media>img')].filter(i=>i.naturalWidth).length===2);
+  async function dragTo(x,y){
+    const box=await img('aa').boundingBox();
+    await page.mouse.move(box.x+34,box.y+40);
+    await page.mouse.down();
+    await page.mouse.move(x,y,{steps:12});
+    await page.mouse.move(x+1,y);
+    assert.equal(await page.locator('.image-row-newline-marker,[data-image-drag],.image-parking-spot').count(),0);
+    await page.mouse.up();
+  }
+  const a=await img('aa').boundingBox();
+  await dragTo(a.x+188,a.y+60);
+  assert.ok((await img('aa').boundingBox()).x>a.x+110);
+  let b=await img('bb').boundingBox();
+  await dragTo(b.x+125,b.y+55);
+  await page.locator('.image-row').waitFor();
+  const order=()=>page.locator('.image-row .media').evaluateAll(els=>els.map(el=>el.dataset.asset));
+  assert.deepEqual(await order(),['bb','aa']);
+  b=await img('bb').boundingBox();
+  await dragTo(b.x+10,b.y+55);
+  assert.deepEqual(await order(),['aa','bb']);
+  await page.evaluate(()=>paneViews.get(pane()).engine.undo(false));
+  assert.deepEqual(await order(),['bb','aa']);
+  assert.equal(await page.locator('.image-drop-overlay').count(),0);
+});

@@ -1723,13 +1723,13 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   const tipCss = html.match(/\.workspace-tooltip\{[^}]+\}/)?.[0] || '';
   assert.ok(tipCss.includes('opacity:0'), 'tooltips should start transparent so they can fade in');
   assert.ok(html.includes('.workspace-tooltip.is-visible{opacity:1}'), 'tooltips should fade in to full opacity when shown');
-  assert.ok(html.includes('.workspace-tooltip{transition:opacity 120ms var(--motion-ease)}'), 'tooltip fade should be quick');
+  assert.ok(html.includes('.workspace-tooltip{transition:opacity 90ms ease-out}'), 'tooltip fade should be quick');
   assert.ok(!html.includes('.workspace-tooltip:not([hidden]){animation:workspace-view-in'), 'the old one-way fade-in animation should be gone');
   const quiet = section('function installQuietInterface(){', 'let sidebarMotionTimer');
   assert.ok(!quiet.includes('setTimeout(show'), 'tooltips should show with no hover delay');
   assert.ok(!quiet.includes('480') && !quiet.includes('keyboard?250'), 'the old tooltip delays should be gone');
-  assert.ok(quiet.includes("tooltip.classList.remove('is-visible')") && quiet.includes('hideTimer=setTimeout(finish,120)'), 'tooltips should fade out quickly when the hover stops');
-  assert.ok(quiet.includes("requestAnimationFrame(()=>{if(target)tooltip.classList.add('is-visible')"), 'tooltips should fade in on the next frame');
+  assert.ok(quiet.includes("tooltip.classList.remove('is-visible')") && quiet.includes('hideTimer=setTimeout(finish,95)'), 'tooltips should fade out quickly when the hover stops');
+  assert.ok(quiet.includes("requestAnimationFrame(()=>{if(target===owner)tooltip.classList.add('is-visible')"), 'tooltips should fade in on the next frame');
   assert.ok(!quiet.includes('[data-wiki-name]'), 'wiki link hints should use the same fading tooltip instead of the slow native one');
   assert.ok(quiet.includes('#tree .tree-row') && quiet.includes('.vault-tree .tree-row') && quiet.includes('.favorite-row') && quiet.includes('.tree-sticky-path'), 'file tree rows, their 3-dot menus and folder jump buttons should have no tooltips');
   assert.ok(quiet.includes('#files-menu-btn') && !html.includes('data-action="files-menu" title="File options"'), 'the sidebar main 3-dot File options button should have no tooltip');
@@ -1739,8 +1739,8 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   assert.ok(!html.includes("open.title=name+' · Drag to reorder'") && !html.includes("remove.title='Remove from Favorites'"), 'favorite files should carry no built-in tooltip titles');
   assert.ok(!html.includes('title="Folder options"') && !html.includes('title="Password options"') && !html.includes('title="Copy a field"'), 'password tree rows should carry no built-in tooltip titles');
   const trashCss = html.match(/\.trash-deadline-tooltip\{[^}]+\}/)?.[0] || '';
-  assert.ok(trashCss.includes('opacity:0') && html.includes('.trash-deadline-tooltip{transition:opacity 120ms var(--motion-ease)}'), 'the Trash warning tooltip should fade like every other tooltip');
-  assert.ok(html.includes('function hideTrashTooltip()') && html.includes('},120);else trashTooltip.hidden=true'), 'the Trash warning tooltip should fade out when the hover stops');
+  assert.ok(trashCss.includes('opacity:0') && html.includes('.trash-deadline-tooltip{transition:opacity 90ms ease-out}'), 'the Trash warning tooltip should fade like every other tooltip');
+  assert.ok(html.includes('function hideTrashTooltip()') && html.includes('},95);else trashTooltip.hidden=true'), 'the Trash warning tooltip should fade out when the hover stops');
   assert.ok(quiet.includes("node.closest('.note-reading .editor,.note-reading .note-title')"), 'Read Mode content never gets the app tooltip');
   assert.ok(quiet.includes('silentTitles=chain.map') && quiet.includes("for(const el of chain)el.setAttribute('title','')"), 'Read Mode hover also strips the native title (including nested titles) so no delayed browser tooltip can appear');
   assert.ok(quiet.includes("for(const {el,title} of silentTitles)"), 'stripped Read Mode titles are restored when the hover ends');
@@ -2149,7 +2149,7 @@ test('the storage bar ends match: sub-visible segments are not rendered after th
   assert.ok(html.includes('.storage-segment:first-child{border-top-left-radius:inherit;border-bottom-left-radius:inherit}') && html.includes('.storage-segment:last-child{border-top-right-radius:inherit;border-bottom-right-radius:inherit}'), 'the first and last visible segments mirror each other with inherited end radii');
   assert.ok(html.includes('.storage-segment:last-child{border-right:0}'), 'the last visible segment carries no divider line at the right end');
   assert.ok(!/\.title\s*=/.test(mount), 'storage segments carry no native tooltip');
-  assert.ok(html.includes(".workspace-tooltip,.storage-bar,#tree .tree-row"), 'the storage bar is excluded from the shared hover tooltip');
+  assert.ok(html.includes(".storage-bar,#tree .tree-row"), 'the storage bar is excluded from the shared hover tooltip');
 });
 
 test('dragging from a divider, equation or preview at the end of a note extends the selection', () => {
@@ -2288,7 +2288,7 @@ test('a save snapshots asset metadata and deletions before preparing blobs, so m
 
 test('recovery journal application strips the routing workspace field instead of saving it onto the note', () => {
   const init=section("if(!storeState){", 'function initStatic(){');
-  assert.ok(init.includes('const {workspace:_journalWorkspace,...journalNote}=entry;Object.assign(n,journalNote)'), 'the journal workspace routing field is removed before the note is updated');
+  assert.ok(init.includes('const {workspace:_journalWorkspace,pendingCreation,...journalNote}=entry;Object.assign(n,journalNote)'), 'the journal workspace routing field is removed before the note is updated');
   assert.ok(!init.includes('Object.assign(n,journal)'), 'the raw journal record is never assigned onto the note');
 });
 

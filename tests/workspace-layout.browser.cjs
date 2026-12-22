@@ -562,7 +562,8 @@ async function main() {
     await page.evaluate(()=>{openNote('qa-0',0,{local:true});});
     await page.locator('.pane').first().locator('.workspace-breadcrumb [aria-current=page]').click();
     await page.locator('#menu').getByRole('menuitem',{name:'QA 01',exact:true}).click();
-    await page.locator('.pane').first().locator('.note-title').waitFor();
+    // The outgoing title can remain visible during a lazy IndexedDB read.
+    await page.locator('.pane').first().locator('.note-title').filter({hasText:'QA 01'}).waitFor({timeout:3000});
     assert.equal(await page.locator('.pane').first().locator('.note-title').innerText(),'QA 01');
     const other=await page.evaluate(()=>workspace().panes[1]?.active);
     await page.locator('.pane').first().locator('[data-action=back]').click();
