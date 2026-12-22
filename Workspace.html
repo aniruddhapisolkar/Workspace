@@ -8783,13 +8783,18 @@ function writeRecoveryJournal(){
  }
 }
 let saveFailure=false,pendingSince=0,pendingStatusTimer=0;
-const savePendingDelay=2500;
+const savePendingDelay=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)persistSoon();});
+window.addEventListener('beforeunload',event=>{
+ if(!dirty)return;
+ persistSoon();event.preventDefault();event.returnValue='';
+});
 function scheduleStatus(){if(!statusTimer)statusTimer=setTimeout(()=>{statusTimer=0;updateStatus();},150);}
 function changed(journalNote=null,structure=true){
  if(journalNote)untouchedNewNotes.delete(journalNote);
  clearTimeout(checkTaskReminders._change);checkTaskReminders._change=setTimeout(checkTaskReminders,100);
  if(journalNote)for(const p of workspace().panes)if(p.preview===journalNote.id){promotePreview(p,journalNote.id);const view=paneViews.get(p);if(view)renderPaneTabs(view.el,p,view.index,view);}
- trackPendingSave();dirty=true;changeGeneration++;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,900);
+ trackPendingSave();dirty=true;changeGeneration++;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,Math.max(0,Math.min(350,1000-(Date.now()-pendingSince))));
  if(journalNote){noteIdentityChanged(journalNote);pendingJournalNotes.set(journalNote,workspace().id);if(!journalTimer)journalTimer=setTimeout(writeRecoveryJournal,300);}
  else if(structure)invalidateWorkspaceIndex();scheduleStatus();
 }
