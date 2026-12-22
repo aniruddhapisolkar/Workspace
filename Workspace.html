@@ -15736,10 +15736,13 @@ function showTaskReminder(w,key,task,value,pending){
  toast.innerHTML='<div class="reminder-toast-top"><span class="reminder-toast-caption"></span><button type="button" class="icon" data-reminder-dismiss aria-label="Dismiss reminder">'+icon('close')+'</button></div><div class="reminder-toast-message" role="status" aria-live="polite" aria-atomic="true"></div><div class="reminder-toast-actions"><button type="button" data-reminder-open>Open task</button><select aria-label="Snooze reminder"><option value="">Snooze…</option><option value="10">10 minutes</option><option value="60">1 hour</option><option value="tomorrow">Tomorrow, 9am</option><option value="custom">Choose time…</option></select></div>';
  $('.reminder-toast-caption',toast).textContent='Reminder'+(pending?' · '+pending+' more':'');$('.reminder-toast-message',toast).textContent=task.text;
  toast.hidden=false;activeTaskReminder={workspace:w.id,key,id:calendarBlockId(task),at:value.at};
- value.firedAt=Date.now();changed(null,false);
- $('[data-reminder-dismiss]',toast).onclick=()=>{closeTaskReminder();checkTaskReminders();};
+ const acknowledge=()=>{
+  const live=taskReminder(w,key,task);
+  if(live?.at===value.at){live.firedAt=Date.now();changed(null,false);persistSoon();}
+ };
+ $('[data-reminder-dismiss]',toast).onclick=()=>{acknowledge();closeTaskReminder();checkTaskReminders();};
  $('[data-reminder-open]',toast).onclick=()=>{
-  const state=calendarState(w);state.date=key;state.mode='day';closeTaskReminder();openCalendar();refreshCalendarViews(w,key);
+  acknowledge();const state=calendarState(w);state.date=key;state.mode='day';closeTaskReminder();openCalendar();refreshCalendarViews(w,key);
   requestAnimationFrame(()=>{const row=$$('[data-calendar-task-id]',$('.pane.focused')).find(row=>row.dataset.calendarTaskId===calendarBlockId(task));row?.scrollIntoView({block:'center'});(row?.querySelector('textarea,input')||row)?.focus({preventScroll:true});});
  };
  $('select',toast).onchange=event=>{
