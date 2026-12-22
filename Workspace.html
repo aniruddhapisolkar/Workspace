@@ -8068,7 +8068,8 @@ function passwordGeneratorDialog(w,entry,input,onApply){
   result.value=generatePassword(prefs);use.disabled=regenerate.disabled=!result.value;hint.textContent=result.value?'':'Select at least one character type.';
  }
  slider.addEventListener('input',()=>update(true));for(const check of $$('input[type=checkbox]',d))check.addEventListener('change',()=>update(true));regenerate.onclick=()=>update();
- result.onfocus=()=>result.select();d.addEventListener('close',()=>{result.value='';},{once:true});update();
+ result.onfocus=()=>result.select();const dispose=()=>{if(d.open&&result.isConnected)return;result.value='';use.disabled=true;d.removeEventListener('close',dispose);};
+ d.addEventListener('close',dispose);update();
 }
 // Assessment is intentionally local and heuristic. Password age counts from when
 // the password was last changed in Workspace, or from the entry's creation there
