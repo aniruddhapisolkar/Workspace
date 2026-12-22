@@ -10595,7 +10595,7 @@ function mountCanvas(view){
  function isEmptyConnectorDrop(point,event){
   const rect=surface.getBoundingClientRect(),x=event.clientX,y=event.clientY;
   if(x<rect.left||x>=rect.right||y<rect.top||y>=rect.bottom)return false;
-  if(hitCanvasItem(point,12/camera.zoom))return false;
+  if(hitCanvasItem(point,24/camera.zoom))return false;
   const target=document.elementFromPoint(x,y);
   return !!target&&surface.contains(target)&&!target.closest('.canvas-card,.canvas-group-header,.canvas-nav,.canvas-minimap,.canvas-floating-bar,.canvas-edge-label,.canvas-edge-label-input');
  }
@@ -10720,7 +10720,11 @@ function mountCanvas(view){
     path=canvasConnectionPath(visualBox(drag.item),box,{fromAnchor:canvasOutgoingAnchor(drag.item,drag.end),toAnchor});
    }else{const bend=end.x>=start.x?(start.x+end.x)/2:start.x+24;path='M'+start.x+','+start.y+'L'+bend+','+start.y+'L'+bend+','+end.y+'L'+end.x+','+end.y;}
    edgePreview.setAttribute('d',canvasRoundConnectionPath(path));
-   edgeTip.setAttribute('cx',end.x);edgeTip.setAttribute('cy',end.y);edgeTip.setAttribute('r',2.5/camera.zoom);
+   edgeTip.setAttribute('cx',end.x);edgeTip.setAttribute('cy',end.y);const creates=!target&&!hitCanvasItem(drag.end,24/camera.zoom);
+   edgeTip.setAttribute('r',(creates?6:2.5)/camera.zoom);
+   edgeTip.style.fill=creates?'var(--bg)':'';
+   edgeTip.style.stroke=creates?'var(--accent)':'';
+   edgeTip.style.strokeWidth=creates?2/camera.zoom:'';
   }else if(edgePreview){edgePreview.remove();edgeTip?.remove();edgePreview=edgeTip=null;}
  }
  function paintConnections(dirty){
