@@ -7996,7 +7996,9 @@ async function copyPasswordField(entry,key,button){
   if(!copied){const focused=document.activeElement,input=document.createElement('textarea');input.readOnly=true;input.value=text;input.style.cssText='position:fixed;left:-10000px;top:0;opacity:0';document.body.append(input);input.select();try{copied=document.execCommand('copy');}finally{input.remove();if(focused?.isConnected)focused.focus({preventScroll:true});}}
   if(!copied)throw Error('Clipboard unavailable');
   if(button?.isConnected){button.innerHTML=icon('check');clearTimeout(button._copyTimer);button._copyTimer=setTimeout(()=>{if(button.isConnected)button.innerHTML=icon('copy');},1300);}
-   if(key==='password'&&text){clearTimeout(copyPasswordField._clearTimer);copyPasswordField._clearTimer=setTimeout(async()=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText('');}catch{}},30000);}
+   if(key==='password'&&text){clearTimeout(copyPasswordField._clearTimer);copyPasswordField._clearTimer=setTimeout(async()=>{try{if(document.hasFocus()&&navigator.clipboard?.readText&&
+    (await navigator.permissions?.query({name:'clipboard-read'}))?.state==='granted'&&
+    await navigator.clipboard.readText()===text)await navigator.clipboard.writeText('');}catch{}},30000);}
   flash(passwordFields.find(([field])=>field===key)[1]+' copied.');
  }catch{flash('Could not copy. Select the field and press Ctrl/⌘ C.');}
 }
