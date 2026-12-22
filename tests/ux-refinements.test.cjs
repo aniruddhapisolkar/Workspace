@@ -172,25 +172,27 @@ test('fixed sidebar toggle preserves its frame while the inner panel contracts a
   assert.match(html,/\.sidebar-toggle-fixed\{[^}]*position:absolute[^}]*top:16px[^}]*right:12px/);
   assert.match(html,/#search-input\{width:calc\(100% - 38px\)/);
   assert.match(html,/\.ws-sidebar-toggle-panel\{fill:currentColor/);
-  assert.match(html,/body\.sidebar-hidden \.ws-sidebar-toggle-panel\{transform:scaleX\(\.16\)/);
-  assert.match(html,/body\.sidebar-hidden #sidebar\{display:flex!important;width:0!important/);
-  assert.match(html,/body\.sidebar-animating \.show-sidebar/);
-  // The reopen buttons are held visible only while collapsing, so they vanish on the same frame as expanding.
+  assert.match(html,/#sidebar\.sidebar-hidden \.ws-sidebar-toggle-panel\{transform:scaleX\(\.16\)/);
+  assert.match(html,/#sidebar\.sidebar-hidden\{display:flex!important;width:0!important/);
+  assert.match(html,/\.show-sidebar\.sidebar-reopen\{display:inline-flex!important\}/);
+  // The reopen buttons follow the hidden state directly, so they vanish on the same frame as expanding.
   assert.match(html,/classList\.toggle\('sidebar-animating',target&&duration>0\)/);
+  assert.match(html,/function syncSidebarReopenButtons\(\)\{[^}]*classList\.toggle\('sidebar-reopen',!!settings\(\)\.sidebarHidden\)/);
+  assert.match(html,/syncWritingFocus\(\);document\.title='Workspace';animateCompletedTabSplit\(w\);syncSidebarReopenButtons\(\);/);
   assert.doesNotMatch(html,/music|YouTube|youtube/i);
 });
 
-test('the sidebar collapses and expands as one composited slide with press feedback', () => {
+test('the sidebar collapses and expands as one composited slide without restyling the document', () => {
   const motion=section('function setSidebarHidden(', 'function toggleSidebar(');
-  assert.match(html,/body\.sidebar-transitioning #sidebar\{[^}]*position:absolute[^}]*transition:none!important;will-change:transform/,'the sidebar becomes a fixed-width sliding layer during motion');
-  assert.match(html,/body\.sidebar-transitioning #panes\{will-change:transform;pointer-events:none\}/,'the panes slide with it on the compositor');
+  assert.match(html,/#sidebar\.sidebar-transitioning\{[^}]*position:absolute[^}]*transition:none!important;will-change:transform/,'the sidebar becomes a fixed-width sliding layer during motion');
+  assert.doesNotMatch(html,/body\.sidebar-(?:hidden|animating|transitioning)/,'sidebar state is scoped to the sidebar, never the document body');
   assert.match(motion,/const liveLeft=interrupted\?[^;]*getBoundingClientRect\(\)\.left[^;]*;[\s\S]*?clearTimeout\(sidebarMotionTimer\)/,'a mid-flight reversal continues from the live position');
   assert.match(motion,/sidebar\.animate\(\[\{transform:'translate3d\('\+liveLeft\+'px,0,0\)'\},\{transform:target\?'translate3d\('\+\(-side\)\+'px,0,0\)':'translate3d\(0,0,0\)'\}\],options\)\)/);
   assert.match(motion,/panes\.animate\(\[\{transform:'translate3d\('\+\(liveLeft\+side\)\+'px,0,0\)'\},\{transform:target\?'translate3d\(0,0,0\)':'translate3d\('\+side\+'px,0,0\)'\}\],options\)\)/);
-  assert.match(motion,/duration=workspaceMotion\.matches\?240:0/);
-  assert.match(motion,/easing:'cubic-bezier\(\.22,1,\.36,1\)'/);
+  assert.match(motion,/duration=workspaceMotion\.matches\?280:0/);
+  assert.match(motion,/easing:'cubic-bezier\(\.26,\.18,\.16,1\)'/);
   assert.match(html,/\.sidebar-toggle-fixed:active,\.show-sidebar:active\{transform:scale\(\.9\)\}/);
-  assert.match(html,/\.ws-sidebar-toggle-panel\{[^}]*transition:transform 240ms cubic-bezier\(\.3,1\.35,\.5,1\)/,'the toggle icon settles with a slight spring');
+  assert.match(html,/\.ws-sidebar-toggle-panel\{[^}]*transition:transform 280ms cubic-bezier\(\.3,1\.35,\.5,1\)/,'the toggle icon settles with a slight spring');
 });
 
 test('today agenda popup sits outside the sidebar so its fixed panel is not clipped', () => {
