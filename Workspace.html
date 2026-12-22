@@ -1851,6 +1851,7 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
 .md-paragraph:not(.image-row) .media[data-align^="offset:"]:not([data-wrap-side]){left:var(--image-offset);translate:calc(-1 * var(--image-offset)) 0}
 .image-drop-overlay{object-fit:contain;object-position:top left;opacity:.78;border-radius:4px}
 @media(prefers-reduced-motion:no-preference){.image-drop-overlay{transition:width 90ms ease-out,left 70ms ease-out}}
+.canvas-nav .ws-toolbar-overflow span{display:none}.canvas-nav .ws-toolbar-overflow{padding-inline:5px}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -18754,7 +18755,7 @@ const wsAdaptiveConfigs=[
   {selector:'.canvas-locations',priority:1,label:'Saved locations'},
   {selector:'.canvas-map-toggle',priority:2,label:'Toggle minimap'},
   {selector:'.canvas-fit-selection',priority:3,label:'Fit selection'},
-  {selector:'.canvas-fit-all',priority:4,label:'Fit all'}
+
  ]},
  {match:'.content-tools',label:'More file controls',minFlex:['.content-filename',72,false],items:[
   {selector:'.content-download',priority:1,label:'Download original',icon:'download'}
