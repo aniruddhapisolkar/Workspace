@@ -17512,7 +17512,7 @@ function cleanUpWorkspaceDialog(){
    renderLists();
    const totalClean=current.links.length+current.unused.length+current.folders.length;
    const failures=brokenResult.failures+integrityResult.failures;
-   status.textContent=(banner||(totalClean||current.integrity.length?(totalClean+' cleanup item'+(totalClean===1?'':'s')+' · '+current.integrity.length+' integrity issue'+(current.integrity.length===1?'':'s')):'Workspace looks clean.'))+(failures?' ('+failures+' item(s) could not be scanned.)':'');
+   status.textContent=(banner||(totalClean||current.integrity.length?(totalClean+' cleanup item'+(totalClean===1?'':'s')+' · '+current.integrity.length+' integrity issue'+(current.integrity.length===1?'':'s')):(failures?'Scan incomplete.':'Workspace looks clean.')))+(failures?' ('+failures+' item(s) could not be scanned.)':'');
   }catch(error){if(active())status.textContent='Could not scan workspace: '+error.message;}
   finally{if(active()){busy=false;setControlsDisabled(false);}}
  }
@@ -17531,7 +17531,7 @@ function cleanUpWorkspaceDialog(){
    if(result.foldersMoved)parts.push(result.foldersMoved+' empty folder'+(result.foldersMoved===1?'':'s')+' moved to Trash');
    let banner=parts.length?'Auto-cleaned: '+parts.join(', ')+'.':'Nothing to auto-clean.';
    if(result.brokenLinksFound)banner+=' '+result.brokenLinksFound+' broken link'+(result.brokenLinksFound===1?'':'s')+' not deleted. Review them in Broken links below.';
-   await scan(banner);
+   await scan(banner+(result.failures?' · '+result.failures+' failed scans.':''));
    if(result.brokenLinksFound)$('[data-clean-section="links"]',d)?.scrollIntoView?.({block:'nearest'});
    autoBtn.focus({preventScroll:true});
   }catch(error){if(active()){busy=false;setControlsDisabled(false);status.textContent='Auto-clean failed: '+error.message;}}
@@ -17543,7 +17543,8 @@ function cleanUpWorkspaceDialog(){
   busy=true;setControlsDisabled(true);
   try{
    const result=await deleteBrokenNoteLinks(w,chosen);
-   await scan('Deleted '+result.removedLinks+' broken link'+(result.removedLinks===1?'':'s')+'.');
+   const skipped=chosen.length-result.removedLinks;
+   await scan('Deleted '+result.removedLinks+' · Skipped '+skipped+' · Failed notes '+result.failures+'.');
    actionBtns.links.focus({preventScroll:true});
   }catch(error){busy=false;setControlsDisabled(false);status.textContent='Could not delete broken links: '+error.message;}
  };
