@@ -1155,18 +1155,24 @@ test('search results show plain rows with no excerpts or preview panel', () => {
   assert.match(html, /\$\('#search-input'\)\.addEventListener\('keydown'/);
 });
 
-test('exports offer Remove metadata and keep Workspace identifiers out of Markdown and HTML files', () => {
+test('exports always leave Workspace metadata out of Markdown and HTML files', () => {
   const dialog = section('function exportDialog(ids)', 'async function readableHTML(');
-  assert.match(dialog, /<input id="export-clean" type="checkbox" name="clean">/);
-  assert.match(dialog, /removeMetadata:data\.has\('clean'\)/);
+  assert.doesNotMatch(dialog, /Remove metadata|export-clean/);
+  assert.match(dialog, /await exportNotes\(notes,data\.get\('format'\)\);/);
   const notes = section('async function exportNotes(notes,type', '// A small ZIP writer');
-  assert.match(notes, /\(removeMetadata\?'':'<!-- workspace-note-id: '/);
-  assert.match(notes, /readableHTML\(n,removeMetadata\)/);
+  assert.doesNotMatch(notes, /workspace-note-id|removeMetadata/);
+  assert.match(notes, /text='# '\+n\.title\+'\\n\\n'\+await exportSourceMarkdown\(n,attachmentPaths,relativePrefix\);/);
+  assert.match(notes, /await readableHTML\(n\)/);
   assert.match(html, /function stripExportMetadata\(root\)\{/);
-  assert.match(html, /if\(removeMetadata\)stripExportMetadata\(root\);/);
+  assert.match(html, / stripExportMetadata\(root\);\n/);
   // Stripped exports must still render margin notes and callouts.
   assert.match(html, /blockquote\.margin-note/);
   assert.match(html, /\.workspace-callout\.untitled:not\(\[open\]\)>summary::after/);
+});
+
+test('dialog dropdowns use the same spaced chevron as the rest of the app', () => {
+  assert.match(html, /dialog select\{appearance:none;-webkit-appearance:none;padding-right:36px;line-height:1\.4;background-image:url\("data:image\/svg\+xml,[^"]+"\);background-repeat:no-repeat;background-position:right 12px center;background-size:12px\}/);
+  assert.match(html, /body\.light dialog select\{background-image:url\("data:image\/svg\+xml,[^"]+"\)\}/);
 });
 
 test('the shared calendar editor preserves saved metadata, nested steps, and recurring exceptions', () => {
