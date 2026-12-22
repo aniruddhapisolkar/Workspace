@@ -8775,11 +8775,17 @@ function writeRecoveryJournal(){
  for(const [n,wid] of pending){
   const owner=storeState.workspaces.find(w=>w.id===wid);
   if(!owner?.notes.includes(n)||n.deleted||trashLinkJournalBlocked.has(n))continue;
-  if((n.html?.length||0)+(n.source?.length||0)>=700000)continue;
+  if((n.html?.length||0)+(n.source?.length||0)>=700000){
+   if(!urgentWrite)persistSoon();
+   continue;
+  }
   entries.push({...n,workspace:wid});
  }
  while(entries.length){
-  try{localStorage.setItem('workspace-notes-journal',JSON.stringify({entries,revision:wsDiskRevision}));return;}catch{entries.shift();}
+  try{localStorage.setItem('workspace-notes-journal',JSON.stringify({entries,revision:wsDiskRevision}));return; }catch{
+   flash('Recovery space unavailable. Keep this tab open until saving finishes.');
+   return;
+  }
  }
 }
 let saveFailure=false,pendingSince=0,pendingStatusTimer=0;
