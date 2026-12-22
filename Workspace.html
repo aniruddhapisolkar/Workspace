@@ -15854,9 +15854,19 @@ function wsReconcile(w,full=false){
   ref=ref?{...ref,meta:wsMeta(n)}:{id:n.id,meta:wsMeta(n),kind:isMediaFile(n)||isCanvasFile(n)?'file':'note'};
   wsRef.set(n,ref);return ref;});t.notes=w.notes;t.count=w.notes.length;
 }
+let urgentWrite=false;
+function persistSoon(){
+ if(urgentWrite)return;
+ urgentWrite=true;
+ queueMicrotask(async()=>{
+  try{if(dirty&&!workspaceBatchDepth&&!wsConcurrent)await saveNow();}
+  finally{urgentWrite=false;}
+ });
+}
 const wsOriginalChanged=changed;
 changed=function(n=null,structure=true){
  wsOriginalChanged(n,structure);
+ if(n&&!persistedNotes.has(workspace().id+":"+n.id))persistSoon();
  const w=workspace();if(n)wsTrackNote(w,n);else if(structure)wsStructural=true;
  for(const v of paneViews.values())if(v.workspace===w&&v.note&&isCanvasFile(v.note)&&!n)wsTrackNote(w,v.note);
  const t=wsSetup(w);if(t.notes!==w.notes||t.count!==w.notes.length)wsStructural=true;
