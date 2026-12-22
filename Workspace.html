@@ -5663,6 +5663,9 @@ function growMarkdownTable(block, axis) {
     $('colgroup',table)?.remove();if(group)table.prepend(group);
     table.toggleAttribute('data-table-sized',sized);
     table.style.width=width;
+    // Invalidate WebKit's cached intrinsic widths after removing the live colgroup.
+    const display=table.style.display;
+    table.style.display='none';void table.offsetWidth;table.style.display=display;
    }
   }
   handle.addEventListener('pointermove',move);
