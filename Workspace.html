@@ -8176,7 +8176,7 @@ function mountPasswordManager(paneEl){
   detail.append(top);
   for(const [key,label]of passwordFields){
    const id='password-field-'+key+'-'+uid(),wrap=document.createElement('div');wrap.className='vault-field';wrap.innerHTML='<label for="'+id+'">'+label+'</label><div class="vault-input-row"></div>';
-   const row=$('.vault-input-row',wrap),input=document.createElement(key==='notes'?'textarea':'input');input.id=id;input.dataset.passwordField=key;input.value=entry[key]??'';input.placeholder=entry.deleted?'':'Optional';input.readOnly=!!entry.deleted;input.autocomplete=key==='password'?'new-password':'off';input.spellcheck=false;input.setAttribute('autocapitalize','off');input.setAttribute('autocorrect','off');if(key!=='notes')input.type=key==='password'?'password':'text';
+   const row=$('.vault-input-row',wrap),input=document.createElement(key==='notes'?'textarea':'input');input.id=id;input.dataset.passwordField=key;input.value=entry[key]??'';input.placeholder=entry.deleted?'':key==='name'?'e.g. Personal email':key==='username'?'e.g. alex@example.com':'Optional';input.readOnly=!!entry.deleted;input.autocomplete=key==='password'?'new-password':'off';input.spellcheck=false;input.setAttribute('autocapitalize','off');input.setAttribute('autocorrect','off');if(key!=='notes')input.type=key==='password'?'password':'text';
    let syncGenerate;
    if(!entry.deleted)input.oninput=()=>{entry[key]=input.value;entry.updated=Date.now();if(key==='password')entry.passwordChangedAt=entry.updated;changed(null,false);persistSoon();syncGenerate?.();renderPasswordTree();};
    row.append(input);
