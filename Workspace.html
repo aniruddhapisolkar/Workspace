@@ -14848,6 +14848,9 @@ function closeWorkspaceLayer(event){
  }
  if(!$('#slash-menu').hidden||!$('#selection-toolbar').hidden){hideFloating();return true;}
  if(!todayAgenda.inert){const hasFocus=todayAgenda.contains(document.activeElement);hideTodayAgenda();if(hasFocus)sidebarClock.focus({preventScroll:true});return true;}
+ if(innerWidth<=560&&!settings().sidebarHidden&&!event.target.closest('input,textarea,[contenteditable=true]')){
+  setSidebarHidden(true);$('.pane.focused .show-sidebar')?.focus({preventScroll:true});return true;
+ }
  if(writingFocusPane&&!event.target.closest('.embedded-file-reader,.embedded-file-back')){toggleWritingFocus(false);return true;}
  if(event.target.closest('#tree')&&(selected.size||selectedFolders.size)){clearSelections();renderTree();return true;}
  if(event.target.closest('.vault-tree')&&pane()?.active===PASSWORD_TAB&&passwordView().selectedFolders.size){
