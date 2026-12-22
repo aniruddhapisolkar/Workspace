@@ -17006,7 +17006,17 @@ function mountCalendar(paneEl){
   if(v.side===0)for(const button of $$('.cal-toolbar [data-cal-mode]',shell))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode&&(mode!=='day'||dateKey===calendarKey())));
   const date=calendarDate(dateKey);let title=mode==='day'?(dateKey===calendarKey()?'Today · ':'')+label(dateKey):mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   if(mode==='week'){const start=calendarWeekStart(dateKey),end=new Date(start);end.setDate(end.getDate()+6);title=start.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+end.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
-  if(v.side===0&&!state.split)$('.cal-period',shell).textContent=title;
+  const heading=state.split?v.period:$('.cal-period',shell);
+  if(v.side===0||state.split){
+   heading.title=title;
+   if(mode==='day'&&v.el.clientWidth<860)title=date.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+   if(mode==='week'&&v.el.clientWidth<860){
+    const from=calendarWeekStart(dateKey),to=new Date(from);to.setDate(to.getDate()+6);
+    const short=d=>d.toLocaleDateString(undefined,{month:'numeric',day:'numeric'});
+    title=short(from)+'–'+short(to);
+   }
+   heading.textContent=title;
+  }
   v.period.textContent=title;
   let centered=null;
   if(mode==='day'){v.updateDay=mountCalendarDay(w,dateKey,body,paneEl,key=>selectCalendarDate(v,key));v.cleanup=v.updateDay.cleanup;}
@@ -18580,7 +18590,7 @@ const wsAdaptiveConfigs=[
   {selector:'[data-pdf="in"]',priority:8,label:'Zoom in',icon:'plus'},
   {selector:'[data-pdf="reset"]',priority:9,label:'Reset zoom (100%)'}
  ]},
- {match:'.cal-toolbar',label:'More calendar controls',insertBefore:'.cal-planning-options',minFlex:['.cal-period',84,true],groups:['.cal-modes'],items:[
+ {match:'.cal-toolbar',label:'More calendar controls',insertBefore:'.cal-planning-options',minFlex:['.cal-period',106,true],groups:['.cal-modes'],items:[
   {selector:'.cal-date-jump',priority:1,label:'Go to date…',icon:'calendar'},
   {selector:'[data-cal-split-toggle]',priority:2,label:'Split view',icon:'split'},
   {selector:'[aria-label="Search calendar tasks"]',priority:2,label:'Search calendar tasks',icon:'search'},
