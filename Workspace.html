@@ -738,10 +738,15 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .table-column-resize,.table-row-resize{position:absolute;touch-action:none;z-index:2;user-select:none}
 .table-column-resize{inset:0 -.5px auto auto;width:8px;height:var(--table-grid-height,100%);cursor:col-resize}
 .table-row-resize{inset:auto auto -.5px 0;width:var(--table-grid-width,100%);height:8px;cursor:row-resize}
-.table-column-resize:is(:hover,:focus-visible,[data-resizing])::after,
-.table-row-resize:is(:hover,:focus-visible,[data-resizing])::after{content:'';position:absolute;pointer-events:none;background:var(--muted)}
+.table-column-resize::after,.table-row-resize::after{
+ content:'';position:absolute;pointer-events:none;background:var(--muted);opacity:0
+}
 .table-column-resize::after{inset:0 0 0 auto;width:1px}
 .table-row-resize::after{inset:auto 0 0;height:1px}
+:is(.table-column-resize,.table-row-resize):is(:hover,:focus-visible,[data-resizing])::after{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ :is(.table-column-resize,.table-row-resize)::after{transition:opacity 170ms ease-out}
+}
 .note-reading :is(.table-column-resize,.table-row-resize){display:none}
 @media print{.editor .md-table-preview table[data-table-sized]{width:auto!important;table-layout:auto}.table-cell-content{height:auto!important;overflow:visible!important}.table-column-resize,.table-row-resize{display:none!important}}
 #archive-nav.drag-over,#files-nav.drag-over,#trash-toggle.drag-over{outline:1px solid var(--muted);background:var(--select)}
@@ -4770,13 +4775,14 @@ function incrementalBlocks(e) {
   return splitEditorSource(editorSource);
 }
 
-function renderEditor(e = editorCursor, t, headingFolds=null) {
+function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=null) {
   if (!editing) return;
   const o = bodyEl(editing),
     n = editorBlocks,
     prevLinks = editorLinks,
-    i = incrementalBlocks(t),
-    s = prevLinks !== editorLinks && JSON.stringify(prevLinks) !== JSON.stringify(editorLinks),
+    i = parsedTableEdit?.blocks??incrementalBlocks(t);
+  if(parsedTableEdit)editorLinks=parsedTableEdit.links;
+  const s = prevLinks !== editorLinks && JSON.stringify(prevLinks) !== JSON.stringify(editorLinks),
     r = void 0 === i.changedIndex ? [...o.children] : null;
   let l = 0,
     c = 0;
@@ -4909,7 +4915,7 @@ function applyEditorSource(e, t, o = "action", editHint = null) {
   sourceHistoryPull();
   const n = Date.now(),
     a = editorSource;
-  let headingFolds=null,frame=null;
+  let headingFolds=null,frame=null,parsedTableEdit=null,layoutAfter={};
   if (e !== a) {
     const quickTyping = o === "typing";
     const before = quickTyping ? { source: a, cursor: editorSelection(), marginalia: clone(model.marginalia || []), foldedSections: clone(model.foldedSections || []) } : editorFrame();
@@ -4918,23 +4924,30 @@ function applyEditorSource(e, t, o = "action", editHint = null) {
       headingFolds=headingFoldPlan(change);
     }
     if(model.marginalia)model.marginalia=rebaseMarginNotes(model.marginalia,editorSource,e);
+    parsedTableEdit=prepareTableLayoutEdit(a,e,editHint?.tableLayout);
+    if(parsedTableEdit?.displays){
+      if(quickTyping)before.tableDisplays=clone(model.tableDisplays);
+      model.tableDisplays=parsedTableEdit.displays;
+      layoutAfter={tableDisplays:clone(model.tableDisplays)};
+    }
     editorSource = e;frame=before;
     if(!headingFolds){
       if(quickTyping){
         const text=textDifference(before.source,e),changes={};
         if(!same(before.marginalia,model.marginalia||[]))changes.marginalia={before:before.marginalia,after:clone(model.marginalia||[])};
+        if(layoutAfter.tableDisplays)changes.tableDisplays={before:before.tableDisplays,after:layoutAfter.tableDisplays};
         if(text.removed||text.inserted||changes.marginalia){
           const step={text,beforeCursor:before.cursor,afterCursor:t,changes},last=editorHistory.at(-1);
           if(editorLastKind===o&&n-editorLastTime<650&&last?.steps){const prev=last.steps.at(-1),bSize=historyStepSize(prev),gSize=historyGroupSize(last);if(mergeTypingStep(prev,step))last.size=gSize-bSize+historyStepSize(prev);else{last.steps.push(step);last.size=gSize+historyStepSize(step);}}
           else{editorHistory.push({steps:[step],size:historyStepSize(step)});if(editorHistory.length>100)editorHistory.shift();editorRedo=[];}
         }
       }else{
-        recordEditorFrame(before,{...before,source:e,cursor:t,marginalia:clone(model.marginalia||[])},o==='paste-choice'&&editorLastKind==='paste');
+        recordEditorFrame(before,{...before,...layoutAfter,source:e,cursor:t,marginalia:clone(model.marginalia||[])},o==='paste-choice'&&editorLastKind==='paste');
       }
     }
   }
-  renderEditor(t, a, headingFolds);
-  if(frame&&headingFolds)recordEditorFrame(frame,{...frame,source:e,cursor:t,marginalia:clone(model.marginalia||[]),foldedSections:clone(model.foldedSections||[])},("typing"===o&&editorLastKind===o&&n-editorLastTime<650)||(o==='paste-choice'&&editorLastKind==='paste'));
+  renderEditor(t, a, headingFolds, parsedTableEdit);
+  if(frame&&headingFolds)recordEditorFrame(frame,{...frame,...layoutAfter,source:e,cursor:t,marginalia:clone(model.marginalia||[]),foldedSections:clone(model.foldedSections||[])},("typing"===o&&editorLastKind===o&&n-editorLastTime<650)||(o==='paste-choice'&&editorLastKind==='paste'));
   if(frame){editorLastKind=o;editorLastTime=n;}
   syncEditor(), updateSlash();
 }
@@ -5252,6 +5265,94 @@ function growMarkdownTable(block, axis) {
  function restoreRange(){mayFocus=true;setEditorSelection(sourceSavedRange||editorCursor);}
  function closeHeadingMenu(){}function finishEdit(){root.blur();deactivate();}const viewport={focus(){root.blur();}};
  function askText(title,label,value,callback){showDialog(title,'<label for="source-insert">'+esc(label)+'</label><input name="value" id="source-insert" value="'+esc(value)+'">',data=>{$('#dialog').close();callback(data.get('value'));});}
+ function spliceTableLayout(display,edit){
+  const {block,axis,index,remove}=edit;
+  if(axis==='row'){
+   if(!Array.isArray(display.rowHeights))return display;
+   const rowHeights=Array.from({length:block.token.rows.length+1},(_,i)=>display.rowHeights[i]??null);
+   if(remove)rowHeights.splice(index,1);
+   else rowHeights.splice(index,0,null);
+   return {...display,rowHeights};
+  }
+  const count=block.token.header.length;
+  let widths;
+  if(Array.isArray(display.columnWidths)&&display.columnWidths.length===count){
+   widths=[...display.columnWidths];
+  }else if(Array.isArray(display.widths)&&display.widths.length===count){
+   const table=root.children[editorBlocks.indexOf(block)]?.querySelector('.md-table-preview table');
+   if(table?.offsetWidth)widths=measureTableColumns(table);
+   else if(display.displayWidth>0)widths=display.widths.map(width=>tableDimension(width*display.displayWidth/100,'column',24));
+   else{
+    // A legacy percentage-only table in source mode has no measurable width.
+    // Preserve the proportions until its next pixel-based resize.
+    const weights=display.widths.map(width=>Math.max(0,Math.min(100,Number(width)||0)));
+    if(remove)weights.splice(index,1);
+    else weights.splice(index,0,weights[Math.max(0,index-1)]);
+    const total=weights.reduce((sum,width)=>sum+Number(width),0);
+    return total>0?{...display,widths:weights.map(width=>width*100/total)}:display;
+   }
+  }
+  if(!widths)return display;
+  if(remove)widths.splice(index,1);
+  else widths.splice(index,0,widths[Math.max(0,index-1)]);
+  const next={...display,columnWidths:widths};
+  delete next.widths;delete next.displayWidth;
+  return next;
+ }
+ function insertedTableDimension(block,next){
+  const previous=block.token,current=next.token;
+  const insertionIndex=(before,after)=>{
+   if(after.length!==before.length+1)return -1;
+   let index=0;
+   while(index<before.length&&same(before[index],after[index]))index++;
+   return before.slice(index).every((value,i)=>same(value,after[index+i+1]))?index:-1;
+  };
+  if(previous.header.length===current.header.length&&current.rows.length===previous.rows.length+1){
+   const row=cells=>cells.map(cell=>cell.text);
+   const index=insertionIndex(previous.rows.map(row),current.rows.map(row));
+   return index<0?null:{block,axis:'row',index:index+1};
+  }
+  if(previous.rows.length===current.rows.length&&current.header.length===previous.header.length+1){
+   const columns=token=>token.header.map((cell,i)=>[cell.text,...token.rows.map(row=>row[i]?.text??'')]);
+   const index=insertionIndex(columns(previous),columns(current));
+   return index<0?null:{block,axis:'column',index};
+  }
+  return null;
+ }
+ function prepareTableLayoutEdit(before,after,edit){
+  const displays=model.tableDisplays;
+  if(!displays||!Object.keys(displays).length)return null;
+  const change=textDifference(before,after);
+  const edited=edit?.block??editorBlocks[editorBlockAt(change.start)];
+  if(edited?.token.type!=='table'||(!edit&&change.start+change.removed.length>edited.start+edited.source.length))return null;
+  const oldLinks=editorLinks;
+  let blocks,links;
+  try{blocks=splitEditorSource(after);links=editorLinks;}
+  finally{editorLinks=oldLinks;}
+  const tables=new Map(blocks.filter(block=>block.token.type==='table').map(block=>[block.start,block]));
+  if(!tables.has(edited.start))return {blocks,links};
+  const delta=change.inserted.length-change.removed.length;
+  const moves=[];
+  // Header keys include an occurrence number. Move the other tables with the
+  // same header at the same time so that their measurements cannot swap.
+  for(const block of editorBlocks){
+   if(block.token.type!=='table')continue;
+   const from=markdownTableDisplayKey(block,editorBlocks);
+   const prior=displays[from];
+   if(!prior||typeof prior!=='object'||Array.isArray(prior))continue;
+   const next=tables.get(block.start+(block.start>edited.start?delta:0));
+   if(!next||block!==edited&&block.source!==next.source)continue;
+   const to=markdownTableDisplayKey(next,blocks);
+   const dimensionEdit=block===edited?(edit??insertedTableDimension(block,next)):null;
+   const display=dimensionEdit?spliceTableLayout(prior,dimensionEdit):prior;
+   if(from!==to||display!==prior)moves.push({from,to,display});
+  }
+  if(!moves.length)return {blocks,links};
+  const result={...displays};
+  for(const {from} of moves)delete result[from];
+  for(const {to,display} of moves)result[to]=display;
+  return {blocks,links,displays:result};
+ }
  function editorTableHTML(block){
   const before=sourceRenderNote;sourceRenderNote=model;let rendered;try{rendered=safeHTML(markdownParser.parser([block.token]));}finally{sourceRenderNote=before;}
   const key=markdownTableDisplayKey(block,editorBlocks),display=model.tableDisplays?.[key];
@@ -5573,8 +5674,9 @@ function growMarkdownTable(block, axis) {
   if(!button)return;
   const element=button.closest('[data-md-block]'),block=editorBlocks[+element?.dataset.mdBlock];
   if(block?.token.type!=='table')return;
-  const grown=growMarkdownTable(block,button.dataset.tableGrow);
+  const axis=button.dataset.tableGrow,grown=growMarkdownTable(block,axis);
   if(!grown)return;
+  const tableLayout={block,axis,index:axis==='row'?block.token.rows.length+1:block.token.header.length};
   const scroller=root.closest('.document-scroll,.scratchpad-scroll'),savedTop=scroller?scroller.scrollTop:0,savedLeft=scroller?scroller.scrollLeft:0;
   const selection=editorSelection();
   const wasEditingTable=element.classList.contains('md-table-editing')&&document.activeElement===root&&selection.from>=block.start&&selection.to<=block.start+block.source.length;
@@ -5582,7 +5684,7 @@ function growMarkdownTable(block, axis) {
   suppressCaretReveal=true;
   if(!wasEditingTable)mayFocus=false;
   try{
-   applyEditorSource(editorSource.slice(0,block.start)+grown.source+editorSource.slice(block.start+block.source.length),{from:grown.remap(selection.from),to:grown.remap(selection.to)});
+   applyEditorSource(editorSource.slice(0,block.start)+grown.source+editorSource.slice(block.start+block.source.length),{from:grown.remap(selection.from),to:grown.remap(selection.to)},'action',{structural:true,tableLayout});
   }finally{
    mayFocus=prevMayFocus;
    if(scroller){scroller.scrollTop=savedTop;scroller.scrollLeft=savedLeft;}
@@ -6000,11 +6102,16 @@ function growMarkdownTable(block, axis) {
   if(operation==='remove-row'){if(rowIndex===0){headers.splice(0,headers.length,...(rows.shift()||headers.map(()=>'')));}else rows.splice(rowIndex-1,1);}
   if(operation==='remove-column'){headers.splice(colIndex,1);align.splice(colIndex,1);rows.forEach(row=>row.splice(colIndex,1));}
   const nextTableSource=headers.length?serializeMarkdownTable([headers,...rows],align,indentPrefix):'';
+  let tableLayout;
+  if(operation==='row')tableLayout={block,axis:'row',index:rowIndex+1};
+  if(operation==='column')tableLayout={block,axis:'column',index:colIndex+1};
+  if(operation==='remove-row'&&table.rows.length)tableLayout={block,axis:'row',index:rowIndex,remove:true};
+  if(operation==='remove-column'&&headers.length)tableLayout={block,axis:'column',index:colIndex,remove:true};
   const prevMayFocus=mayFocus;
   suppressCaretReveal=true;
   if(!wasEditing)mayFocus=false;
   try{
-   applyEditorSource(editorSource.slice(0,block.start)+nextTableSource+editorSource.slice(block.start+block.source.length),{from:block.start,to:block.start});
+   applyEditorSource(editorSource.slice(0,block.start)+nextTableSource+editorSource.slice(block.start+block.source.length),{from:block.start,to:block.start},'action',tableLayout?{structural:true,tableLayout}:null);
   }finally{
    mayFocus=prevMayFocus;
    if(scroller){scroller.scrollTop=savedTop;scroller.scrollLeft=savedLeft;}

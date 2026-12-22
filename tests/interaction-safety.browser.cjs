@@ -343,6 +343,120 @@ test('table rows and columns resize independently and equalize below the grid',a
   assert.deepEqual(await rows.evaluateAll(elements=>elements.map(el=>el.offsetHeight)),heights);
 });
 
+test('custom table sizes survive header edits and insertion alongside a table with matching headers',async t=>{
+  const page=await open(t);
+  page.setDefaultTimeout(5000);
+  await page.evaluate(()=>{
+    newNote();
+    const source=['Before','','| Product | Price |','| --- | --- |','| Apple | 5 |','','Middle','','| Product | Price |','| --- | --- |','| Pear | 7 |','','After'].join('\n');
+    paneViews.get(pane()).engine.replace(source,{from:0,to:0});
+  });
+  const before=page.getByText('Before',{exact:true});
+  await before.click();
+  const tables=page.locator('.md-table-preview table'),first=tables.nth(0),second=tables.nth(1);
+  await first.locator('.table-column-resize').first().press('Shift+ArrowRight');
+  await first.locator('.table-row-resize').nth(1).press('Shift+ArrowDown');
+  await second.locator('.table-column-resize').nth(1).press('Shift+ArrowRight');
+  await second.locator('.table-row-resize').nth(1).press('Shift+ArrowDown');
+  await second.locator('.table-row-resize').nth(1).press('Shift+ArrowDown');
+  const sizes=table=>table.evaluate(el=>({
+    columns:[...el.querySelectorAll('col')].map(col=>col.style.width),
+    rows:[...el.rows].map(row=>row.style.getPropertyValue('--table-row-height'))
+  }));
+  const original=await sizes(first),other=await sizes(second);
+  assert.ok(original.columns[0]&&original.rows[1]&&other.columns[0]&&other.rows[1]);
+  assert.notDeepEqual(original,other);
+
+  const firstHeader=first.locator('th').first().locator('.table-cell-content');
+  await firstHeader.click();
+  await first.getByRole('textbox').fill('Name');
+  await first.getByRole('textbox').press('Enter');
+  assert.equal(await firstHeader.textContent(),'Name');
+  assert.deepEqual(await sizes(first),original);
+  assert.deepEqual(await sizes(second),other);
+
+  // The Markdown editing path must carry over the same metadata.
+  await firstHeader.dblclick();
+  await page.evaluate(()=>{
+    const engine=paneViews.get(pane()).engine;
+    const from=engine.source().indexOf('Price');
+    engine.setSelection({from,to:from+5});
+  });
+  await page.keyboard.insertText('Cost');
+  await before.click();
+  await first.getByText('Cost',{exact:true}).waitFor();
+  assert.deepEqual(await sizes(first),original);
+
+  const block=page.locator('.editor-block.md-table').first();
+  await first.hover();
+  await block.getByRole('button',{name:'Add row',exact:true}).click();
+  assert.deepEqual(await sizes(first),{columns:original.columns,rows:[...original.rows,'']});
+  await first.hover();
+  await block.getByRole('button',{name:'Add column',exact:true}).click();
+  const grown={columns:[...original.columns,original.columns[1]],rows:[...original.rows,'']};
+  assert.deepEqual(await sizes(first),grown);
+  assert.deepEqual(await sizes(second),other);
+  await page.evaluate(()=>paneViews.get(pane()).engine.undo(false));
+  await before.click();
+  assert.deepEqual(await sizes(first),{columns:original.columns,rows:[...original.rows,'']});
+  await page.evaluate(()=>paneViews.get(pane()).engine.undo(true));
+  await before.click();
+  assert.deepEqual(await sizes(first),grown);
+
+  // Inserting in the middle keeps the old measurements attached to their cells.
+  await firstHeader.click({button:'right'});
+  await page.locator('#menu').getByText('Add row below',{exact:true}).click();
+  await before.click();
+  assert.deepEqual(await sizes(first),{columns:grown.columns,rows:[original.rows[0],'',original.rows[1],'']});
+  await firstHeader.click({button:'right'});
+  await page.locator('#menu').getByText('Add column right',{exact:true}).click();
+  await before.click();
+  const final={columns:[original.columns[0],...grown.columns],rows:[original.rows[0],'',original.rows[1],'']};
+  assert.deepEqual(await sizes(first),final);
+  await firstHeader.dblclick();
+  await page.evaluate(()=>{
+    const engine=paneViews.get(pane()).engine;
+    const at=engine.source().lastIndexOf('\n',engine.source().indexOf('Apple'))+1;
+    engine.setSelection({from:at,to:at});
+  });
+  await page.keyboard.insertText('| Inserted | | | |\n');
+  await before.click();
+  const withSourceRow={columns:final.columns,rows:[...final.rows.slice(0,2),'',...final.rows.slice(2)]};
+  assert.deepEqual(await sizes(first),withSourceRow);
+  await page.evaluate(()=>saveNow());
+  await page.reload();
+  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
+  await first.waitFor();
+  assert.deepEqual(await sizes(first),withSourceRow);
+  assert.deepEqual(await sizes(second),other);
+});
+
+test('resize lines fade in and out and stay visible all the way through a drag',async t=>{
+  const page=await open(t,{reducedMotion:'no-preference'});
+  page.setDefaultTimeout(5000);
+  await page.evaluate(()=>{
+    newNote();
+    paneViews.get(pane()).engine.replace('Before\n\n| One | Two |\n| --- | --- |\n| A | B |\n\nAfter',{from:0,to:0});
+  });
+  await page.getByText('Before',{exact:true}).click();
+  const handle=page.locator('.table-column-resize').first(),selector='.table-column-resize';
+  const opacity=()=>handle.evaluate(el=>getComputedStyle(el,'::after').opacity);
+  const waitForOpacity=value=>page.waitForFunction(([selector,value])=>getComputedStyle(document.querySelector(selector),'::after').opacity===value,[selector,value]);
+  assert.equal(await opacity(),'0');
+  assert.equal(await handle.evaluate(el=>getComputedStyle(el,'::after').transitionProperty),'opacity');
+  assert.ok(await handle.evaluate(el=>parseFloat(getComputedStyle(el,'::after').transitionDuration)>.1));
+  await handle.hover();
+  await waitForOpacity('1');
+  const box=await handle.boundingBox();
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height+15);
+  assert.equal(await handle.getAttribute('data-resizing'),'');
+  await waitForOpacity('1');
+  await page.mouse.up();
+  assert.equal(await handle.getAttribute('data-resizing'),null);
+  await waitForOpacity('0');
+});
+
 test('arrows move between table cells and enter and leave through the surrounding lines',async t=>{
   const page=await open(t);
   page.setDefaultTimeout(5000);
