@@ -10480,8 +10480,18 @@ function mountCanvas(view){
  const findBar=document.createElement('div');findBar.className='canvas-find';findBar.hidden=true;
  findBar.innerHTML='<input type="search" aria-label="Find on canvas" placeholder="Find on canvas…"><output aria-live="polite"></output><button type="button" data-prev title="Previous match" aria-label="Previous match">↑</button><button type="button" data-next title="Next match" aria-label="Next match">↓</button><button type="button" data-close title="Close search" aria-label="Close search">×</button>';
  surface.append(findBar);const findInput=$('input',findBar),findOutput=$('output',findBar);let findIndex=0,findMatches=[];
+ const searchIndex=new WeakMap();
+ function matchesCanvasItem(item,term){
+  const values=[item.text,item.caption,w.assets[item.asset]?.name,groups.get(item.groupId)?.model.label];
+  let cached=searchIndex.get(item);
+  if(!cached||values.some((v,i)=>v!==cached.values[i])){
+   cached={values,terms:values.map(value=>String(value||'').toLocaleLowerCase())};
+   searchIndex.set(item,cached);
+  }
+  return cached.terms.some(t=>t.includes(term));
+ }
  function stepCanvasFind(step=0){
-  const term=findInput.value.trim().toLocaleLowerCase();findMatches=term?items.filter(item=>[item.text,item.caption,w.assets[item.asset]?.name,groups.get(item.groupId)?.model.label].some(value=>String(value||'').toLocaleLowerCase().includes(term))):[];
+  const term=findInput.value.trim().toLocaleLowerCase();findMatches=term?items.filter(item=>matchesCanvasItem(item,term)):[];
   for(const button of $$('[data-prev],[data-next]',findBar))button.disabled=!findMatches.length;
   if(!findMatches.length){findIndex=0;findOutput.textContent=term?'0 matches':'';return;}
   findIndex=(findIndex+step+findMatches.length)%findMatches.length;const item=findMatches[findIndex],box=visualBox(item);
