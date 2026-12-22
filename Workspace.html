@@ -18435,7 +18435,7 @@ init=async function(){
  document.addEventListener('scroll',event=>{const region=event.target;if(!(region instanceof Element)||!region.matches(scrollRegions))return;if(!region.classList.contains('is-scrolling'))region.classList.add('is-scrolling');clearTimeout(scrollTimers.get(region));scrollTimers.set(region,setTimeout(()=>{region.classList.remove('is-scrolling');scrollTimers.delete(region);},850));},true);
  const tooltip=document.createElement('div');tooltip.className='workspace-tooltip';tooltip.hidden=true;tooltip.setAttribute('role','tooltip');tooltip.setAttribute('aria-hidden','true');
  const popover=typeof tooltip.showPopover==='function';if(popover)tooltip.setAttribute('popover','manual');document.body.append(tooltip);
- let target=null,oldTitle=null,hideTimer=0,tipText='',silentTitles=[];
+ let showTimer=0,keyboard=false,target=null,oldTitle=null,hideTimer=0,tipText='',silentTitles=[];
  new MutationObserver(records=>{
   if(target&&!target.isConnected)hide();
   const seen=new Set();
@@ -18456,7 +18456,7 @@ init=async function(){
   }
  }).observe(document.body,{childList:true,subtree:true,characterData:true});
  function hide(){
-  for(const {el,title} of silentTitles){if(el.getAttribute('title')==='')el.setAttribute('title',title);}
+  clearTimeout(showTimer);for(const {el,title} of silentTitles){if(el.getAttribute('title')==='')el.setAttribute('title',title);}
   silentTitles=[];
   if(target&&target.getAttribute('title')===''){if(oldTitle===null)target.removeAttribute('title');else target.setAttribute('title',oldTitle);}
   target=null;oldTitle=null;tipText='';tooltip.classList.remove('is-visible');clearTimeout(hideTimer);hideTimer=0;
@@ -18482,12 +18482,14 @@ init=async function(){
   tooltip.style.left=left+'px';tooltip.style.top=Math.max(8,below+size.height<=innerHeight-8?below:anchor.top-size.height-gap)+'px';
   requestAnimationFrame(()=>{if(target)tooltip.classList.add('is-visible');});
  }
- function start(node){if(target?.contains(node))return;const next=candidate(node);if(!next){if(node instanceof Element&&node.closest('.note-reading .editor,.note-reading .note-title')){const chain=[];for(let el=node.closest('[title]');el;el=el.parentElement?.closest?.('[title]')){chain.push(el);if(el.classList.contains('editor')||el.classList.contains('note-title'))break;}if(chain.length){hide();target=chain[0];oldTitle=chain[0].getAttribute('title');tipText='';silentTitles=chain.map(el=>({el,title:el.getAttribute('title')}));for(const el of chain)el.setAttribute('title','');return;}}hide();return;}if(next.node===target)return;hide();target=next.node;tipText=next.content;oldTitle=target.getAttribute('title');target.setAttribute('title','');show();}
+ function start(node){if(target?.contains(node))return;const next=candidate(node);if(!next){if(node instanceof Element&&node.closest('.note-reading .editor,.note-reading .note-title')){const chain=[];for(let el=node.closest('[title]');el;el=el.parentElement?.closest?.('[title]')){chain.push(el);if(el.classList.contains('editor')||el.classList.contains('note-title'))break;}if(chain.length){hide();target=chain[0];oldTitle=chain[0].getAttribute('title');tipText='';silentTitles=chain.map(el=>({el,title:el.getAttribute('title')}));for(const el of chain)el.setAttribute('title','');return;}}hide();return;}if(next.node===target)return;hide();target=next.node;tipText=next.content;oldTitle=target.getAttribute('title');target.setAttribute('title','');showTimer=setTimeout(show,180);}
  document.addEventListener('pointerover',event=>{if(event.pointerType==='touch'||event.buttons)return;if(target?.contains(event.target))return;start(event.target);},true);
  document.addEventListener('pointerout',event=>{if(target&&target.contains(event.target)&&!target.contains(event.relatedTarget))hide();},true);
- document.addEventListener('focusin',event=>{if(event.target.matches(':focus-visible'))start(event.target,true);},true);
+ document.addEventListener('focusin',event=>{if(keyboard&&event.target.matches(':focus-visible'))start(event.target,true);},true);
  document.addEventListener('focusout',event=>{if(target?.contains(event.target))hide();},true);
- for(const type of ['pointerdown','scroll','dragstart','close'])document.addEventListener(type,hide,true);
+ document.addEventListener('pointerdown',()=>keyboard=false,true);
+ document.addEventListener('keydown',e=>{keyboard=e.key==='Tab';if(!keyboard)hide();},true);
+ for(const type of ['input','pointerdown','scroll','dragstart','close'])document.addEventListener(type,hide,true);
  document.addEventListener('keydown',event=>{if(event.key==='Escape')hide();},true);window.addEventListener('resize',hide);window.addEventListener('blur',hide);
  // A tooltip should never survive removal of its triggering row, menu or dialog (handled in main observer).
 }
