@@ -1706,3 +1706,14 @@ test('untitled callouts expose their body without a title or fold control',async
  assert.equal(await editor.locator('[data-callout=head] .section-toggle').count(),0);
  assert.equal(await body.evaluate(el=>getComputedStyle(el).paddingTop),'8px');
 });
+
+test('backspace at the start of an empty callout removes its hidden header',async t=>{
+ const page=await open(t);await page.evaluate(()=>{
+  newNote();const engine=paneViews.get(pane()).engine,source='> [!callout]\n> ';
+  engine.replace(source,{from:0,to:0});engine.setSelection({from:source.length,to:source.length});
+ });
+ await page.keyboard.press('Backspace');
+ assert.equal(await page.evaluate(()=>paneViews.get(pane()).engine.source()),'');
+ await page.keyboard.type('/');
+ assert.equal(await page.evaluate(()=>paneViews.get(pane()).engine.source()),'/');
+});

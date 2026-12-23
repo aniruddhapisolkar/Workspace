@@ -4233,11 +4233,14 @@ function calloutDeletionRange(blocks,range){
  let {from,to}=range;
  for(let i=0;i<blocks.length;i++){
   const block=blocks[i];if(block.token.callout!=='body')continue;
-  const prefix=/^[ \t]*>/.exec(block.source);if(!prefix)continue;
-  const marker=block.start+prefix[0].length-1;
-  if(from>marker||to<=marker)continue;
+  const prefix=/^[ \t]*>[ \t]?/.exec(block.source);if(!prefix)continue;
   let first=i;while(first>0&&blocks[first].token.callout!=='head')first--;
   if(blocks[first]?.token.callout!=='head')continue;
+  // Removing any part of the quote prefix, or the hidden header's separator,
+  // removes the callout before its structural header can be stranded.
+  const prefixEnd=block.start+prefix[0].length;
+  const separatorStart=i===first+1?blocks[first].start+blocks[first].source.length:block.start;
+  if(from>=prefixEnd||to<=separatorStart)continue;
   let last=i;while(blocks[last+1]?.token.callout==='body')last++;
   from=Math.min(from,blocks[first].start);to=Math.max(to,blocks[last].start+blocks[last].source.length);
  }
