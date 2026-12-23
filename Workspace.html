@@ -4475,7 +4475,7 @@ function headingFoldPlan(change){
 
 function replaceEditorText(e, t = editorSelection(), o = "action") {
   e = e.replace(/\r\n?/g, "\n");
-  if(o==='typing'||o==='paste'){
+  if((o==='typing'||o==='paste')&&editorBlocks[editorBlockAt(t.from)]?.token.type!=='code'){
     const edit=arrowInputEdit(editorSource,e,t.from,t.to,arrowEscapeState);
     if(edit.changed){t={from:edit.from,to:edit.to};e=edit.text;}
   }
