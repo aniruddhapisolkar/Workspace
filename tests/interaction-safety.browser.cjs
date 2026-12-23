@@ -1225,3 +1225,35 @@ test('Home controls reveal in their own areas and follow their menu or scratchpa
   await waitOpacity(all,'0');
   assert.equal(await home.locator('.scratchpad').count(),1);
 });
+
+test('Focus menu combines writing focus with the former settings effects',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    newNote();
+    paneViews.get(pane()).engine.replace('First paragraph.\n\nSecond paragraph.',{from:0,to:0});
+    Object.assign(settings(),{focusMode:true,adaptiveInterface:true,paragraphSpotlight:true});
+    applySettings();
+  });
+  const effects=()=>page.evaluate(()=>['writing-focus','focus-mode','adaptive-interface','paragraph-spotlight'].map(name=>document.body.classList.contains(name)));
+  assert.deepEqual(await effects(),[false,false,false,false]);
+  await page.evaluate(()=>settingsDialog());
+  const settings=page.locator('#dialog');
+  assert.equal(await settings.getByText('Focus Mode',{exact:true}).count(),0);
+  assert.equal(await settings.getByLabel('Sticky note headings').count(),1);
+  assert.equal(await settings.getByLabel('Subtle state contrast').count(),1);
+  await settings.locator('.dialog-close').click();
+  const view=page.getByRole('button',{name:'View options · Write',exact:true});
+  await view.click();
+  const focus=page.locator('#menu [role=menuitemcheckbox]').filter({hasText:'Focus'});
+  await focus.click();
+  assert.deepEqual(await effects(),[true,true,true,true]);
+  assert.equal(await focus.getAttribute('aria-checked'),'true');
+  await focus.click();
+  assert.deepEqual(await effects(),[false,false,false,false]);
+  assert.equal(await focus.getAttribute('aria-checked'),'false');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press(process.platform==='darwin'?'Meta+Shift+Enter':'Control+Shift+Enter');
+  assert.deepEqual(await effects(),[true,true,true,true]);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await effects(),[false,false,false,false]);
+});

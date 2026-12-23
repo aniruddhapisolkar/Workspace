@@ -389,11 +389,21 @@ test('scratchpad movement is clamped to its home pane even when it is resized', 
   assert.deepEqual(plain(ctx.scratchpadPosition(100,90,1000,700,680,480)),{x:100,y:90});
 });
 
-test('Focus Mode migrates prior options and always activates or disables both effects', () => {
-  const prefs={adaptiveInterface:false,paragraphSpotlight:true},classes=new Map(),ctx=vm.createContext({settings:()=>prefs,document:{body:{classList:{toggle:(key,value)=>classes.set(key,value)}}},stickyHeadingViews:[]});
+test('Focus view controls both former app-wide effects and removes legacy preferences', () => {
+  const prefs={focusMode:true,adaptiveInterface:true,paragraphSpotlight:true,stickyNoteHeadings:true};
+  const classes=new Map(),ctx=vm.createContext({settings:()=>prefs,document:{body:{classList:{toggle:(key,value)=>classes.set(key,value)}}},stickyHeadingViews:[],writingFocusPane:null});
   vm.runInContext(section('const quietDesignSettings=', 'function appearanceSettingsHTML('),ctx);
-  ctx.applyQuietDesignSettings();assert.equal(prefs.focusMode,true);assert.equal('adaptiveInterface' in prefs,false);assert.equal('paragraphSpotlight' in prefs,false);assert.equal(classes.get('adaptive-interface'),true);assert.equal(classes.get('paragraph-spotlight'),true);
-  prefs.focusMode=false;ctx.applyQuietDesignSettings();assert.equal(classes.get('adaptive-interface'),false);assert.equal(classes.get('paragraph-spotlight'),false);
+  ctx.applyQuietDesignSettings();
+  assert.equal(classes.get('adaptive-interface'),false);
+  assert.equal(classes.get('paragraph-spotlight'),false);
+  assert.equal(classes.get('sticky-headings'),true);
+  assert.equal('focusMode' in prefs,false);
+  assert.equal('adaptiveInterface' in prefs,false);
+  assert.equal('paragraphSpotlight' in prefs,false);
+  ctx.writingFocusPane={};
+  ctx.applyQuietDesignSettings();
+  assert.equal(classes.get('adaptive-interface'),true);
+  assert.equal(classes.get('paragraph-spotlight'),true);
 });
 
 test('rendered markdown tables keep native table layout and subtle cell borders', () => {

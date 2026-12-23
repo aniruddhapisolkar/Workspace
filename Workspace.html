@@ -318,10 +318,10 @@ input.canvas-filename:focus{outline:1px solid var(--muted);outline-offset:2px}
 .canvas-card[data-frameless=true][data-image-card=true]>.canvas-preview{background:none;border-radius:0}
 .canvas-card[data-frameless=true][data-image-card=true]>.canvas-field:not(:focus):not(:hover){background:transparent;border-color:transparent}
 .canvas-dimension-tip{position:absolute;z-index:6;pointer-events:none;padding:4px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--side);color:var(--muted);font:12px var(--font);white-space:nowrap;box-shadow:0 3px 12px color-mix(in srgb,var(--shadow-ink) 13%,transparent)}
-body.adaptive-interface .pane:has(.source-editor:focus) :is(.pane-top,.statusbar,.tabs) {transition:opacity .34s ease}
-body.adaptive-interface .pane:has(.source-editor:focus) :is(.pane-top,.statusbar,.tabs):not(:hover):not(:focus-within){opacity:.38}
-body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]{transition:opacity .25s ease}
-body.paragraph-spotlight .source-editor:focus:has(>.md-active)>[data-md-block]:not(.md-active):not(:hover){opacity:.48}
+body.adaptive-interface .pane.focused:has(.source-editor:focus) :is(.pane-top,.statusbar,.tabs) {transition:opacity .34s ease}
+body.adaptive-interface .pane.focused:has(.source-editor:focus) :is(.pane-top,.statusbar,.tabs):not(:hover):not(:focus-within){opacity:.38}
+body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[data-md-block]{transition:opacity .25s ease}
+body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[data-md-block]:not(.md-active):not(:hover){opacity:.48}
 .editor table,.canvas-markdown-content table{border-collapse:collapse;border:1px solid var(--line);width:auto;min-width:0;font-size:inherit}
 .editor table :is(th,td),.canvas-markdown-content table :is(th,td){border:1px solid var(--line);background:transparent;padding:6px 10px;min-width:0;vertical-align:top}
 .editor table thead,.canvas-markdown-content table thead{border-bottom:1px solid var(--line)}
@@ -15402,7 +15402,7 @@ function updatePaneViewButton(el,p){
 }
 function setPaneViewMode(mode,keepMenu=false){
  const p=pane(),view=paneViews.get(p);if(!keepMenu)closeMenu();if(!view?.note)return;
- if(mode==='focus'){if(writingFocusPane!==p)toggleWritingFocus(true,keepMenu);return;}
+ if(mode==='focus'){toggleWritingFocus(writingFocusPane!==p,keepMenu);return;}
  if(writingFocusPane)toggleWritingFocus(false,keepMenu);
  if(view.engine&&!view.embeddedViewer&&['write','read'].includes(mode)&&noteReading(p)!==(mode==='read'))toggleNoteReading(mode==='read',keepMenu);
 }
@@ -15410,6 +15410,7 @@ function syncWritingFocus(){
  const current=pane(),note=noteBy(current?.active),view=paneViews.get(current);
  if(writingFocusPane&&(current!==writingFocusPane||!note))writingFocusPane=null;
  const enabled=!!writingFocusPane,fileFocus=enabled&&(isCanvasFile(note)||isMediaFile(note)||!!view?.embeddedViewer);document.body.classList.toggle('writing-focus',enabled);document.body.classList.toggle('file-focus',fileFocus);
+ applyQuietDesignSettings();
  if(enabled||focusExitControl){
   if(!focusExitControl){const exit=document.createElement('button');exit.type='button';exit.id='focus-writing-exit';exit.className='focus-exit';exit.title='Exit focus view';exit.onclick=()=>toggleWritingFocus(false);focusExitControl=exit;}
   const parent=fileFocus&&view?$('.pane-top',view.el)||document.body:document.body;
@@ -16108,9 +16109,18 @@ function appendWorkloadWarning(container,w,key){
  container.append(warning);return warning;
 }
 function refreshPlanningViews(){for(const view of paneViews.values())if(view.active===CALENDAR_TAB)view.updateCalendarTask?.(null,null);}
-const quietDesignSettings=[['focusMode','focus-mode','Focus Mode'],['stickyNoteHeadings','sticky-headings','Sticky note headings']];
-function normalizeFocusMode(prefs){if(typeof prefs.focusMode!=='boolean')prefs.focusMode=prefs.adaptiveInterface===true||prefs.paragraphSpotlight===true;delete prefs.adaptiveInterface;delete prefs.paragraphSpotlight;return prefs.focusMode;}
-function applyQuietDesignSettings(){const enabled=normalizeFocusMode(settings());for(const [key,cls]of quietDesignSettings)document.body.classList.toggle(cls,settings()[key]===true);document.body.classList.toggle('adaptive-interface',enabled);document.body.classList.toggle('paragraph-spotlight',enabled);for(const refresh of stickyHeadingViews)refresh();}
+const quietDesignSettings=[['stickyNoteHeadings','sticky-headings','Sticky note headings']];
+function applyQuietDesignSettings(){
+ const prefs=settings();
+ // The old app-wide preference is now controlled by the active pane's Focus view.
+ delete prefs.focusMode;delete prefs.adaptiveInterface;delete prefs.paragraphSpotlight;
+ const enabled=!!writingFocusPane;
+ document.body.classList.toggle('focus-mode',enabled);
+ document.body.classList.toggle('adaptive-interface',enabled);
+ document.body.classList.toggle('paragraph-spotlight',enabled);
+ for(const [key,cls]of quietDesignSettings)document.body.classList.toggle(cls,prefs[key]===true);
+ for(const refresh of stickyHeadingViews)refresh();
+}
 function appearanceSettingsHTML(){return '<div class="dialog-row"><label for="subtle-hierarchy">Subtle state contrast</label><input id="subtle-hierarchy" type="checkbox" '+(settings().subtleHierarchy===true?'checked':'')+'></div><p class="quiet-setting-hint">Neutral highlights for active items, selections, and keyboard focus.</p>'+quietDesignSettings.map(([key,cls,label])=>'<div class="dialog-row"><label for="'+cls+'">'+label+'</label><input id="'+cls+'" type="checkbox" '+(settings()[key]===true?'checked':'')+'></div>').join('');}
 function wireAppearanceSettings(){$('#subtle-hierarchy').onchange=event=>{settings().subtleHierarchy=event.target.checked;document.body.classList.toggle('subtle-hierarchy',event.target.checked);changed(null,false);};for(const [key,cls]of quietDesignSettings){$('#'+cls).onchange=event=>{settings()[key]=event.target.checked;applyQuietDesignSettings();changed(null,false);};}}
 function setCalendarOffHours(collapsed){
