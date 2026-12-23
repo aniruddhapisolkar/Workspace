@@ -1296,7 +1296,7 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 @media(any-hover:hover){.home-actions{--home-action-idle:0}}
 body[data-pane-input="mouse"] .home-actions{--home-action-idle:0}
 body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
-.home-action-region:is(:hover,:has(button:focus-visible),:has(button[aria-expanded=true])) button{opacity:1}
+.pane-home:is(:hover,:focus-within,.menu-open) .home-actions button{opacity:1}
 @media(prefers-reduced-motion:no-preference){.home-actions button{transition:opacity var(--motion-pane-menu) ease-in-out,color var(--motion-fast) var(--motion-ease)}}
 .home-fullscreen{width:36px;height:36px;background:var(--side);border:1px solid var(--line);color:var(--muted)}
 .home-fullscreen:hover,.home-fullscreen:focus-visible{color:var(--text);border-color:var(--muted)}
@@ -1533,11 +1533,11 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tabs>.icon{flex:0 0 25px;width:25px;height:25px;margin:0}
 .pane-menu-controls{display:flex;align-items:center;align-self:stretch;flex:none;gap:3px;padding-inline:26px 8px;margin-inline:-4px -8px}
 .pane-menu-controls>.pane-view-trigger{height:28px;margin:0;padding:2px 6px;flex:none}
-.pane-menu-controls>[data-pane-hover-menu]{opacity:var(--pane-menu-idle-opacity,1)}
+.pane-menu-controls>[data-action="note-menu"]{opacity:var(--pane-menu-idle-opacity,1)}
 @media(any-hover:hover){.pane-menu-controls{--pane-menu-idle-opacity:0}}
 body[data-pane-input="mouse"] .pane-menu-controls{--pane-menu-idle-opacity:0}
 body[data-pane-input="touch"] .pane-menu-controls{--pane-menu-idle-opacity:1}
-.pane-menu-controls.is-hover-zone>[data-pane-hover-menu],.pane-menu-controls:is(:hover,:has(>[data-pane-hover-menu]:is(:focus-visible,[aria-expanded="true"]:not([data-pane-menu-closing]))))>[data-pane-hover-menu]{opacity:1}
+.pane-menu-controls.is-hover-zone>[data-action="note-menu"],.pane-menu-controls:is(:hover,:has(>[data-action="note-menu"]:is(:focus-visible,[aria-expanded="true"]:not([data-pane-menu-closing]))))>[data-action="note-menu"]{opacity:1}
 @media(prefers-reduced-motion:no-preference){
  .pane-menu-controls>[data-pane-hover-menu]{transition:opacity var(--motion-pane-menu) ease-in-out}
 }
@@ -1856,7 +1856,7 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
 <div id="search-box"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
-<div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn"></button></div>
+<div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" data-action="passwords" title="Passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
 <div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"></div>
@@ -13274,6 +13274,7 @@ function resetPaneToolbarHover(){
  currentMenuButton.setAttribute('aria-expanded','false');
 }
 function showPaneToolbarMenu(button,{hover=false,focus=true,enterOpacity}={}){
+ if(button.id==='files-menu-btn'){filesMenu(button,{hover,focus,enterOpacity});return;}
  const index=Number(button.dataset.pane);
  const options={hover,focus,enterOpacity,activatePane:()=>{if(currentPane!==index)focusPane(index);}};
  if(button.dataset.action==='pane-menu')paneMenu(button,index,options);
@@ -13416,7 +13417,7 @@ function unusedAttachmentAssets(w=workspace()){
  return Object.values(w.assets).filter(asset=>!used.has(asset.id)).sort((a,b)=>(a.name||'').localeCompare(b.name||'',undefined,{numeric:true}));
 }
 function attachmentSizeLabel(bytes){if(!Number.isFinite(bytes)||bytes<=0)return 'Size unavailable';if(bytes>=1048576)return (bytes/1048576).toFixed(1)+' MB';if(bytes>=1024)return Math.round(bytes/1024)+' KB';return bytes+' B';}
-function filesMenu(e){
+function filesMenu(e,options={}){
  menuAt([
   {text:'Collapse all folders',icon:'folder',run:collapseSidebarFolders},
   {text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog},
@@ -13424,7 +13425,7 @@ function filesMenu(e){
   {text:'Import folder…',icon:'folder',run:()=>$('#folder-input').click()},
   {text:'Export selected files…',icon:'download',disabled:!selected.size,run:()=>exportDialog([...selected])},
   {text:'Keyboard shortcuts',icon:'help',run:helpDialog}
- ],e);
+ ],e,null,options);
 }
 function emptyFolderCandidates(w){
  const blocked=new Set(w.notes.map(n=>n.folder)),byId=new Map(w.folders.map(f=>[f.id,f]));
@@ -14861,7 +14862,7 @@ document.addEventListener('click',e=>{const fmt=e.target.closest('[data-format]'
  if(act==='passwords')openPasswordManager();else if(act==='new-tab'){
   if(document.activeElement.matches('.note-title,.canvas-title'))document.activeElement.blur();
   openNewTab();
- }else if(act==='new-note')newNote();else if(act==='new-folder')createFolder();else if(act==='new-canvas')newCanvas();else if(act==='files'){sidebarSearchFolder=null;clearSelections();searchMode=false;trashMode=false;query='';$('#search-input').value='';renderTree();}else if(act==='search'){searchMode=true;setSidebarHidden(false);renderTree();$('#search-input').focus();}else if(act==='trash'){toggleTrashTree();}else if(act==='files-menu')filesMenu(e);else if(act==='settings')settingsDialog();else if(act==='workspaces')workspaceDialog();else if(act==='pane-menu'||act==='note-menu'){
+ }else if(act==='new-note')newNote();else if(act==='new-folder')createFolder();else if(act==='new-canvas')newCanvas();else if(act==='files'){sidebarSearchFolder=null;clearSelections();searchMode=false;trashMode=false;query='';$('#search-input').value='';renderTree();}else if(act==='search'){searchMode=true;setSidebarHidden(false);renderTree();$('#search-input').focus();}else if(act==='trash'){toggleTrashTree();}else if(act==='files-menu'){if(currentMenuButton===b&&isPaneToolbarHoverOpen())focusPaneToolbarMenu({keepHover:e.detail>0});else showPaneToolbarMenu(b);}else if(act==='settings')settingsDialog();else if(act==='workspaces')workspaceDialog();else if(act==='pane-menu'||act==='note-menu'){
   if(currentMenuButton===b&&isPaneToolbarHoverOpen())focusPaneToolbarMenu({keepHover:e.detail>0});
   else showPaneToolbarMenu(b);
  }else if(act==='insert-content'){rememberSelection();noteInsertMenu(e);}else if(act==='sidebar'){toggleSidebar();}else if(act==='back')travel(-1);else if(act==='forward')travel(1);else if(act==='restore-selection')restoreTrashSelection();else if(act==='delete-selection')deleteWorkspaceSelection();else if(act==='clear-selection'){clearSelections();renderTree();}else if(act==='export-selected')exportDialog([...selected]);else if(act==='move-selected')moveDialog([...selected]);});

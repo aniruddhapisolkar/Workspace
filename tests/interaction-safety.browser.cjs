@@ -1254,38 +1254,21 @@ test('Home controls reveal in their own areas and follow their menu or scratchpa
     return nodes.length>0&&nodes.every(el=>getComputedStyle(el).opacity===expected);
   },{selector:locator,expected});
   const all='.pane.focused .home-actions button';
-  await page.mouse.move(400,350);
+  await page.locator('#sidebar').hover();
   await waitOpacity(all,'0');
-  const left=await home.locator('.home-scratch-region').boundingBox();
-  const scratchBounds=await scratch.boundingBox();
-  assert.ok(scratchBounds.y-left.y>=60);
-  assert.ok(left.x+left.width-(scratchBounds.x+scratchBounds.width)>=52);
+  await home.hover({position:{x:200,y:200}});
+  await waitOpacity(all,'1');
   assert.equal(await scratch.getAttribute('title'),null);
-  await page.mouse.move(left.x+2,left.y+2);
-  await waitOpacity('.pane.focused .home-scratch-trigger','1');
-  assert.equal(await fullscreen.evaluate(el=>getComputedStyle(el).opacity),'0');
   await scratch.hover();
   await page.waitForTimeout(320);
   assert.equal(await page.locator('.workspace-tooltip').isVisible(),false);
   await scratch.click();
   await home.locator('.scratchpad').waitFor();
-  await page.mouse.move(400,350);
-  await waitOpacity(all,'0');
-  await page.mouse.move(left.x+2,left.y+2);
-  await waitOpacity('.pane.focused .home-scratch-trigger','1');
-
-  const right=await home.locator('.home-wallpaper-region').boundingBox();
-  const fullscreenBounds=await fullscreen.boundingBox();
-  assert.ok(fullscreenBounds.y-right.y>=60);
-  assert.ok(fullscreenBounds.x-right.x>=52);
-  await page.mouse.move(right.x+2,right.y+2);
-  await waitOpacity('.pane.focused .home-wallpaper-region button','1');
-  await waitOpacity('.pane.focused .home-scratch-trigger','0');
+  await waitOpacity(all,'1');
   await wallpaper.click();
   await menu.getByRole('menuitem',{name:'Replace wallpaper…'}).hover();
-  await waitOpacity('.pane.focused .home-wallpaper-region button','1');
-  await page.mouse.move(400,350);
-  await page.mouse.click(400,350);
+  await waitOpacity(all,'1');
+  await page.locator('#sidebar').click({position:{x:10,y:100}});
   await menu.waitFor({state:'hidden'});
   await waitOpacity(all,'0');
   assert.equal(await home.locator('.scratchpad').count(),1);
@@ -1527,33 +1510,26 @@ test('pane Back and Forward arrow buttons show no hover tooltip',async t=>{
   }
 });
 
-test('note editor chevron and three-dot menus reveal from a wider hover zone',async t=>{
+test('chevron and sidebar options are visible and their menus open on direct hover',async t=>{
   const page=await open(t,{viewport:{width:1280,height:800}});
   await page.evaluate(()=>newNote());
-  const body=page.getByRole('textbox',{name:'Note body'});
-  const controls=page.locator('.pane.focused .pane-menu-controls');
-  const waitForControls=opacity=>page.waitForFunction(opacity=>{
-    const buttons=[...document.querySelectorAll('.pane.focused .pane-menu-controls button')];
-    return buttons.length===2&&buttons.every(button=>getComputedStyle(button).opacity===opacity);
-  },opacity);
-  await body.hover();
-  await waitForControls('0');
-  const box=await controls.boundingBox();
-  assert.ok(box.width<110&&Math.abs(box.height-44)<1,'the wider hover zone does not change the toolbar layout');
-  await page.mouse.move(box.x-440,box.y+box.height+140);
-  await waitForControls('1');
-  assert.equal(await page.locator('#menu').isVisible(),false,'merely hovering the wider diagonal zone does not open a menu');
-  await page.mouse.move(box.x-520,box.y+box.height/2);
-  await waitForControls('0');
-  await page.mouse.move(box.x+20,box.y+box.height+140);
-  await waitForControls('1');
-  await page.mouse.move(box.x+20,box.y+box.height+200);
-  await waitForControls('0');
-  assert.equal(await controls.locator('button').first().evaluate(button=>getComputedStyle(button).opacity),'0','the hover zone remains bounded rather than revealing across the whole toolbar');
-  await page.mouse.move(box.x-440,box.y+box.height+140);
-  await waitForControls('1');
-  await page.locator('.pane.focused [data-action=pane-menu]').click();
-  assert.equal(await page.locator('#menu').isVisible(),true,'the chevron still opens its menu from the normal button area');
+  const menu=page.locator('#menu'),chevron=page.locator('.pane.focused [data-action=pane-menu]'),sidebar=page.locator('#files-menu-btn');
+  await page.getByRole('textbox',{name:'Note body'}).hover();
+  assert.equal(await chevron.evaluate(el=>getComputedStyle(el).opacity),'1');
+  assert.equal(await sidebar.evaluate(el=>getComputedStyle(el).opacity),'1');
+  assert.equal(await menu.isVisible(),false);
+  await chevron.hover();
+  await menu.waitFor({state:'visible'});
+  await page.getByRole('textbox',{name:'Note body'}).hover();
+  await menu.waitFor({state:'hidden'});
+  await sidebar.hover();
+  await menu.waitFor({state:'visible'});
+  assert.equal(await sidebar.getAttribute('aria-expanded'),'true');
+  await menu.getByRole('menuitem',{name:'Collapse all folders'}).hover();
+  assert.equal(await menu.isVisible(),true);
+  await page.getByRole('textbox',{name:'Note body'}).hover();
+  await menu.waitFor({state:'hidden'});
+  assert.equal(await sidebar.getAttribute('aria-expanded'),'false');
 });
 
 
