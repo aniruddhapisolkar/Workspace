@@ -2771,3 +2771,15 @@ test('deleting any callout quote marker removes the entire callout',()=>{
  assert.deepEqual(plain(ctx.calloutDeletionRange(blocks,{from:19,to:20})),{from:7,to:36});
  assert.deepEqual(plain(ctx.calloutDeletionRange(blocks,{from:22,to:23})),{from:22,to:23});
 });
+
+test('callout editing handles empty deletion, multiline input and exit',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(section('function calloutKeyEdit(', 'function calloutPasteText('),ctx);
+ const head={start:0,source:'> [!callout]',token:{callout:'head'}};
+ const blank={start:13,source:'> ',token:{callout:'body'}};
+ assert.deepEqual(plain(ctx.calloutKeyEdit([head,blank],1,{from:15,to:15},'deleteContentBackward')),{from:0,to:15,text:''});
+ const first={start:13,source:'> hello',token:{callout:'body'}},last={start:21,source:'> ',token:{callout:'body'}};
+ assert.deepEqual(plain(ctx.calloutKeyEdit([head,first,last],1,{from:20,to:20},'insertParagraph')),{from:20,to:20,text:'\n> '});
+ assert.deepEqual(plain(ctx.calloutKeyEdit([head,first,last],2,{from:23,to:23},'insertParagraph')),{from:20,to:23,text:'\n\n'});
+ assert.deepEqual(plain(ctx.calloutKeyEdit([head,first,last],2,{from:23,to:23},'deleteContentBackward')),{from:20,to:23,text:''});
+});

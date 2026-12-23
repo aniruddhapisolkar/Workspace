@@ -1145,6 +1145,9 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .source-editor>.editor-block[data-callout=head]:is(.callout-last,.callout-collapsed){border-radius:var(--radius-md)}
 .source-editor>.editor-block[data-callout=body].callout-last{margin-bottom:var(--reading-gap,.85em)}
 .source-editor>.editor-block[data-callout=body]:not(.md-active){color:var(--text)}
+.source-editor>.editor-block[data-callout=body]>.md-marker{display:none!important}
+.source-editor>.editor-block[data-callout=head].callout-untitled + [data-callout=body]{padding-top:16px}
+.source-editor>.editor-block[data-callout=body].callout-last{padding-bottom:16px}
 .note-reading .editor>.section-hidden.callout-hidden{display:none!important}.note-reading .editor [data-callout=head]>.section-toggle{display:flex!important}
 .note-reading .callout-untitled:not(.callout-collapsed)::after{opacity:0!important}
 
@@ -1211,7 +1214,7 @@ input[type=checkbox]:hover:not(:disabled){border-color:var(--text)}input[type=ch
  --scrim:rgb(0 0 0 / .42);--now:#ca9b66;
  --compact-icon:14px;--standard-icon:16px;
 }
-body{--callout-fill:#232321;--file-row-selection:#35332e;--file-row-multiselection:#272727;--file-row-selected-text:#d4d2ca}
+body{--callout-fill:#333333;--file-row-selection:#35332e;--file-row-multiselection:#272727;--file-row-selected-text:#d4d2ca}
 body.subtle-hierarchy{--select:#2b2a27;--file-row-multiselection:#242424}
 
 @media screen{
@@ -4042,7 +4045,7 @@ function editorBlockHTML(e) {
       qBorder = o.quoteBorderPrefix || (o.quotePrefix || "").slice(indRaw.length),
       e = o.quotePrefix || "",
       n = t.slice(e.length);
-    if (!o.quoteHeading) return indentMarker(indRaw) + marker(qBorder) + (o.callout==='body'?quotedListHTML(n,e.start+o.quotePrefix.length)??inlineSource(n):inlineSource(n));
+    if (!o.quoteHeading) return indentMarker(indRaw) + marker(qBorder) + (o.callout==='body'?(quotedListHTML(n,e.start+o.quotePrefix.length)??(n?inlineSource(n):'<br data-md-placeholder>')):inlineSource(n));
     const a = n.match(/^(#{1,6})(?:[ \t]+|$)/)[0];
     let i = n.slice(a.length),
       s = i.match(/[ \t]+#+[ \t]*$/)?.[0] || "";
@@ -4109,6 +4112,7 @@ function editorSelection() {
 
 function isEditorMarkerHidden(block, marker) {
   if (!marker.firstChild) return true;
+  if(block.dataset.callout==='body'&&marker.parentElement===block)return true;
   if (marker.parentElement?.classList.contains("md-highlight")) return true;
   const inline = marker.closest(".md-inline");
   if (inline) return !(inline.classList.contains("md-inline-active") && marker.parentElement === inline);
@@ -4140,8 +4144,8 @@ function editorDOMPoint(e) {
     node: n,
     offset: 0
   };
-  const marker = primaryDocument() ? r.node.parentElement?.closest(".md-marker") : null;
-  if (marker && isEditorMarkerHidden(n, marker)) {
+  const marker = r.node.parentElement?.closest(".md-marker");
+  if (marker && (primaryDocument() || n.dataset.callout==='body') && isEditorMarkerHidden(n, marker)) {
     const t = document.createTreeWalker(n, NodeFilter.SHOW_TEXT),
       o = [];
     for (; t.nextNode();) {
@@ -4245,6 +4249,28 @@ function calloutDeletionRange(blocks,range){
   from=Math.min(from,blocks[first].start);to=Math.max(to,blocks[last].start+blocks[last].source.length);
  }
  return {from,to};
+}
+function calloutKeyEdit(blocks,index,range,inputType){
+ const block=blocks[index];if(!block||block.token.callout!=='body'||range.from!==range.to)return null;
+ const prefix=/^[ \t]*>[ \t]?/.exec(block.source);if(!prefix)return null;
+ let first=index;while(first>0&&blocks[first].token.callout!=='head')first--;
+ if(blocks[first]?.token.callout!=='head')return null;
+ let last=index;while(blocks[last+1]?.token.callout==='body')last++;
+ const pos=range.from,start=block.start+prefix[0].length,end=block.start+block.source.length;
+ const empty=!block.source.slice(prefix[0].length).trim();
+ if(inputType==='deleteContentBackward'&&pos<=start){
+  if(first+1===last&&empty)return {from:blocks[first].start,to:end,text:''};
+  if(index>first+1){const previous=blocks[index-1];return {from:previous.start+previous.source.length,to:start,text:''};}
+  return {from:pos,to:pos,text:''};
+ }
+ if(inputType==='insertParagraph'){
+  const hasOtherContent=blocks.slice(first+1,last+1).some((item,i)=>first+1+i!==index&&item.source.replace(/^[ \t]*>[ \t]?/,'').trim());
+  if(empty&&index===last&&hasOtherContent){
+   const previous=blocks[index-1];return {from:previous.start+previous.source.length,to:end,text:'\n\n'};
+  }
+  return {from:pos,to:pos,text:'\n'+prefix[0]};
+ }
+ return null;
 }
 function calloutPasteText(text,selection,blocks,indexAt){
  const start=blocks[indexAt(selection.from)],end=blocks[indexAt(selection.to)];
@@ -4504,6 +4530,8 @@ function handleEditorInput(e) {
   if (!editing || !e.target.closest(".note-body") || editorComposition || e.isComposing) return;
   justIndented = false;
   const t = editorSelection();
+  const calloutEdit=calloutKeyEdit(editorBlocks,editorBlockAt(t.from),t,e.inputType);
+  if(calloutEdit){e.preventDefault();if(calloutEdit.from!==calloutEdit.to||calloutEdit.text)replaceEditorText(calloutEdit.text,{from:calloutEdit.from,to:calloutEdit.to});return;}
   const highlightDelete=highlightCaretDeletion(t,e.inputType);
   if(highlightDelete){e.preventDefault();if(highlightDelete.from!==highlightDelete.to)replaceEditorText('',highlightDelete);return;}
   if ((e.inputType === "deleteContentBackward" || e.inputType === "deleteContentForward") && deleteHorizontalRule(t, e.inputType === "deleteContentBackward")) {
