@@ -1580,6 +1580,9 @@ body[data-pane-input="touch"] .pane-menu-controls{--pane-menu-idle-opacity:1}
 .ws-nav-row.ws-nav-current{background:transparent!important;box-shadow:none!important}
 #tree .tree-row.ws-nav-overlay{background:transparent!important;box-shadow:none!important}
 #tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--select)!important}
+.vault-tree .ws-nav-row.ws-nav-overlay{background:transparent!important;box-shadow:none!important}
+.vault-tree .ws-nav-row:hover{color:var(--text)}
+.vault-tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--select)!important}
 body:not(.light) #tree .ws-nav-pill{background:var(--file-row-selection)}
 body:not(.light) #tree .note-row:is(.current,.selected){color:var(--file-row-selected-text)}
 body:not(.light) #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--file-row-multiselection)!important}
@@ -19053,7 +19056,7 @@ const wsNavScopes=[
  ['.workspace-list','.workspace-open',false],
  ['.layout-rows','.layout-restore',true],
  ['#favorites','.favorite-row',false],
- ['.vault-tree','.vault-root,.tree-row',false],
+ ['.vault-tree','.vault-root,.tree-row',true],
  ['#tree','.tree-row',true],
  ['.side-nav','.nav-item',false]
 ];
@@ -19251,7 +19254,7 @@ function installWorkspaceControls(){
   // Virtualized trees and nested lists render their state on each actual row,
   // never behind an unrelated row or the controls beside it.
   const rows=[...group.querySelectorAll(spec[1])].filter(visible),next=new Set(rows);
-  const overlay=group.matches('#menu,#slash-menu')||group.id==='tree';
+  const overlay=group.matches('#menu,#slash-menu,.vault-tree')||group.id==='tree';
   if(overlay)positionGroup(group);
   for(const row of state.rows)if(!next.has(row)){mark(row,'ws-nav-row',false);mark(row,'ws-nav-overlay',false);mark(row,'ws-nav-current',false);}
   const focused=rows.find(row=>row.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'));
@@ -19418,7 +19421,7 @@ function installWorkspaceControls(){
   if(event.pointerType==='touch'||event.buttons)return;
   const group=event.target.closest?.(wsNavSelector);
   if(!group)return;
-  const spec=wsNavScopes.find(spec=>group.matches(spec[0]));if(!spec?.[2]||!group.matches('#menu,#slash-menu,#tree'))return;
+  const spec=wsNavScopes.find(spec=>group.matches(spec[0]));if(!spec?.[2]||!group.matches('#menu,#slash-menu,#tree,.vault-tree'))return;
   const state=states.get(group);if(!state)return;
   const node=event.type==='pointerout'?event.relatedTarget:event.target;
   state.hover=node&&group.contains(node)?[...state.rows].find(row=>row.contains(node))||null:null;
