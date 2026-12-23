@@ -1192,9 +1192,16 @@ test('Home controls reveal in their own areas and follow their menu or scratchpa
   await page.mouse.move(400,350);
   await waitOpacity(all,'0');
   const left=await home.locator('.home-scratch-region').boundingBox();
+  const scratchBounds=await scratch.boundingBox();
+  assert.ok(scratchBounds.y-left.y>=60);
+  assert.ok(left.x+left.width-(scratchBounds.x+scratchBounds.width)>=52);
+  assert.equal(await scratch.getAttribute('title'),null);
   await page.mouse.move(left.x+2,left.y+2);
   await waitOpacity('.pane.focused .home-scratch-trigger','1');
   assert.equal(await fullscreen.evaluate(el=>getComputedStyle(el).opacity),'0');
+  await scratch.hover();
+  await page.waitForTimeout(320);
+  assert.equal(await page.locator('.workspace-tooltip').isVisible(),false);
   await scratch.click();
   await home.locator('.scratchpad').waitFor();
   await page.mouse.move(400,350);
@@ -1203,6 +1210,9 @@ test('Home controls reveal in their own areas and follow their menu or scratchpa
   await waitOpacity('.pane.focused .home-scratch-trigger','1');
 
   const right=await home.locator('.home-wallpaper-region').boundingBox();
+  const fullscreenBounds=await fullscreen.boundingBox();
+  assert.ok(fullscreenBounds.y-right.y>=60);
+  assert.ok(fullscreenBounds.x-right.x>=52);
   await page.mouse.move(right.x+2,right.y+2);
   await waitOpacity('.pane.focused .home-wallpaper-region button','1');
   await waitOpacity('.pane.focused .home-scratch-trigger','0');

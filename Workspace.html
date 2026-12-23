@@ -1297,8 +1297,8 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .home-start:hover{color:var(--text)}
 .home-actions{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:3}
 .home-action-region{display:flex;align-items:flex-end;pointer-events:auto}
-.home-scratch-region{padding:24px 28px 16px 16px}
-.home-wallpaper-region{flex-direction:column;gap:8px;padding:24px 16px 16px 28px}
+.home-scratch-region{padding:64px 56px 16px 16px}
+.home-wallpaper-region{flex-direction:column;gap:8px;padding:64px 16px 16px 56px}
 .home-actions button{opacity:var(--home-action-idle,1)}
 @media(any-hover:hover){.home-actions{--home-action-idle:0}}
 body[data-pane-input="mouse"] .home-actions{--home-action-idle:0}
@@ -9640,7 +9640,7 @@ function mountHome(paneEl,w){
   start.onclick=event=>{event.preventDefault();openNote(startNote.id,+paneEl.dataset.pane);};home.append(start);
  }
  const scratch=calButton('',()=>{focusPane(+paneEl.dataset.pane);openScratchpad(home,w,paneEl);},'home-scratch-trigger');
- scratch.innerHTML='Scratchpad <kbd>S</kbd>';scratch.title='Temporary scratchpad · S';
+ scratch.innerHTML='Scratchpad <kbd>S</kbd>';scratch.setAttribute('aria-label','Scratchpad · S');
  const fullscreen=document.createElement('button');fullscreen.type='button';fullscreen.className='icon home-fullscreen';fullscreen.innerHTML=icon('fullscreen');
  function updateFullscreenButton(){
   const active=!!document.fullscreenElement;
@@ -18838,7 +18838,7 @@ init=async function(){
   if(workspaceMotion.matches&&!tooltip.hidden)hideTimer=setTimeout(finish,95);else finish();
  }
  function candidate(node){
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.tab,.tab-group-label'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label'))return null;
   if(node.closest('.storage-bar,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn')&&!node.closest('[title]'))return null;
   if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
