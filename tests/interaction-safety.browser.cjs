@@ -1608,3 +1608,17 @@ test('legacy light preference is migrated and settings offer no light mode',asyn
   });
   assert.deepEqual(result,{theme:'dark',light:false,appearance:false});
 });
+
+test('code blocks and callouts have no colored edge accents',async t=>{
+  const page=await open(t);
+  const styles=await page.evaluate(()=>{
+    const editor=document.createElement('div');editor.className='source-editor';
+    editor.innerHTML='<div class="editor-block md-code md-active">code</div><div class="editor-block" data-callout="head">callout</div><details class="workspace-callout"><summary>callout</summary></details>';
+    document.body.append(editor);
+    const result=[...editor.children].map(el=>({shadow:getComputedStyle(el).boxShadow,border:getComputedStyle(el).borderLeftWidth}));
+    editor.remove();return result;
+  });
+  assert.equal(styles[0].shadow,'none');
+  assert.equal(styles[1].border,'0px');
+  assert.equal(styles[2].border,'0px');
+});

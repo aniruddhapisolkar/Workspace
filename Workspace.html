@@ -1131,7 +1131,7 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 /* Monochrome callouts and lightweight, reversible image cropping. */
 
 
-.source-editor>.editor-block[data-callout]{background:var(--callout-fill);border:0;border-left:2px solid var(--callout-edge);padding:0 16px 0 32px;margin:0;color:var(--text);position:relative}
+.source-editor>.editor-block[data-callout]{background:var(--callout-fill);border:0;padding:0 16px 0 32px;margin:0;color:var(--text);position:relative}
 .source-editor>.editor-block[data-callout=head]{border-radius:var(--radius-md) var(--radius-md) 0 0;padding-top:8px;margin-top:.75em;font-weight:600;color:var(--text)}
 .source-editor>.editor-block[data-callout=head].callout-untitled:not(.md-active){min-height:24px!important;padding-top:4px}
 .source-editor>.editor-block[data-callout=head].callout-untitled:not(.md-active)::after{content:'Optional title';font-size:12px;font-weight:400;color:var(--muted);opacity:0;pointer-events:none}
@@ -1147,7 +1147,7 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .note-reading .editor>.section-hidden.callout-hidden{display:none!important}.note-reading .editor [data-callout=head]>.section-toggle{display:flex!important}
 .note-reading .callout-untitled:not(.callout-collapsed)::after{opacity:0!important}
 .note-reading [data-media-action=crop]{display:none!important}
-.workspace-callout{background:var(--callout-fill);border-left:2px solid var(--callout-edge);border-radius:var(--radius-md);margin:.75em 0;padding:8px 16px;color:var(--text)}
+.workspace-callout{background:var(--callout-fill);border-radius:var(--radius-md);margin:.75em 0;padding:8px 16px;color:var(--text)}
 .workspace-callout>summary{cursor:pointer;font-weight:600;min-height:1.4em;padding:2px 0;color:var(--text)}
 .workspace-callout[data-callout-untitled]>summary::after{content:'Callout';font-size:.82em;font-weight:400;color:var(--muted)}
 .workspace-callout[data-callout-untitled][open]>summary::after{content:''}
@@ -1201,7 +1201,7 @@ input[type=checkbox]:hover:not(:disabled){border-color:var(--text)}input[type=ch
  --edge-light:inset 0 1px 0 rgb(255 255 255 / .06);
  --highlight:color-mix(in srgb,var(--warning) 32%,var(--panel));
  --warning:color-mix(in srgb,var(--accent) 60%,#b88c42);--danger-soft:color-mix(in srgb,var(--danger) 86%,var(--text));
- --media-stage:#151514;--callout-fill:color-mix(in srgb,var(--panel) 86%,var(--accent));--callout-edge:color-mix(in srgb,var(--line) 42%,var(--accent));
+ --media-stage:#151514;--callout-fill:color-mix(in srgb,var(--panel) 86%,var(--accent));
  --scrim:rgb(0 0 0 / .42);--now:#ca9b66;
  --compact-icon:14px;--standard-icon:16px;
 }
@@ -1820,7 +1820,6 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .canvas-card:not(.editing-text):not([data-locked=true]) :is(.canvas-text-preview,.canvas-preview){cursor:grab}
 .canvas-card .canvas-text-preview :is(a,button,[data-wiki-name]){cursor:pointer}
 .canvas-group[data-membership]::after{content:attr(data-membership);position:absolute;top:100%;left:0;padding:4px 8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius-sm);white-space:nowrap;pointer-events:none}
-.source-editor .editor-block.md-code.md-active{box-shadow:inset 3px 0 var(--accent)}
 .source-editor .editor-block.md-code.md-active :is(.code-fold,.code-copy){opacity:1}
 #dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) :is(.cal-shift-summary,.cal-rehearsal-preview,.quiet-preview,.cal-time-dialog-summary):not(:empty){border-inline-start:2px solid var(--accent);padding:var(--space-2) var(--space-3);background:var(--hover);overflow-wrap:anywhere}
 #dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:var(--space-2)}
@@ -14353,7 +14352,7 @@ async function readableHTML(n){
  }
  stripExportMetadata(root);
  const mathStyle=$('#math-style-source').textContent;
- return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n.title)+'</title><style>body{font:18px/1.7 system-ui,sans-serif;max-width:900px;margin:50px auto;padding:0 25px;color:#222;background:#faf9f6}*{box-sizing:border-box}pre{background:#eee;padding:16px;white-space:pre-wrap}table{border-collapse:collapse;border:1px solid #aaa}td,th{border:1px solid #aaa;padding:6px 10px}blockquote{border-left:3px solid #bbb;padding-left:20px}blockquote[data-margin-note],blockquote.margin-note{border-left-width:1px;font-size:.85em;color:#666}img{max-width:100%}figcaption{font-size:.8em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.image-row-export{break-inside:avoid}.math-widget.block{display:block;text-align:center}.workspace-callout{background:#e0e0e0;border-left:2px solid #999;border-radius:5px;padding:10px 16px;margin:1em 0}.workspace-callout summary{cursor:pointer;font-weight:600}.workspace-callout .callout-content{padding-left:16px}.workspace-callout[data-callout-untitled]:not([open])>summary::after,.workspace-callout.untitled:not([open])>summary::after{content:"Callout"}'+mathStyle+'</style></head><body><h1>'+esc(n.title)+'</h1>'+root.innerHTML+'<\/body></html>';
+ return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n.title)+'</title><style>body{font:18px/1.7 system-ui,sans-serif;max-width:900px;margin:50px auto;padding:0 25px;color:#222;background:#faf9f6}*{box-sizing:border-box}pre{background:#eee;padding:16px;white-space:pre-wrap}table{border-collapse:collapse;border:1px solid #aaa}td,th{border:1px solid #aaa;padding:6px 10px}blockquote{border-left:3px solid #bbb;padding-left:20px}blockquote[data-margin-note],blockquote.margin-note{border-left-width:1px;font-size:.85em;color:#666}img{max-width:100%}figcaption{font-size:.8em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.image-row-export{break-inside:avoid}.math-widget.block{display:block;text-align:center}.workspace-callout{background:#e0e0e0;border-radius:5px;padding:10px 16px;margin:1em 0}.workspace-callout summary{cursor:pointer;font-weight:600}.workspace-callout .callout-content{padding-left:16px}.workspace-callout[data-callout-untitled]:not([open])>summary::after,.workspace-callout.untitled:not([open])>summary::after{content:"Callout"}'+mathStyle+'</style></head><body><h1>'+esc(n.title)+'</h1>'+root.innerHTML+'<\/body></html>';
 }
 async function exportNotes(notes,type){
  flushPendingNoteHTML();flash('Preparing export…');
