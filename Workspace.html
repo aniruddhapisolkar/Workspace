@@ -618,11 +618,14 @@ button.cal-delete-all{color:var(--danger);flex:none}
 @media(max-width:600px){.note-find-bar{right:10px;top:72px;width:calc(100% - 20px)}.note-find-row{gap:2px}.note-find-row button{padding:4px 4px}.note-find-count{font-size:12px;padding:0 2px}}
 @media print{.note-find-bar,.document-outline{display:none!important}}
 
+@keyframes workspace-pane-menu-in{from{opacity:0}to{opacity:1}}
 :root{--motion-fast:100ms;--motion-reveal:140ms;--motion-sidebar:180ms;--motion-view:180ms;--motion-ease:cubic-bezier(.22,.7,.24,1)}
 .folder-row[aria-expanded=true]>.chevron svg{transform:rotate(90deg)}
 @media screen and (prefers-reduced-motion:no-preference){
  .pane>.document-scroll,.pane>.calendar-shell,.pane>.vault-shell,.pane>.pane-empty,.pane>.pane-home{animation:workspace-view-in var(--motion-view) var(--motion-ease)}
  .menu:not([hidden]),.floating-toolbar:not([hidden]),.document-outline:not([hidden]),.note-find-bar,dialog[open]:not(.pdf-focus){animation:workspace-pop-in var(--motion-reveal) var(--motion-ease)}
+ #menu.pane-hover-menu:not([hidden]){animation:workspace-pane-menu-in 90ms ease-out;transition:opacity 90ms ease-out}
+ #menu.pane-hover-menu.is-closing{opacity:0}
  #menu.creation-menu:not([hidden]){animation:workspace-creation-in var(--motion-reveal) var(--motion-ease);transform-origin:top left}
  #menu.creation-menu.is-closing{opacity:0;transform:translateY(-2px) scale(.99);transition:opacity 120ms var(--motion-ease),transform 120ms var(--motion-ease);pointer-events:none}
  .folder-row.folder-chevron-moving[aria-expanded=true]{--chevron-from:0deg}
@@ -12560,6 +12563,7 @@ function renderPanes(){
   if(view.engine?.root===document.activeElement)restoreEditorFocus.add(view.pane);
   capturePanePosition(view);
   view.embeddedViewer?.close(false);
+  if(currentMenuButton?.matches('[data-pane-hover-menu]')&&view.el.contains(currentMenuButton))closeMenu();
   view.cleanups.forEach(cleanup=>cleanup());const editor=$('.editor',view.el);sourceEditors.get(editor)?.dispose();releasePdfs(view.el);view.el.remove();paneViews.delete(p);
  }
  $$('.pane-divider',root).forEach(el=>el.remove());root.classList.toggle('split',w.panes.length>1);
@@ -12574,7 +12578,7 @@ function renderPanes(){
  }
  if(i){const divider=paneDivider();root.append(divider);}
  const el=document.createElement('section');el.className='pane'+(i===currentPane?' focused':'');el.dataset.pane=i;el.setAttribute('aria-label','Note pane '+(i+1));if(workspace().panes.length===2)el.style.flexBasis=(i?1-workspace().splitRatio:workspace().splitRatio)*100+'%';
- el.innerHTML='<div class="tabs"><div class="tab-list" role="tablist"></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"')+'</div><div class="pane-top">'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"')+ib('left','Back · Alt Left','back','data-pane="'+i+'"')+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"') +'<span class="flex"></span><span class="save-label"></span><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" title="View options">'+icon('down')+'</button>'+ib('more','Document options','note-menu','data-pane="'+i+'"')+'</div>';
+ el.innerHTML='<div class="tabs"><div class="tab-list" role="tablist"></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"')+'</div><div class="pane-top">'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"')+ib('left','Back · Alt Left','back','data-pane="'+i+'"')+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"') +'<span class="flex"></span><span class="save-label"></span><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="View options" data-pane-hover-menu>'+icon('down')+'</button><button type="button" class="icon" data-action="note-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="Document options" data-pane-hover-menu>'+icon('more')+'</button></div>';
  $('.pane-top button[data-action=sidebar]',el).classList.add('show-sidebar');
  const view={workspace:w,index:i,note:noteBy(p.active),active:p.active,pane:p,el,cleanups:[],tabs:null,restoreEditorFocus:restoreEditorFocus.has(p)};paneViews.set(p,view);renderPaneTabs(el,p,i,view);
  // Canvas and Calendar both measure their host during the initial render.
@@ -13034,12 +13038,17 @@ function menuAt(items,anchor,restored=null,options={}){
  if(button&&!el.hidden&&currentMenuButton===button){closeMenu({restore:true});return;}
  const originating=anchor instanceof Element?anchor:(anchor?.target?.closest?.('button,.tree-row,.tab,[tabindex]')||anchor?.currentTarget);
  const opener=restored?.opener||menuParentOnAction?.opener||originating||document.activeElement;
- const model={items,anchor,opener,parent:restored?.parent??menuParentOnAction,index:restored?.index??0};currentMenuModel=model;
+ resetPaneToolbarHover();
+ const model={items,anchor,opener,parent:restored?.parent??menuParentOnAction,index:restored?.index??0,
+  hover:!!options.hover,activatePane:options.activatePane??restored?.activatePane};
+ currentMenuModel=model;
+ el.classList.toggle('pane-hover-menu',model.hover);
+ if(button?.matches('[data-pane-hover-menu]'))button.setAttribute('aria-expanded','true');
 $$('.pane-home.menu-open').forEach(pane=>pane.classList.remove('menu-open'));originating?.closest?.('.pane-home')?.classList.add('menu-open');
 hideFloating();el.innerHTML='';
 const entries=items.filter((item,i)=>item!=='-'||i>0&&items[i-1]!=='-');
 if(entries.at(-1)==='-')entries.pop();
-for(const item of entries){if(item==='-'){el.append(document.createElement('hr'));continue;}if(item.label){const s=document.createElement('span');s.className='menu-label';s.textContent=item.label;el.append(s);continue;}const b=document.createElement('button'),checkable=typeof item.checked==='function';b.role=checkable?'menuitemcheckbox':'menuitem';b.className=item.danger?'danger':'';if(checkable){checks.push([b,item]);b.setAttribute('aria-checked',String(item.checked()));}b.innerHTML=(checkable?'<span class="menu-checkbox" aria-hidden="true"></span>':item.icon?icon(item.icon):'')+'<span>'+esc(item.text)+'</span>'+(item.shortcut?'<span class="ws-menu-shortcut">'+keyHintHTML(item.shortcut,true)+'</span>':'');b.disabled=!!item.disabled;b.onclick=()=>{if(checkable){item.run();for(const [button,option]of checks)button.setAttribute('aria-checked',String(option.checked()));}else{
+for(const item of entries){if(item==='-'){el.append(document.createElement('hr'));continue;}if(item.label){const s=document.createElement('span');s.className='menu-label';s.textContent=item.label;el.append(s);continue;}const b=document.createElement('button'),checkable=typeof item.checked==='function';b.role=checkable?'menuitemcheckbox':'menuitem';b.className=item.danger?'danger':'';if(checkable){checks.push([b,item]);b.setAttribute('aria-checked',String(item.checked()));}b.innerHTML=(checkable?'<span class="menu-checkbox" aria-hidden="true"></span>':item.icon?icon(item.icon):'')+'<span>'+esc(item.text)+'</span>'+(item.shortcut?'<span class="ws-menu-shortcut">'+keyHintHTML(item.shortcut,true)+'</span>':'');b.disabled=!!item.disabled;b.onclick=()=>{model.activatePane?.();if(checkable){item.run();for(const [button,option]of checks)button.setAttribute('aria-checked',String(option.checked()));}else{
  const buttons=$$('button:not(:disabled)',el);model.index=Math.max(0,buttons.indexOf(b));
  closeMenu({restore:true});
  menuParentOnAction=model;try{item.run();}finally{menuParentOnAction=null;}
@@ -13057,7 +13066,8 @@ function cancelCreationClose(){clearTimeout(creationCloseTimer);clearTimeout(cre
 function closeMenu({restore=false,unwind=false}={}){
  const menu=$('#menu'),prior=currentMenuModel;
  if(currentMenuButton?.id==='new-note-btn'){currentMenuButton.setAttribute('aria-expanded','false');cancelCreationClose();}
- menu.classList.remove('creation-menu','is-closing');
+ resetPaneToolbarHover();
+ menu.classList.remove('creation-menu','pane-hover-menu','is-closing');
  menu.hidden=true;menu.replaceChildren();currentMenuAnchor=null;currentMenuButton=null;currentMenuModel=null;
  $$('.pane-home.menu-open').forEach(pane=>pane.classList.remove('menu-open'));
  if(unwind&&prior?.parent){menuAt(prior.parent.items,prior.parent.anchor,prior.parent);return;}
@@ -13203,8 +13213,8 @@ function layoutDialog(){
  };
  draw();
 }
-function paneMenu(e){
- const p=pane(),view=paneViews.get(p),note=noteBy(p.active),editable=!!view?.engine&&!view.embeddedViewer;
+function paneMenu(anchor,index,options){
+ const p=workspace().panes[index],view=paneViews.get(p),note=noteBy(p.active),editable=!!view?.engine&&!view.embeddedViewer;
  const entries=[];
  if(note)entries.push(...(editable?[
   {text:'Write',icon:'edit',checked:()=>paneViewMode(p)==='write',run:()=>setPaneViewMode('write',true)},
@@ -13215,19 +13225,98 @@ function paneMenu(e){
  entries.push({label:'Layout'});
  if(workspace().panes.length<2)entries.push({text:'Split left',icon:'split',run:()=>splitPane(undefined,'left')},{text:'Split right',icon:'split',run:()=>splitPane(undefined,'right')});
  else entries.push({text:'Swap panes',icon:'split',run:swapPanes},{text:'Close this split',icon:'split',run:closeSplit});
- const anchor=e.target?.closest('.pane-view-trigger')||e,tabGroups=savedTabGroupMenuItems(currentPane,e);
+ const tabGroups=savedTabGroupMenuItems(index,anchor);
  entries.push({text:'Saved layouts…',icon:'split',run:layoutDialog},...(tabGroups.length?[{text:'Tab groups…',run:()=>menuAt(tabGroups,anchor)}]:[]));
- menuAt(entries,anchor);
+ menuAt(entries,anchor,null,options);
 }
 function noteInsertMenu(e){
  const editor=activeSourceEditor();if(!editor||editor.isReadOnly())return;
  const at=run=>()=>{restoreSelection();run();};menuAt([{label:'Insert at cursor'},{text:'Image or PDF…',icon:'upload',run:at(()=>chooseMedia())},{text:'Callout',run:at(()=>editor.command('callout'))},{text:'Margin note…',shortcut:'Ctrl/⌘ Alt M',run:at(()=>editor.addMarginNote())},{text:'Diagram…',run:at(diagramDialog)},{text:'Equation…',run:at(mathDialog)},{text:'Table…',icon:'table',run:at(tableDialog)},{text:'Link…',icon:'link',run:at(linkDialog)}],e);
 }
-function documentMenu(e){
- const n=activeNote();if(!n)return;flushPendingNoteHTML();const engine=activeSourceEditor(),reading=engine?.isReadOnly();
- const tools=isCanvasFile(n)&&!engine?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:'Outline',icon:'note',run:()=>documentOutlineViews.get(engine.root)?.toggle()},...(!reading?[{text:'Insert…',icon:'plus',run:()=>noteInsertMenu(e)}]:[]),{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind}]:[];
- menuAt([{label:'Document'},...tools,...(tools.length?['-',{label:'Files'}]:[]),...fileActionItems(n,[n.id],'editor')],e);
+function documentMenu(anchor,index,options){
+ const p=workspace().panes[index],n=noteBy(p.active);
+ if(!n)return;
+ flushPendingNoteHTML();
+ const view=paneViews.get(p),engine=index===currentPane?activeSourceEditor():view?.embeddedViewer?null:view?.engine;
+ const reading=engine?.isReadOnly();
+ const tools=isCanvasFile(n)&&!engine?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:'Outline',icon:'note',run:()=>documentOutlineViews.get(engine.root)?.toggle()},...(!reading?[{text:'Insert…',icon:'plus',run:()=>noteInsertMenu(anchor)}]:[]),{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind}]:[];
+ menuAt([{label:'Document'},...tools,...(tools.length?['-',{label:'Files'}]:[]),...fileActionItems(n,[n.id],'editor')],anchor,null,options);
 }
+let paneHoverCloseTimer=0;
+function cancelPaneToolbarClose(){
+ if(!paneHoverCloseTimer)return;
+ clearTimeout(paneHoverCloseTimer);
+ paneHoverCloseTimer=0;
+ $('#menu').classList.remove('is-closing');
+}
+function resetPaneToolbarHover(){
+ cancelPaneToolbarClose();
+ if(currentMenuButton?.matches('[data-pane-hover-menu]'))currentMenuButton.setAttribute('aria-expanded','false');
+}
+function showPaneToolbarMenu(button,{hover=false,focus=true}={}){
+ const index=Number(button.dataset.pane);
+ const options={hover,focus,activatePane:()=>{if(currentPane!==index)focusPane(index);}};
+ if(button.dataset.action==='pane-menu')paneMenu(button,index,options);
+ else{
+  rememberSelection();
+  documentMenu(button,index,options);
+ }
+}
+function isPaneToolbarHoverOpen(){
+ return !!(currentMenuModel?.hover&&currentMenuButton?.matches('[data-pane-hover-menu]'));
+}
+function closePaneToolbarHoverSoon(){
+ if(!isPaneToolbarHoverOpen())return;
+ cancelPaneToolbarClose();
+ const model=currentMenuModel,menu=$('#menu');
+ const close=()=>{
+  paneHoverCloseTimer=0;
+  if(currentMenuModel===model)closeMenu({restore:menu.contains(document.activeElement)});
+ };
+ // The trigger and fixed-position menu have a small gap between them.
+ paneHoverCloseTimer=setTimeout(()=>{
+  if(currentMenuModel!==model)return;
+  if(currentMenuButton.matches(':hover')||menu.matches(':hover')){paneHoverCloseTimer=0;return;}
+  if(!workspaceMotion.matches){close();return;}
+  menu.classList.add('is-closing');
+  paneHoverCloseTimer=setTimeout(close,90);
+ },110);
+}
+function focusPaneToolbarMenu({last=false,keepHover=false}={}){
+ cancelPaneToolbarClose();
+ if(!keepHover)currentMenuModel.hover=false;
+ const items=$$('#menu button:not(:disabled)');
+ (last?items.at(-1):items[0])?.focus({preventScroll:true});
+}
+document.addEventListener('pointerover',event=>{
+ if(event.pointerType!=='mouse'||event.buttons||$('#dialog').open)return;
+ const button=event.target.closest('[data-pane-hover-menu]');
+ if(!button||button.contains(event.relatedTarget))return;
+ if(currentMenuButton===button){cancelPaneToolbarClose();return;}
+ if(!$('#menu').hidden)closeMenu();
+ showPaneToolbarMenu(button,{hover:true,focus:false});
+});
+document.addEventListener('pointerout',event=>{
+ if(event.pointerType!=='mouse'||!isPaneToolbarHoverOpen())return;
+ const button=currentMenuButton,menu=$('#menu');
+ if(!button.contains(event.target)&&!menu.contains(event.target))return;
+ if(button.contains(event.relatedTarget)||menu.contains(event.relatedTarget))return;
+ closePaneToolbarHoverSoon();
+});
+$('#menu').addEventListener('pointerenter',event=>{
+ if(event.pointerType==='mouse'&&isPaneToolbarHoverOpen())cancelPaneToolbarClose();
+});
+window.addEventListener('blur',()=>{if(isPaneToolbarHoverOpen())closeMenu();});
+document.addEventListener('keydown',event=>{
+ const button=event.target.closest('[data-pane-hover-menu]');
+ if(!button||!['ArrowDown','ArrowUp'].includes(event.key)||event.isComposing)return;
+ event.preventDefault();
+ if(currentMenuButton!==button){
+  if(!$('#menu').hidden)closeMenu();
+  showPaneToolbarMenu(button,{focus:false});
+ }
+ if(currentMenuButton===button)focusPaneToolbarMenu({last:event.key==='ArrowUp'});
+});
 function collapseSidebarFolders(){
  const w=workspace();if(trashMode){const state=trashFolds(w);for(const entry of trashTreeEntries(w.notes.filter(n=>n.deleted),w))if(entry.kind==='folder')state.add(entry.item.id);}else{const focus=activeSidebarFocus(),within=focus?descendants(focus.id):null;for(const folder of w.folders)if(!folder.deleted&&inArchive(folder.id,w)===archiveMode&&(!within||within.has(folder.id)))setSidebarFolderClosed(folder,true);if(!focus)changed(null,false);}renderTree();
 }
@@ -14661,7 +14750,10 @@ document.addEventListener('click',e=>{const fmt=e.target.closest('[data-format]'
  if(act==='passwords')openPasswordManager();else if(act==='new-tab'){
   if(document.activeElement.matches('.note-title,.canvas-title'))document.activeElement.blur();
   openNewTab();
- }else if(act==='new-note')newNote();else if(act==='new-folder')createFolder();else if(act==='new-canvas')newCanvas();else if(act==='files'){sidebarSearchFolder=null;clearSelections();searchMode=false;trashMode=false;query='';$('#search-input').value='';renderTree();}else if(act==='search'){searchMode=true;setSidebarHidden(false);renderTree();$('#search-input').focus();}else if(act==='trash'){toggleTrashTree();}else if(act==='files-menu')filesMenu(e);else if(act==='settings')settingsDialog();else if(act==='workspaces')workspaceDialog();else if(act==='pane-menu')paneMenu(e);else if(act==='note-menu'){rememberSelection();documentMenu(e);}else if(act==='insert-content'){rememberSelection();noteInsertMenu(e);}else if(act==='sidebar'){toggleSidebar();}else if(act==='back')travel(-1);else if(act==='forward')travel(1);else if(act==='restore-selection')restoreTrashSelection();else if(act==='delete-selection')deleteWorkspaceSelection();else if(act==='clear-selection'){clearSelections();renderTree();}else if(act==='export-selected')exportDialog([...selected]);else if(act==='move-selected')moveDialog([...selected]);});
+ }else if(act==='new-note')newNote();else if(act==='new-folder')createFolder();else if(act==='new-canvas')newCanvas();else if(act==='files'){sidebarSearchFolder=null;clearSelections();searchMode=false;trashMode=false;query='';$('#search-input').value='';renderTree();}else if(act==='search'){searchMode=true;setSidebarHidden(false);renderTree();$('#search-input').focus();}else if(act==='trash'){toggleTrashTree();}else if(act==='files-menu')filesMenu(e);else if(act==='settings')settingsDialog();else if(act==='workspaces')workspaceDialog();else if(act==='pane-menu'||act==='note-menu'){
+  if(currentMenuButton===b&&isPaneToolbarHoverOpen())focusPaneToolbarMenu({keepHover:e.detail>0});
+  else showPaneToolbarMenu(b);
+ }else if(act==='insert-content'){rememberSelection();noteInsertMenu(e);}else if(act==='sidebar'){toggleSidebar();}else if(act==='back')travel(-1);else if(act==='forward')travel(1);else if(act==='restore-selection')restoreTrashSelection();else if(act==='delete-selection')deleteWorkspaceSelection();else if(act==='clear-selection'){clearSelections();renderTree();}else if(act==='export-selected')exportDialog([...selected]);else if(act==='move-selected')moveDialog([...selected]);});
 document.addEventListener('dblclick',e=>{const math=e.target.closest('.math-widget');if(math){const engine=sourceEditors.get(math.closest('.editor'));if(engine){if(!engine.isReadOnly())engine.editEquation(math);}else mathDialog(math);return;}const img=e.target.closest('.editor .media[data-kind=image]>img,.editor .md-image-inline img,.canvas-text-preview img');
  if(img){
   const asset=workspace().assets[img.closest('.media')?.dataset.asset||img.dataset.asset];
@@ -14962,7 +15054,7 @@ function fileSurfaceShortcut(event){
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.isComposing)return;
  if(e.key==='Escape'){if(closeWorkspaceLayer(e))e.preventDefault();return;}
- if(!$('#menu').hidden){
+ if(!$('#menu').hidden&&(!isPaneToolbarHoverOpen()||$('#menu').contains(e.target))){
   const buttons=$$('#menu button:not(:disabled)'),i=buttons.indexOf(document.activeElement);
   if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
    e.preventDefault();const at=e.key==='Home'?0:e.key==='End'?buttons.length-1:i<0?0:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
@@ -15216,7 +15308,7 @@ function paneViewMode(p){
 }
 function updatePaneViewButton(el,p){
  const button=$('.pane-view-trigger',el);if(!button)return;
- const mode=paneViewMode(p),name=mode[0].toUpperCase()+mode.slice(1);button.title='View options · '+name;button.setAttribute('aria-label',button.title);
+ const mode=paneViewMode(p),name=mode[0].toUpperCase()+mode.slice(1);button.setAttribute('aria-label','View options · '+name);
 }
 function setPaneViewMode(mode,keepMenu=false){
  const p=pane(),view=paneViews.get(p);if(!keepMenu)closeMenu();if(!view?.note)return;
@@ -18656,7 +18748,7 @@ init=async function(){
   if(workspaceMotion.matches&&!tooltip.hidden)hideTimer=setTimeout(finish,95);else finish();
  }
  function candidate(node){
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu]'))return null;
   if(node.closest('.storage-bar,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn')&&!node.closest('[title]'))return null;
   if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};

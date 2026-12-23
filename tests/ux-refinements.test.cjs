@@ -1938,16 +1938,17 @@ test('auto-clean detects broken links without deleting them, and the dialog send
 test('the note editor menu no longer offers View / edit Markdown', () => {
   assert.ok(!html.includes('View / edit Markdown'));
   assert.ok(!html.includes('function sourceDialog('),'the dialog only that menu item opened should be gone with it');
-  const note={id:'n1',title:'Note'};
+  const note={id:'n1',title:'Note'},pane={active:'n1'};
   let items=null;
   const ctx=vm.createContext({
-    activeNote:()=>note,flushPendingNoteHTML:()=>{},activeSourceEditor:()=>({isReadOnly:()=>false}),
+    workspace:()=>({panes:[pane]}),noteBy:()=>note,paneViews:new Map(),currentPane:0,
+    flushPendingNoteHTML:()=>{},activeSourceEditor:()=>({isReadOnly:()=>false}),
     isCanvasFile:()=>false,isMediaFile:()=>false,openNoteFind:()=>{},
     canvasGuidesMenuItem:()=>({text:'Guides'}),canvasFramelessMenuItem:()=>({text:'Frameless'}),canvasSelectionMenuItem:()=>({text:'Selection'}),
     fileActionItems:()=>[{text:'Export note...'}],menuAt:(entries)=>{items=entries;}
   });
-  vm.runInContext(section('function documentMenu(', 'function collapseSidebarFolders('),ctx);
-  ctx.documentMenu({});
+  vm.runInContext(section('function documentMenu(', 'let paneHoverCloseTimer=0;'),ctx);
+  ctx.documentMenu({},0);
   const texts=items.filter(item=>typeof item==='object').map(item=>item.text);
   assert.ok(!texts.includes('View / edit Markdown'));
   assert.ok(texts.includes('Find and replace\u2026'),'find in the editor menu should keep working');
@@ -2075,13 +2076,13 @@ test('name and rename fields share one toned-down focus ring, and nothing else c
 });
 
 test('the View menu no longer offers Hide sidebar', () => {
-  const view=section('function paneMenu(e){', 'function noteInsertMenu(');
+  const view=section('function paneMenu(anchor,index,options){', 'function noteInsertMenu(');
   assert.ok(!view.includes('Hide sidebar') && !view.includes('Show sidebar') && !view.includes('toggleSidebar'), 'Hide/Show sidebar is gone from the View dropdown');
   assert.ok(!view.includes("{label:'View'}") && view.includes('const entries=[];'), 'the View heading is gone from the dropdown');
   assert.ok(!view.includes("entries.push('-',{label:'Layout'})") && view.includes("entries.push({label:'Layout'});"), 'no horizontal rule sits before Layout; the Layout heading follows the view options directly');
   assert.ok(html.includes('function toggleSidebar(){setSidebarHidden(!settings().sidebarHidden);}'), 'sidebar toggling itself still works from its button and shortcut');
-  assert.ok(!html.includes(">View'+icon('down')") && html.includes("title=\"View options\">'+icon('down')+'</button>"), 'the pane button keeps only its chevron, with no View text');
-  assert.ok(!html.includes("button.firstChild.textContent=mode==='standard'") && html.includes("button.title='View options · '+name;button.setAttribute('aria-label',button.title);"), 'no mode or View text is written into the chevron-only button; the mode stays in its title and label');
+  assert.ok(!html.includes(">View'+icon('down')") && html.includes("aria-label=\"View options\" data-pane-hover-menu>'+icon('down')+'</button>"), 'the pane button keeps only its chevron, with no View text');
+  assert.ok(!html.includes("button.firstChild.textContent=mode==='standard'") && html.includes("button.setAttribute('aria-label','View options · '+name);"), 'no mode or View text is written into the chevron-only button; the mode remains in its accessible label');
 });
 
 test('.pass export and import treat the password as optional, like workspaces', () => {
@@ -2128,8 +2129,8 @@ test('file tree hover and selection highlights are darkened, scoped to the tree'
   assert.ok(html.includes('.tree-row:hover{background:var(--hover);color:var(--text)}'), 'the shared tree-row hover rule is unchanged; only the #tree-scoped rules darken it');
 });
 
-test('View menu checkboxes keep the menu open; only clicking away dismisses it', () => {
-  const menu=section('function paneMenu(e){', 'function noteInsertMenu(');
+test('View menu checkboxes keep the menu open while the option is applied', () => {
+  const menu=section('function paneMenu(anchor,index,options){', 'function noteInsertMenu(');
   for(const mode of ['write','read','standard','focus'])
     assert.ok(menu.includes("setPaneViewMode('"+mode+"',true)"), mode+' keeps the View menu open from its checkbox');
   const setMode=section('function setPaneViewMode(', 'function syncWritingFocus(');

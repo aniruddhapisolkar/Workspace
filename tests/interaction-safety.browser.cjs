@@ -1000,3 +1000,73 @@ test('Month scrolls between compact grids with complete borders on blank cells',
   await page.locator('.cal-toolbar').getByRole('button',{name:'Close split view',exact:true}).click();
   await heading.getByText('February 2024',{exact:true}).waitFor();
 });
+
+
+test('note toolbar menus follow mouse hover without showing tooltips or stealing focus',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:800}});
+  page.setDefaultTimeout(3500);
+  await page.evaluate(()=>newNote());
+  const body=page.getByRole('textbox',{name:'Note body'});
+  await body.focus();
+  const view=page.getByRole('button',{name:'View options · Write',exact:true});
+  const doc=page.getByRole('button',{name:'Document options',exact:true});
+  const menu=page.locator('#menu');
+  const assertOpen=async(trigger,option)=>{
+    await option.waitFor();
+    assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+    assert.equal(await trigger.getAttribute('title'),null);
+    assert.equal(await page.locator('.workspace-tooltip').isVisible(),false);
+  };
+
+  await view.hover();
+  const read=menu.getByRole('menuitemcheckbox',{name:'Read',exact:true});
+  await assertOpen(view,read);
+  assert.equal(await body.evaluate(el=>el===document.activeElement),true);
+  const buttonBox=await view.boundingBox(),menuBox=await menu.boundingBox();
+  await page.mouse.move(buttonBox.x+buttonBox.width/2,(buttonBox.y+buttonBox.height+menuBox.y)/2);
+  await read.hover();
+  await page.waitForTimeout(250);
+  assert.equal(await read.isVisible(),true);
+  await view.hover();
+  await doc.hover();
+  const outline=menu.getByRole('menuitem',{name:'Outline',exact:true});
+  await assertOpen(doc,outline);
+  assert.equal(await view.getAttribute('aria-expanded'),'false');
+  assert.equal(await read.count(),0);
+  await outline.hover();
+  await page.waitForTimeout(250);
+  assert.equal(await outline.isVisible(),true);
+  await view.hover();
+  await assertOpen(view,read);
+  assert.equal(await doc.getAttribute('aria-expanded'),'false');
+  await body.hover();
+  await menu.waitFor({state:'hidden'});
+  assert.equal(await view.getAttribute('aria-expanded'),'false');
+
+  await view.focus();
+  await view.press('ArrowDown');
+  await assertOpen(view,read);
+  assert.equal(await menu.evaluate(el=>el.contains(document.activeElement)),true);
+  await page.keyboard.press('Escape');
+  await menu.waitFor({state:'hidden'});
+  assert.equal(await view.evaluate(el=>el===document.activeElement),true);
+
+  await doc.hover();
+  await doc.click();
+  assert.equal(await menu.evaluate(el=>el.contains(document.activeElement)),true);
+  await body.hover();
+  await menu.waitFor({state:'hidden'});
+  await doc.hover();
+  await outline.click();
+  await page.locator('.document-outline').waitFor();
+});
+
+test('touch still opens note toolbar menus by tapping',async t=>{
+  const page=await open(t,{viewport:{width:760,height:840},hasTouch:true});
+  await page.evaluate(()=>newNote());
+  const doc=page.getByRole('button',{name:'Document options',exact:true});
+  await doc.tap();
+  await page.getByRole('menuitem',{name:'Outline',exact:true}).waitFor();
+  await doc.tap();
+  await page.locator('#menu').waitFor({state:'hidden'});
+});
