@@ -1660,7 +1660,7 @@ test('image toolbar zoom animates and Fit returns to the fitted size',async t=>{
 test('code toolbar separates language, copy and soft wrap controls',async t=>{
   const page=await open(t);await page.evaluate(()=>{newNote();paneViews.get(pane()).engine.replace('```\nhello!\n```',{from:0,to:0});});
   const block=page.locator('.pane.focused .md-code'),toolbar=block.locator('.code-toolbar');
-  await toolbar.waitFor();
+  await block.hover();await toolbar.waitFor();
   assert.equal(await toolbar.getByRole('button',{name:/Code language/}).count(),1);
   assert.equal(await toolbar.getByRole('button',{name:'Copy code'}).count(),1);
   const wrap=toolbar.getByRole('button',{name:'Soft wrap'});
@@ -1669,4 +1669,18 @@ test('code toolbar separates language, copy and soft wrap controls',async t=>{
   await toolbar.getByRole('button',{name:/Code language/}).click();
   assert.equal(await page.locator('#menu').getByText('Soft wrap',{exact:true}).count(),0);
   assert.equal(await block.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(31, 31, 31)');
+});
+
+test('code toolbar appears on hover or while editing and stays hidden otherwise',async t=>{
+  const page=await open(t,{reducedMotion:'reduce'});
+  await page.evaluate(()=>{newNote();paneViews.get(pane()).engine.replace('```\nhello\n```',{from:0,to:0});});
+  const block=page.locator('.pane.focused .md-code'),toolbar=block.locator('.code-toolbar');
+  await page.locator('#sidebar').click({position:{x:10,y:100}});
+  assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).opacity),'0');
+  await block.hover();assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).opacity),'1');
+  await block.click({position:{x:40,y:55}});
+  await page.mouse.move(0,0);
+  assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).opacity),'1');
+  await page.locator('#sidebar').click({position:{x:10,y:100}});
+  assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).opacity),'0');
 });
