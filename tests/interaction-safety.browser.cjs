@@ -1891,6 +1891,17 @@ test('Mermaid editing keeps arrows literal, preserves empty-block geometry, and 
  await page.keyboard.type('C <-> D');
  assert.equal(await source(),fence+'mermaid\ngraph TD\n  A --> B\nB -> C\nC <-> D\n'+fence);
 
+ // Non-Mermaid code blocks also exempt arrow conversion, while normal prose and blockquotes still convert.
+ await replace(fence+'js\n\n'+fence,{from:fence.length+3,to:fence.length+3});
+ await page.keyboard.type('a -> b <- c <-> d');
+ assert.equal(await source(),fence+'js\na -> b <- c <-> d\n'+fence);
+ await replace('',{from:0,to:0});
+ await page.keyboard.type('a -> b <- c <-> d');
+ assert.equal(await source(),'a → b ← c ↔ d');
+ await replace('> ',{from:2,to:2});
+ await page.keyboard.type('a -> b <- c <-> d');
+ assert.equal(await source(),'> a → b ← c ↔ d');
+
  // Empty code block must allow selecting the language and placing caret after the closing fence.
  await replace(fence+'mermaid\n'+fence,{from:3,to:10});
  assert.deepEqual(await selection(),{from:3,to:10});
@@ -1950,6 +1961,22 @@ test('Mermaid editing keeps arrows literal, preserves empty-block geometry, and 
  },fence+'mermaid\ngraph TD\n  Copied --> Diagram\n'+fence);
  assert.equal(await source(),fence+'mermaid\ngraph TD\n  Copied --> Diagram\n'+fence);
  await page.locator('.pane.focused .diagram-viewport > svg').waitFor();
+
+ // Canvas inline editor converts prose arrows but preserves Mermaid arrows.
+ await page.evaluate(()=>{
+  const n=newCanvas();
+  n.canvas.items.push({id:uid(),type:'text',x:-165,y:-150,width:330,height:320,text:''});
+  changed();const p=pane();paneViews.get(p)?.dispose?.();paneViews.delete(p);renderPanes();
+ });
+ await page.locator('.canvas-card').waitFor();
+ await page.locator('.canvas-card').dblclick();
+ await page.waitForSelector('.canvas-card.editing-text .source-editor');
+ await page.keyboard.type('a -> b <- c <-> d');
+ await page.keyboard.press('Enter');
+ await page.keyboard.type(fence+'mermaid');
+ await page.keyboard.press('Enter');
+ await page.keyboard.type('A --> B <-> C <- D');
+ assert.equal(await page.evaluate(()=>noteBy(pane().active).canvas.items[0].text),'a → b ← c ↔ d\n'+fence+'mermaid\nA --> B <-> C <- D\n'+fence);
 });
 
 test('Mermaid math styling, empty-state detection, print CSS, highlighting, Canvas scrolling, and labels work',async t=>{
