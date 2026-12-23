@@ -1540,14 +1540,34 @@ test('note editor chevron and three-dot menus reveal from a wider hover zone',as
   await waitForControls('0');
   const box=await controls.boundingBox();
   assert.ok(box.width<110&&Math.abs(box.height-44)<1,'the wider hover zone does not change the toolbar layout');
-  await page.mouse.move(box.x-80,box.y+box.height/2);
+  await page.mouse.move(box.x-240,box.y+box.height/2);
   await waitForControls('1');
   assert.equal(await page.locator('#menu').isVisible(),false,'merely hovering the wider zone does not open a menu');
-  await page.mouse.move(box.x-140,box.y+box.height/2);
+  await page.mouse.move(box.x-240,box.y-40);
+  await waitForControls('0');
+  await page.mouse.move(box.x+20,box.y+box.height+40);
+  await waitForControls('1');
+  await page.mouse.move(box.x-360,box.y+box.height/2);
   await waitForControls('0');
   assert.equal(await controls.locator('button').first().evaluate(button=>getComputedStyle(button).opacity),'0','the hover zone remains bounded rather than revealing across the whole toolbar');
-  await page.mouse.move(box.x-80,box.y+box.height/2);
+  await page.mouse.move(box.x-240,box.y+box.height/2);
   await waitForControls('1');
   await page.locator('.pane.focused [data-action=pane-menu]').click();
   assert.equal(await page.locator('#menu').isVisible(),true,'the chevron still opens its menu from the normal button area');
+});
+
+
+test('note breadcrumb Files and New Note labels show no tooltip',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:800}});
+  await page.evaluate(()=>newNote());
+  const nav=page.locator('.pane.focused .workspace-breadcrumb');
+  await nav.waitFor();
+  const attributes=await nav.evaluate(el=>({title:el.getAttribute('title'),buttons:[...el.querySelectorAll('button')].map(button=>button.getAttribute('title'))}));
+  assert.equal(attributes.title,null,'the breadcrumb path itself has no title tooltip');
+  assert.deepEqual(attributes.buttons,[null,null],'Files and the current note name carry no title tooltips');
+  for(const label of ['Files','New Note']){
+    await nav.getByRole('button',{name:label,exact:true}).hover();
+    await page.waitForTimeout(180);
+    assert.equal(await page.locator('.workspace-tooltip:not([hidden])').count(),0,'hovering '+label+' opens no tooltip');
+  }
 });
