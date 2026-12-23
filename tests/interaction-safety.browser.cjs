@@ -2069,3 +2069,113 @@ test('Mermaid math styling, empty-state detection, print CSS, highlighting, Canv
  assert.ok(wheel.scrollW>wheel.clientW);
  assert.equal(wheel.defaultPrevented,false);
 });
+
+test('Mermaid left-only hover handle resizes symmetrically in Readable Width and Full View',async t=>{
+ const page=await open(t,{offline:true,viewport:{width:1280,height:800}});
+ const fence=String.fromCharCode(96).repeat(3);
+ await page.evaluate(fence=>{
+  newNote();
+  settings().narrow=true;
+  renderPanes();
+  const editor=paneViews.get(pane()).engine;
+  editor.replace(fence+'mermaid\ngraph TD\n  Mermaid --> Diagram\n'+fence,{from:0,to:editor.source().length});
+ },fence);
+ const block=page.locator('.pane.focused .md-code.workspace-diagram');
+ const handle=block.locator('.diagram-resize');
+ await block.locator('.diagram-viewport > svg').waitFor();
+
+ // Hidden by default, single handle on the left only.
+ assert.equal(await handle.count(),1);
+ assert.equal(await handle.evaluate(el=>getComputedStyle(el).opacity),'0');
+ const b0=await block.boundingBox(),center0=b0.x+b0.width/2;
+ await page.mouse.move(center0,b0.y+b0.height/2);
+ await page.waitForTimeout(150);
+ const hover=await handle.evaluate(el=>({opacity:getComputedStyle(el).opacity,left:getComputedStyle(el).left,border:getComputedStyle(el,'::before').borderColor}));
+ assert.equal(hover.opacity,'1');
+ assert.equal(hover.left,'0px');
+ assert.equal(hover.border,'rgba(255, 255, 255, 0.16)');
+
+ // Readable Width: expand past 720px and shrink symmetrically around center.
+ const scroller=page.locator('.pane.focused .document-scroll');
+ const h0=await handle.boundingBox();
+ await page.mouse.move(h0.x+h0.width/2,h0.y+h0.height/2);
+ await page.mouse.down();
+ await page.mouse.move(h0.x-100,h0.y+h0.height/2,{steps:6});
+ await page.mouse.up();
+ const bWide=await block.boundingBox();
+ assert.ok(bWide.width>b0.width+150);
+ assert.ok(Math.abs((bWide.x+bWide.width/2)-center0)<2);
+ assert.equal(await scroller.evaluate(el=>el.scrollWidth>el.clientWidth),false);
+
+ const h1=await handle.boundingBox();
+ await page.mouse.move(h1.x+h1.width/2,h1.y+h1.height/2);
+ await page.mouse.down();
+ await page.mouse.move(center0,h1.y+h1.height/2,{steps:6});
+ await page.mouse.up();
+ const bMin=await block.boundingBox();
+ assert.equal(Math.round(bMin.width),240);
+ assert.ok(Math.abs((bMin.x+bMin.width/2)-center0)<2);
+
+ // Editing source preserves custom width; double-click resets it.
+ await page.evaluate(()=>{
+  const editor=paneViews.get(pane()).engine,at=editor.source().indexOf('Diagram');
+  editor.setSelection({from:at,to:at+7});
+ });
+ await page.keyboard.type('Canvas');
+ assert.equal(Math.round((await block.boundingBox()).width),240);
+ await handle.dblclick();
+ assert.ok(Math.abs((await block.boundingBox()).width-b0.width)<2);
+
+ // Full View: shrink inward and expand outward to pane edge symmetrically.
+ await page.evaluate(()=>{settings().narrow=false;renderPanes();});
+ const scrollerBox=await scroller.boundingBox(),bf0=await block.boundingBox(),cf0=bf0.x+bf0.width/2;
+ const hf0=await handle.boundingBox();
+ await page.mouse.move(hf0.x+hf0.width/2,hf0.y+hf0.height/2);
+ await page.mouse.down();
+ await page.mouse.move(hf0.x+200,hf0.y+hf0.height/2,{steps:6});
+ await page.mouse.up();
+ const bfSmall=await block.boundingBox();
+ assert.ok(bfSmall.width<bf0.width-300);
+ assert.ok(Math.abs((bfSmall.x+bfSmall.width/2)-cf0)<2);
+
+ const hf1=await handle.boundingBox();
+ await page.mouse.move(hf1.x+hf1.width/2,hf1.y+hf1.height/2);
+ await page.mouse.down();
+ await page.mouse.move(scrollerBox.x+2,hf1.y+hf1.height/2,{steps:6});
+ await page.mouse.up();
+ const bfMax=await block.boundingBox();
+ assert.ok(bfMax.width>bf0.width);
+ assert.ok(Math.abs(bfMax.width-(scrollerBox.width-24))<=4);
+
+ // Keyboard resize and Escape cancellation.
+ await handle.focus();
+ await page.keyboard.press('ArrowRight');
+ const bfKey=await block.boundingBox();
+ assert.ok(bfKey.width<bfMax.width-20);
+ await page.keyboard.press('ArrowLeft');
+ assert.ok((await block.boundingBox()).width>bfKey.width+20);
+ const beforeEsc=(await block.boundingBox()).width;
+ const hf2=await handle.boundingBox();
+ await page.mouse.move(hf2.x+hf2.width/2,hf2.y+hf2.height/2);
+ await page.mouse.down();
+ await page.mouse.move(hf2.x+150,hf2.y+hf2.height/2,{steps:4});
+ await page.keyboard.press('Escape');
+ await page.mouse.up();
+ assert.ok(Math.abs((await block.boundingBox()).width-beforeEsc)<2);
+
+ // Print hides handle and resets width; mobile clamps without horizontal overflow.
+ await page.emulateMedia({media:'print'});
+ assert.equal(await handle.evaluate(el=>getComputedStyle(el).display),'none');
+ await page.emulateMedia({media:'screen'});
+ await page.setViewportSize({width:390,height:750});
+ await page.waitForTimeout(150);
+ assert.equal(await scroller.evaluate(el=>el.scrollWidth>el.clientWidth),false);
+
+ // Callout Mermaid blocks omit the document-width resize handle.
+ await page.evaluate(fence=>{
+  const editor=paneViews.get(pane()).engine;
+  editor.replace('> [!callout]\n> '+fence+'mermaid\n> graph TD\n> A --> B\n> '+fence,{from:0,to:editor.source().length});
+ },fence);
+ await page.locator('.pane.focused .diagram-viewport > svg').waitFor();
+ assert.equal(await page.locator('.pane.focused .diagram-resize').count(),0);
+});
