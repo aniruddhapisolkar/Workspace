@@ -1511,3 +1511,18 @@ test('sidebar Workspace and Settings buttons show no hover tooltip',async t=>{
   await page.waitForTimeout(150);
   assert.equal(await page.locator('body').evaluate(()=>document.querySelectorAll('.workspace-tooltip:not([hidden])').length),0,'hovering neither button opens the shared tooltip');
 });
+
+test('pane Back and Forward arrow buttons show no hover tooltip',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:900}});
+  const buttons=await page.evaluate(()=>['back','forward'].map(action=>{const button=document.querySelector('.pane-top [data-action="'+action+'"]');return {action,title:button?.getAttribute('title')??null,label:button?.getAttribute('aria-label')??null,disabled:button?.disabled};}));
+  for(const button of buttons){
+    assert.equal(button.title,null,'the '+button.action+' arrow has no title tooltip');
+    assert.ok(button.label&&button.label.length>0,'the '+button.action+' arrow keeps its accessible label');
+  }
+  for(const action of ['back','forward']){
+    const button=page.locator('.pane.focused .pane-top [data-action="'+action+'"]');
+    await button.hover();
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator('body').evaluate(()=>document.querySelectorAll('.workspace-tooltip:not([hidden])').length),0,'hovering the '+action+' arrow opens no tooltip');
+  }
+});
