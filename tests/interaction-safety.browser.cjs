@@ -60,9 +60,9 @@ test('dialog ignores duplicate submits during async work',async t=>{
   }),[1,'true',false]);
 });
 
-test('long review content fits mobile in both themes',async t=>{
+test('long review content fits mobile in dark mode',async t=>{
   const page=await open(t,{viewport:{width:360,height:640},hasTouch:true,reducedMotion:'reduce'});
-  for(const theme of ['dark','light']){
+  for(const theme of ['dark']){
     assert.deepEqual(await page.evaluate(theme=>{
       settings().theme=theme;applySettings();
       const d=showDialog('Title'.repeat(40),'<div class="quiet-import-row"><div>'+('file'.repeat(60))+'</div><select><option>Replace</option></select></div>',()=>{});
@@ -1396,11 +1396,6 @@ test('text selection uses a rounded #242424 highlight in the editor and fields',
   assert.ok(mark.width>50&&mark.height>10,'the highlight covers the selected line fragment');
   assert.equal(mark.nativeBackground,'rgba(0, 0, 0, 0)','native square selection background is transparent');
   assert.equal(mark.nativeColor,'rgb(255, 255, 255)');
-  await page.evaluate(()=>{settings().theme='light';applySettings();});
-  await page.waitForTimeout(150);
-  const light=await page.evaluate(()=>({mix:getComputedStyle(document.querySelector('.selection-mark')).mixBlendMode,color:getComputedStyle(document.querySelector('.pane.focused .editor'),'::selection').color}));
-  assert.equal(light.mix,'darken','light theme darkens the gray over light backgrounds');
-  assert.equal(light.color,'rgb(17, 17, 17)');
   const search=page.locator('#search-input');
   await search.click();
   await search.fill('workspace search terms');
@@ -1602,4 +1597,14 @@ test('code block selections use gray while mixed and ordinary selections keep th
   assert.ok(result.onlyCode.length&&result.onlyCode.every(mark=>mark.code&&mark.color==='rgb(128, 128, 128)'));
   assert.ok(result.mixed.some(mark=>mark.code&&mark.color==='rgb(128, 128, 128)'));
   assert.ok(result.mixed.some(mark=>!mark.code&&mark.color==='rgb(36, 36, 36)'));
+});
+
+test('legacy light preference is migrated and settings offer no light mode',async t=>{
+  const page=await open(t);
+  const result=await page.evaluate(()=>{
+    settings().theme='light';document.body.classList.add('light');applySettings();
+    settingsDialog();
+    return {theme:settings().theme,light:document.body.classList.contains('light'),appearance:!!document.querySelector('#workspace-appearance')};
+  });
+  assert.deepEqual(result,{theme:'dark',light:false,appearance:false});
 });

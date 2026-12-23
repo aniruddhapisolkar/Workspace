@@ -691,7 +691,6 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
     .map(m => parseFloat(m[1] ?? m[2])).filter(size => size < 12);
   assert.deepEqual(smallFonts, []);
   assert.match(html, /--muted:#AAA8A0;--faint:#929089/);
-  assert.match(html, /--muted:#625e56;--faint:#686358/);
   assert.match(html, /<h3 class="settings-group">Appearance<\/h3>/);
   assert.match(html, /\.section-toggle\{opacity:0\}/);
   assert.match(html, /\.section-anchor:hover \.section-toggle/);
@@ -1210,7 +1209,6 @@ test('exports always leave Workspace metadata out of Markdown and HTML files', (
 
 test('dialog dropdowns use the same spaced chevron as the rest of the app', () => {
   assert.match(html, /dialog select\{appearance:none;-webkit-appearance:none;padding-right:36px;line-height:1\.4;background-image:url\("data:image\/svg\+xml,[^"]+"\);background-repeat:no-repeat;background-position:right 12px center;background-size:12px\}/);
-  assert.match(html, /body\.light dialog select\{background-image:url\("data:image\/svg\+xml,[^"]+"\)\}/);
 });
 
 test('the shared calendar editor preserves saved metadata, nested steps, and recurring exceptions', () => {
@@ -2152,9 +2150,9 @@ test('file tree hover and selection highlights are darkened, scoped to the tree'
     '#tree .tree-row:hover{background:color-mix(in srgb,var(--hover) 78%,#000)}',
     '#tree .tree-row.selected,#tree .tree-row.drag-over{background:color-mix(in srgb,var(--select) 78%,#000)}',
     '#tree .ws-nav-pill{background:color-mix(in srgb,var(--ws-nav-raised) 78%,#000)}',
-    'body:not(.light) #tree .ws-nav-pill{background:color-mix(in srgb,var(--file-row-selection) 78%,#000)}',
+    'body #tree .ws-nav-pill{background:color-mix(in srgb,var(--file-row-selection) 78%,#000)}',
     '#tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:color-mix(in srgb,var(--select) 78%,#000)!important}',
-    'body:not(.light) #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:color-mix(in srgb,var(--file-row-multiselection) 78%,#000)!important}'
+    'body #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:color-mix(in srgb,var(--file-row-multiselection) 78%,#000)!important}'
   ];
   for(const rule of quiet)assert.ok(html.includes(rule), 'tree highlight should use the darkened mix: '+rule);
   assert.ok(html.includes('--hover:#292927') && html.includes('--select:#34332F') && html.includes('--file-row-selection:#35332e'), 'the global hover and selection colours are unchanged outside the tree');
@@ -2202,7 +2200,7 @@ test('storage segments share one neutral gray top glow with no bottom shadow', (
 });
 
 test('text selection is neutral gray with softly rounded corners', () => {
-  assert.ok(html.includes('::selection{background:transparent;color:#FFFFFF}body.light ::selection{color:#111111}.selection-mark{position:fixed;left:0;top:0;z-index:31;pointer-events:none;background:#242424;border-radius:4px;mix-blend-mode:lighten}body.light .selection-mark{mix-blend-mode:darken}'), 'native selection is transparent and the overlay draws a #242424 highlight with a gentle 4px radius in both themes');
+  assert.ok(html.includes('::selection{background:transparent;color:#FFFFFF}.selection-mark{position:fixed;left:0;top:0;z-index:31;pointer-events:none;background:#242424;border-radius:4px;mix-blend-mode:lighten}'), 'native selection is transparent and ordinary selections use rounded gray overlays');
   assert.ok(html.includes('@media(forced-colors:active){::selection{background:Highlight;color:HighlightText}.selection-mark{display:none}}'), 'high contrast mode falls back to the system selection colours');
   const overlay=section('function clearSelectionMarks(', '\ninit().then(checkTaskReminders)');
   assert.ok(overlay.includes('function mirroredSelectionRects(el)') && overlay.includes("if(active&&(active.tagName==='TEXTAREA'||active.tagName==='INPUT'))") , 'selections inside inputs and textareas get measured too');

@@ -503,7 +503,7 @@ async function main() {
     assert.ok(await page.locator('#menu button').count()>0,'hidden tabs are accessible');
     await page.keyboard.press('Escape');
     await page.locator('#settings-btn').click();
-    await page.locator('#workspace-appearance').selectOption('light');
+    assert.equal(await page.locator('#workspace-appearance').count(),0);
     assert.equal(await page.locator('#settings-shortcuts').count(), 0);
     await page.keyboard.press('Escape');
     await page.locator('[data-action="files-menu"]').click();
@@ -515,10 +515,10 @@ async function main() {
     assert.equal(overflow, false, 'shortcut help must wrap on narrow displays');
     const shiny = await page.locator('.ws-key-chip').evaluateAll(chips => chips.some(chip => getComputedStyle(chip).boxShadow !== 'none' || getComputedStyle(chip).backgroundImage !== 'none'));
     assert.equal(shiny, false, 'keyboard chips must be matte');
-    await shot('04-shortcuts-mobile-light');
+    await shot('04-shortcuts-mobile-dark');
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1280, height: 850 });
-    await checkTabs(); await checkOrnaments(); await shot('05-light-split');
+    await checkTabs(); await checkOrnaments(); await shot('05-dark-split');
     // Exercise the actual virtualized tree with enough children to scroll.
     await page.evaluate(()=>{
       const w=workspace();showArchiveTree(false);
