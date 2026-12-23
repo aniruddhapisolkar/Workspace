@@ -4265,7 +4265,7 @@ function calloutKeyEdit(blocks,index,range,inputType){
  }
  if(inputType==='insertParagraph'){
   const hasOtherContent=blocks.slice(first+1,last+1).some((item,i)=>first+1+i!==index&&item.source.replace(/^[ \t]*>[ \t]?/,'').trim());
-  if(empty&&index===last&&hasOtherContent){
+  if(empty&&index===last&&(hasOtherContent||index>first+1)){
    const previous=blocks[index-1];return {from:previous.start+previous.source.length,to:end,text:'\n\n'};
   }
   return {from:pos,to:pos,text:'\n'+prefix[0]};
