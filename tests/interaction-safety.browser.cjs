@@ -1580,3 +1580,26 @@ test('new-tab plus and sidebar collapse and expand icons show no hover tooltip',
   await page.waitForTimeout(350);
   assert.equal(await page.evaluate(()=>document.querySelector('#sidebar').classList.contains('sidebar-hidden')),false,'the expand icon still reopens the sidebar');
 });
+
+test('code block selections use gray while mixed and ordinary selections keep their colors',async t=>{
+  const page=await open(t);
+  const result=await page.evaluate(()=>{
+    const fixture=document.createElement('div');
+    fixture.innerHTML='<p>before text</p><pre><code>code text</code></pre><p>after text</p>';
+    document.body.append(fixture);
+    const before=fixture.querySelector('p').firstChild,code=fixture.querySelector('code').firstChild,after=fixture.querySelectorAll('p')[1].firstChild;
+    const select=(start,end)=>{
+      const range=document.createRange();range.setStart(start,0);range.setEnd(end,end.length);
+      const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+      updateSelectionMarks();
+      return [...document.querySelectorAll('.selection-mark')].map(mark=>({code:mark.classList.contains('code-selection'),color:getComputedStyle(mark).backgroundColor}));
+    };
+    const ordinary=select(before,before),onlyCode=select(code,code),mixed=select(before,after);
+    getSelection().removeAllRanges();clearSelectionMarks();fixture.remove();
+    return {ordinary,onlyCode,mixed};
+  });
+  assert.ok(result.ordinary.length&&result.ordinary.every(mark=>!mark.code&&mark.color==='rgb(36, 36, 36)'));
+  assert.ok(result.onlyCode.length&&result.onlyCode.every(mark=>mark.code&&mark.color==='rgb(128, 128, 128)'));
+  assert.ok(result.mixed.some(mark=>mark.code&&mark.color==='rgb(128, 128, 128)'));
+  assert.ok(result.mixed.some(mark=>!mark.code&&mark.color==='rgb(36, 36, 36)'));
+});

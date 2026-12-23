@@ -1598,7 +1598,7 @@ body:not(.light) #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){ba
 .ws-nav-row.danger{color:var(--danger)}
 .menu-label,.move-destination-group{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:none;letter-spacing:0;color:var(--muted)}
 .menu{background:var(--surface-solid);box-shadow:var(--shadow-soft);backdrop-filter:none}
-#dialog{background:var(--surface-solid);backdrop-filter:none}::selection{background:transparent;color:#FFFFFF}body.light ::selection{color:#111111}.selection-mark{position:fixed;left:0;top:0;z-index:31;pointer-events:none;background:#242424;border-radius:4px;mix-blend-mode:lighten}body.light .selection-mark{mix-blend-mode:darken}@media(forced-colors:active){::selection{background:Highlight;color:HighlightText}.selection-mark{display:none}}@media print{.selection-mark{display:none}}
+#dialog{background:var(--surface-solid);backdrop-filter:none}::selection{background:transparent;color:#FFFFFF}body.light ::selection{color:#111111}.selection-mark{position:fixed;left:0;top:0;z-index:31;pointer-events:none;background:#242424;border-radius:4px;mix-blend-mode:lighten}.selection-mark.code-selection{background:#808080}body.light .selection-mark{mix-blend-mode:darken}@media(forced-colors:active){::selection{background:Highlight;color:HighlightText}.selection-mark{display:none}}@media print{.selection-mark{display:none}}
 .menu button{white-space:normal}.menu button:not(.danger)>.ws-menu-shortcut{color:var(--muted)}
 .tabs>.tab-overflow{flex:none;width:25px;height:25px;padding:3px;color:var(--muted)}
 .tab-overflow[hidden]{display:none!important}
@@ -14883,12 +14883,12 @@ function clearSelectionMarks(){
 }
 function mergeSelectionRects(rects){
  const sorted=[];
- for(const r of rects)if(r.width>=1&&r.height>=1)sorted.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height});
+ for(const r of rects)if(r.width>=1&&r.height>=1)sorted.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,code:!!r.code});
  sorted.sort((a,b)=>a.top-b.top||a.left-b.left);
  const merged=[];
  for(const r of sorted){
   const last=merged[merged.length-1];
-  if(last&&Math.abs(last.top-r.top)<=1.5&&Math.abs(last.bottom-r.bottom)<=1.5&&r.left<=last.right+1.5&&r.right>=last.left-1.5){
+  if(last&&last.code===r.code&&Math.abs(last.top-r.top)<=1.5&&Math.abs(last.bottom-r.bottom)<=1.5&&r.left<=last.right+1.5&&r.right>=last.left-1.5){
    last.left=Math.min(last.left,r.left);last.right=Math.max(last.right,r.right);last.top=Math.min(last.top,r.top);last.bottom=Math.max(last.bottom,r.bottom);
    last.width=last.right-last.left;last.height=last.bottom-last.top;
   }else merged.push(r);
@@ -14911,6 +14911,7 @@ function drawSelectionMarks(rects,host){
    selectionMarks.push(mark);
   }
   if(mark.parentNode!==host)host.append(mark);
+  mark.classList.toggle('code-selection',r.code);
   mark.style.transform='translate3d('+r.left+'px,'+r.top+'px,0)';
   mark.style.width=r.width+'px';mark.style.height=r.height+'px';
  }
@@ -14961,7 +14962,22 @@ function updateSelectionMarks(){
  if(!sel||!sel.rangeCount||sel.isCollapsed){clearSelectionMarks();return;}
  const range=sel.getRangeAt(0),node=range.startContainer,anchor=node.nodeType===1?node:node.parentElement;
  if(!anchor){clearSelectionMarks();return;}
- drawSelectionMarks(range.getClientRects(),anchor.closest('dialog[open]')||document.body);
+ const root=range.commonAncestorContainer,container=root.nodeType===1?root:root.parentElement;
+ const codeSelector='.md-code,pre';
+ const containsCode=container?.closest(codeSelector)||[...container.querySelectorAll(codeSelector)].some(block=>range.intersectsNode(block));
+ if(!containsCode){drawSelectionMarks(range.getClientRects(),anchor.closest('dialog[open]')||document.body);return;}
+ // Keep mixed selections separate so only the portions inside code blocks change color.
+ const walker=document.createTreeWalker(container,NodeFilter.SHOW_TEXT),rects=[];
+ let textNode;
+ while((textNode=walker.nextNode())){
+  if(!range.intersectsNode(textNode))continue;
+  const part=document.createRange();part.selectNodeContents(textNode);
+  if(textNode===range.startContainer)part.setStart(textNode,range.startOffset);
+  if(textNode===range.endContainer)part.setEnd(textNode,range.endOffset);
+  const code=!!textNode.parentElement?.closest(codeSelector);
+  for(const r of part.getClientRects())rects.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,code});
+ }
+ drawSelectionMarks(rects,anchor.closest('dialog[open]')||document.body);
 }
 function scheduleSelectionMarks(){
  if(selectionUpdateFrame)return;
