@@ -1656,3 +1656,17 @@ test('image toolbar zoom animates and Fit returns to the fitted size',async t=>{
   await toolbar.getByRole('button',{name:'Fit to pane'}).click();await page.waitForTimeout(600);
   assert.ok(Math.abs(await width()-before)<2);
 });
+
+test('code toolbar separates language, copy and soft wrap controls',async t=>{
+  const page=await open(t);await page.evaluate(()=>{newNote();paneViews.get(pane()).engine.replace('```\nhello!\n```',{from:0,to:0});});
+  const block=page.locator('.pane.focused .md-code'),toolbar=block.locator('.code-toolbar');
+  await toolbar.waitFor();
+  assert.equal(await toolbar.getByRole('button',{name:/Code language/}).count(),1);
+  assert.equal(await toolbar.getByRole('button',{name:'Copy code'}).count(),1);
+  const wrap=toolbar.getByRole('button',{name:'Soft wrap'});
+  assert.equal(await wrap.getAttribute('aria-pressed'),'true');
+  await wrap.click();assert.equal(await wrap.getAttribute('aria-pressed'),'false');
+  await toolbar.getByRole('button',{name:/Code language/}).click();
+  assert.equal(await page.locator('#menu').getByText('Soft wrap',{exact:true}).count(),0);
+  assert.equal(await block.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(31, 31, 31)');
+});

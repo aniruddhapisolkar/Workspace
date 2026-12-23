@@ -65,10 +65,10 @@ async function checkCanvasCodeFolds(browser) {
     await setSource(editor,source);
     const codeButtons=editor.locator('.code-fold');
     assert.equal(await codeButtons.count(),3);
-    await codeButtons.nth(0).locator('svg').click();
-    await codeButtons.nth(2).locator('svg').click();
-    await codeButtons.nth(1).locator('span').click();
-    await page.locator('#menu').getByText('Soft wrap',{exact:true}).click();
+    const toggleFold=async button=>{await button.click();await page.locator('#menu').getByText('Collapse code block',{exact:true}).click();};
+    await toggleFold(codeButtons.nth(0));
+    await toggleFold(codeButtons.nth(2));
+    await editor.locator('.code-wrap').nth(1).click();
     assert.equal(await codeButtons.nth(2).getAttribute('aria-expanded'),'false');
     await editor.press('Escape');
 
@@ -94,7 +94,7 @@ async function checkCanvasCodeFolds(browser) {
     const full=page.locator('.canvas-text-detail .editor');
     await full.waitFor();
     assert.equal(await full.locator('.code-fold').nth(2).getAttribute('aria-expanded'),'false','The full editor also opens without unfolding the final block');
-    await full.locator('.code-fold').nth(1).locator('svg').click();
+    await toggleFold(full.locator('.code-fold').nth(1));
     await page.getByRole('button',{name:'Back to canvas'}).click();
     assert.deepEqual(await opens(),[true,false,false],'Folds made in the full editor carry through to the preview');
 
@@ -109,7 +109,7 @@ async function checkCanvasCodeFolds(browser) {
     await setSource(editor,repeated);
     // This card now contains only one code block. Re-entering may focus its
     // toggle, but must not invent a caret inside the hidden code.
-    if(await codeButtons.first().getAttribute('aria-expanded')==='true')await codeButtons.first().locator('svg').click();
+    if(await codeButtons.first().getAttribute('aria-expanded')==='true')await toggleFold(codeButtons.first());
     await editor.press('Escape');
     await card.focus();await page.keyboard.press('Enter');
     assert.equal(await codeButtons.first().getAttribute('aria-expanded'),'false','A code-only card can reopen for editing without expanding');
@@ -118,7 +118,7 @@ async function checkCanvasCodeFolds(browser) {
     await page.locator('#new-note-btn').hover(); await page.getByRole('menuitem',{name:'New note'}).click();
     const note=page.locator('.pane.focused .document>.editor');
     await setSource(note,repeated);
-    await note.locator('.code-fold svg').click();
+    await toggleFold(note.locator('.code-fold'));
     await page.evaluate(()=>toggleNoteReading(true));
     assert.equal(await note.locator('.code-fold').getAttribute('aria-expanded'),'false','Standalone Reading mode preserves folds');
     await page.getByRole('button',{name:'View options · Read'}).click();

@@ -1012,7 +1012,7 @@ button.clean-ref-chip:hover:not(:disabled){color:var(--text);background:var(--ho
  .source-editor .md-code.code-folded>.code-fold{position:static;min-width:0;max-width:none;text-align:left}
  .source-editor .md-code.code-folded>.code-copy{position:static;flex:none;margin-left:auto}
 }
-.source-editor .md-code.code-folded>.code-fold-content,.source-editor .md-code.code-folded>.diagram-preview-button,.source-editor .md-code.code-folded>[data-md-preview]:not(button){display:none}
+.source-editor .md-code.code-folded>.code-fold-content,.source-editor .md-code.code-folded>.diagram-preview-button,.source-editor .md-code.code-folded>[data-md-preview]:not(button):not(.code-toolbar){display:none}
 .source-editor .code-fold-content{white-space:inherit}
 .source-editor .md-code>.code-fold-content>.md-marker{display:inline;color:var(--text);opacity:1}
 .pdf-thumbnail-strip{flex:none;position:relative;height:124px;overflow-x:auto;overflow-y:hidden;border-top:1px solid var(--line);background:var(--side);scrollbar-width:thin;overscroll-behavior:contain;user-select:none}
@@ -1319,7 +1319,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .scratchpad .editor:focus-visible{outline:none;box-shadow:none}
 @media(max-width:560px){.scratchpad{width:calc(100% - 24px);height:min(480px,calc(100% - 88px))}.scratchpad-scroll{padding:16px}.document{padding:24px 20px 60px}.document .note-title{font-size:28px}}
 .source-editor .md-code{padding:48px 16px 16px;overflow:hidden;border-radius:var(--radius-md)}
-.source-editor .md-code:has(>.code-fold)::before{content:'';position:absolute;inset:0 0 auto;height:32px;background:color-mix(in srgb,var(--panel) 74%,var(--side));border-bottom:1px solid var(--line);pointer-events:none}
+
 .source-editor .code-fold,.source-editor .code-copy{top:4px;height:24px;display:flex;align-items:center;gap:4px;padding:4px 8px;border:0;background:transparent;font-size:12px}
 .source-editor .code-fold{left:4px}.source-editor .code-copy{right:4px}
 .source-editor>.editor-block.md-code.code-folded{padding:4px 8px;min-height:32px;background:color-mix(in srgb,var(--panel) 74%,var(--side))}
@@ -1816,6 +1816,19 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .canvas-card .canvas-text-preview :is(a,button,[data-wiki-name]){cursor:pointer}
 .canvas-group[data-membership]::after{content:attr(data-membership);position:absolute;top:100%;left:0;padding:4px 8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius-sm);white-space:nowrap;pointer-events:none}
 .source-editor .editor-block.md-code.md-active :is(.code-fold,.code-copy){opacity:1}
+/* Code block controls occupy a single compact toolbar at the upper right. */
+.source-editor .md-code{background:#1f1f1f;border:0;border-radius:12px;padding:68px 32px 32px}
+.source-editor .md-code>.code-fold-content>.md-marker{display:none}
+.source-editor .code-toolbar{position:absolute;right:8px;top:8px;display:flex;align-items:center;max-width:calc(100% - 16px);height:40px;border:1px solid #383838;border-radius:10px;background:#1f1f1f;overflow:hidden}
+.source-editor .code-toolbar :is(.code-fold,.code-copy,.code-wrap){position:static;display:flex;align-items:center;justify-content:center;flex:none;height:100%;margin:0;padding:0 10px;border:0;border-radius:0;background:transparent;color:#999;font:inherit}
+.source-editor .code-toolbar .code-fold{min-width:0;max-width:180px;gap:8px;border-right:1px solid #383838}
+.source-editor .code-toolbar .code-fold span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.source-editor .code-toolbar :is(.code-copy,.code-wrap){width:36px;padding:8px}
+.source-editor .code-toolbar svg{width:16px;height:16px;flex:none}
+.source-editor .code-toolbar button:is(:hover,:focus-visible){color:var(--text);background:var(--hover)}
+.source-editor>.editor-block.md-code.code-folded{display:block;min-height:56px;padding:56px 32px 8px;background:#1f1f1f}
+@media print{.source-editor .code-toolbar{display:none!important}}
+
 #dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) :is(.cal-shift-summary,.cal-rehearsal-preview,.quiet-preview,.cal-time-dialog-summary):not(:empty){border-inline-start:2px solid var(--accent);padding:var(--space-2) var(--space-3);background:var(--hover);overflow-wrap:anywhere}
 #dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:var(--space-2)}
 #dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog){scroll-padding-bottom:72px}
@@ -3606,16 +3619,16 @@ function applyNoteSectionVisibility(e, t) {
 }
 
 function paintCodeFold(block,folded){
- const button=block.querySelector(':scope > .code-fold');
+ const button=block.querySelector(':scope > .code-toolbar > .code-fold');
  if(!button)return;
  const isFolded=Boolean(folded),lang=button.dataset.language??'',sig=(isFolded?'1:':'0:')+lang;
  if(button._foldSig===sig&&block.classList.contains('code-folded')===isFolded)return;
  button._foldSig=sig;
  block.classList.toggle('code-folded',isFolded);
  button.setAttribute('aria-expanded',String(!isFolded));
- button.innerHTML=icon(isFolded?'right':'down')+'<span>'+esc(lang)+'</span>';
- button.setAttribute('aria-label',(isFolded?'Expand ':'Collapse ')+lang+' code block');
- button.title='Click the language to change it · Click the arrow to '+(isFolded?'expand':'collapse');
+ button.innerHTML='<span>'+esc(lang)+'</span>'+icon('down');
+ button.setAttribute('aria-label','Code language: '+lang);
+ button.setAttribute('aria-haspopup','menu');button.title='Choose code language';
 }
 function decorateCodeFolds(){
  const folded=foldedCodeKeys(model),seen=new Map();
@@ -3623,19 +3636,22 @@ function decorateCodeFolds(){
   const block=editorBlocks[+el.dataset.mdBlock];
   if(!block)continue;
   el.dataset.codeFoldKey=codeFoldKey(block.source,seen);
-  if(!el.querySelector(':scope > .code-fold')){
+  if(!el.querySelector(':scope > .code-toolbar > .code-fold')){
    const content=document.createElement('span');content.className='code-fold-content';
    for(const child of [...el.childNodes])if(!(child.nodeType===1&&child.hasAttribute('data-md-preview')))content.append(child);
    el.append(content);
-   const button=document.createElement('button');button.type='button';button.className='code-fold';button.dataset.mdPreview='';button.contentEditable='false';el.prepend(button);
+   const toolbar=document.createElement('div');toolbar.className='code-toolbar';toolbar.dataset.mdPreview='';toolbar.contentEditable='false';
+   const button=document.createElement('button');button.type='button';button.className='code-fold';button.dataset.mdPreview='';button.contentEditable='false';
+   const wrap=document.createElement('button');wrap.type='button';wrap.className='code-wrap';wrap.setAttribute('aria-label','Soft wrap');wrap.title='Soft wrap';wrap.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6a4 4 0 0 1-4 4H4m0 0 5-5m-5 5 5 5"/></svg>';
+   const copy=el.querySelector(':scope > .code-copy');toolbar.append(button);if(copy)toolbar.append(copy);toolbar.append(wrap);el.prepend(toolbar);
   }
-  $(':scope > .code-fold',el).dataset.language=codeLanguageName(block.token.lang);
+  $(':scope > .code-toolbar > .code-fold',el).dataset.language=codeLanguageName(block.token.lang);
   paintCodeFold(el,folded.has(el.dataset.codeFoldKey));
   paintCodeWrap(el);
  }
 }
 function codeBlockWrapped(el){return !el?.dataset.codeFoldKey||!(Array.isArray(model.codeNoWrap)&&model.codeNoWrap.includes(el.dataset.codeFoldKey));}
-function paintCodeWrap(el){if(el)el.classList.toggle('code-nowrap',!codeBlockWrapped(el));}
+function paintCodeWrap(el){if(el){const wrap=codeBlockWrapped(el);el.classList.toggle('code-nowrap',!wrap);el.querySelector('.code-wrap')?.setAttribute('aria-pressed',String(wrap));}}
 function toggleCodeBlockWrap(el){
  const key=el?.dataset.codeFoldKey;if(!key)return;
  const list=new Set(Array.isArray(model.codeNoWrap)?model.codeNoWrap:[]),wrap=!codeBlockWrapped(el);
@@ -3646,7 +3662,7 @@ function toggleCodeBlockWrap(el){
 function codeLanguageMenu(button){
  const block=editorBlocks[+button.closest('[data-md-block]')?.dataset.mdBlock];if(!block?.token||block.token.type!=='code')return;
  const current=normalizedCodeLanguage(block.token.lang),codeEl=button.closest('[data-code-fold-key]');
- menuAt([{text:'Soft wrap',checked:()=>codeBlockWrapped(codeEl),run:()=>toggleCodeBlockWrap(codeEl)},'-',{label:'Code language'},...[...codeLanguageChoices].sort(([a],[b])=>Number(b===current)-Number(a===current)).map(([value,label])=>({text:label+(value===current?' (current)':''),run:()=>setCodeBlockLanguage(block,value)}))],button);
+ menuAt([{text:codeEl.classList.contains('code-folded')?'Expand code block':'Collapse code block',run:()=>toggleCodeFold(button)},'-',{label:'Code language'},...[...codeLanguageChoices].sort(([a],[b])=>Number(b===current)-Number(a===current)).map(([value,label])=>({text:label+(value===current?' (current)':''),run:()=>setCodeBlockLanguage(block,value)}))],button);
 }
 function setCodeBlockLanguage(block,language){
  const source=editorSource,blockSource=source.slice(block.start,block.start+block.source.length),line=/^([ \t]*)(`{3,}|~{3,})([^\n]*)/.exec(blockSource);
@@ -6204,7 +6220,7 @@ function growMarkdownTable(block, axis) {
   if(readOnly)return;
   if(e.target.closest('.media[data-kind="image"],.md-image-inline img'))return;
   if(e.target.closest('a,[data-note-link],[data-note],[data-wiki-name]'))return;
-  if(e.target.closest('.section-toggle,[data-table-grow],[data-table-equal],[data-code-copy],.code-fold')){e.preventDefault();return;}
+  if(e.target.closest('.section-toggle,[data-table-grow],[data-table-equal],[data-code-copy],.code-fold,.code-wrap')){e.preventDefault();return;}
   const emptyTitle=e.target.closest('[data-callout=head].callout-untitled');if(e.button===0&&emptyTitle&&!emptyTitle.classList.contains('md-active')){e.preventDefault();const block=editorBlocks[+emptyTitle.dataset.mdBlock],position=block.start+block.source.length;setEditorSelection({from:position,to:position});dragSelectFrom(position,e);return;}
   justIndented=false;
   if(e.target.closest('button,input,textarea,.resize-handle'))return;
@@ -6271,7 +6287,7 @@ function growMarkdownTable(block, axis) {
   if(next[index]===size)return;
   paint(next);commitTableDimensions(block,{[field]:next});
  },true);
- root.addEventListener('click',e=>{const fold=e.target.closest('.code-fold');if(fold){e.preventDefault();e.stopImmediatePropagation();if(e.target.closest('span'))codeLanguageMenu(fold);else toggleCodeFold(fold);return;}const button=e.target.closest('[data-code-copy]');if(button){e.preventDefault();e.stopImmediatePropagation();const block=editorBlocks[+button.closest('[data-md-block]').dataset.mdBlock];if(block?.token.type==='code')copyCodeText(block.token.text,button);return;}const section=e.target.closest('[data-section-toggle]'),grow=e.target.closest('[data-table-grow]');if(!section&&!grow)return;e.preventDefault();e.stopImmediatePropagation();if(section)toggleSection(section);else growTable(grow);},true);
+ root.addEventListener('click',e=>{const fold=e.target.closest('.code-fold');if(fold){e.preventDefault();e.stopImmediatePropagation();codeLanguageMenu(fold);return;}const wrap=e.target.closest('.code-wrap');if(wrap){e.preventDefault();e.stopImmediatePropagation();toggleCodeBlockWrap(wrap.closest('[data-code-fold-key]'));return;}const button=e.target.closest('[data-code-copy]');if(button){e.preventDefault();e.stopImmediatePropagation();const block=editorBlocks[+button.closest('[data-md-block]').dataset.mdBlock];if(block?.token.type==='code')copyCodeText(block.token.text,button);return;}const section=e.target.closest('[data-section-toggle]'),grow=e.target.closest('[data-table-grow]');if(!section&&!grow)return;e.preventDefault();e.stopImmediatePropagation();if(section)toggleSection(section);else growTable(grow);},true);
 
  mayFocus=false;renderEditor({from:0,to:0});mayFocus=true;model.source=editorSource;rememberSourceNote(model);scheduleHTML();
  const api={root,model,historyKey:key,remember:rememberRange,setSelection:selection=>{mayFocus=true;setEditorSelection(selection);},selection:editorSelection,source:()=>editorSource,replace:(text,selection)=>replaceEditorText(text,selection||sourceSavedRange||editorSelection()),insertHTML:html=>replaceEditorText(htmlToSource(html,model),sourceSavedRange||editorSelection()),command,onKey,onPaste,quietLinkRange,save:snapshotMedia,undo:redo=>undoEditor(redo),editEquation,removeMedia,setCaption,sourceRange,revealMatch,replaceMatches,documentHeadings,jumpToHeading,reorderSection,setReadOnly,isReadOnly:()=>readOnly,blockIndex:editorBlockAt,imageItem,placeImages,imageDropBoundary,positionImage,separateImage,alignRowImage,equalImages,resizeImageRow,contextTable,chooseMenu,showMenu:updateSlash,focus:end=>setEditorSelection({from:end?editorSource.length:0,to:end?editorSource.length:0}),checkTask,receive:(source,record=false)=>{const metadataChanged=lastMediaStamp!==mediaStamp();if(source===editorSource&&!metadataChanged)return;if(record&&source!==editorSource){sourceHistoryPull();const before=editorFrame();recordEditorFrame(before,{...before,source});editorLastKind='';sourceHistoryPush();}const previous=editorSource,ownsFocus=document.activeElement===root;
@@ -6299,7 +6315,7 @@ function growMarkdownTable(block, axis) {
    setEditorSelection({from:end,to:end});
    return;
   }
-  root.querySelector(':scope > .code-folded:not(.section-hidden) > .code-fold')?.focus({preventScroll:true});
+  root.querySelector(':scope > .code-folded:not(.section-hidden) > .code-toolbar > .code-fold')?.focus({preventScroll:true});
  };
  api.pastePlain=(text,selection)=>{const block=editorBlocks[editorBlockAt(selection.from)];replaceEditorText(block?.token.type==='code'?text:quietMarkdownLiteral(text),selection,'paste');};api.extractionSelection=copiedSourceSelection;api.sectionAction=sectionAction;api.imageWrapTarget=imageWrapTarget;api.imageWrapAnchor=imageWrapAnchor;api.wrapImage=wrapImage;api.wrappedImageMenu=wrappedImageMenu;api.resizeWrappedImage=resizeWrappedImage;api.highlightSelection=highlightSelection;api.checklistActions=checklistActions;
  api.toolbarCommand=value=>{

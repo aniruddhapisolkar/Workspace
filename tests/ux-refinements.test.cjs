@@ -118,7 +118,7 @@ test('offline code highlighting escapes source and does not read comments inside
   assert.match(result,/code-token-keyword">const/);assert.match(result,/code-token-string">&quot;https:\/\/example.com&quot;/);assert.match(result,/code-token-comment">\/\/ note &lt;tag&gt;/);assert.match(result,/code-token-number">42/);
   assert.doesNotMatch(result,/code-token-comment">https/);assert.equal(ctx.codeLanguageName('ts'),'TypeScript');
   assert.equal(ctx.codeHighlightHTML('<script>alert(1)</script>','text'),'&lt;script&gt;alert(1)&lt;/script&gt;');
-  assert.match(html,/indentMarker\(pre\) \+ codeHighlightHTML\(rest, codeLanguage\)/);assert.match(html,/code fold.*Click the language|Click the language to change it/);
+  assert.match(html,/indentMarker\(pre\) \+ codeHighlightHTML\(rest, codeLanguage\)/);assert.match(html,/button\.title='Choose code language'/);
 });
 
 test('image imports deduplicate matching filenames and bytes without hashing unmatched imports', async () => {
@@ -1576,7 +1576,7 @@ test('editor and layout hot paths avoid redundant DOM rewrites and forced style 
   };
   const cls = new Set();
   const block = {
-    querySelector: sel => sel === ':scope > .code-fold' ? button : null,
+    querySelector: sel => sel === ':scope > .code-toolbar > .code-fold' ? button : null,
     classList: {
       contains: c => cls.has(c),
       toggle: (c, on) => on ? cls.add(c) : cls.delete(c),
@@ -1588,7 +1588,7 @@ test('editor and layout hot paths avoid redundant DOM rewrites and forced style 
   assert.equal(attrs['aria-expanded'], 'false');
   ctx.paintCodeFold(block, true);
   assert.equal(htmlWrites, 1);
-  assert.equal(attrWrites, 2);
+  assert.equal(attrWrites, 3);
   button.dataset.language = 'py';
   ctx.paintCodeFold(block, true);
   assert.equal(htmlWrites, 2);
