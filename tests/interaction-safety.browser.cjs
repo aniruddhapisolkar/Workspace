@@ -1792,22 +1792,22 @@ test('Mermaid diagrams render and update inline offline',async t=>{
  await editor.focus();
  await page.keyboard.type('/diagram');
  await page.getByRole('option',{name:/Diagram/}).click();
- const image=editor.locator('.diagram-output img');
- await page.waitForFunction(()=>document.querySelector('.pane.focused .diagram-output img')?.naturalWidth>0);
+ const image=editor.locator('.diagram-output .diagram-viewport > svg');
+ await page.waitForFunction(()=>document.querySelector('.pane.focused .diagram-output .diagram-viewport > svg')?.getBoundingClientRect().width>0);
  assert.equal(await page.locator('#dialog[open]').count(),0);
  const keyword=editor.locator('.diagram-token-keyword'),arrow=editor.locator('.diagram-token-operator');
  assert.equal(await keyword.textContent(),'graph');
  assert.equal(await arrow.textContent(),'-->');
  assert.notEqual(await keyword.evaluate(el=>getComputedStyle(el).color),await arrow.evaluate(el=>getComputedStyle(el).color));
- const original=await image.getAttribute('src');
+ const original=await image.textContent();
  await page.evaluate(()=>{
   const engine=paneViews.get(pane()).engine,at=engine.source().indexOf('Diagram');
   engine.setSelection({from:at,to:at+7});
  });
  await page.keyboard.type('Workspace');
  await page.waitForFunction(previous=>{
-  const preview=document.querySelector('.pane.focused .diagram-output img');
-  return preview?.naturalWidth>0&&preview.getAttribute('src')!==previous;
+  const preview=document.querySelector('.pane.focused .diagram-output .diagram-viewport > svg');
+  return preview?.textContent.includes('Workspace')&&preview.textContent!==previous;
  },original);
  assert.match(await page.evaluate(()=>paneViews.get(pane()).engine.source()),/Mermaid --> Workspace/);
  const fence=String.fromCharCode(96).repeat(3);
@@ -1817,4 +1817,55 @@ test('Mermaid diagrams render and update inline offline',async t=>{
  },fence+'mermaid\ninvalid diagram\n'+fence);
  await editor.getByText(/Diagram preview unavailable/).waitFor();
  assert.equal(await page.locator('#dialog[open]').count(),0);
+});
+
+test('a cleared Mermaid block stays editable and adjacent fences accept input',async t=>{
+ const page=await open(t);
+ await page.evaluate(()=>newNote());
+ const fence=String.fromCharCode(96).repeat(3);
+ const opening=fence+'mermaid\n';
+ const replace=source=>page.evaluate(source=>{
+  const editor=paneViews.get(pane()).engine;
+  editor.replace(source,{from:0,to:editor.source().length});
+ },source);
+ const source=()=>page.evaluate(()=>paneViews.get(pane()).engine.source());
+ await replace(opening+'graph TD\nA --> B\n'+fence);
+ const from=opening.length,to=(await source()).lastIndexOf('\n');
+ await page.evaluate(range=>paneViews.get(pane()).engine.setSelection(range),{from,to});
+ await page.keyboard.press('Backspace');
+ await page.getByText('Add Mermaid source above to preview the diagram.').waitFor();
+ await page.keyboard.type('graph LR');
+ assert.equal(await source(),opening+'graph LR\n'+fence);
+
+ await replace(opening+fence);
+ await page.locator('.pane.focused .code-fold-content').click();
+ await page.keyboard.type('graph TD');
+ assert.equal(await source(),opening+'graph TD\n'+fence);
+});
+
+test('Mermaid previews scroll at natural width and show math, icons and links',async t=>{
+ const page=await open(t,{offline:true,viewport:{width:390,height:750}});
+ await page.evaluate(()=>newNote());
+ const fence=String.fromCharCode(96).repeat(3);
+ const show=body=>page.evaluate(({fence,body})=>{
+  const editor=paneViews.get(pane()).engine;
+  editor.replace(fence+'mermaid\n'+body+'\n'+fence,{from:0,to:editor.source().length});
+ },{fence,body});
+ await show('gantt\n tickInterval 1week\n weekday monday');
+ await page.getByText(/Add at least one task/).waitFor();
+
+ const nodes=Array.from({length:30},(_,i)=>'A'+i+'[A wide label '+i+'] --> Hub');
+ await show('flowchart TD\n'+nodes.join('\n'));
+ const preview=page.locator('.diagram-viewport');
+ await preview.waitFor();
+ assert.ok(await preview.evaluate(el=>{
+  const svg=el.querySelector('svg');
+  return el.scrollWidth>el.clientWidth&&Math.abs(svg.getBoundingClientRect().width-Number(svg.getAttribute('width')))<2;
+ }));
+
+ await show('flowchart TD\n A["$$x^2$$"] --> B["fa:fa-car Car"]\n click A "https://example.com"');
+ await preview.locator('foreignObject math').waitFor();
+ assert.equal(await preview.locator('.pele-icon path').count(),1);
+ assert.equal(await preview.locator('a').getAttribute('href'),'https://example.com/');
+ assert.equal(await preview.locator('a').getAttribute('rel'),'noopener noreferrer');
 });
