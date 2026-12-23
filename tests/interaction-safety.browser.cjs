@@ -1011,13 +1011,24 @@ test('note toolbar menus follow mouse hover without showing tooltips or stealing
   const view=page.getByRole('button',{name:'View options · Write',exact:true});
   const doc=page.getByRole('button',{name:'Document options',exact:true});
   const menu=page.locator('#menu');
+  const controls=page.locator('.pane.focused .pane-menu-controls');
+  const waitForControls=opacity=>page.waitForFunction(opacity=>{
+    const buttons=[...document.querySelectorAll('.pane.focused .pane-menu-controls button')];
+    return buttons.length===2&&buttons.every(button=>getComputedStyle(button).opacity===opacity);
+  },opacity);
   const assertOpen=async(trigger,option)=>{
     await option.waitFor();
+    await waitForControls('1');
     assert.equal(await trigger.getAttribute('aria-expanded'),'true');
     assert.equal(await trigger.getAttribute('title'),null);
     assert.equal(await page.locator('.workspace-tooltip').isVisible(),false);
   };
 
+  await body.hover();
+  await waitForControls('0');
+  await controls.hover({position:{x:1,y:1}});
+  await waitForControls('1');
+  assert.equal(await menu.isVisible(),false);
   await view.hover();
   const read=menu.getByRole('menuitemcheckbox',{name:'Read',exact:true});
   await assertOpen(view,read);
@@ -1027,6 +1038,7 @@ test('note toolbar menus follow mouse hover without showing tooltips or stealing
   await read.hover();
   await page.waitForTimeout(250);
   assert.equal(await read.isVisible(),true);
+  await waitForControls('1');
   await view.hover();
   await doc.hover();
   const outline=menu.getByRole('menuitem',{name:'Outline',exact:true});
@@ -1036,14 +1048,18 @@ test('note toolbar menus follow mouse hover without showing tooltips or stealing
   await outline.hover();
   await page.waitForTimeout(250);
   assert.equal(await outline.isVisible(),true);
+  await waitForControls('1');
   await view.hover();
   await assertOpen(view,read);
   assert.equal(await doc.getAttribute('aria-expanded'),'false');
   await body.hover();
   await menu.waitFor({state:'hidden'});
   assert.equal(await view.getAttribute('aria-expanded'),'false');
+  await waitForControls('0');
 
+  await page.keyboard.press('Tab');
   await view.focus();
+  await waitForControls('1');
   await view.press('ArrowDown');
   await assertOpen(view,read);
   assert.equal(await menu.evaluate(el=>el.contains(document.activeElement)),true);
@@ -1065,6 +1081,7 @@ test('touch still opens note toolbar menus by tapping',async t=>{
   const page=await open(t,{viewport:{width:760,height:840},hasTouch:true});
   await page.evaluate(()=>newNote());
   const doc=page.getByRole('button',{name:'Document options',exact:true});
+  assert.equal(await doc.evaluate(button=>getComputedStyle(button).opacity),'1');
   await doc.tap();
   await page.getByRole('menuitem',{name:'Outline',exact:true}).waitFor();
   await doc.tap();

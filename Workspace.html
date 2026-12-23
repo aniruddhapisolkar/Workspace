@@ -1532,7 +1532,15 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tab-list .tab-pin-icon svg{width:14px;height:14px}
 .tab-list .tab-group-label{max-width:100px;height:21px;padding:2px 6px;margin:0 2px;font-size:12px}
 .tabs>.icon{flex:0 0 25px;width:25px;height:25px;margin:0}
-.pane-top>.pane-view-trigger{height:28px;margin:0;padding:2px 6px;flex:none}
+.pane-menu-controls{display:flex;align-items:center;align-self:stretch;flex:none;gap:3px;padding-inline:4px;margin-inline:-4px}
+.pane-menu-controls>.pane-view-trigger{height:28px;margin:0;padding:2px 6px;flex:none}
+@media(hover:hover) and (pointer:fine){
+ .pane-menu-controls>[data-pane-hover-menu]{opacity:0}
+ .pane-menu-controls:is(:hover,:has(>[data-pane-hover-menu]:is(:focus-visible,[aria-expanded="true"])))>[data-pane-hover-menu]{opacity:1}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .pane-menu-controls>[data-pane-hover-menu]{transition:opacity 90ms ease-out}
+}
 .tabs>.flex{min-width:0}
 .tab-list .tab.active,.tab-list .tab.active:not(.pinned),body.subtle-hierarchy .tab-list .tab.active,body.light.subtle-hierarchy .tab-list .tab.active{background:color-mix(in srgb,var(--ws-control-raised) 90%,black);border-color:var(--line);box-shadow:none}
 .tab-list .tab.grouped,.tab-list .tab.active.grouped{border-bottom-color:var(--group-color);box-shadow:none}
@@ -1701,7 +1709,7 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 .document.narrow{width:100%}
 .pane-top{height:44px;min-height:44px}
 .pane>.tabs{height:40px;min-height:40px}
-:is(.pane-top,.tabs,.file-actions,.sidebar-footer)>.icon{width:var(--control-size);height:var(--control-size)}
+:is(.pane-top,.pane-menu-controls,.tabs,.file-actions,.sidebar-footer)>.icon{width:var(--control-size);height:var(--control-size)}
 :is(.pane-top,.tabs,.file-actions,.sidebar-footer,.menu) button>svg{width:16px;height:16px}
 .creation-split #new-note-btn svg{width:18px;height:18px}
 dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],.ws-time-value),select,.ws-time-trigger){min-height:36px}
@@ -1709,7 +1717,7 @@ dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[ty
 @media(max-width:760px){.document{--document-padding:20px;padding-block:32px 48px}}
 @media(pointer:coarse){
  #tree .tree-row,.menu>button,.pane>.tabs{min-height:var(--touch-size)}
- :is(.pane-top,.tabs,.file-actions,.sidebar-footer)>.icon,.pane-top>.pane-view-trigger{min-width:var(--touch-size);min-height:var(--touch-size)}
+ :is(.pane-top,.pane-menu-controls,.tabs,.file-actions,.sidebar-footer)>.icon,.pane-menu-controls>.pane-view-trigger{min-width:var(--touch-size);min-height:var(--touch-size)}
  .pane-top{height:auto;min-height:48px}
  .file-actions>.icon{width:var(--touch-size)}
 }
@@ -12578,7 +12586,7 @@ function renderPanes(){
  }
  if(i){const divider=paneDivider();root.append(divider);}
  const el=document.createElement('section');el.className='pane'+(i===currentPane?' focused':'');el.dataset.pane=i;el.setAttribute('aria-label','Note pane '+(i+1));if(workspace().panes.length===2)el.style.flexBasis=(i?1-workspace().splitRatio:workspace().splitRatio)*100+'%';
- el.innerHTML='<div class="tabs"><div class="tab-list" role="tablist"></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"')+'</div><div class="pane-top">'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"')+ib('left','Back · Alt Left','back','data-pane="'+i+'"')+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"') +'<span class="flex"></span><span class="save-label"></span><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="View options" data-pane-hover-menu>'+icon('down')+'</button><button type="button" class="icon" data-action="note-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="Document options" data-pane-hover-menu>'+icon('more')+'</button></div>';
+ el.innerHTML='<div class="tabs"><div class="tab-list" role="tablist"></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"')+'</div><div class="pane-top">'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"')+ib('left','Back · Alt Left','back','data-pane="'+i+'"')+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"') +'<span class="flex"></span><span class="save-label"></span><div class="pane-menu-controls"><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="View options" data-pane-hover-menu>'+icon('down')+'</button><button type="button" class="icon" data-action="note-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="Document options" data-pane-hover-menu>'+icon('more')+'</button></div></div>';
  $('.pane-top button[data-action=sidebar]',el).classList.add('show-sidebar');
  const view={workspace:w,index:i,note:noteBy(p.active),active:p.active,pane:p,el,cleanups:[],tabs:null,restoreEditorFocus:restoreEditorFocus.has(p)};paneViews.set(p,view);renderPaneTabs(el,p,i,view);
  // Canvas and Calendar both measure their host during the initial render.
@@ -18847,7 +18855,7 @@ const wsNavScopes=[
 ];
 const wsNavSelector=wsNavScopes.map(spec=>spec[0]).join(',');
 const wsAdaptiveConfigs=[
- {match:'.pane-top',label:'More pane controls',insertBefore:'[data-action="note-menu"]',minFlex:['.workspace-breadcrumb',72,false],items:[
+ {match:'.pane-top',label:'More pane controls',insertBefore:'.pane-menu-controls',minFlex:['.workspace-breadcrumb',72,false],items:[
   {selector:'.save-label',priority:1,info:true},
   {selector:'[data-action="forward"]',priority:3,label:'Forward',icon:'right'},
   {selector:'[data-action="back"]',priority:4,label:'Back',icon:'left'}
