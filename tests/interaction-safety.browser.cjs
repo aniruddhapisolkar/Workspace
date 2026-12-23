@@ -1266,7 +1266,7 @@ test('Settings dialog is opaque so background content cannot show through',async
   assert.equal(surface.backdrop,'none');
 });
 
-test('storage segments fade a soft top glow without a border ring',async t=>{
+test('storage segments share one gray top glow with no border ring or bottom shadow',async t=>{
   const page=await open(t);
   await page.evaluate(()=>{
     const w=workspace();
@@ -1281,21 +1281,31 @@ test('storage segments fade a soft top glow without a border ring',async t=>{
   });
   const segments=page.locator('.storage-segment');
   assert.equal(await segments.count(),5,'the seeded workspace fills every storage category');
-  const read=index=>segments.nth(index).evaluate(el=>{const cs=getComputedStyle(el),glow=getComputedStyle(el,'::after');return {outline:cs.outlineStyle,shadow:cs.boxShadow,opacity:Number(glow.opacity),background:glow.backgroundImage,transition:glow.transitionDuration,top:cs.getPropertyValue('--storage-glow-top').trim()};});
+  const read=index=>segments.nth(index).evaluate(el=>{const cs=getComputedStyle(el),glow=getComputedStyle(el,'::after');return {outline:cs.outlineStyle,shadow:cs.boxShadow,opacity:Number(glow.opacity),background:glow.backgroundImage,transition:glow.transitionDuration,glowVar:cs.getPropertyValue('--storage-glow').trim(),backgroundValue:cs.backgroundColor,bottom:cs.getPropertyValue('--storage-glow-bottom').trim()};});
+  const gray=value=>{const m=value.match(/color\(srgb ([^)]+)\)/);const c=m?m[1].split(/[ /]+/).filter(Boolean).map(Number):value.match(/[\d.]+/g).slice(0,3).map(Number);return c.length>=3&&c[0]===c[1]&&c[1]===c[2];};
   const rest=await read(0);
   assert.equal(rest.outline,'none');
   assert.equal(rest.shadow,'none');
   assert.ok(Math.abs(rest.opacity-.38)<.02,'a faint top glow rests on each segment');
-  assert.ok(rest.background.includes('radial-gradient')&&rest.background.includes('linear-gradient'),'the glow is a soft two-layer gradient');
-  assert.equal(rest.top,'#F6C9A8','PDF segments use their warm top colour');
+  assert.ok(gray(rest.backgroundValue)&&gray(rest.background),'the resting fill and glow are grayscale');
+  assert.ok(rest.background.startsWith('linear-gradient(')&&rest.background.split('linear-gradient(').length===2,'the glow is one soft top gradient, not a two-layer effect');
+  assert.equal(rest.glowVar,'#FFFFFF','every segment uses the same neutral glow colour');
+  assert.equal(rest.bottom,'','no separate bottom tone exists');
   assert.equal(rest.transition,'0.38s');
+  for(let i=1;i<5;i++){
+    const other=await read(i);
+    assert.equal(other.backgroundValue,rest.backgroundValue,'segment '+(i+1)+' has the same resting gray fill');
+    assert.equal(other.background,rest.background,'segment '+(i+1)+' has the same top glow');
+    assert.equal(other.glowVar,rest.glowVar,'segment '+(i+1)+' uses the same glow colour');
+  }
   await segments.nth(1).hover();
   await page.waitForTimeout(500);
   const hovered=await read(1);
   assert.equal(hovered.opacity,1,'hover fades the segment glow in');
   assert.equal(hovered.outline,'none','hover shows no outline ring');
   assert.equal(hovered.shadow,'none','hover shows no box-shadow ring');
-  assert.equal(hovered.top,'#A5DDE6','image segments use their cool top colour');
+  assert.ok(gray(hovered.backgroundValue),'hover brightens to another neutral gray');
+  assert.notEqual(hovered.backgroundValue,rest.backgroundValue,'hover changes the segment fill');
   await page.mouse.move(2,2);
   await page.waitForTimeout(500);
   const faded=await read(1);
@@ -1309,4 +1319,67 @@ test('storage segments fade a soft top glow without a border ring',async t=>{
   assert.equal(lit.outline,'none','keyboard focus uses the glow, not an outline');
   assert.equal(lit.shadow,'none','keyboard focus has no box-shadow ring');
   assert.equal(lit.opacity,1,'keyboard focus lights the glow fully');
+});
+
+test('text selection uses a rounded #969696 highlight in the editor and fields',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>newNote());
+  await page.waitForTimeout(150);
+  const editor=page.locator('.pane.focused .editor');
+  await editor.click();
+  await page.keyboard.type('Lorem ipsum dolor sit amet, consectetur adipiscing elit.');
+  await page.waitForTimeout(100);
+  await page.evaluate(()=>{
+    const ed=document.querySelector('.pane.focused .editor'),node=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT).nextNode(),range=document.createRange();
+    range.setStart(node,0);range.setEnd(node,21);
+    const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+  });
+  await page.waitForFunction(()=>document.querySelectorAll('.selection-mark').length>0);
+  const mark=await page.evaluate(()=>{
+    const el=document.querySelector('.selection-mark'),cs=getComputedStyle(el),r=el.getBoundingClientRect();
+    const native=getComputedStyle(document.querySelector('.pane.focused .editor'),'::selection');
+    return {text:getSelection().toString(),background:cs.backgroundColor,radius:cs.borderRadius,mix:cs.mixBlendMode,z:cs.zIndex,width:r.width,height:r.height,nativeBackground:native.backgroundColor,nativeColor:native.color};
+  });
+  assert.equal(mark.text,'Lorem ipsum dolor sit');
+  assert.equal(mark.background,'rgb(150, 150, 150)','the highlight uses #969696');
+  assert.equal(mark.radius,'4px','selection corners are visibly rounded without being large');
+  assert.equal(mark.mix,'lighten','dark theme keeps light text readable over the gray');
+  assert.equal(mark.z,'31');
+  assert.ok(mark.width>50&&mark.height>10,'the highlight covers the selected line fragment');
+  assert.equal(mark.nativeBackground,'rgba(0, 0, 0, 0)','native square selection background is transparent');
+  assert.equal(mark.nativeColor,'rgb(255, 255, 255)');
+  await page.evaluate(()=>{settings().theme='light';applySettings();});
+  await page.waitForTimeout(150);
+  const light=await page.evaluate(()=>({mix:getComputedStyle(document.querySelector('.selection-mark')).mixBlendMode,color:getComputedStyle(document.querySelector('.pane.focused .editor'),'::selection').color}));
+  assert.equal(light.mix,'darken','light theme darkens the gray over light backgrounds');
+  assert.equal(light.color,'rgb(17, 17, 17)');
+  const search=page.locator('#search-input');
+  await search.click();
+  await search.fill('workspace search terms');
+  await search.evaluate(el=>el.setSelectionRange(10,16));
+  await page.waitForTimeout(120);
+  const field=await page.evaluate(()=>{
+    const marks=[...document.querySelectorAll('.selection-mark')],mark=marks[0],r=mark.getBoundingClientRect(),input=document.querySelector('#search-input').getBoundingClientRect();
+    return {count:marks.length,background:getComputedStyle(mark).backgroundColor,radius:getComputedStyle(mark).borderRadius,inside:r.left>=input.left&&r.right<=input.right&&r.top>=input.top&&r.bottom<=input.bottom};
+  });
+  assert.deepEqual(field,{count:1,background:'rgb(150, 150, 150)',radius:'4px',inside:true},'input selections get the same rounded gray highlight');
+  await page.evaluate(()=>{showDialog('Selection check','<label>Annotation<textarea id="sel-field" rows="4">The quick brown fox jumps over the lazy dog.</textarea></label>',()=>{});});
+  await page.waitForTimeout(150);
+  await page.locator('#sel-field').click();
+  await page.locator('#sel-field').evaluate(el=>el.setSelectionRange(4,38));
+  await page.waitForTimeout(120);
+  const area=await page.evaluate(()=>{
+    const marks=[...document.querySelectorAll('.selection-mark')],mark=marks[0],r=mark.getBoundingClientRect(),ta=document.querySelector('#sel-field').getBoundingClientRect();
+    return {count:marks.length,host:mark.parentElement.id,background:getComputedStyle(mark).backgroundColor,radius:getComputedStyle(mark).borderRadius,mix:getComputedStyle(mark).mixBlendMode,inside:r.left>=ta.left&&r.right<=ta.right&&r.top>=ta.top&&r.bottom<=ta.bottom,left:r.left,inputLeft:ta.left};
+  });
+  assert.equal(area.count,1);
+  assert.equal(area.host,'dialog','the highlight is layered inside the top-layer dialog');
+  assert.equal(area.background,'rgb(150, 150, 150)');
+  assert.equal(area.radius,'4px');
+  assert.equal(area.mix,'darken');
+  assert.ok(area.inside,'textarea selection highlight stays within the field');
+  assert.ok(area.left>area.inputLeft+10,'the highlight starts after the unselected prefix');
+  await page.locator('#sel-field').evaluate(el=>el.setSelectionRange(0,0));
+  await page.waitForTimeout(120);
+  assert.equal(await page.locator('.selection-mark').count(),0,'collapsing the selection clears the highlight');
 });

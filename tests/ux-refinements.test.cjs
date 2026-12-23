@@ -2164,16 +2164,28 @@ test('the storage bar ends match: sub-visible segments are not rendered after th
   assert.ok(html.includes(".storage-bar,#tree .tree-row"), 'the storage bar is excluded from the shared hover tooltip');
 });
 
-test('storage segments carry a soft top glow and no outline ring', () => {
+test('storage segments share one neutral gray top glow with no bottom shadow', () => {
   const css=html.slice(html.indexOf('.storage-breakdown{'),html.indexOf('.storage-detail{',html.indexOf('.storage-breakdown{')));
-  assert.ok(css.includes('.storage-segment::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.38;transition:opacity 380ms var(--motion-ease);'), 'each segment keeps a faint glow that fades in and out gently');
-  assert.ok(css.includes('background:radial-gradient(120% 100% at 50% 0%,') && css.includes('linear-gradient(to bottom,'), 'the glow is strongest at the top and fades down the segment');
-  const glows={PDFs:['#F6C9A8','#F1B5B8'],Images:['#A5DDE6','#B4D3F7'],Notes:['#F4E29D','#F6C9A8'],'Canvas assets':['#CBE3A5','#A7DFC5'],Passwords:['#F3C2DE','#DEBFF0']};
-  for(const [category,[top,bottom]] of Object.entries(glows))assert.ok(css.includes('.storage-segment[data-category="'+category+'"]{--storage-glow-top:'+top+';--storage-glow-bottom:'+bottom+'}'),category+' has its own gradient');
-  assert.ok(css.includes('#dialog .storage-segment:is(:hover,:focus-visible){background:color-mix(in srgb,var(--storage-glow-top) 8%,transparent);outline:none;box-shadow:none}'), 'hover and keyboard focus brighten the glow without a border ring');
+  assert.ok(css.includes('.storage-segment{--storage-glow:#FFFFFF;'), 'all segments share one glow colour');
+  assert.ok(css.includes('background:color-mix(in srgb,#808080 30%,transparent);'), 'every segment rests on the same flat neutral gray fill');
+  assert.ok(css.includes('.storage-segment::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.38;transition:opacity 380ms var(--motion-ease);background:linear-gradient(to bottom,color-mix(in srgb,var(--storage-glow) 22%,transparent) 0%,color-mix(in srgb,var(--storage-glow) 8%,transparent) 24%,transparent 55%)}'), 'the glow fades from the top and stops before the bottom so it leaves no dark shadow');
+  assert.ok(!css.includes('data-category='), 'no category gets its own colour');
+  assert.ok(!css.includes('--storage-glow-bottom') && !css.includes('--storage-glow-top'), 'there is no separate bottom tone');
+  const colors=[...css.matchAll(/#([0-9a-fA-F]{6})\b/g)].map(m=>m[1].toUpperCase());
+  assert.ok(colors.length>=3 && colors.every(c=>c.slice(0,2)===c.slice(2,4)&&c.slice(2,4)===c.slice(4,6)), 'every colour in the storage bar is grayscale');
+  assert.ok(css.includes('#dialog .storage-segment:is(:hover,:focus-visible){background:color-mix(in srgb,#A6A6A6 34%,transparent);outline:none;box-shadow:none}'), 'hover and keyboard focus brighten the gray fill without a border ring');
   assert.ok(css.includes('#dialog .storage-segment:is(:hover,:focus-visible)::after{opacity:1}'), 'the lit state fades the glow in to full strength');
   assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.storage-segment,.storage-segment::after{transition:none!important}}'), 'reduced motion keeps the glow without fading');
   assert.ok(!css.includes('outline:1px solid var(--muted)'), 'segments carry no outline glow');
+});
+
+test('text selection is neutral gray with softly rounded corners', () => {
+  assert.ok(html.includes('::selection{background:transparent;color:#FFFFFF}body.light ::selection{color:#111111}.selection-mark{position:fixed;left:0;top:0;z-index:31;pointer-events:none;background:#969696;border-radius:4px;mix-blend-mode:lighten}body.light .selection-mark{mix-blend-mode:darken}'), 'native selection is transparent and the overlay draws a #969696 highlight with a gentle 4px radius in both themes');
+  assert.ok(html.includes('@media(forced-colors:active){::selection{background:Highlight;color:HighlightText}.selection-mark{display:none}}'), 'high contrast mode falls back to the system selection colours');
+  const overlay=section('function clearSelectionMarks(', '\ninit().then(checkTaskReminders)');
+  assert.ok(overlay.includes('function mirroredSelectionRects(el)') && overlay.includes("if(active&&(active.tagName==='TEXTAREA'||active.tagName==='INPUT'))") , 'selections inside inputs and textareas get measured too');
+  assert.ok(overlay.includes("mark.style.transform='translate3d('+r.left+'px,'+r.top+'px,0)';"), 'highlight pieces follow each selected line rect');
+  assert.ok(overlay.includes("document.addEventListener('scroll',scheduleSelectionMarks,true);") && overlay.includes("window.addEventListener('resize',scheduleSelectionMarks);"), 'highlights follow scrolling and window resizing');
 });
 
 test('dragging from a divider, equation or preview at the end of a note extends the selection', () => {
