@@ -14036,19 +14036,22 @@ function attachDiagramPreview(block,source){
    // each diagram SVG, including nested icons, before attaching it.
    for(const graphic of [svg,...svg.querySelectorAll('svg')]){
     for(const dimension of ['width','height']){
-     const value=graphic.getAttribute(dimension);
+     const value=String(graphic.getAttribute(dimension)||'').trim();
+     const px=/^(\d+(?:\.\d+)?)(?:px)?$/i.exec(value);
      if(/^\d+(?:\.\d+)?%$/.test(value))graphic.style[dimension]=value;
-     else if(Number(value)>0)graphic.style[dimension]=Number(value)+'px';
+     else if(px&&Number(px[1])>0)graphic.style[dimension]=Number(px[1])+'px';
     }
    }
    prepareDiagramLinks(svg);
    hydrateDiagramMath(svg,math);
    addDiagramImageControl(output,svg);
+   const label=(diagram.mermaidType||diagram.type||'Mermaid')+' diagram preview';
+   if(!svg.querySelector('a[href]')){svg.setAttribute('role','img');svg.setAttribute('aria-label',label);}
    const viewport=document.createElement('div');
    viewport.className='diagram-viewport';
    viewport.tabIndex=0;
    viewport.setAttribute('role','region');
-   viewport.setAttribute('aria-label','Diagram preview');
+   viewport.setAttribute('aria-label',label);
    viewport.append(svg);output.append(viewport);
   }catch(error){
    if(output.isConnected)output.textContent='Diagram preview unavailable. '+error.message;
