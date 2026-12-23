@@ -17448,7 +17448,6 @@ function mountCalendar(paneEl){
   v.viewDate=periodDate;
   const heading=state.split?v.period:$('.cal-period',shell);
   if(heading.textContent!==title)heading.textContent=title;
-  heading.title=title;
   v.fitHeading=null;
   if(!state.split){
    state.date=periodDate;
@@ -17479,7 +17478,6 @@ function mountCalendar(paneEl){
   const heading=state.split?v.period:$('.cal-period',shell);
   const longTitle=title;
   if(v.side===0||state.split){
-   heading.title=title;
    if(mode==='day')title=date.toLocaleDateString(undefined,{month:'short',day:'numeric'});
    if(mode==='week'){
     const from=calendarWeekStart(dateKey),to=new Date(from);to.setDate(to.getDate()+6);

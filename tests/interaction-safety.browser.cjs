@@ -948,6 +948,18 @@ test('shared tooltip fades on entry and exit without waiting for native title',a
 });
 
 
+test('calendar period heading shows no tooltip',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>openCalendar());
+  const heading=page.locator('.cal-toolbar .cal-period');
+  await heading.waitFor();
+  assert.equal(await heading.getAttribute('title'),null,'the date heading starts without a title');
+  await heading.hover();
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('.workspace-tooltip').isVisible(),false,'hovering the date heading shows no tooltip');
+  assert.equal(await heading.getAttribute('title'),null,'hovering leaves no title attribute behind');
+});
+
 test('Month scrolls between compact grids with complete borders on blank cells',async t=>{
   const page=await open(t,{viewport:{width:1440,height:900},locale:'en-US',reducedMotion:'reduce'});
   page.setDefaultTimeout(5000);
