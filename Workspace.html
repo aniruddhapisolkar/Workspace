@@ -624,7 +624,9 @@ button.cal-delete-all{color:var(--danger);flex:none}
  .pane>.document-scroll,.pane>.calendar-shell,.pane>.vault-shell,.pane>.pane-empty,.pane>.pane-home{animation:workspace-view-in var(--motion-view) var(--motion-ease)}
  .menu:not([hidden]),.floating-toolbar:not([hidden]),.document-outline:not([hidden]),.note-find-bar,dialog[open]:not(.pdf-focus){animation:workspace-pop-in var(--motion-reveal) var(--motion-ease)}
  #menu.pane-hover-menu:not([hidden]){animation:none;transition:opacity var(--motion-pane-menu) ease-in-out}
- #menu.pane-hover-menu:is(.pane-menu-entering,.is-closing){opacity:0}
+ #menu.pane-hover-menu.pane-menu-entering{opacity:var(--pane-menu-enter-opacity,0)}
+ #menu.pane-hover-menu.is-closing{opacity:0}
+ .menu.pane-menu-outgoing:not([hidden]){animation:none;pointer-events:none}
  #menu.creation-menu:not([hidden]){animation:workspace-creation-in var(--motion-reveal) var(--motion-ease);transform-origin:top left}
  #menu.creation-menu.is-closing{opacity:0;transform:translateY(-2px) scale(.99);transition:opacity 120ms var(--motion-ease),transform 120ms var(--motion-ease);pointer-events:none}
  .folder-row.folder-chevron-moving[aria-expanded=true]{--chevron-from:0deg}
@@ -1761,8 +1763,8 @@ dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}
   transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)
  }
 }
-#menu .menu-label,#menu button>span:not(.ws-menu-shortcut){min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:start}
-#menu .ws-menu-shortcut{flex:none;margin-inline-start:auto;padding-inline-start:var(--space-2)}
+:is(#menu,.pane-menu-outgoing) .menu-label,:is(#menu,.pane-menu-outgoing) button>span:not(.ws-menu-shortcut){min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:start}
+:is(#menu,.pane-menu-outgoing) .ws-menu-shortcut{flex:none;margin-inline-start:auto;padding-inline-start:var(--space-2)}
 #menu,#slash-menu,#dialog,.cal-inbox-list,.calendar-management-dialog .quiet-import-list{overscroll-behavior:contain;scroll-padding-block:var(--space-2)}
 .tree-row:focus-visible,.tab:focus-visible,.cal-time-block:focus-visible,.canvas-card:focus-visible,.canvas-nav button:focus-visible,#selection-toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #dialog{max-height:calc(100dvh - var(--space-6));scroll-padding-bottom:var(--space-6)}
@@ -13046,12 +13048,14 @@ function menuAt(items,anchor,restored=null,options={}){
  if(button&&!el.hidden&&currentMenuButton===button){closeMenu({restore:true});return;}
  const originating=anchor instanceof Element?anchor:(anchor?.target?.closest?.('button,.tree-row,.tab,[tabindex]')||anchor?.currentTarget);
  const opener=restored?.opener||menuParentOnAction?.opener||originating||document.activeElement;
+ if(!options.hover)removeOutgoingPaneMenu();
  resetPaneToolbarHover();
  const model={items,anchor,opener,parent:restored?.parent??menuParentOnAction,index:restored?.index??0,
   hover:!!options.hover,activatePane:options.activatePane??restored?.activatePane};
  currentMenuModel=model;
  el.classList.toggle('pane-hover-menu',model.hover);
  el.classList.toggle('pane-menu-entering',model.hover);
+ if(model.hover)el.style.setProperty('--pane-menu-enter-opacity',options.enterOpacity??'0');
  if(button?.matches('[data-pane-hover-menu]'))button.setAttribute('aria-expanded','true');
 $$('.pane-home.menu-open').forEach(pane=>pane.classList.remove('menu-open'));originating?.closest?.('.pane-home')?.classList.add('menu-open');
 hideFloating();el.innerHTML='';
@@ -13066,6 +13070,7 @@ for(const item of entries){if(item==='-'){el.append(document.createElement('hr')
   // Commit the transparent state before starting the transition.
   void getComputedStyle(el).opacity;
   el.classList.remove('pane-menu-entering');
+  el.style.removeProperty('--pane-menu-enter-opacity');
  }
  setTimeout(()=>{
  if(options.focus!==false&&currentMenuModel===model&&!el.hidden)($$('button:not(:disabled)',el)[model.index]||el.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
@@ -13080,6 +13085,7 @@ let creationCloseTimer=0,creationFadeTimer=0;
 function cancelCreationClose(){clearTimeout(creationCloseTimer);clearTimeout(creationFadeTimer);creationCloseTimer=0;creationFadeTimer=0;$('#menu').classList.remove('is-closing');}
 function closeMenu({restore=false,unwind=false}={}){
  const menu=$('#menu'),prior=currentMenuModel;
+ removeOutgoingPaneMenu();
  if(currentMenuButton?.id==='new-note-btn'){currentMenuButton.setAttribute('aria-expanded','false');cancelCreationClose();}
  resetPaneToolbarHover();
  menu.classList.remove('creation-menu','pane-hover-menu','pane-menu-entering','is-closing');
@@ -13091,7 +13097,7 @@ function closeMenu({restore=false,unwind=false}={}){
   if(target!==document.body)target?.focus?.({preventScroll:true});
  }
 }
-window.addEventListener('resize',()=>positionWorkspaceMenu($('#menu')));
+window.addEventListener('resize',()=>{removeOutgoingPaneMenu();positionWorkspaceMenu($('#menu'));});
 const creationButton=$('#new-note-btn');
 function creationMenuIsOpen(){return currentMenuButton===creationButton&&!$('#menu').hidden;}
 function closeCreationMenuSoon(){
@@ -13258,6 +13264,7 @@ function documentMenu(anchor,index,options){
  menuAt([{label:'Document'},...tools,...(tools.length?['-',{label:'Files'}]:[]),...fileActionItems(n,[n.id],'editor')],anchor,null,options);
 }
 let paneHoverCloseTimer=0;
+let outgoingPaneMenu=null;
 function cancelPaneToolbarClose(){
  if(!paneHoverCloseTimer)return;
  clearTimeout(paneHoverCloseTimer);
@@ -13271,14 +13278,59 @@ function resetPaneToolbarHover(){
  currentMenuButton.removeAttribute('data-pane-menu-closing');
  currentMenuButton.setAttribute('aria-expanded','false');
 }
-function showPaneToolbarMenu(button,{hover=false,focus=true}={}){
+function showPaneToolbarMenu(button,{hover=false,focus=true,enterOpacity}={}){
  const index=Number(button.dataset.pane);
- const options={hover,focus,activatePane:()=>{if(currentPane!==index)focusPane(index);}};
+ const options={hover,focus,enterOpacity,activatePane:()=>{if(currentPane!==index)focusPane(index);}};
  if(button.dataset.action==='pane-menu')paneMenu(button,index,options);
  else{
   rememberSelection();
   documentMenu(button,index,options);
  }
+}
+function removeOutgoingPaneMenu(){
+ if(!outgoingPaneMenu)return;
+ const {element,animation}=outgoingPaneMenu;
+ outgoingPaneMenu=null;
+ animation.cancel();
+ element.remove();
+}
+function switchPaneToolbarMenu(button){
+ const menu=$('#menu'),anchor=currentMenuButton;
+ const canCrossfade=!menu.hidden&&workspaceMotion.matches&&typeof menu.animate==='function'&&
+  anchor?.matches('[data-pane-hover-menu]')&&anchor.parentElement===button.parentElement;
+ let enterOpacity='0',outgoing=null;
+ if(canCrossfade){
+  if(outgoingPaneMenu?.anchor===button)enterOpacity=getComputedStyle(outgoingPaneMenu.element).opacity;
+  const opacity=getComputedStyle(menu).opacity;
+  if(Number(opacity)>0){
+   const element=menu.cloneNode(true),bounds=menu.getBoundingClientRect();
+   element.removeAttribute('id');
+   element.removeAttribute('role');
+   element.setAttribute('aria-hidden','true');
+   element.inert=true;
+   element.classList.remove('pane-hover-menu','pane-menu-entering','is-closing');
+   element.classList.add('pane-menu-outgoing');
+   element.style.pointerEvents='none';
+   element.style.left=bounds.left+'px';
+   element.style.top=bounds.top+'px';
+   element.style.width=bounds.width+'px';
+   element.style.height=bounds.height+'px';
+   element.style.opacity=opacity;
+   const duration=parseFloat(getComputedStyle(menu).getPropertyValue('--motion-pane-menu'));
+   outgoing={anchor,element,opacity,duration,scrollTop:menu.scrollTop};
+  }
+ }
+ if(!menu.hidden)closeMenu();
+ if(outgoing){
+  const {element,opacity,duration,scrollTop}=outgoing;
+  // Keep the old pixels below the live menu, with all interaction on the new one.
+  menu.before(element);
+  element.scrollTop=scrollTop;
+  const animation=element.animate([{opacity},{opacity:0}],{duration,easing:'ease-in-out',fill:'forwards'});
+  outgoingPaneMenu={anchor,element,animation};
+  animation.onfinish=()=>{if(outgoingPaneMenu?.element===element)removeOutgoingPaneMenu();};
+ }
+ showPaneToolbarMenu(button,{hover:true,focus:false,enterOpacity});
 }
 function isPaneToolbarHoverOpen(){
  return !!(currentMenuModel?.hover&&currentMenuButton?.matches('[data-pane-hover-menu]'));
@@ -13316,8 +13368,7 @@ document.addEventListener('pointerover',event=>{
  const button=event.target.closest('[data-pane-hover-menu]');
  if(!button||button.contains(event.relatedTarget))return;
  if(currentMenuButton===button){cancelPaneToolbarClose();return;}
- if(!$('#menu').hidden)closeMenu();
- showPaneToolbarMenu(button,{hover:true,focus:false});
+ switchPaneToolbarMenu(button);
 });
 document.addEventListener('pointerout',event=>{
  if(event.pointerType!=='mouse'||!isPaneToolbarHoverOpen())return;

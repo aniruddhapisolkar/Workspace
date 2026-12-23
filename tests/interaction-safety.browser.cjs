@@ -1132,3 +1132,44 @@ test('mouse movement enables the toolbar reveal on a touch-first device',async t
   await page.locator('#menu').waitFor({state:'hidden'});
   assert.equal(await opacity(doc),'1');
 });
+
+test('switching the note toolbar menus crossfades without leaving clickable copies',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:800}});
+  page.setDefaultTimeout(4500);
+  await page.evaluate(()=>newNote());
+  const view=page.getByRole('button',{name:'View options · Write',exact:true});
+  const doc=page.getByRole('button',{name:'Document options',exact:true});
+  const menu=page.locator('#menu');
+  const outgoing=page.locator('.pane-menu-outgoing');
+  const viewBox=await view.boundingBox();
+  const docBox=await doc.boundingBox();
+  const moveTo=box=>page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+
+  await moveTo(viewBox);
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#menu')).opacity==='1');
+  await moveTo(docBox);
+  await page.waitForFunction(()=>{
+    const oldMenu=document.querySelector('.pane-menu-outgoing'),live=document.querySelector('#menu');
+    if(!oldMenu||!live.textContent.includes('Outline'))return false;
+    const fading=element=>{const opacity=Number(getComputedStyle(element).opacity);return opacity>0&&opacity<1;};
+    return fading(oldMenu)&&fading(live);
+  });
+  assert.deepEqual(await outgoing.evaluate(el=>[
+    el.inert,el.getAttribute('aria-hidden'),getComputedStyle(el).pointerEvents
+  ]),[true,'true','none']);
+  assert.equal(await page.getByRole('menu').count(),1);
+  assert.equal(await menu.getByRole('menuitemcheckbox',{name:'Read',exact:true}).count(),0);
+
+  await moveTo(viewBox);
+  await moveTo(docBox);
+  await moveTo(viewBox);
+  assert.equal(await menu.getByRole('menuitemcheckbox',{name:'Read',exact:true}).count(),1);
+  assert.equal(await view.getAttribute('aria-expanded'),'true');
+  assert.equal(await doc.getAttribute('aria-expanded'),'false');
+  await outgoing.waitFor({state:'detached'});
+
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await moveTo(docBox);
+  assert.equal(await outgoing.count(),0);
+  assert.equal(await menu.getByRole('menuitem',{name:'Outline',exact:true}).count(),1);
+});
