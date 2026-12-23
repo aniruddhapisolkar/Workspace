@@ -1257,3 +1257,11 @@ test('Focus menu combines writing focus with the former settings effects',async 
   await page.keyboard.press('Escape');
   assert.deepEqual(await effects(),[false,false,false,false]);
 });
+
+test('Settings dialog is opaque so background content cannot show through',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>settingsDialog());
+  const surface=await page.locator('#dialog').evaluate(el=>{const style=getComputedStyle(el);return {background:style.backgroundColor,backdrop:style.backdropFilter};});
+  assert.match(surface.background,/^rgb\(\d+, \d+, \d+\)$/);
+  assert.equal(surface.backdrop,'none');
+});
