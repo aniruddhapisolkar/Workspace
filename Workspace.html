@@ -1147,12 +1147,17 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .source-editor>.editor-block[data-callout=body]:not(.md-active){color:var(--text)}
 .note-reading .editor>.section-hidden.callout-hidden{display:none!important}.note-reading .editor [data-callout=head]>.section-toggle{display:flex!important}
 .note-reading .callout-untitled:not(.callout-collapsed)::after{opacity:0!important}
+
+/* The callout header is structural; legacy titled headers keep their text. */
+.source-editor>.editor-block[data-callout=head].callout-untitled{display:none}
+.source-editor>.editor-block[data-callout=head].callout-untitled + [data-callout=body]{border-radius:var(--radius-md) var(--radius-md) 0 0;margin-top:.75em}
+.source-editor>.editor-block[data-callout=head].callout-untitled + [data-callout=body].callout-last{border-radius:var(--radius-md)}
 .note-reading [data-media-action=crop]{display:none!important}
 .workspace-callout{background:var(--callout-fill);border-radius:var(--radius-md);margin:.75em 0;padding:8px 16px;color:var(--text)}
 .workspace-callout>summary{cursor:pointer;font-weight:600;min-height:1.4em;padding:2px 0;color:var(--text)}
 .workspace-callout[data-callout-untitled]>summary::after{content:'Callout';font-size:.82em;font-weight:400;color:var(--muted)}
 .workspace-callout[data-callout-untitled][open]>summary::after{content:''}
-.workspace-callout>.callout-content{padding:0 0 2px 16px}.workspace-callout>.callout-content>:first-child{margin-top:0}.workspace-callout>.callout-content>:last-child{margin-bottom:0}
+.workspace-callout>.callout-content{padding:0 0 2px 0}.workspace-callout>.callout-content>:first-child{margin-top:0}.workspace-callout>.callout-content>:last-child{margin-bottom:0}
 .image-crop-dialog{width:min(700px,calc(100vw - 32px))}.crop-loading{min-height:100px;display:grid;place-content:center;color:var(--muted);font-size:12px}.crop-stage{display:flex;justify-content:center;overflow:hidden;background:var(--bg);border-radius:var(--radius-md);padding:12px;user-select:none}.crop-stage[hidden],.crop-controls[hidden],.crop-loading[hidden]{display:none}
 .crop-image-wrap{position:relative;display:inline-block;line-height:0;touch-action:none;max-width:100%;cursor:crosshair}
 .crop-image-wrap>img{display:block;width:auto;height:auto;max-width:100%;max-height:min(48vh,440px);object-fit:contain;pointer-events:none}
@@ -3295,7 +3300,7 @@ const sourceParser=new marked.Marked({gfm:true,breaks:true,renderer:{
  }
 },extensions:[
  {name:'workspaceMargin',level:'block',start:s=>s.search(/^[ \t]*>[ \t]*\[!margin\](?:[ \t]|$)/im),tokenizer(s){const m=/^[ \t]*>[ \t]*\[!margin\](?:[ \t]+|$)([^\n]*)(?:\n|$)/i.exec(s);if(m)return {type:'workspaceMargin',raw:m[0],tokens:this.lexer.inlineTokens(m[1])};},childTokens:['tokens'],renderer(t){return '<blockquote data-margin-note="true"><small>Margin note</small><br>'+this.parser.parseInline(t.tokens)+'</blockquote>\n';}},
- {name:'workspaceCallout',level:'block',start(s){return s.search(/^[ \t]*>[ \t]*\[!callout\](?:[ \t]|$)/im);},tokenizer(s){if(!/^[ \t]*>/.test(s))return;const callout=readCallout(s);if(!callout)return;return {type:'workspaceCallout',raw:callout.raw,titleTokens:this.lexer.inlineTokens(callout.title),tokens:this.lexer.blockTokens(callout.body),title:callout.title};},childTokens:['titleTokens','tokens'],renderer(t){return '<details class="workspace-callout" data-workspace-callout="true"'+(t.title?'':' data-callout-untitled="true"')+' open><summary>'+this.parser.parseInline(t.titleTokens)+'</summary><div class="callout-content">'+this.parser.parse(t.tokens)+'</div></details>\n';}},
+ {name:'workspaceCallout',level:'block',start(s){return s.search(/^[ \t]*>[ \t]*\[!callout\](?:[ \t]|$)/im);},tokenizer(s){if(!/^[ \t]*>/.test(s))return;const callout=readCallout(s);if(!callout)return;return {type:'workspaceCallout',raw:callout.raw,titleTokens:this.lexer.inlineTokens(callout.title),tokens:this.lexer.blockTokens(callout.body),title:callout.title};},childTokens:['titleTokens','tokens'],renderer(t){return '<div class="workspace-callout" data-workspace-callout="true">'+(t.title?'<div class="callout-legacy-title">'+this.parser.parseInline(t.titleTokens)+'</div>':'')+'<div class="callout-content">'+this.parser.parse(t.tokens)+'</div></div>\n';}},
  {name:'sourceUnderline',level:'inline',start:s=>s.indexOf('<u>'),tokenizer(s){const m=/^<u>([\s\S]*?)<\/u>/.exec(s);if(m)return {type:'sourceUnderline',raw:m[0],tokens:this.lexer.inlineTokens(m[1])};},renderer(t){return '<u>'+this.parser.parseInline(t.tokens)+'</u>';}},
  {name:'sourceScript',level:'inline',start:s=>s.search(/<(?:sup|sub)>/),tokenizer(s){const m=/^<(sup|sub)>([^\n]*?)<\/\1>/.exec(s);if(m)return {type:'sourceScript',raw:m[0],tag:m[1],tokens:this.lexer.inlineTokens(m[2])};},childTokens:['tokens'],renderer(t){return '<'+t.tag+'>'+this.parser.parseInline(t.tokens)+'</'+t.tag+'>';}},
  {name:'sourceHighlight',level:'inline',start:s=>s.indexOf('<mark data-highlight="'),tokenizer(s){const m=/^(<mark data-highlight="(#[0-9A-F]{6})">)([^\n]*?)<\/mark>/.exec(s);if(m&&validNoteHighlight(m[2]))return {type:'sourceHighlight',raw:m[0],open:m[1],color:m[2],tokens:this.lexer.inlineTokens(m[3])};},childTokens:['tokens'],renderer(t){return '<mark data-highlight="'+t.color+'" style="'+noteHighlightStyle(t.color)+'">'+this.parser.parseInline(t.tokens)+'</mark>';}},
@@ -3381,7 +3386,7 @@ function htmlToSource(html,n){
  const root=document.createElement('div');root.innerHTML=safeHTML(html);captureSourceMedia(root,n);
  const codeText=node=>node.nodeType===3?node.nodeValue.replace(/\u200b/g,''):node.nodeType!==1||node.matches('[data-md-preview],.code-copy,.media-tools,.pdf-toolbar,.resize-handle')?'':node.tagName==='BR'?'\n':[...node.childNodes].map(codeText).join('');
  function walk(node){if(node.nodeType===3)return node.nodeValue.replace(/\u200b/g,'').replace(/\u00a0/g,' ').replace(/([\\`*_[\]<>|])/g,'\\$1');if(node.nodeType!==1)return '';const tag=node.tagName.toLowerCase(),children=()=>[...node.childNodes].map(walk).join('');
-  if(node.matches('details[data-workspace-callout]')){const title=$(':scope > summary',node),body=$(':scope > .callout-content',node);return '\n\n> [!callout]'+(title&&title.textContent.trim()?' '+walk(title).trim():'')+'\n'+(body?walk(body).trim().split('\n').map(line=>'> '+line).join('\n'):'> ')+'\n\n';}
+  if(node.matches('[data-workspace-callout]')){const title=$(':scope > summary,:scope > .callout-legacy-title',node),body=$(':scope > .callout-content',node);return '\n\n> [!callout]'+(title&&title.textContent.trim()?' '+walk(title).trim():'')+'\n'+(body?walk(body).trim().split('\n').map(line=>'> '+line).join('\n'):'> ')+'\n\n';}
   if(node.matches('.image-row-export'))return '\n\n'+[...node.children].map(walk).join(' ')+'\n\n';
   if(node.matches('.math-widget'))return node.dataset.display==='1'?'\n\n$$'+node.dataset.tex+'$$\n\n':'$'+node.dataset.tex+'$';
   if(node.matches('.media')){const ref='cnvx:'+node.dataset.asset,a=workspace().assets[node.dataset.asset];return '!['+(node.hasAttribute('data-image-alt')?node.dataset.imageAlt:a?.mime?.startsWith('image/')?'':a?.name||'Attachment').replace(/([\]\\])/g,'\\$1')+']('+ref+')';}
@@ -3514,11 +3519,7 @@ function decorateNoteSections(e, t, o = !1) {
         i = listIndent(n),
         bIndent = blockIndentOf(n),
         s = n.token.quoteDepth;
-      if(n.token.callout==='head'){
-        let end=e+1;while(end<o.length&&o[end].token.callout==='body')end++;
-        if(end>e+1)add(t[e],t.slice(e+1,end),'callout');
-        continue;
-      }
+      if(n.token.callout==='head')continue;
       if(n.token.callout==='body')continue;
       if (a) {
         let r = e + 1;
@@ -6015,8 +6016,8 @@ function growMarkdownTable(block, axis) {
  function chooseMenu(index){if(!menuState)return;const menu=menuState,item=menu.items[index];hideSlash();if(menu.type==='wiki'){const closing=editorSource.slice(menu.end,menu.end+2)===']]'?2:0;replaceEditorText('[['+item.value+']]',{from:menu.start,to:menu.end+closing});return;}replaceEditorText('',{from:menu.start,to:menu.end});sourceSavedRange={...editorCursor};if(item.value==='table')tableDialog();else if(item.value==='diagram')diagramDialog();else if(item.value==='media')chooseMedia();else if(item.value==='divider')replaceEditorText('\n---\n');else command(item.value);}
  function insertCallout(){
   restoreRange();const range=editorSelection(),selected=editorSource.slice(range.from,range.to),lineStart=range.from===0?0:editorSource.lastIndexOf('\n',range.from-1)+1;
-  const before=editorSource.slice(lineStart,range.from),after=editorSource.slice(range.to),leading=before.trim()?'\n\n':'',trailing=after.length?'\n\n':'',body=selected.split('\n').map(line=>'> '+line).join('\n'),text=leading+'> [!callout] \n'+body+trailing;
-  const caret=range.from+leading.length+'> [!callout] \n'.length+body.length;
+  const before=editorSource.slice(lineStart,range.from),after=editorSource.slice(range.to),leading=before.trim()?'\n\n':'',trailing=after.length?'\n\n':'',body=selected.split('\n').map(line=>'> '+line).join('\n'),text=leading+'> [!callout]\n'+body+trailing;
+  const caret=range.from+leading.length+'> [!callout]\n'.length+body.length;
   applyEditorSource(editorSource.slice(0,range.from)+text+after,{from:caret,to:caret});
  }
  function command(value){if(readOnly)return;sourceHistoryPull();const aliases={strikeThrough:'strike',inlineCode:'inline-code',insertUnorderedList:'list'};value=aliases[value]||value;if(value==='wikilink'){restoreRange();const selection=editorSelection(),text=editorSource.slice(selection.from,selection.to);replaceEditorText('[['+text+']]',selection);setEditorSelection({from:selection.from+2,to:selection.to+2});updateSlash();return;}if(value==='insertOrderedList'||value==='list'||value==='checklist'){restoreRange();const edit=noteListConversion(editorSource,editorSelection(),value==='checklist'?'checklist':value==='insertOrderedList');applyEditorSource(editorSource.slice(0,edit.from)+edit.text+editorSource.slice(edit.to),edit.selection);return;}
@@ -12928,7 +12929,7 @@ function paintSelectionFormatting(root,range){
 function showSelectionToolbar(){const s=getSelection();if(!s?.rangeCount||!s.anchorNode||s.isCollapsed||$('#dialog').open||!$('#menu').hidden){hideSelectionToolbar();return;}const math=(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement)?.closest('.md-math,.md-displayMath');if(math&&math.contains(s.focusNode)){hideSelectionToolbar();return;}const e=editorForNode(s.anchorNode),engine=e&&sourceEditors.get(e);if(!engine||engine.isReadOnly()||!e.contains(s.focusNode)||s.anchorNode?.parentElement?.closest('.media')){hideSelectionToolbar();return;}rememberSelection();if(selectionToolbarMenu){const current=engine.selection(),menu=selectionToolbarMenu;if(menu.engine!==engine||menu.source!==engine.source()||menu.range.from!==current.from||menu.range.to!==current.to)closeSelectionToolbarMenu();}const bar=$('#selection-toolbar');paintSelectionFormatting(e,s.getRangeAt(0));bar.hidden=false;positionSelectionToolbar(s.getRangeAt(0));}
 function format(command){closeSelectionToolbarPanels();if(command==='math')return mathDialog();if(command==='link')return linkDialog();rememberSelection();const saved=savedEditorAnchor;if(!saved?.engine.root.isConnected||saved.engine.isReadOnly())return;saved.engine.setSelection(saved.selection);saved.engine.toolbarCommand(command);rememberSelection();showSelectionToolbar();}
 function editorKey(event,editor){sourceEditors.get(editor)?.onKey(event);}
-const slashCommands=[['Heading 1','h1','Large heading'],['Heading 2','h2','Section heading'],['Heading 3','h3','Small heading'],['Bullet list','insertUnorderedList','Unordered list'],['Numbered list','insertOrderedList','Ordered list'],['Checklist','checklist','Tasks you can tick off'],['Quote','quote','A block quotation'],['Callout','callout','Collapsible gray block · optional title'],['Margin note','margin-note','Annotate a block · Ctrl/⌘ Alt M'],['Code block','code','Plain code, preserved spacing'],['Equation','math','KaTeX, inline or display'],['Diagram','diagram','Mermaid, rendered offline'],['Table','table','Rows and columns'],['Image / PDF','media','Upload or paste files'],['Link','link','A URL or another note'],['Note link','wikilink','Obsidian-style [[note]] link'],['Divider','divider','A horizontal line']];
+const slashCommands=[['Heading 1','h1','Large heading'],['Heading 2','h2','Section heading'],['Heading 3','h3','Small heading'],['Bullet list','insertUnorderedList','Unordered list'],['Numbered list','insertOrderedList','Ordered list'],['Checklist','checklist','Tasks you can tick off'],['Quote','quote','A block quotation'],['Callout','callout','Gray highlighted block'],['Margin note','margin-note','Annotate a block · Ctrl/⌘ Alt M'],['Code block','code','Plain code, preserved spacing'],['Equation','math','KaTeX, inline or display'],['Diagram','diagram','Mermaid, rendered offline'],['Table','table','Rows and columns'],['Image / PDF','media','Upload or paste files'],['Link','link','A URL or another note'],['Note link','wikilink','Obsidian-style [[note]] link'],['Divider','divider','A horizontal line']];
 function chooseSlash(command){const engine=activeSourceEditor();if(!engine)return;if(command==='table')tableDialog();else if(command==='media')chooseMedia();else if(command==='divider')engine.replace('\n---\n');else engine.command(command);}
 function markdownToHTML(source,assetMap={}){const tokens=[];const token=html=>{const id='NOTESPLACEHOLDER'+tokens.length+'END';tokens.push(html);return id;};source=String(source).replace(/```[^\n]*\n[\s\S]*?```|`[^`\n]+`/g,m=>token(m.startsWith('```')?marked.parse(m):marked.parseInline(m))).replace(/\[([^\]]+)\]\(note:([\w-]+)\)/g,(m,label,id)=>token('<a href="#note-'+id+'" data-note="'+id+'">'+esc(label)+'</a>')).replace(/\[([^\]]*)\]\((data:application\/pdf[^)]+)\)/g,(m,label,data)=>{const id=uid();workspace().assets[id]={id,name:label||'document.pdf',mime:'application/pdf',data};return token(mediaHTML(id));}).replace(/!\[([^\]]*)\]\((cnvx:[^)\s]+)\)/g,(m,alt,ref)=>{const id=assetMap[ref.slice(5)]||ref.slice(5);return token(mediaHTML(id));}).replace(/\$\$([\s\S]+?)\$\$/g,(m,tex)=>token(mathHTML(tex,true))).replace(/(?<![\\$])\$([^$\n]+?)\$(?!\$)/g,(m,tex)=>token(mathHTML(tex,false))).replace(/\[\[([^\]]+)\]\]/g,(m,label)=>{const [name,text]=label.split('|');const n=visibleNotes().find(n=>n.title.toLowerCase()===name.toLowerCase());return n?token('<a href="#note-'+n.id+'" data-note="'+n.id+'">'+esc(text||name)+'</a>'):m;});let html=marked.parse(source,{breaks:true,gfm:true});html=html.replace(/NOTESPLACEHOLDER(\d+)END/g,(m,i)=>tokens[i]);return safeHTML(html);}
 function wireCustomTimePickers(root){
@@ -15351,15 +15352,6 @@ document.addEventListener('contextmenu',e=>{
  const task=engine.checklistText(e.target);if(task)actions.push({text:'Schedule task…',icon:'calendar',run:()=>scheduleNoteChecklist(task)});
  const checklist=e.target.closest('.md-task-line,.checklist-filter-toggle')?engine.checklistActions(e.target):[];
  if(checklist.length){if(actions.length)actions.push('-');actions.push(...checklist);}
- const callout=e.target.closest('[data-callout=head]');
- if(callout&&!engine.isReadOnly()){
-  const start=Number(callout.dataset.mdSourceStart),source=engine.source();
-  const match=Number.isInteger(start)&&source.slice(start).match(/^([ \t]*>[ \t]*\[!callout\][ \t]*)([^\n]*)/i);
-  if(match)actions.push({text:'Edit callout title',icon:'edit',run:()=>{
-   if(source!==engine.source()||!root.isConnected)return;
-   root.focus({preventScroll:true});engine.setSelection({from:start+match[1].length,to:start+match[0].length});
-  }});
- }
  const heading=e.target.closest('.md-heading');if(heading?.parentElement===root&&!engine.isReadOnly()&&!e.target.closest('a,[data-wiki-name]')){
   const entry=engine.documentHeadings().find(item=>item.index===+heading.dataset.mdBlock&&item.structural);
   const section=entry?sectionMenuActions(engine,entry.from):[];if(section.length){if(actions.length)actions.push('-');actions.push(...section);}

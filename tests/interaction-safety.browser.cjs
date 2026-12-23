@@ -1695,3 +1695,14 @@ test('deleting a callout body marker removes its whole callout',async t=>{
  await page.keyboard.press('ControlOrMeta+z');
  assert.match(await page.evaluate(()=>paneViews.get(pane()).engine.source()),/> \[!callout\]/);
 });
+
+test('untitled callouts expose their body without a title or fold control',async t=>{
+ const page=await open(t);await page.evaluate(()=>{
+  newNote();paneViews.get(pane()).engine.replace('> [!callout]\n> Test text',{from:0,to:0});
+ });
+ const editor=page.locator('.pane.focused .editor'),head=editor.locator('[data-callout=head]'),body=editor.locator('[data-callout=body]');
+ assert.equal(await head.isVisible(),false);
+ assert.equal(await body.isVisible(),true);
+ assert.equal(await editor.locator('[data-callout=head] .section-toggle').count(),0);
+ assert.equal(await body.evaluate(el=>getComputedStyle(el).paddingTop),'8px');
+});
