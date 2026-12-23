@@ -1784,3 +1784,37 @@ test('callouts exit when empty and support editable code and centered block math
   await page.locator('#dialog button[type=submit]').click();
   assert.equal(await math.count(), 1);
 });
+
+test('Mermaid diagrams render and update inline offline',async t=>{
+ const page=await open(t,{offline:true});
+ await page.evaluate(()=>newNote());
+ const editor=page.locator('.pane.focused .editor');
+ await editor.focus();
+ await page.keyboard.type('/diagram');
+ await page.getByRole('option',{name:/Diagram/}).click();
+ const image=editor.locator('.diagram-output img');
+ await page.waitForFunction(()=>document.querySelector('.pane.focused .diagram-output img')?.naturalWidth>0);
+ assert.equal(await page.locator('#dialog[open]').count(),0);
+ const keyword=editor.locator('.diagram-token-keyword'),arrow=editor.locator('.diagram-token-operator');
+ assert.equal(await keyword.textContent(),'graph');
+ assert.equal(await arrow.textContent(),'-->');
+ assert.notEqual(await keyword.evaluate(el=>getComputedStyle(el).color),await arrow.evaluate(el=>getComputedStyle(el).color));
+ const original=await image.getAttribute('src');
+ await page.evaluate(()=>{
+  const engine=paneViews.get(pane()).engine,at=engine.source().indexOf('Diagram');
+  engine.setSelection({from:at,to:at+7});
+ });
+ await page.keyboard.type('Workspace');
+ await page.waitForFunction(previous=>{
+  const preview=document.querySelector('.pane.focused .diagram-output img');
+  return preview?.naturalWidth>0&&preview.getAttribute('src')!==previous;
+ },original);
+ assert.match(await page.evaluate(()=>paneViews.get(pane()).engine.source()),/Mermaid --> Workspace/);
+ const fence=String.fromCharCode(96).repeat(3);
+ await page.evaluate(text=>{
+  const engine=paneViews.get(pane()).engine;
+  engine.replace(text,{from:0,to:engine.source().length});
+ },fence+'mermaid\ninvalid diagram\n'+fence);
+ await editor.getByText(/Diagram preview unavailable/).waitFor();
+ assert.equal(await page.locator('#dialog[open]').count(),0);
+});

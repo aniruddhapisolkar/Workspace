@@ -642,7 +642,7 @@ button.cal-delete-all{color:var(--danger);flex:none}
  .wiki-target{animation:none;background:var(--select)}
 }
 
-.content-reader{display:flex;flex-direction:column;flex:1;min-height:0}.content-body{flex:1;min-height:0;overflow:auto;padding:16px}.content-tools{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;overflow:hidden}.content-tools button,.content-tools select{padding:4px 8px;border:1px solid var(--line)}.content-tools input{width:75px;padding:4px}.content-filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;color:var(--muted)}.content-hint{font-size:12px;color:var(--muted);line-height:1.6}.stored-file-card{display:block;width:100%;min-height:70px;padding:12px;text-align:left;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.local-attachment-body{padding:8px}.diagram-preview-button{font:12px var(--font);border:1px solid var(--line);margin:4px;padding:4px 8px;color:var(--muted)}.diagram-dialog{width:min(1000px,95vw)}.diagram-output{overflow:auto;--pele-bg:var(--side);--pele-fg:var(--text);--pele-muted:var(--muted);--pele-line:var(--muted);--pele-surface:var(--panel);--pele-surface-alt:var(--bg);--pele-border:var(--line);--pele-font:var(--font)}.diagram-output svg{width:100%;height:auto;pointer-events:auto}
+.content-reader{display:flex;flex-direction:column;flex:1;min-height:0}.content-body{flex:1;min-height:0;overflow:auto;padding:16px}.content-tools{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;overflow:hidden}.content-tools button,.content-tools select{padding:4px 8px;border:1px solid var(--line)}.content-tools input{width:75px;padding:4px}.content-filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;color:var(--muted)}.content-hint{font-size:12px;color:var(--muted);line-height:1.6}.stored-file-card{display:block;width:100%;min-height:70px;padding:12px;text-align:left;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.local-attachment-body{padding:8px}
 
 .today-agenda-tasks{min-width:0}
 .today-task-add{margin:0 0 4px;padding-left:20px}
@@ -1013,7 +1013,7 @@ button.clean-ref-chip:hover:not(:disabled){color:var(--text);background:var(--ho
  .source-editor .md-code.code-folded>.code-fold{position:static;min-width:0;max-width:none;text-align:left}
  .source-editor .md-code.code-folded>.code-copy{position:static;flex:none;margin-left:auto}
 }
-.source-editor .md-code.code-folded>.code-fold-content,.source-editor .md-code.code-folded>.diagram-preview-button,.source-editor .md-code.code-folded>[data-md-preview]:not(button):not(.code-toolbar){display:none}
+.source-editor .md-code.code-folded>.code-fold-content,.source-editor .md-code.code-folded>[data-md-preview]:not(button):not(.code-toolbar){display:none}
 .source-editor .code-fold-content{white-space:inherit}
 .source-editor .md-code>.code-fold-content>.md-marker{display:inline;color:var(--text);opacity:1}
 .pdf-thumbnail-strip{flex:none;position:relative;height:124px;overflow-x:auto;overflow-y:hidden;border-top:1px solid var(--line);background:var(--side);scrollbar-width:thin;overscroll-behavior:contain;user-select:none}
@@ -1830,6 +1830,20 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 /* Code block controls occupy a single compact toolbar at the upper right. */
 .source-editor .md-code{background:#1f1f1f;border:0;border-radius:12px;padding:44px 32px 32px}
 .source-editor .md-code>.code-fold-content>.md-marker{display:none}
+.workspace-diagram{background:#202020;border-radius:var(--radius-lg)}
+.source-editor .md-code.workspace-diagram:not(.code-folded){padding:40px clamp(14px,3vw,28px) 24px}
+.source-editor .md-code.workspace-diagram:not(.code-folded)>.code-fold-content{display:block}
+.canvas-text-preview .workspace-diagram{padding:12px}
+.canvas-text-preview .workspace-diagram>pre{margin:0;padding:0;background:none;border:0;box-shadow:none;color:var(--text)}
+.canvas-text-preview .canvas-code-block.code-nowrap .workspace-diagram>pre{white-space:pre;overflow:auto}
+.diagram-output{display:block;margin:16px auto 0;white-space:normal;text-align:center;color:var(--muted);font:12px/1.5 var(--font);overflow-wrap:anywhere;user-select:none}
+.diagram-output:empty{display:none}
+.diagram-output img{display:block;max-width:100%;height:auto;margin:auto}
+.diagram-token-keyword{color:#79b7df}
+.diagram-token-operator{color:#ffc15a}
+.diagram-token-string{color:#a6d6a1}
+.diagram-token-comment{color:#a2a7af}
+.diagram-token-directive{color:#cfabf3}
 .source-editor .code-toolbar{position:absolute;right:6px;top:6px;display:flex;align-items:center;max-width:calc(100% - 12px);height:28px;border:1px solid #383838;border-radius:8px;background:#1f1f1f;overflow:hidden;opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease)}
 .source-editor .md-code:is(:hover,.md-active,:focus-within)>.code-toolbar{opacity:1;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.source-editor .code-toolbar{transition:none}}
@@ -3245,7 +3259,7 @@ function renumberEditedNoteLists(before,source,selection,change){
  let next='',cursor=0;for(const edit of edits){next+=source.slice(cursor,edit.start)+edit.text;cursor=edit.end;}next+=source.slice(cursor);
  return {source:next,selection:{from:mapNotePositionThroughEdits(selection.from,edits),to:mapNotePositionThroughEdits(selection.to,edits)}};
 }
-const codeLanguageChoices=[['','Plain text'],['javascript','JavaScript'],['typescript','TypeScript'],['python','Python'],['json','JSON'],['html','HTML'],['css','CSS'],['sql','SQL'],['bash','Shell'],['markdown','Markdown'],['go','Go'],['rust','Rust'],['java','Java'],['c','C / C++']];
+const codeLanguageChoices=[['','Plain text'],['mermaid','Mermaid'],['javascript','JavaScript'],['typescript','TypeScript'],['python','Python'],['json','JSON'],['html','HTML'],['css','CSS'],['sql','SQL'],['bash','Shell'],['markdown','Markdown'],['go','Go'],['rust','Rust'],['java','Java'],['c','C / C++']];
 const codeKeywordSets={
  javascript:'as async await break case catch class const continue debugger default delete do else export extends false finally for from function get if import in instanceof let new null of return set static super switch this throw true try typeof undefined var void while with yield',
  typescript:'as async await break case catch class const constructor continue default delete do else enum export extends false finally for from function get if implements import in instanceof interface keyof let namespace new null of private protected public readonly return set static super switch this throw true try type typeof undefined var void while yield',
@@ -3260,12 +3274,23 @@ const codeKeywordSets={
  java:'abstract assert boolean break byte case catch char class const continue default do double else enum extends false final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws transient true try void volatile while',
  c:'auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while class namespace public private protected template typename using true false null nullptr'
 };
-const codeLanguageAliases={js:'javascript',jsx:'javascript',mjs:'javascript',cjs:'javascript',ts:'typescript',tsx:'typescript',py:'python',sh:'bash',shell:'bash',zsh:'bash',yml:'yaml',c:'c',h:'c',cpp:'c','c++':'c',cc:'c',hpp:'c',htm:'html',xml:'html',svg:'html',scss:'css',less:'css',md:'markdown',rs:'rust'};
+const codeLanguageAliases={pele:'mermaid',js:'javascript',jsx:'javascript',mjs:'javascript',cjs:'javascript',ts:'typescript',tsx:'typescript',py:'python',sh:'bash',shell:'bash',zsh:'bash',yml:'yaml',c:'c',h:'c',cpp:'c','c++':'c',cc:'c',hpp:'c',htm:'html',xml:'html',svg:'html',scss:'css',less:'css',md:'markdown',rs:'rust'};
 const codeHighlightCache=new Map();
 function normalizedCodeLanguage(lang){const value=String(lang||'').toLowerCase().split(/\s/)[0];return codeLanguageAliases[value]||value;}
 function codeLanguageName(lang){const value=normalizedCodeLanguage(lang);return codeLanguageChoices.find(([key])=>key===value)?.[1]||String(lang||'Plain text').trim()||'Plain text';}
+function highlightDiagramSource(source){
+ const tokens=/(%%[^\n]*)|("(?:\\.|[^"\\\n])*")|(-->|==>|-\.->|<-->|<==>|<-.->|--+|==+|-\.-|->>|-->>|->|<-|~~~|:::+)|\b(graph|flowchart(?:-elk)?|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie|journey|gitGraph|mindmap|timeline|quadrantChart|xychart(?:-beta)?|sankey(?:-beta)?|architecture-beta|block-beta|kanban|packet(?:-beta)?|radar-beta|treemap-beta|requirementDiagram|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment)\b|\b(subgraph|end|direction|participant|actor|loop|alt|else|opt|par|and|critical|break|note|title|section|classDef|class|style|linkStyle|click|accTitle|accDescr)\b/g;
+ let html='',offset=0;
+ for(const match of source.matchAll(tokens)){
+  const kind=match[1]?'comment':match[2]?'string':match[3]?'operator':match[4]?'keyword':'directive';
+  html+=esc(source.slice(offset,match.index))+'<span class="diagram-token-'+kind+'">'+esc(match[0])+'</span>';
+  offset=match.index+match[0].length;
+ }
+ return html+esc(source.slice(offset));
+}
 function codeHighlightHTML(text,lang){
  const language=normalizedCodeLanguage(lang),words=codeKeywordSets[language];
+ if(language==='mermaid')return highlightDiagramSource(text);
  if(!words)return esc(text);
  let rules=codeHighlightCache.get(language);
  const hashComment=['python','bash','markdown'].includes(language),slashComment=['javascript','typescript','css','go','rust','java','c'].includes(language);
@@ -3300,7 +3325,7 @@ const sourceParser=new marked.Marked({gfm:true,breaks:true,renderer:{
  image:token=>sourceMediaHTML(token.href,token.text,token.title||''),codespan:token=>'<code>'+esc(token.text)+'</code>',
  code:token=>{
   const language=(token.lang||'').split(/\s/)[0];
-  const code='<pre data-language="'+esc(language)+'"><code>'+codeHighlightHTML(token.text,language)+'</code></pre>'+(/^(mermaid|pele)$/i.test((token.lang||'').trim())?diagramPreviewButton(token.text):'');
+  const code='<pre data-language="'+esc(language)+'"><code>'+codeHighlightHTML(token.text,language)+'</code></pre>';
   return token.canvasCodeKey?'<details class="canvas-code-block" data-canvas-code-key="'+esc(token.canvasCodeKey)+'" open><summary>'+esc(codeLanguageName(language))+'</summary><div>'+code+'</div></details>':code;
  }
 },extensions:[
@@ -3657,6 +3682,10 @@ function decorateCodeFolds(){
   $(':scope > .code-toolbar > .code-fold',el).dataset.language=codeLanguageName(block.token.lang);
   paintCodeFold(el,folded.has(el.dataset.codeFoldKey));
   paintCodeWrap(el);
+   if(normalizedCodeLanguage(block.token.lang)==='mermaid'&&!el.classList.contains('workspace-diagram')){
+    el.classList.add('workspace-diagram');
+    attachDiagramPreview(el,block.token.text);
+   }
  }
 }
 function codeBlockWrapped(el){return !el?.dataset.codeFoldKey||!(Array.isArray(model.codeNoWrap)&&model.codeNoWrap.includes(el.dataset.codeFoldKey));}
@@ -4103,7 +4132,7 @@ function editorBlockHTML(e) {
       const [closeIndent, closeFence] = splitLeadingIndent(rawClose, bIndent);
       closeHTML = (hasLeadingNL ? "\n" : "") + indentMarker(closeIndent) + marker(closeFence);
     }
-    return codeCopyButton() + (/^(mermaid|pele)$/i.test((o.lang||'').trim())?preview(diagramPreviewButton(o.text||body)):'') + indentMarker(openIndent) + marker(openFence) + bodyHTML + closeHTML + (!closeMatch && t.endsWith("\n") ? "<br data-md-placeholder>" : "");
+    return codeCopyButton() + indentMarker(openIndent) + marker(openFence) + bodyHTML + closeHTML + (!closeMatch && t.endsWith("\n") ? "<br data-md-placeholder>" : "");
   }
   if ("blockquote" === o.type) {
     if(o.marginNote)return marker(o.marginNote)+inlineSource(t.slice(o.marginNote.length));
@@ -4588,7 +4617,7 @@ function format(e) {
   rememberRange();
 }
 
-function insertCalloutBlock(markdown, selection) {
+function insertCalloutBlock(markdown, selection, bodyOffset) {
   const block = editorBlocks[editorBlockAt(selection.from)];
   const prefix = block.source.match(/^[ \t]*>[ \t]?/)[0];
   const start = block.start + prefix.length;
@@ -4596,9 +4625,13 @@ function insertCalloutBlock(markdown, selection) {
   const fenced = markdown.trim().replace(/\n/g, '\n' + prefix);
   const from = Math.max(start, selection.from);
   replaceEditorText(before + fenced + '\n' + prefix, {from, to: Math.max(from, selection.to)});
+  if(bodyOffset!=null){
+   const offset=markdown.slice(0,bodyOffset).replace(/\n/g,'\n'+prefix).length;
+   setEditorSelection({from:from+before.length+offset,to:from+before.length+offset});
+  }
 }
 
-function insertCodeBlock(selection,selectedText){
+function insertCodeBlock(selection,selectedText,language=''){
  let {from,to}=selection;
  if(from===to){
   const block=editorBlocks[editorBlockAt(from)];
@@ -4607,14 +4640,15 @@ function insertCodeBlock(selection,selectedText){
   }
  }
  const body=selectedText||'Write code here',fence='`'.repeat(literalCodeFenceLength(body,'`',3));
+ const header=fence+language+'\n',markdown=header+body+'\n'+fence;
  const callout=editorBlocks[editorBlockAt(from)];
  if(callout?.token.callout==='body'&&callout.token.type==='blockquote'){
-  insertCalloutBlock(fence+'\n'+body+'\n'+fence,{from,to});
+  insertCalloutBlock(markdown,{from,to},language?header.length:undefined);
   return;
  }
  const before=editorSource.slice(0,from),after=editorSource.slice(to);
  const prefix=before&&!before.endsWith('\n')?'\n':'',suffix=after&&!after.startsWith('\n')?'\n':'';
- const inserted=prefix+fence+'\n'+body+'\n'+fence+suffix,position=from+inserted.length;
+ const inserted=prefix+markdown+suffix,position=from+(language?prefix.length+header.length:inserted.length);
  applyEditorSource(before+inserted+after,{from:position,to:position},'action',{structural:true});
 }
 
@@ -6155,7 +6189,7 @@ function growMarkdownTable(block, axis) {
  const rank=([name,command])=>[name,command].some(s=>s.toLowerCase()===query)?0:name.toLowerCase().startsWith(query)?1:2;
  items=slashCommands.filter(([name,command])=>(name+' '+command).toLowerCase().includes(query)).sort((a,b)=>rank(a)-rank(b)).map(([name,command,description])=>({name,description,value:command}));}
   if(!items.length)return hideSlash();menuState={start,end:selection.to,items,type,index:0};const menu=$('#slash-menu');menu.innerHTML=items.map((item,i)=>'<button role="option" class="'+(i===0?'active':'')+'" data-source-option="'+i+'"><span>'+esc(item.name)+'<small>'+keyHintHTML(item.description)+'</small></span></button>').join('');const range=getSelection().getRangeAt(0),r=range.getBoundingClientRect();menu.hidden=false;menu.style.minWidth=Math.min(230,Math.max(0,innerWidth-12))+'px';menu.style.maxWidth=Math.min(380,Math.max(0,innerWidth-12))+'px';menu.style.maxHeight=Math.min(320,Math.max(0,innerHeight-12))+'px';const pos=menuViewportPosition(r,menu.offsetWidth,menu.offsetHeight,innerWidth,innerHeight,8);menu.style.left=pos.left+'px';menu.style.top=pos.top+'px';}
- function chooseMenu(index){if(!menuState)return;const menu=menuState,item=menu.items[index];hideSlash();if(menu.type==='wiki'){const closing=editorSource.slice(menu.end,menu.end+2)===']]'?2:0;replaceEditorText('[['+item.value+']]',{from:menu.start,to:menu.end+closing});return;}replaceEditorText('',{from:menu.start,to:menu.end});sourceSavedRange={...editorCursor};if(item.value==='table')tableDialog();else if(item.value==='diagram')diagramDialog();else if(item.value==='media')chooseMedia();else if(item.value==='divider')replaceEditorText('\n---\n');else command(item.value);}
+ function chooseMenu(index){if(!menuState)return;const menu=menuState,item=menu.items[index];hideSlash();if(menu.type==='wiki'){const closing=editorSource.slice(menu.end,menu.end+2)===']]'?2:0;replaceEditorText('[['+item.value+']]',{from:menu.start,to:menu.end+closing});return;}if(item.value==='diagram'){insertCodeBlock({from:menu.start,to:menu.end},defaultDiagramSource,'mermaid');return;}replaceEditorText('',{from:menu.start,to:menu.end});sourceSavedRange={...editorCursor};if(item.value==='table')tableDialog();else if(item.value==='media')chooseMedia();else if(item.value==='divider')replaceEditorText('\n---\n');else command(item.value);}
  function insertCallout(){
   restoreRange();const range=editorSelection(),selected=editorSource.slice(range.from,range.to),lineStart=range.from===0?0:editorSource.lastIndexOf('\n',range.from-1)+1;
   const before=editorSource.slice(lineStart,range.from),after=editorSource.slice(range.to),leading=before.trim()?'\n\n':'',trailing=after.length?'\n\n':'',body=selected.split('\n').map(line=>'> '+line).join('\n'),text=leading+'> [!callout]\n'+body+trailing;
@@ -6164,6 +6198,12 @@ function growMarkdownTable(block, axis) {
  }
  function command(value){if(readOnly)return;sourceHistoryPull();const aliases={strikeThrough:'strike',inlineCode:'inline-code',insertUnorderedList:'list'};value=aliases[value]||value;if(value==='wikilink'){restoreRange();const selection=editorSelection(),text=editorSource.slice(selection.from,selection.to);replaceEditorText('[['+text+']]',selection);setEditorSelection({from:selection.from+2,to:selection.to+2});updateSlash();return;}if(value==='insertOrderedList'||value==='list'||value==='checklist'){restoreRange();const edit=noteListConversion(editorSource,editorSelection(),value==='checklist'?'checklist':value==='insertOrderedList');applyEditorSource(editorSource.slice(0,edit.from)+edit.text+editorSource.slice(edit.to),edit.selection);return;}
   if(value==='callout'){insertCallout();return;}
+  if(value==='diagram'){
+   restoreRange();
+   const selection=editorSelection();
+   insertCodeBlock(selection,editorSource.slice(selection.from,selection.to).trim()||defaultDiagramSource,'mermaid');
+   return;
+  }
   if(value==='margin-note'){api.addMarginNote();return;}
   if(value.startsWith('case-')){restoreRange();changeSelectionCase(value.slice(5));return;}
   if(value==='superscript'||value==='subscript'){restoreRange();const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const states=selectionFormatStates(noteSelectedTextNodes(s.getRangeAt(0),root));highlightSelection(states[value]==='true'?'':value==='superscript'?'sup':'sub',editorSelection(),true);return;}
@@ -6690,15 +6730,48 @@ function bindFileUndo(root){
 function mountAttachmentCard(root,asset){
  const button=document.createElement('button');button.type='button';button.className='stored-file-card';button.textContent='Download '+(asset.name||'attachment');button.title='Download original';button.onclick=()=>downloadAttachment(asset);root.append(button);return ()=>{};
 }
-function diagramPreviewButton(source){return '<button type="button" class="diagram-preview-button" data-diagram-source="'+esc(source)+'" data-md-preview contenteditable="false">View diagram</button>';}
-function openDiagramPreview(source){
- const d=showDialog('Diagram','<div class="diagram-output" role="img" aria-label="Diagram preview">Rendering…</div>',null,'','diagram-dialog');
- offlineBundle('pele').then(()=>{const target=$('.diagram-output',d);if(!d.open)return;target.textContent='';OfflinePele.mount(target,source);}).catch(error=>{const target=$('.diagram-output',d);if(target)target.textContent=error.message;});
+const defaultDiagramSource='graph TD\n  Mermaid --> Diagram';
+
+function attachDiagramPreview(block,source){
+ const output=document.createElement('div');
+ output.className='diagram-output';
+ output.dataset.mdPreview='';
+ output.contentEditable='false';
+ block.append(output);
+ if(!source?.trim())return;
+
+ // Coalesce rapid edits. The code editor replaces blocks when their source changes.
+ setTimeout(async ()=>{
+  if(!output.isConnected)return;
+  try{
+   await offlineBundle('pele');
+   if(!output.isConnected)return;
+   const diagram=OfflinePele.render(source,{links:false,images:false,responsive:false});
+   const colors='--pele-bg:#202020;--pele-fg:#e4e4e4;--pele-muted:#aaa;--pele-line:#c8c8c8;--pele-surface:#252525;--pele-surface-alt:#303030;--pele-border:#bcbcbc;--pele-radius:2px;';
+   const svg=diagram.svg.replace(/^(<svg\b[^>]*?\bstyle=")/,opening=>opening+colors);
+   const image=document.createElement('img');
+   image.alt='Rendered '+diagram.mermaidType+' diagram';
+   image.width=Math.ceil(diagram.width*1.35);
+   image.draggable=false;
+   image.src='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+   output.replaceChildren(image);
+  }catch(error){
+   if(output.isConnected)output.textContent='Diagram preview unavailable. '+error.message;
+  }
+ },100);
 }
-function diagramDialog(){
- const engine=activeSourceEditor();if(!engine)return;engine.remember();
- showDialog('Insert diagram','<label for="diagram-source">Diagram text</label><textarea id="diagram-source" name="source" spellcheck="false">flowchart LR\n  A[Start] --> B[Next step]</textarea>',data=>{const text=data.get('source');if(!text.trim())return;$('#dialog').close();engine.replace('\n```mermaid\n'+text.replace(/```/g,'')+'\n```\n');},'Insert');
+
+function hydrateCanvasDiagrams(root){
+ for(const source of $$('pre[data-language]',root)){
+  if(normalizedCodeLanguage(source.dataset.language)!=='mermaid')continue;
+  const block=document.createElement('div');
+  block.className='workspace-diagram';
+  source.replaceWith(block);
+  block.append(source);
+  attachDiagramPreview(block,source.textContent);
+ }
 }
+
 function createContentViewer(view){
  const {el,note:n,workspace:w}=view,asset=w.assets[n.asset],panel=document.createElement('section');panel.className='content-reader';el.append(panel);
  if(!asset){panel.textContent='File unavailable';return ()=>{};}
@@ -6710,7 +6783,6 @@ function createContentViewer(view){
  const body=document.createElement('div');body.className='content-body';panel.append(body);bindFileUndo(panel);
  const info=document.createElement('p');info.className='content-hint';info.textContent='This file is stored in your workspace. Download it to open it in its associated application.';body.append(info);return ()=>{};
 }
-document.addEventListener('click',e=>{const button=e.target.closest('[data-diagram-source]');if(button){e.preventDefault();e.stopPropagation();openDiagramPreview(button.dataset.diagramSource);}},true);
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||$('#dialog').open||isEditableTarget(e.target)||e.target.closest('.note-reading,.canvas-pane,.embedded-file-reader,.embedded-file-back,.content-reader,.markup-dialog'))return;const key=e.key.toLowerCase();if(['z','y'].includes(key)&&undoFileOperation(workspace(),e.shiftKey||key==='y')){e.preventDefault();e.stopPropagation();}},true);
 
 </script>
@@ -12348,6 +12420,7 @@ function mountCanvas(view){
     cardImages.delete(card);
    }
    renderMathWidgets(content);
+   hydrateCanvasDiagrams(content);
    decorateCanvasTextSections(content,item);
    preview.scrollTop=Number.isFinite(preview._savedScroll)?preview._savedScroll:scroll;delete preview._savedScroll;
   }
@@ -13436,7 +13509,7 @@ function paneMenu(anchor,index,options){
 }
 function noteInsertMenu(e){
  const editor=activeSourceEditor();if(!editor||editor.isReadOnly())return;
- const at=run=>()=>{restoreSelection();run();};menuAt([{label:'Insert at cursor'},{text:'Image or PDF…',icon:'upload',run:at(()=>chooseMedia())},{text:'Callout',run:at(()=>editor.command('callout'))},{text:'Margin note…',shortcut:'Ctrl/⌘ Alt M',run:at(()=>editor.addMarginNote())},{text:'Diagram…',run:at(diagramDialog)},{text:'Equation…',run:at(mathDialog)},{text:'Table…',icon:'table',run:at(tableDialog)},{text:'Link…',icon:'link',run:at(linkDialog)}],e);
+ const at=run=>()=>{restoreSelection();run();};menuAt([{label:'Insert at cursor'},{text:'Image or PDF…',icon:'upload',run:at(()=>chooseMedia())},{text:'Callout',run:at(()=>editor.command('callout'))},{text:'Margin note…',shortcut:'Ctrl/⌘ Alt M',run:at(()=>editor.addMarginNote())},{text:'Diagram',run:at(()=>editor.command('diagram'))},{text:'Equation…',run:at(mathDialog)},{text:'Table…',icon:'table',run:at(tableDialog)},{text:'Link…',icon:'link',run:at(linkDialog)}],e);
 }
 function documentMenu(anchor,index,options){
  const p=workspace().panes[index],n=noteBy(p.active);
@@ -14519,6 +14592,7 @@ function stripExportMetadata(root){
 }
 async function readableHTML(n){
  const root=document.createElement('div');root.innerHTML=safeHTML(n.html);renderMathWidgets(root);
+ for(const obsolete of $$('.diagram-preview-button',root))obsolete.remove();
  if(marginNotes(n.marginalia).length){const aside=document.createElement('aside'),heading=document.createElement('h2');heading.textContent='Margin notes';aside.append(heading);for(const note of marginNotes(n.marginalia)){const section=document.createElement('section'),quote=document.createElement('small'),text=document.createElement('p');quote.textContent=note.quote||'Margin note';text.textContent=note.text;section.append(quote,text);aside.append(section);}root.append(aside);}
  for(const m of $$('.media',root)){
   const a=workspace().assets[m.dataset.asset];if(!a)continue;const d=document.createElement('div');
