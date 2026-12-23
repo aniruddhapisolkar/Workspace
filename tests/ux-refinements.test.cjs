@@ -2164,6 +2164,18 @@ test('the storage bar ends match: sub-visible segments are not rendered after th
   assert.ok(html.includes(".storage-bar,#tree .tree-row"), 'the storage bar is excluded from the shared hover tooltip');
 });
 
+test('storage segments carry a soft top glow and no outline ring', () => {
+  const css=html.slice(html.indexOf('.storage-breakdown{'),html.indexOf('.storage-detail{',html.indexOf('.storage-breakdown{')));
+  assert.ok(css.includes('.storage-segment::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.38;transition:opacity 380ms var(--motion-ease);'), 'each segment keeps a faint glow that fades in and out gently');
+  assert.ok(css.includes('background:radial-gradient(120% 100% at 50% 0%,') && css.includes('linear-gradient(to bottom,'), 'the glow is strongest at the top and fades down the segment');
+  const glows={PDFs:['#F6C9A8','#F1B5B8'],Images:['#A5DDE6','#B4D3F7'],Notes:['#F4E29D','#F6C9A8'],'Canvas assets':['#CBE3A5','#A7DFC5'],Passwords:['#F3C2DE','#DEBFF0']};
+  for(const [category,[top,bottom]] of Object.entries(glows))assert.ok(css.includes('.storage-segment[data-category="'+category+'"]{--storage-glow-top:'+top+';--storage-glow-bottom:'+bottom+'}'),category+' has its own gradient');
+  assert.ok(css.includes('#dialog .storage-segment:is(:hover,:focus-visible){background:color-mix(in srgb,var(--storage-glow-top) 8%,transparent);outline:none;box-shadow:none}'), 'hover and keyboard focus brighten the glow without a border ring');
+  assert.ok(css.includes('#dialog .storage-segment:is(:hover,:focus-visible)::after{opacity:1}'), 'the lit state fades the glow in to full strength');
+  assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.storage-segment,.storage-segment::after{transition:none!important}}'), 'reduced motion keeps the glow without fading');
+  assert.ok(!css.includes('outline:1px solid var(--muted)'), 'segments carry no outline glow');
+});
+
 test('dragging from a divider, equation or preview at the end of a note extends the selection', () => {
   const drag=section('function dragSelectFrom(', 'root.onpointerdown=e=>{');
   assert.ok(drag.includes("if(e.button!==0||e.pointerType==='touch')return;"), 'only a primary mouse or pen press starts a kept-alive drag');

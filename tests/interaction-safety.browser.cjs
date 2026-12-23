@@ -1265,3 +1265,48 @@ test('Settings dialog is opaque so background content cannot show through',async
   assert.match(surface.background,/^rgb\(\d+, \d+, \d+\)$/);
   assert.equal(surface.backdrop,'none');
 });
+
+test('storage segments fade a soft top glow without a border ring',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    const w=workspace();
+    w.notes.push({id:'storage-note',type:'note',title:'Storage note',source:'x'.repeat(520000),created:Date.now(),updated:Date.now()});
+    w.notes.push({id:'storage-canvas',type:'canvas',title:'Storage canvas',html:'y'.repeat(220000),canvas:{items:[],guides:true},created:Date.now(),updated:Date.now()});
+    w.assets=w.assets||{};
+    w.assets.storagePdf={id:'storagePdf',name:'book.pdf',mime:'application/pdf',size:410000,data:'data:application/pdf;base64,AA=='};
+    w.assets.storageImage={id:'storageImage',name:'photo.png',mime:'image/png',size:290000,data:'data:image/png;base64,AA=='};
+    w.passwordManager={entries:[{id:'storageLogin',name:'a',password:'z'.repeat(110000)}]};
+    settingsDialog();
+    document.querySelector('.storage-breakdown').scrollIntoView({block:'center'});
+  });
+  const segments=page.locator('.storage-segment');
+  assert.equal(await segments.count(),5,'the seeded workspace fills every storage category');
+  const read=index=>segments.nth(index).evaluate(el=>{const cs=getComputedStyle(el),glow=getComputedStyle(el,'::after');return {outline:cs.outlineStyle,shadow:cs.boxShadow,opacity:Number(glow.opacity),background:glow.backgroundImage,transition:glow.transitionDuration,top:cs.getPropertyValue('--storage-glow-top').trim()};});
+  const rest=await read(0);
+  assert.equal(rest.outline,'none');
+  assert.equal(rest.shadow,'none');
+  assert.ok(Math.abs(rest.opacity-.38)<.02,'a faint top glow rests on each segment');
+  assert.ok(rest.background.includes('radial-gradient')&&rest.background.includes('linear-gradient'),'the glow is a soft two-layer gradient');
+  assert.equal(rest.top,'#F6C9A8','PDF segments use their warm top colour');
+  assert.equal(rest.transition,'0.38s');
+  await segments.nth(1).hover();
+  await page.waitForTimeout(500);
+  const hovered=await read(1);
+  assert.equal(hovered.opacity,1,'hover fades the segment glow in');
+  assert.equal(hovered.outline,'none','hover shows no outline ring');
+  assert.equal(hovered.shadow,'none','hover shows no box-shadow ring');
+  assert.equal(hovered.top,'#A5DDE6','image segments use their cool top colour');
+  await page.mouse.move(2,2);
+  await page.waitForTimeout(500);
+  const faded=await read(1);
+  assert.ok(Math.abs(faded.opacity-.38)<.02,'leaving fades the glow gently back');
+  await page.locator('.dialog-close').focus();
+  let focused=false;
+  for(let i=0;i<40;i++){await page.keyboard.press('Tab');if(await page.evaluate(()=>document.activeElement.classList.contains('storage-segment')&&document.activeElement.matches(':focus-visible'))){focused=true;break;}}
+  assert.ok(focused,'Tab reaches a storage segment with :focus-visible');
+  await page.waitForTimeout(500);
+  const lit=await page.evaluate(()=>{const el=document.activeElement,cs=getComputedStyle(el),glow=getComputedStyle(el,'::after');return {outline:cs.outlineStyle,shadow:cs.boxShadow,opacity:Number(glow.opacity)};});
+  assert.equal(lit.outline,'none','keyboard focus uses the glow, not an outline');
+  assert.equal(lit.shadow,'none','keyboard focus has no box-shadow ring');
+  assert.equal(lit.opacity,1,'keyboard focus lights the glow fully');
+});
