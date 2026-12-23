@@ -1684,3 +1684,14 @@ test('code toolbar appears on hover or while editing and stays hidden otherwise'
   await page.locator('#sidebar').click({position:{x:10,y:100}});
   assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).opacity),'0');
 });
+
+test('deleting a callout body marker removes its whole callout',async t=>{
+ const page=await open(t);await page.evaluate(()=>{
+  newNote();const engine=paneViews.get(pane()).engine,source='Before\n\n> [!callout]\n> one\n> two\n\nAfter';
+  engine.replace(source,{from:0,to:0});const marker=source.indexOf('> two');engine.setSelection({from:marker,to:marker+1});
+ });
+ await page.keyboard.press('Backspace');
+ assert.equal(await page.evaluate(()=>paneViews.get(pane()).engine.source()),'Before\n\n\n\nAfter');
+ await page.keyboard.press('ControlOrMeta+z');
+ assert.match(await page.evaluate(()=>paneViews.get(pane()).engine.source()),/> \[!callout\]/);
+});

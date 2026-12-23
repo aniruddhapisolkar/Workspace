@@ -2760,3 +2760,12 @@ test('Canvas note cards pan the canvas when wheeled unselected, and scroll inter
   const cardFn=section('function makeCard(','function syncCard(');
   assert.ok(cardFn.includes("if(!selected.has(item)&&inlineText?.item!==item)return;"),'wheel events on unselected note cards bubble to pan the canvas instead of scrolling card content');
 });
+
+test('deleting any callout quote marker removes the entire callout',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(section('function calloutDeletionRange(', 'function calloutPasteText('),ctx);
+ const blocks=[{start:0,source:'before',token:{}},{start:7,source:'> [!callout]',token:{callout:'head'}},{start:20,source:'> first',token:{callout:'body'}},{start:28,source:'> second',token:{callout:'body'}},{start:37,source:'after',token:{}}];
+ assert.deepEqual(plain(ctx.calloutDeletionRange(blocks,{from:20,to:21})),{from:7,to:36});
+ assert.deepEqual(plain(ctx.calloutDeletionRange(blocks,{from:28,to:29})),{from:7,to:36});
+ assert.deepEqual(plain(ctx.calloutDeletionRange(blocks,{from:22,to:23})),{from:22,to:23});
+});

@@ -4227,6 +4227,20 @@ function highlightCaretDeletion(range,inputType){
  if(open)at=open.innerStart;else if(close){at=close.end;const next=spans.find(s=>s.start===at);if(next)at=next.innerStart;}else return null;
  return {from:at,to:Math.min(editorSource.length,at+(inputType.includes('Word')?(editorSource.slice(at).match(/^\s*\S+\s*/)?.[0].length||1):(editorSource.codePointAt(at)>0xffff?2:1)))};
 }
+function calloutDeletionRange(blocks,range){
+ let {from,to}=range;
+ for(let i=0;i<blocks.length;i++){
+  const block=blocks[i];if(block.token.callout!=='body')continue;
+  const prefix=/^[ \t]*>/.exec(block.source);if(!prefix)continue;
+  const marker=block.start+prefix[0].length-1;
+  if(from>marker||to<=marker)continue;
+  let first=i;while(first>0&&blocks[first].token.callout!=='head')first--;
+  if(blocks[first]?.token.callout!=='head')continue;
+  let last=i;while(blocks[last+1]?.token.callout==='body')last++;
+  from=Math.min(from,blocks[first].start);to=Math.max(to,blocks[last].start+blocks[last].source.length);
+ }
+ return {from,to};
+}
 function calloutPasteText(text,selection,blocks,indexAt){
  const start=blocks[indexAt(selection.from)],end=blocks[indexAt(selection.to)];
  if(!start?.token.callout||!end?.token.callout||!text.includes('\n'))return text;
@@ -6123,7 +6137,7 @@ function growMarkdownTable(block, axis) {
   return {from,to};
  }
  function copiedSourceSelection(){return expandFoldedSelection(editorSelection());}
- function deletionSelection(range){return headingDeleteSelection(expandFoldedSelection(range,true));}
+ function deletionSelection(range){return calloutDeletionRange(editorBlocks,headingDeleteSelection(expandFoldedSelection(range,true)));}
  function copy(event,cut=false){
   if(readOnly||$('#dialog').open)return;
   const selection=copiedSourceSelection();
