@@ -4069,6 +4069,7 @@ function quotedListHTML(text,start){
 function renderCalloutNestedSource(element, block) {
   const {calloutSource, calloutPrefixes} = block.token;
   element.innerHTML = editorBlockHTML({...block, source:calloutSource});
+  const empty = element.querySelector('[data-code-empty]');
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
     acceptNode: node => node.parentElement.closest('[data-md-preview]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
   });
@@ -4086,8 +4087,15 @@ function renderCalloutNestedSource(element, block) {
     prefix.className = 'md-marker callout-source-prefix';
     prefix.textContent = calloutPrefixes[i];
     const entry = nodes[index];
-    if (entry) entry.node.splitText(points[i] - entry.offset).before(prefix);
-    else element.prepend(prefix);
+    if (entry) {
+      const target = entry.node.splitText(points[i] - entry.offset);
+      if (empty && i === 1 && points[1] === entry.offset) {
+        if (target.parentElement.classList.contains('md-marker')) target.parentElement.before(prefix, empty);
+        else { target.before(prefix); prefix.after(empty); }
+      } else {
+        target.before(prefix);
+      }
+    } else element.prepend(prefix);
   }
 }
 
