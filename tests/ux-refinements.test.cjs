@@ -1713,8 +1713,9 @@ test('the sidebar File options menu no longer offers Open image or PDF', () => {
   assert.deepEqual([...switcher.matchAll(/id="(rename-workspace|export-workspace|delete-workspace)"/g)].map(m=>m[1]),['rename-workspace','export-workspace','delete-workspace'],'Delete workspace sits where Clean up workspace was, right after Export workspace');
   assert.ok(!html.includes('workspace-delete-action'), 'the Delete workspace button is no longer pushed onto its own right-aligned row');
   assert.ok(switcher.includes("'workspaces-dialog'") && html.includes('dialog.workspaces-dialog{width:min(560px,calc(100vw - 32px))}'), 'the switcher dialog is wide enough for Rename, Export and Delete on one row');
-  assert.ok(html.includes('dialog.workspaces-dialog .buttons{flex-wrap:wrap;justify-content:flex-start;margin-top:16px;padding-top:0;border-top:0}'), 'Import/New row aligns left with the action row 16px below the list, no divider or oversized gap');
-  assert.ok(html.includes('dialog.workspaces-dialog .buttons button{flex:1 1 120px;white-space:nowrap}') && html.includes('.workspace-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}') && html.includes('.workspace-actions button{flex:1 1 120px;min-height:32px;padding:8px;border:1px solid var(--line);white-space:nowrap}'), 'both button rows stretch to the same full width with equal single-line buttons and heights');
+  assert.ok(html.includes('dialog.workspaces-dialog .buttons{flex-wrap:wrap;justify-content:center;margin-top:16px;padding-top:0;border-top:0}'), 'Import/New row stays centered with no divider or oversized gap');
+  assert.ok(html.includes('dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}') && html.includes('.workspace-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}') && html.includes('.workspace-actions button{flex:1 1 120px;min-height:32px;padding:8px;border:1px solid var(--line);white-space:nowrap}'), 'Import and New workspace are shorter equal single-line buttons, while the action row below stays full width');
+  assert.ok(html.includes('.workspace-list button.current{background:transparent}'), 'the selected workspace row has no fill');
   assert.ok(html.includes('insertMedia(files,editor)'), 'inserting an image or PDF into a note should keep working');
 });
 
