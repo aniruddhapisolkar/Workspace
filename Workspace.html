@@ -6301,6 +6301,10 @@ function growMarkdownTable(block, axis) {
   if(block?.token.type==='code'){
    let literal=text||markdown;if(!literal&&html){const fragment=new DOMParser().parseFromString(html,'text/html');literal=fragment.body.textContent||'';}
    if(!literal&&files.length)literal=files.map(file=>file.name).join('\n');
+   if(normalizedCodeLanguage(block.token.lang)==='mermaid'&&emptyCodeBody(block)){
+    const unwrapped=unwrapFencedMermaid(literal);
+    if(unwrapped!==null)literal=unwrapped;
+   }
    replaceEditorText(literal,selection,'paste');return;
   }
   if(model.ephemeral){
@@ -13975,6 +13979,18 @@ function addDiagramImageControl(output,svg){
  output.append(button);
 }
 
+function unwrapFencedMermaid(text){
+ const normalized=String(text||'').replace(/\r\n?/g,'\n').trim();
+ const open=/^(`{3,}|~{3,})[ \t]*([^\s]*)[ \t]*\n/.exec(normalized);
+ if(!open||!['mermaid','pele','mmd'].includes(open[2].toLowerCase()))return null;
+ const lines=normalized.slice(open[0].length).split('\n');
+ const closeRe=new RegExp('^'+open[1][0]+'{'+open[1].length+',}[ \\t]*$');
+ if(lines.length<2||!closeRe.test(lines.at(-1).trim()))return null;
+ const body=lines.slice(0,-1);
+ if(body.some(line=>closeRe.test(line.trim())))return null;
+ const result=body.join('\n');
+ return result.trim()?result:null;
+}
 function attachDiagramPreview(block,source){
  const output=document.createElement('div');
  output.className='diagram-output';
