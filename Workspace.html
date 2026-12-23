@@ -13993,6 +13993,14 @@ function unwrapFencedMermaid(text){
  const result=body.join('\n');
  return result.trim()?result:null;
 }
+function hasDiagramContent(svg,type){
+ if(!svg)return false;
+ return [...svg.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon,text,image,use')].some(node=>{
+  if(node.closest('defs')||node.classList.contains('pele-title'))return false;
+  if(type==='pie'&&node.localName==='circle'&&node.classList.contains('pele-slice')&&node.getAttribute('fill')==='none')return false;
+  return true;
+ });
+}
 function attachDiagramPreview(block,source){
  const output=document.createElement('div');
  output.className='diagram-output';
@@ -14019,7 +14027,7 @@ function attachDiagramPreview(block,source){
     USE_PROFILES:{svg:true,svgFilters:true},RETURN_DOM_FRAGMENT:true,FORBID_TAGS:['style','foreignObject','animate','animateMotion','animateTransform','set']
    });
    const svg=clean.querySelector('svg');
-   if(!svg||![...svg.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon,text,image,use')].some(node=>!node.closest('defs'))){
+   if(!hasDiagramContent(svg,diagram.type)){
     output.textContent=diagram.type==='gantt'?'Add at least one task with a start date and duration to preview the Gantt chart.':'Add diagram content, such as nodes or data, to see a preview.';
     return;
    }
