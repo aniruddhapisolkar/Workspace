@@ -4714,7 +4714,7 @@ function handleEditorInput(e) {
   justIndented = false;
   const t = editorSelection();
   const current=editorBlocks[editorBlockAt(t.from)],empty=emptyCodeBody(current);
-  if(e.inputType==='deleteContentBackward'&&empty&&t.from===empty.start&&t.to===t.from){
+  if((e.inputType==='deleteContentBackward'||e.inputType==='deleteContentForward')&&empty&&t.from===empty.start&&t.to===t.from){
    e.preventDefault();
    const to=current.start+current.source.length;
    replaceEditorText(current.token.calloutPrefixes?current.token.calloutPrefixes[0]:'',{from:current.start,to});
