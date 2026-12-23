@@ -1526,11 +1526,6 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tabs>.icon{flex:0 0 25px;width:25px;height:25px;margin:0}
 .pane-menu-controls{display:flex;align-items:center;align-self:stretch;flex:none;gap:3px;padding-inline:26px 8px;margin-inline:-4px -8px}
 .pane-menu-controls>.pane-view-trigger{height:28px;margin:0;padding:2px 6px;flex:none}
-.pane-menu-controls>[data-action="note-menu"]{opacity:var(--pane-menu-idle-opacity,1)}
-@media(any-hover:hover){.pane-menu-controls{--pane-menu-idle-opacity:0}}
-body[data-pane-input="mouse"] .pane-menu-controls{--pane-menu-idle-opacity:0}
-body[data-pane-input="touch"] .pane-menu-controls{--pane-menu-idle-opacity:1}
-.pane-menu-controls.is-hover-zone>[data-action="note-menu"],.pane-menu-controls:is(:hover,:has(>[data-action="note-menu"]:is(:focus-visible,[aria-expanded="true"]:not([data-pane-menu-closing]))))>[data-action="note-menu"]{opacity:1}
 @media(prefers-reduced-motion:no-preference){
  .pane-menu-controls>[data-pane-hover-menu]{transition:opacity var(--motion-pane-menu) ease-in-out}
 }
@@ -13369,18 +13364,6 @@ $('#menu').addEventListener('pointerenter',event=>{
  if(event.pointerType==='mouse'&&isPaneToolbarHoverOpen())cancelPaneToolbarClose();
 });
 window.addEventListener('blur',()=>{if(isPaneToolbarHoverOpen())closeMenu();});
-function clearPaneMenuHoverZones(){for(const controls of document.querySelectorAll('.pane-menu-controls.is-hover-zone'))controls.classList.remove('is-hover-zone');}
-function updatePaneMenuHoverZone(event){
- if(event.pointerType!=='mouse'||event.buttons||$('#dialog').open){clearPaneMenuHoverZones();return;}
- const pane=event.target instanceof Element?event.target.closest('.pane'):null,controls=pane?.querySelector(':scope > .pane-top > .pane-menu-controls');
- if(!controls||!controls.getClientRects().length){clearPaneMenuHoverZones();return;}
- const rect=controls.getBoundingClientRect(),inside=event.clientX>=rect.left-480&&event.clientX<=rect.right+24&&event.clientY>=rect.top-96&&event.clientY<=rect.bottom+180;
- for(const other of document.querySelectorAll('.pane-menu-controls.is-hover-zone'))if(other!==controls||!inside)other.classList.remove('is-hover-zone');
- if(inside)controls.classList.add('is-hover-zone');
-}
-document.addEventListener('pointermove',updatePaneMenuHoverZone,{passive:true});
-document.addEventListener('pointerleave',clearPaneMenuHoverZones,true);
-window.addEventListener('blur',clearPaneMenuHoverZones);
 document.addEventListener('keydown',event=>{
  const button=event.target.closest('[data-pane-hover-menu]');
  if(!button||!['ArrowDown','ArrowUp'].includes(event.key)||event.isComposing)return;

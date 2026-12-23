@@ -1511,6 +1511,7 @@ test('chevron and sidebar options are visible and their menus open on direct hov
   const menu=page.locator('#menu'),chevron=page.locator('.pane.focused [data-action=pane-menu]'),sidebar=page.locator('#files-menu-btn');
   await page.getByRole('textbox',{name:'Note body'}).hover();
   assert.equal(await chevron.evaluate(el=>getComputedStyle(el).opacity),'1');
+  assert.equal(await page.locator('.pane.focused [data-action=note-menu]').evaluate(el=>getComputedStyle(el).opacity),'1');
   assert.equal(await sidebar.evaluate(el=>getComputedStyle(el).opacity),'1');
   assert.equal(await menu.isVisible(),false);
   await chevron.hover();
