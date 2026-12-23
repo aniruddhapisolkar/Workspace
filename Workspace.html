@@ -3279,9 +3279,9 @@ const codeKeywordSets={
  java:'abstract assert boolean break byte case catch char class const continue default do double else enum extends false final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws transient true try void volatile while',
  c:'auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while class namespace public private protected template typename using true false null nullptr'
 };
-const codeLanguageAliases={pele:'mermaid',js:'javascript',jsx:'javascript',mjs:'javascript',cjs:'javascript',ts:'typescript',tsx:'typescript',py:'python',sh:'bash',shell:'bash',zsh:'bash',yml:'yaml',c:'c',h:'c',cpp:'c','c++':'c',cc:'c',hpp:'c',htm:'html',xml:'html',svg:'html',scss:'css',less:'css',md:'markdown',rs:'rust'};
+const codeLanguageAliases={pele:'mermaid',mmd:'mermaid',js:'javascript',jsx:'javascript',mjs:'javascript',cjs:'javascript',ts:'typescript',tsx:'typescript',py:'python',sh:'bash',shell:'bash',zsh:'bash',yml:'yaml',c:'c',h:'c',cpp:'c','c++':'c',cc:'c',hpp:'c',htm:'html',xml:'html',svg:'html',scss:'css',less:'css',md:'markdown',rs:'rust'};
 const codeHighlightCache=new Map();
-function normalizedCodeLanguage(lang){const value=String(lang||'').toLowerCase().split(/\s/)[0];return codeLanguageAliases[value]||value;}
+function normalizedCodeLanguage(lang){const value=String(lang||'').toLowerCase().split(/\s/)[0];return Object.hasOwn(codeLanguageAliases,value)?codeLanguageAliases[value]:value;}
 function codeLanguageName(lang){const value=normalizedCodeLanguage(lang);return codeLanguageChoices.find(([key])=>key===value)?.[1]||String(lang||'Plain text').trim()||'Plain text';}
 function highlightDiagramSource(source){
  const tokens=/(%%[^\n]*)|("(?:\\.|[^"\\\n])*")|(-->|==>|-\.->|<-->|<==>|<-.->|--+|==+|-\.-|->>|-->>|->|<-|~~~|:::+)|\b(graph|flowchart(?:-elk)?|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie|journey|gitGraph|mindmap|timeline|quadrantChart|xychart(?:-beta)?|sankey(?:-beta)?|architecture-beta|block-beta|kanban|packet(?:-beta)?|radar-beta|treemap-beta|requirementDiagram|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment)\b|\b(subgraph|end|direction|participant|actor|loop|alt|else|opt|par|and|critical|break|note|title|section|classDef|class|style|linkStyle|click|accTitle|accDescr)\b/g;
@@ -13886,7 +13886,8 @@ function diagramIconMarkup(icons,name){
  if(!match)return null;
  const prefixes={fa:'fas','fa-solid':'fas','fa-regular':'far','fa-brands':'fab'};
  const pack=match[1].toLowerCase(),id=match[2].toLowerCase();
- const row=icons[(prefixes[pack]||pack)+':'+id]??(pack==='fa'?icons['fab:'+id]:null);
+ const key=(Object.hasOwn(prefixes,pack)?prefixes[pack]:pack)+':'+id;
+ const row=Object.hasOwn(icons,key)?icons[key]:(pack==='fa'&&Object.hasOwn(icons,'fab:'+id)?icons['fab:'+id]:null);
  if(!row)return null;
  const [width,height,paths]=row;
  return '<svg width="100%" height="100%" viewBox="0 0 '+width+' '+height+'" fill="currentColor" stroke="none">'+
