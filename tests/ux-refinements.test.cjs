@@ -2078,11 +2078,28 @@ test('creation menu shows the actual N, F and C keys, and the + button has no to
   assert.ok(html.includes("named+'|(?<=·\\\\s)[A-Z0-9]'"), 'the tooltip renderer turns the separator key into a key chip like Keyboard shortcuts');
 });
 
-test('name and rename fields share one toned-down focus ring, and nothing else changes', () => {
-  const ring='.inline-name:focus-visible,#name-field:focus-visible,.canvas-title:focus-visible,#bulk-rename-input:focus-visible,#bulk-rename-replacement:focus-visible{border-color:var(--muted);box-shadow:0 0 0 1px color-mix(in srgb,var(--muted) 45%,transparent)}';
-  assert.ok(html.includes(ring), 'every naming/renaming field gets the same quiet 1px muted ring instead of the 3px accent glow');
-  assert.ok(html.includes(':is(button,input,select,textarea,[tabindex]):focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--focus-glow)}'), 'the general focus glow is untouched');
-  assert.ok(!html.includes('input:focus-visible{border-color:var(--muted)'), 'no blanket input rule was toned down');
+test('menus, buttons and text fields show no shared focus ring or glow', () => {
+  assert.ok(html.includes(':focus-visible{outline:none}'), 'focus outlines are reset app-wide so browser default rings cannot appear');
+  assert.ok(!html.includes('--focus-glow'), 'the shared focus glow token and every use are gone');
+  for (const rule of [
+    ':is(button,input,select,textarea,[tabindex]):focus-visible{outline:none;border-color:var(--accent)',
+    ':is(#menu,#dialog,#toast,#save-warning,#reminder-toast) :is(button,select,a):focus-visible{',
+    '#dialog button:focus-visible{outline:',
+    '.inline-name:focus-visible,#name-field:focus-visible',
+    '.vault-field .vault-input-row:focus-within{border-color:var(--accent);box-shadow',
+    '.menu .tab-group-color:hover,.tab-group-color:hover{background:var(--swatch);filter:none;box-shadow:0 0 0 3px',
+    'button.ws-segment-button:not(:disabled):focus-visible{outline:',
+    '.ws-nav-row.ws-nav-current:focus-visible{outline:',
+    '#tree .tree-row:focus-visible{outline:',
+    '.note-find-row :is(input,button):focus-visible{outline:',
+    '.image-row-tools button:focus-visible{outline:',
+    '.pdf-control:focus-visible,.pdf-thumbnail:focus-visible{outline:',
+    '.cal-navigation button:focus-visible,.cal-modes button:focus-visible',
+    '#selection-toolbar .format-toolbar-row button:focus-visible,#format-menu-panel button:focus-visible',
+    '.canvas-floating-bar button:focus-visible{outline:',
+    '.canvas-card[data-selected=true]{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px'
+  ]) assert.ok(!html.includes(rule), rule.slice(0,72)+' is removed');
+  assert.ok(html.includes('@media(forced-colors:active){:is(#menu,#dialog,#toast,#save-warning,#reminder-toast) :focus-visible{outline:2px solid Highlight}}'), 'forced-colors mode keeps a system focus outline for accessibility');
 });
 
 test('the View menu no longer offers Hide sidebar', () => {
