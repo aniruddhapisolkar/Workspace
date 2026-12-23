@@ -15076,7 +15076,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   if(onPage.length>1){bookmarkMenu(button);return;}
   if(onPage.length){
    const removed=onPage[0];savePdfBookmarks(w,asset,bookmarks.filter(b=>b!==removed));flash('Bookmark removed.',true);
-   $('#toast').append(calButton('Undo',()=>{if(workspace()===w&&w.assets[asset.id]===asset){const live=validPdfBookmarks(asset,pageCount);if(!live.some(b=>b.id===removed.id))savePdfBookmarks(w,asset,[...live,removed]);flash('Bookmark restored.');}},'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,4500);}
+   $('#toast').append(calButton('Undo',()=>{if(workspace()===w&&w.assets[asset.id]===asset){const live=validPdfBookmarks(asset,pageCount);if(!live.some(b=>b.id===removed.id))savePdfBookmarks(w,asset,[...live,removed]);flash('Bookmark restored.');}},'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,4000);}
   }else{
    savePdfBookmarks(w,asset,[...bookmarks,{id:uid(),page:state.page,label:'Page '+pdfDisplayedPage(state.page,printedLabels,state.labelStart)}]);flash('Page bookmarked.');
   }
@@ -16394,7 +16394,7 @@ function offerTrashRestoreUndo(w,summary,notesBefore,foldersBefore=[]){
   w.trashLinks=[...trashLinkRows(w),...restoredRows];
   clearSelections();changed();render();flash('Restoration undone. The file(s) are back in Trash and their links removed again.');
  },'cal-move-undo'));
- if(typeof toastTimer!=='undefined'){if(typeof dismissToast==='function')dismissToast(4500);else{if(typeof clearTimeout==='function')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4500);}}
+ if(typeof toastTimer!=='undefined'){if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}}
 }
 // Restoring is one action: load the linked notes, restore the links that still fit safely, and report the rest for review.
 function confirmTrashRestore(w,ids,commit){
@@ -16461,7 +16461,7 @@ function seedStartHereNote(w){
  w.notes.push(note);setSourceNote(note,startHereNoteSource);invalidateWorkspaceIndex(w);
  return note;
 }
-function dismissToast(delay=4500){
+function dismissToast(delay=4000){
  const toast=$('#toast');
  if(!toast)return;
  clearTimeout(toastTimer);clearTimeout(toastExitTimer);
@@ -16493,7 +16493,7 @@ function flash(message,sticky=false,withDownload=false){
  toast.innerHTML=keyHintHTML(message);first=toast.firstChild;if(pendingDownload&&withDownload){const a=document.createElement('a');a.href=pendingDownload.url;a.download=pendingDownload.name;a.textContent=' Download';a.style.marginLeft='10px';toast.append(a);}
  toast.hidden=false;
  if(wasVisible){toast.style.animation='none';void toast.offsetWidth;toast.style.animation='';}
- dismissToast(4500);
+ dismissToast(4000);
 }
 function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function init(){
@@ -21290,7 +21290,7 @@ function openCreatedFile(n){
    const at=treeEntries.findIndex(entry=>entry.item.id===n.id);if(at>=0)focusTreeIndex(at);
    $('#toast').hidden=true;$('#toast').classList?.remove('is-leaving');if(typeof clearTimeout==='function')clearTimeout(toastTimer);if(typeof toastExitTimer!=='undefined'&&typeof clearTimeout==='function')clearTimeout(toastExitTimer);
   },'creation-reveal'));
-  if(typeof dismissToast==='function')dismissToast(4500);else{if(typeof clearTimeout==='function')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4500);}
+  if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}
  }
 }
 function revealCreatedFile(n){
@@ -21502,7 +21502,7 @@ function flashTrashUndo(message,frame){
  $('#toast').append(calButton('Undo',()=>{
   if(workspace()===w&&deletionHistories.get(w.id)?.undo.at(-1)===frame)undoNoteDeletion();
  },'trash-restore-undo'));
- if(typeof dismissToast==='function')dismissToast(4500);else{clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4500);}
+ if(typeof dismissToast==='function')dismissToast(4000);else{clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}
 }
 function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return moveToTrash(w,notes,(ids,owners)=>trashNotes(ids,true,owners));
  let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={paneRefs:w.panes.slice(),notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id)),nextFocus=trashFocusTarget(targets);detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterActive=new Map(w.panes.map(p=>[p,p.active]));recordFileHistory(w,history,frame,50);changed();render();focusAfterTrash(nextFocus);flashTrashUndo(notes.length===1?'File moved to Trash.':notes.length+' files moved to Trash.',frame);}
@@ -24198,7 +24198,7 @@ function deleteAllTodayTasks(w,key){
   if(activeTaskReminder)checkTaskReminders();
   flash('Tasks restored.');
  },'cal-move-undo'));
- if(typeof dismissToast==='function')dismissToast(4500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4500);}
+ if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}
  return true;
 }
 function deleteCalendarTask(w,key,task){
@@ -24213,7 +24213,7 @@ function deleteCalendarTask(w,key,task){
  $('#toast').append(calButton('Undo',()=>{
   if(workspace()!==w||JSON.stringify(w.calendar.days[key])!==after){flash('The affected tasks changed. Deletion not undone.');return;}
   w.calendar.days[key]=before;changed(null,false);refreshCalendarViews(w,key);flash('Task restored.');
- },'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4500);}return true;
+ },'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}return true;
 }
 function addCalendarStep(w,key,task){
  if(w!==workspace())return false;
@@ -24486,7 +24486,7 @@ function calendarMoveTasks(w,from,to,ids,range=null){
   for(const [key,day]of before.days){if(day)w.calendar.days[key]=day;else delete w.calendar.days[key];}
   for(const [id,value]of before.repeats){const rule=repeatRules.find(r=>r.id===id);if(value===undefined)delete rule.states[from];else rule.states[from]=value;}
   changed(null,false);refreshCalendarViews(w,[from,to]);flash('Move undone.');
- },'cal-move-undo');$('#toast').append(undo);if(typeof dismissToast==='function')dismissToast(4500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4500);}return true;
+ },'cal-move-undo');$('#toast').append(undo);if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}return true;
 }
 function calendarMoveDialog(w,key,task=null){
  const all=calendarTimeTasks(key,w).filter(t=>task?calendarBlockId(t)===calendarBlockId(task):!t.done&&!(t.depth>0));if(!all.length)return;
@@ -24641,7 +24641,7 @@ function calendarManageCommit(w,plan){
  calendarManagementUndo.set(w,{before:plan.before,after:calendarManageFingerprint(calendarManageSnapshot(w))});
  const count=plan.rows.length;flash(count+' '+(plan.series?'series':count===1?'task':'tasks')+' updated.',true);
  $('#toast').append(calButton('Undo',()=>calendarManageUndoLast(w),'cal-move-undo'));
- if(typeof dismissToast==='function')dismissToast(4500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4500);}return true;
+ if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}return true;
 }
 function calendarShiftPlan(w,selection,delta,previewOnly=false){
  if(!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>=1440)return {error:'Enter a nonzero shift in minutes (less than one day).'};
@@ -26212,7 +26212,7 @@ function editRepeatOccurrence(w,key,task){
 }
 function skipRepeatOccurrence(w,key,task){
  const rule=task.rule,old=rule.states[key];rule.states[key]='skipped';changed(null,false);refreshCalendarViews(w,key);flash('Occurrence deleted. Repeating series unchanged.',true);
- $('#toast').append(calButton('Undo',()=>{if(workspace()!==w||!w.calendar?.repeats?.includes(rule)||rule.states[key]!=='skipped')return;if(old===undefined)delete rule.states[key];else rule.states[key]=old;changed(null,false);refreshCalendarViews(w,key);flash('Occurrence restored.');},'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4500);}
+ $('#toast').append(calButton('Undo',()=>{if(workspace()!==w||!w.calendar?.repeats?.includes(rule)||rule.states[key]!=='skipped')return;if(old===undefined)delete rule.states[key];else rule.states[key]=old;changed(null,false);refreshCalendarViews(w,key);flash('Occurrence restored.');},'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}
 }
 function saveFutureRepeat(w,key,task,rule,text){
  const old=task.rule,series=w.calendar?.repeats;if(workspace()!==w||!series?.includes(old)||rule.start<key||!firstCalendarRepeatDate(rule))return false;
