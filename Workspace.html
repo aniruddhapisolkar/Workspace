@@ -623,8 +623,8 @@ button.cal-delete-all{color:var(--danger);flex:none}
  .pane>.document-scroll,.pane>.calendar-shell,.pane>.vault-shell,.pane>.pane-empty,.pane>.pane-home{animation:workspace-view-in var(--motion-view) var(--motion-ease)}
  .menu:not([hidden]),.floating-toolbar:not([hidden]),.document-outline:not([hidden]),.note-find-bar,dialog[open]:not(.pdf-focus){animation:workspace-pop-in var(--motion-reveal) var(--motion-ease)}
  #menu.pane-hover-menu:not([hidden]){animation:none;opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;transition:opacity var(--motion-reveal) var(--motion-ease),transform var(--motion-reveal) var(--motion-ease),visibility 0s}
- #menu.pane-hover-menu.pane-menu-entering{opacity:var(--pane-menu-enter-opacity,0);visibility:hidden;transform:translateY(var(--hover-reveal-shift,-4px));pointer-events:none;transition:none}
- #menu.pane-hover-menu.is-closing{opacity:0;visibility:hidden;transform:translateY(var(--hover-reveal-shift,-4px));pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
+ #menu.pane-hover-menu.pane-menu-entering{opacity:var(--pane-menu-enter-opacity,0);visibility:visible;transform:translateY(4px);pointer-events:none;transition:none}
+ #menu.pane-hover-menu.is-closing{opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
  .menu.pane-menu-outgoing:not([hidden]){animation:none;pointer-events:none}
  #menu.creation-menu:not([hidden]){animation:workspace-creation-in var(--motion-reveal) var(--motion-ease);transform-origin:top left}
  #menu.creation-menu.is-closing{opacity:0;transform:translateY(-2px) scale(.99);transition:opacity 120ms var(--motion-ease),transform 120ms var(--motion-ease);pointer-events:none}
@@ -20757,11 +20757,16 @@ for(const item of entries){if(item==='-'){el.append(document.createElement('hr')
  menuParentOnAction=model;try{item.run();}finally{menuParentOnAction=null;}
  }};el.append(b);}el.hidden=false;const rawRect=button?.getBoundingClientRect?.()||anchor?.currentTarget?.getBoundingClientRect?.()||anchor?.getBoundingClientRect?.();const fallbackRect=(!rawRect||(!rawRect.width&&!rawRect.height))&&wsOverflowMenuAnchor?.isConnected?wsOverflowMenuAnchor.getBoundingClientRect():null;const r=fallbackRect||rawRect,anchorButton=fallbackRect?wsOverflowMenuAnchor:button,positionRect=options.positionAnchor?.getBoundingClientRect?.()||r;const pointer=!anchorButton&&Number.isFinite(anchor?.clientX)&&Number.isFinite(anchor?.clientY)&&(!r||anchor.type==='contextmenu'||anchor.button===2);currentMenuButton=anchorButton;currentMenuAnchor=pointer?{left:anchor.clientX,top:anchor.clientY,bottom:anchor.clientY}:positionRect?{left:positionRect.left,right:positionRect.right,top:positionRect.top,bottom:positionRect.bottom,align:anchorButton&&(anchorButton.matches('.row-menu,.tab-overflow,.ws-toolbar-overflow,[data-action="note-menu"],[data-action="files-menu"],[data-action="pane-menu"]')||/options$/i.test(anchorButton.getAttribute('aria-label')||'')||positionRect.left>innerWidth/2)?'right':'left'}:{left:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};positionWorkspaceMenu(el);
  if(model.hover){
-  // Commit the starting hidden state before starting the reveal transition.
-  void getComputedStyle(el).transform;
-  void getComputedStyle(el).opacity;
-  el.classList.remove('pane-menu-entering');
-  el.style.removeProperty('--pane-menu-enter-opacity');
+  const reveal=()=>{
+   if(currentMenuModel!==model||el.hidden)return;
+   el.classList.remove('pane-menu-entering');
+   el.style.removeProperty('--pane-menu-enter-opacity');
+  };
+  if(!workspaceMotion.matches||typeof requestAnimationFrame!=='function')reveal();
+  else{
+   // Paint one frame hidden after leaving display:none so Safari/WebKit and Firefox run the transition.
+   requestAnimationFrame(()=>requestAnimationFrame(reveal));
+  }
  }
  setTimeout(()=>{
  if(options.focus!==false&&currentMenuModel===model&&!el.hidden)($$('button:not(:disabled)',el)[model.index]||el.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
@@ -20771,7 +20776,7 @@ function menuViewportPosition(anchor,width,height,viewportWidth,viewportHeight,g
  return {left:Math.max(margin,Math.min(viewportWidth-width-margin,left)),top:Math.max(margin,Math.min(viewportHeight-height-margin,below+height<=viewportHeight-margin?below:above>=margin?above:below))};
 }
 let currentMenuAnchor=null,currentMenuButton=null,currentMenuModel=null,menuParentOnAction=null;
-function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(el.querySelector('.ws-menu-shortcut')?270:230,innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';el.style.setProperty('--hover-reveal-shift',position.top<anchor.top?'4px':'-4px');}
+function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(el.querySelector('.ws-menu-shortcut')?270:230,innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';}
 let creationCloseTimer=0,creationFadeTimer=0;
 function cancelCreationClose(){clearTimeout(creationCloseTimer);clearTimeout(creationFadeTimer);creationCloseTimer=0;creationFadeTimer=0;$('#menu').classList.remove('is-closing');}
 function closeMenu({restore=false,unwind=false}={}){
@@ -20781,7 +20786,7 @@ function closeMenu({restore=false,unwind=false}={}){
  if(currentMenuButton?.id==='new-note-btn'){currentMenuButton.setAttribute('aria-expanded','false');cancelCreationClose();}
  resetPaneToolbarHover();
  menu.classList.remove('creation-menu','pane-hover-menu','pane-menu-entering','is-closing');
- menu.style.removeProperty('--hover-reveal-shift');menu.style.removeProperty('--pane-menu-enter-opacity');
+ menu.style.removeProperty('--pane-menu-enter-opacity');
  menu.hidden=true;menu.replaceChildren();currentMenuAnchor=null;currentMenuButton=null;currentMenuModel=null;
  $$('.pane-home.menu-open').forEach(pane=>pane.classList.remove('menu-open'));
  if(unwind&&prior?.parent){menuAt(prior.parent.items,prior.parent.anchor,prior.parent);return;}
@@ -21052,6 +21057,9 @@ function closePaneToolbarHoverSoon(){
 }
 function focusPaneToolbarMenu({last=false,keepHover=false}={}){
  cancelPaneToolbarClose();
+ const menu=$('#menu');
+ menu.classList.remove('pane-menu-entering');
+ menu.style.removeProperty('--pane-menu-enter-opacity');
  if(!keepHover)currentMenuModel.hover=false;
  const items=$$('#menu button:not(:disabled)');
  (last?items.at(-1):items[0])?.focus({preventScroll:true});
@@ -21060,21 +21068,21 @@ document.addEventListener('pointerover',event=>{
  const type=event.pointerType;
  // A touch-first device can still have an attached mouse.
  if((type==='mouse'||type==='touch')&&document.body.dataset.paneInput!==type)document.body.dataset.paneInput=type;
- if(type!=='mouse'||event.buttons||$('#dialog').open)return;
+ if(type==='touch'||event.buttons||$('#dialog').open)return;
  const button=event.target.closest('[data-pane-hover-menu]');
  if(!button||button.contains(event.relatedTarget))return;
  if(currentMenuButton===button){cancelPaneToolbarClose();return;}
  switchPaneToolbarMenu(button);
 });
 document.addEventListener('pointerout',event=>{
- if(event.pointerType!=='mouse'||!isPaneToolbarHoverOpen())return;
+ if(event.pointerType==='touch'||!isPaneToolbarHoverOpen())return;
  const button=currentMenuButton,menu=$('#menu');
  if(!button.contains(event.target)&&!menu.contains(event.target))return;
  if(button.contains(event.relatedTarget)||menu.contains(event.relatedTarget))return;
  closePaneToolbarHoverSoon();
 });
 $('#menu').addEventListener('pointerenter',event=>{
- if(event.pointerType==='mouse'&&isPaneToolbarHoverOpen())cancelPaneToolbarClose();
+ if(event.pointerType!=='touch'&&isPaneToolbarHoverOpen())cancelPaneToolbarClose();
 });
 window.addEventListener('blur',()=>{if(isPaneToolbarHoverOpen())closeMenu();});
 document.addEventListener('keydown',event=>{
