@@ -1035,6 +1035,9 @@ test('note toolbar menus follow mouse hover without showing tooltips or stealing
   await view.hover();
   const read=menu.getByRole('menuitemcheckbox',{name:'Read',exact:true});
   await assertOpen(view,read);
+  for(const element of [view,doc,menu]){
+    assert.equal(await element.evaluate(el=>getComputedStyle(el).transitionDuration),'0.28s');
+  }
   assert.equal(await body.evaluate(el=>el===document.activeElement),true);
   const buttonBox=await view.boundingBox(),menuBox=await menu.boundingBox();
   await page.mouse.move(buttonBox.x+buttonBox.width/2,(buttonBox.y+buttonBox.height+menuBox.y)/2);
@@ -1055,6 +1058,16 @@ test('note toolbar menus follow mouse hover without showing tooltips or stealing
   await view.hover();
   await assertOpen(view,read);
   assert.equal(await doc.getAttribute('aria-expanded'),'false');
+  await body.hover();
+  await page.waitForFunction(()=>{
+    const menu=document.querySelector('#menu.is-closing');
+    const control=document.querySelector('.pane.focused [data-action=pane-menu]');
+    const partiallyVisible=el=>{const opacity=Number(getComputedStyle(el).opacity);return opacity>0&&opacity<1;};
+    return menu&&!menu.hidden&&partiallyVisible(menu)&&partiallyVisible(control);
+  });
+  await read.hover();
+  await waitForControls('1');
+  assert.equal(await menu.isVisible(),true);
   await body.hover();
   await menu.waitFor({state:'hidden'});
   assert.equal(await view.getAttribute('aria-expanded'),'false');
