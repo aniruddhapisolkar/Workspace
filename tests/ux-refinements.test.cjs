@@ -1710,12 +1710,14 @@ test('the sidebar File options menu no longer offers Open image or PDF', () => {
   assert.ok(section('function workspaceDialog(', 'function resetRememberedPane(').includes('Export workspace'), 'workspace export belongs at the workspace switcher');
   const switcher=section('function workspaceDialog(', 'function resetRememberedPane(');
   assert.ok(!switcher.includes('Workspace actions') && !switcher.includes('<details') && !switcher.includes('cleanup-workspace'), 'the workspace switcher shows its action buttons by default, with no toggle and no Clean up button');
-  assert.deepEqual([...switcher.matchAll(/id="(rename-workspace|export-workspace|delete-workspace)"/g)].map(m=>m[1]),['rename-workspace','export-workspace','delete-workspace'],'Delete workspace sits where Clean up workspace was, right after Export workspace');
+  assert.deepEqual([...switcher.matchAll(/id="(rename-workspace|export-workspace|delete-workspace)"/g)].map(m=>m[1]),['rename-workspace','export-workspace'],'Only Rename and Export remain as workspace actions');
+  assert.ok(!switcher.includes('Delete workspace…') && !switcher.includes("$('#delete-workspace')"), 'the standalone Delete workspace button is gone; each row keeps its own trash can');
   assert.ok(!html.includes('workspace-delete-action'), 'the Delete workspace button is no longer pushed onto its own right-aligned row');
-  assert.ok(switcher.includes("'workspaces-dialog'") && html.includes('dialog.workspaces-dialog{width:min(560px,calc(100vw - 32px))}'), 'the switcher dialog is wide enough for Rename, Export and Delete on one row');
+  assert.ok(switcher.includes("'workspaces-dialog'") && html.includes('dialog.workspaces-dialog{width:min(560px,calc(100vw - 32px))}'), 'the switcher dialog is wide enough for Rename and Export on one row');
   assert.ok(html.includes('dialog.workspaces-dialog .buttons{flex-wrap:wrap;justify-content:center;margin-top:16px;padding-top:0;border-top:0}'), 'Import/New row stays centered with no divider or oversized gap');
-  assert.ok(html.includes('dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}') && html.includes('.workspace-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}') && html.includes('.workspace-actions button{flex:1 1 120px;min-height:32px;padding:8px;border:1px solid var(--line);white-space:nowrap}'), 'Import and New workspace are shorter equal single-line buttons, while the action row below stays full width');
+  assert.ok(html.includes('dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}') && html.includes('.workspace-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}') && html.includes('.workspace-actions button{flex:0 1 180px;min-height:32px;padding:8px;border:1px solid var(--line);white-space:nowrap}'), 'both action rows use the same shorter centered buttons');
   assert.ok(html.includes('.workspace-list button.current{background:transparent}'), 'the selected workspace row has no fill');
+  assert.ok(html.includes('.workspace-row .workspace-delete{width:28px;height:28px;padding:4px;flex-shrink:0;border:0;opacity:0;transition:opacity .12s ease,color .12s ease}.workspace-row:hover .workspace-delete,.workspace-row .workspace-delete:focus-visible{opacity:1}.workspace-row .workspace-delete:hover{color:var(--danger)}'), 'each row trash can appears on hover, stays keyboard-visible, and keeps its danger hover color');
   assert.ok(html.includes('insertMedia(files,editor)'), 'inserting an image or PDF into a note should keep working');
 });
 
@@ -2118,7 +2120,9 @@ test('.pass export and import treat the password as optional, like workspaces', 
   assert.ok(exportFn.includes("const optional=['workspace','passwords'].includes(kind)"), 'both export kinds share the optional-password path');
   assert.ok(exportFn.includes("kind==='workspace'?'Export workspace':'Export passwords'"), 'the dialog is titled for passwords too');
   assert.ok(exportFn.includes('A blank password leaves all exported passwords unencrypted. You will need the password to import an encrypted .pass file.'), 'the .pass dialog explains the blank-password choice');
-  assert.ok(exportFn.includes("const unencrypted=optional&&!password&&!confirm;"), 'a blank password exports plainly for both kinds');
+  assert.ok(exportFn.includes("const unencrypted=optional&&!password&&!confirmation;"), 'a blank password exports plainly for both kinds');
+  assert.ok(exportFn.includes("!window.confirm('This file includes passwords without encryption. Anyone with the file can read them. Export without encryption?')"), 'the plaintext-password warning calls the browser confirm dialog instead of a shadowed local variable');
+  assert.ok(!exportFn.includes("confirm=String(values.get('confirm')||'')"), 'the confirmation field value does not shadow the confirm function');
   assert.ok(exportFn.includes("if(password.length<8){error.textContent='Use at least 8 characters.';return;}"), 'a chosen password still needs 8 characters and matching confirmation');
   const importFn=section('async function importFiles(', '/* In-note find/replace');
   assert.ok(importFn.includes("if(data.format==='workspace-passwords'){passwordCount+=importPasswordFile(data);continue;}"), 'a plain .pass file imports directly with no password prompt');

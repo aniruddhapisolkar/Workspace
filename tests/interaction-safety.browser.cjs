@@ -1448,3 +1448,53 @@ test('text selection uses a rounded #242424 highlight in the editor and fields',
   await page.waitForTimeout(120);
   assert.equal(await page.locator('.selection-mark').count(),0,'collapsing the selection clears the highlight');
 });
+
+test('workspace switcher keeps only centered Rename/Export actions and reveals each row trash can on hover',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:900}});
+  await page.evaluate(()=>workspaceDialog());
+  const layout=await page.evaluate(()=>{
+    const d=document.querySelector('#dialog'),box=el=>{const r=el.getBoundingClientRect();return {x:r.x,width:r.width,center:r.x+r.width/2};};
+    return {dialogCenter:box(d).center,deleteButton:!!d.querySelector('#delete-workspace'),actions:[...d.querySelectorAll('.workspace-actions button')].map(b=>({id:b.id,...box(b)})),rowBackground:getComputedStyle(d.querySelector('.workspace-open.current')).backgroundColor,trashOpacity:getComputedStyle(d.querySelector('.workspace-delete')).opacity};
+  });
+  assert.equal(layout.deleteButton,false,'the standalone Delete workspace button is gone');
+  assert.deepEqual(layout.actions.map(a=>a.id),['rename-workspace','export-workspace'],'Rename and Export are the only workspace actions');
+  assert.ok(Math.abs((layout.actions[0].x+layout.actions[1].x+layout.actions[1].width)/2-layout.dialogCenter)<1,'the two remaining buttons are centered together');
+  assert.ok(Math.abs(layout.actions[0].width-layout.actions[1].width)<1&&layout.actions[0].width<220,'the remaining buttons keep equal shorter widths');
+  assert.equal(layout.rowBackground,'rgba(0, 0, 0, 0)','the selected workspace row stays transparent');
+  assert.equal(layout.trashOpacity,'0','the row trash can is hidden at rest');
+  const row=page.locator('.workspace-row').first();
+  await row.hover();
+  await page.waitForTimeout(180);
+  const restColor=await page.locator('.workspace-delete').evaluate(el=>getComputedStyle(el).color);
+  const hovered=await page.locator('.workspace-delete').evaluate(el=>getComputedStyle(el).opacity);
+  assert.equal(hovered,'1','hovering the row reveals its trash can');
+  await page.locator('.workspace-delete').hover();
+  await page.waitForTimeout(180);
+  const dangerColor=await page.locator('.workspace-delete').evaluate(el=>getComputedStyle(el).color);
+  assert.notEqual(dangerColor,restColor,'hovering the revealed trash can changes its color normally');
+  assert.notEqual(dangerColor,'rgb(170, 168, 160)');
+  await page.mouse.move(2,2);
+  await page.waitForTimeout(180);
+  assert.equal(await page.locator('.workspace-delete').evaluate(el=>getComputedStyle(el).opacity),'0','leaving the row hides the trash can again');
+});
+
+test('exporting an unencrypted workspace with saved passwords warns instead of failing on confirm',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:900}});
+  await page.evaluate(()=>{
+    window.__download=null;window.__confirms=[];
+    window.downloadBlob=(name,blob)=>{window.__download={name,size:blob.size};};
+    workspace().passwordManager={entries:[{id:'login1',name:'Account',password:'secret'}]};
+    window.confirm=message=>{window.__confirms.push(message);return true;};
+    workspaceDialog();
+  });
+  await page.locator('#export-workspace').click();
+  await page.waitForFunction(()=>document.querySelector('#dialog')?.open&&document.querySelector('#export-password'));
+  await page.locator('#dialog button[type=submit]').click();
+  await page.waitForFunction(()=>window.__download||document.querySelector('.crypto-error')?.textContent);
+  const result=await page.evaluate(()=>({download:window.__download,confirms:window.__confirms,error:document.querySelector('#dialog .crypto-error')?.textContent||'',open:document.querySelector('#dialog').open}));
+  assert.equal(result.error,'','a blank-password workspace export must not throw confirm is not a function');
+  assert.deepEqual(result.confirms,['This file includes passwords without encryption. Anyone with the file can read them. Export without encryption?'],'the plaintext warning asks for confirmation');
+  assert.equal(result.download.name,'My Workspace.notespace','confirming the warning downloads the workspace file');
+  assert.ok(result.download.size>0);
+  assert.equal(result.open,false,'the export dialog closes after downloading');
+});
