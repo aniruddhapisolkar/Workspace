@@ -2180,7 +2180,7 @@ test('storage segments share one neutral gray top glow with no bottom shadow', (
 });
 
 test('text selection is neutral gray with softly rounded corners', () => {
-  assert.ok(html.includes('::selection{background:transparent;color:#FFFFFF}body.light ::selection{color:#111111}.selection-mark{position:fixed;left:0;top:0;z-index:31;pointer-events:none;background:#525252;border-radius:4px;mix-blend-mode:lighten}body.light .selection-mark{mix-blend-mode:darken}'), 'native selection is transparent and the overlay draws a #525252 highlight with a gentle 4px radius in both themes');
+  assert.ok(html.includes('::selection{background:transparent;color:#FFFFFF}body.light ::selection{color:#111111}.selection-mark{position:fixed;left:0;top:0;z-index:31;pointer-events:none;background:#3B3B3B;border-radius:4px;mix-blend-mode:lighten}body.light .selection-mark{mix-blend-mode:darken}'), 'native selection is transparent and the overlay draws a #3B3B3B highlight with a gentle 4px radius in both themes');
   assert.ok(html.includes('@media(forced-colors:active){::selection{background:Highlight;color:HighlightText}.selection-mark{display:none}}'), 'high contrast mode falls back to the system selection colours');
   const overlay=section('function clearSelectionMarks(', '\ninit().then(checkTaskReminders)');
   assert.ok(overlay.includes('function mirroredSelectionRects(el)') && overlay.includes("if(active&&(active.tagName==='TEXTAREA'||active.tagName==='INPUT'))") , 'selections inside inputs and textareas get measured too');

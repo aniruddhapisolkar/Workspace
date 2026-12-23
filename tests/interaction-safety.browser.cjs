@@ -1321,7 +1321,7 @@ test('storage segments share one gray top glow with no border ring or bottom sha
   assert.equal(lit.opacity,1,'keyboard focus lights the glow fully');
 });
 
-test('text selection uses a rounded #525252 highlight in the editor and fields',async t=>{
+test('text selection uses a rounded #3B3B3B highlight in the editor and fields',async t=>{
   const page=await open(t);
   await page.evaluate(()=>newNote());
   await page.waitForTimeout(150);
@@ -1341,7 +1341,7 @@ test('text selection uses a rounded #525252 highlight in the editor and fields',
     return {text:getSelection().toString(),background:cs.backgroundColor,radius:cs.borderRadius,mix:cs.mixBlendMode,z:cs.zIndex,width:r.width,height:r.height,nativeBackground:native.backgroundColor,nativeColor:native.color};
   });
   assert.equal(mark.text,'Lorem ipsum dolor sit');
-  assert.equal(mark.background,'rgb(82, 82, 82)','the highlight uses #525252');
+  assert.equal(mark.background,'rgb(59, 59, 59)','the highlight uses #3B3B3B');
   assert.equal(mark.radius,'4px','selection corners are visibly rounded without being large');
   assert.equal(mark.mix,'lighten','dark theme keeps light text readable over the gray');
   assert.equal(mark.z,'31');
@@ -1362,7 +1362,7 @@ test('text selection uses a rounded #525252 highlight in the editor and fields',
     const marks=[...document.querySelectorAll('.selection-mark')],mark=marks[0],r=mark.getBoundingClientRect(),input=document.querySelector('#search-input').getBoundingClientRect();
     return {count:marks.length,background:getComputedStyle(mark).backgroundColor,radius:getComputedStyle(mark).borderRadius,inside:r.left>=input.left&&r.right<=input.right&&r.top>=input.top&&r.bottom<=input.bottom};
   });
-  assert.deepEqual(field,{count:1,background:'rgb(82, 82, 82)',radius:'4px',inside:true},'input selections get the same rounded gray highlight');
+  assert.deepEqual(field,{count:1,background:'rgb(59, 59, 59)',radius:'4px',inside:true},'input selections get the same rounded gray highlight');
   await page.evaluate(()=>{showDialog('Selection check','<label>Annotation<textarea id="sel-field" rows="4">The quick brown fox jumps over the lazy dog.</textarea></label>',()=>{});});
   await page.waitForTimeout(150);
   await page.locator('#sel-field').click();
@@ -1374,7 +1374,7 @@ test('text selection uses a rounded #525252 highlight in the editor and fields',
   });
   assert.equal(area.count,1);
   assert.equal(area.host,'dialog','the highlight is layered inside the top-layer dialog');
-  assert.equal(area.background,'rgb(82, 82, 82)');
+  assert.equal(area.background,'rgb(59, 59, 59)');
   assert.equal(area.radius,'4px');
   assert.equal(area.mix,'darken');
   assert.ok(area.inside,'textarea selection highlight stays within the field');
