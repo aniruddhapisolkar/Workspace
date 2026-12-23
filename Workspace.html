@@ -14823,7 +14823,7 @@ document.addEventListener('mousedown',event=>{
 });
 // Gentle edge auto-scroll for the slash commands menu: moving near the top or bottom interior edge scrolls that way, easing up to a low speed cap closer to the edge.
 (()=>{
- const menu=$('#slash-menu'),EDGE=46,MAX_SPEED=240;
+ const menu=$('#slash-menu'),EDGE=46,MAX_SPEED=330;
  let pointerY=null,frame=0,lastTime=0;
  const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;lastTime=0;};
  function tick(now){
