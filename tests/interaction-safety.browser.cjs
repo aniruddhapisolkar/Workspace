@@ -1622,3 +1622,19 @@ test('code blocks and callouts have no colored edge accents',async t=>{
   assert.equal(styles[1].border,'0px');
   assert.equal(styles[2].border,'0px');
 });
+
+test('callout selection uses gray without changing surrounding text',async t=>{
+  const page=await open(t);
+  const result=await page.evaluate(()=>{
+    const fixture=document.createElement('div');
+    fixture.innerHTML='<p>before</p><div data-callout="head">callout title</div><div data-callout="body">callout body</div><p>after</p>';
+    document.body.append(fixture);
+    const first=fixture.firstChild.firstChild,last=fixture.lastChild.firstChild;
+    const range=document.createRange();range.setStart(first,0);range.setEnd(last,last.length);
+    const selection=getSelection();selection.removeAllRanges();selection.addRange(range);updateSelectionMarks();
+    const colors=[...document.querySelectorAll('.selection-mark')].map(mark=>({special:mark.classList.contains('code-selection'),color:getComputedStyle(mark).backgroundColor}));
+    selection.removeAllRanges();clearSelectionMarks();fixture.remove();return colors;
+  });
+  assert.ok(result.filter(mark=>mark.special&&mark.color==='rgb(128, 128, 128)').length>=2);
+  assert.ok(result.some(mark=>!mark.special&&mark.color==='rgb(36, 36, 36)'));
+});
