@@ -4232,14 +4232,14 @@ function isEditorMarkerHidden(block, marker) {
 function emptyCodeBody(block){
  if(block?.token.type!=='code'||block.token.text.length)return null;
  const clean=block.token.calloutSource??block.source;
- const opening=/^[ \t]*(?:`{3,}|~{3,})[^\n]*\n/.exec(clean);
+ const opening=/^([ \t]*)(?:`{3,}|~{3,})[^\n]*\n/.exec(clean);
  if(!opening)return null;
- const offset=opening[0].length;
+ const indent=opening[1],offset=opening[0].length;
  const prefixes=block.token.calloutPrefixes;
  const quote=prefixes?.[1]??prefixes?.[0]??'';
  const start=block.start+offset+(prefixes?.[0].length??0)+(prefixes?.[1].length??0);
  const needsSeparator=/^[ \t]*(?:`{3,}|~{3,})[ \t]*$/.test(clean.slice(offset));
- return {start,separator:needsSeparator?'\n'+quote:''};
+ return {start,quote,prefix:needsSeparator?indent:'',separator:needsSeparator?'\n'+quote:''};
 }
 
 function editorDOMPoint(e) {
@@ -4499,8 +4499,11 @@ function replaceEditorText(e, t = editorSelection(), o = "action") {
   }
   const empty=e&&t.from===t.to?emptyCodeBody(editorBlocks[editorBlockAt(t.from)]):null;
   if(empty&&t.from===empty.start){
-   const caret=empty.start+e.length;
-   const inserted=e+empty.separator;
+   const body=empty.prefix&&e!=='\n'+empty.prefix
+    ?e.split('\n').map((line,i)=>i===0?line:empty.quote+empty.prefix+(empty.quote&&line.startsWith(empty.quote)?line.slice(empty.quote.length):line)).join('\n')
+    :e;
+   const caret=empty.start+empty.prefix.length+body.length;
+   const inserted=empty.prefix+body+empty.separator;
    applyEditorSource(editorSource.slice(0,empty.start)+inserted+editorSource.slice(empty.start),{from:caret,to:caret},o,{start:empty.start,inserted,removed:''});
    return;
   }
