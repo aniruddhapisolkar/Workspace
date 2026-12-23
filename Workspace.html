@@ -19485,7 +19485,8 @@ function mountCanvas(view){
   card.onpointerdown=event=>{
    if(isControl(event.target))return;
    const preview=isText&&event.target.closest('.canvas-text-preview');
-   if(preview&&isPreviewScrollbar(preview,event))return;
+   const diagram=isText&&event.target.closest('.diagram-viewport');
+   if(diagram&&isPreviewScrollbar(diagram,event)||preview&&isPreviewScrollbar(preview,event))return;
    const unit=selectionUnit(item),members=selected.size===1&&selected.has(item)?[item]:unit;
    startDrag(event,members,card);
   };
@@ -19495,7 +19496,8 @@ function mountCanvas(view){
    card.addEventListener('wheel',event=>{
     if(event.ctrlKey||event.metaKey||spaceHeld)return;
     if(!selected.has(item)&&inlineText?.item!==item)return;
-    const content=event.target.closest('.canvas-text-preview,.canvas-inline-editor');
+    const diagram=event.target.closest('.diagram-viewport');
+    const content=diagram&&(diagram.scrollHeight>diagram.clientHeight||diagram.scrollWidth>diagram.clientWidth)?diagram:event.target.closest('.canvas-text-preview,.canvas-inline-editor');
     if(content&&(content.scrollHeight>content.clientHeight||content.scrollWidth>content.clientWidth))event.stopPropagation();
    },{passive:true});
   }
