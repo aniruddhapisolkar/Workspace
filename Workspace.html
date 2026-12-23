@@ -14821,6 +14821,36 @@ function renameAttachmentAsset(w,id,name){
 document.addEventListener('mousedown',event=>{
  if(event.button===0&&event.target.closest('[data-action="new-tab"]')&&document.activeElement.matches('.note-title,.canvas-title'))event.preventDefault();
 });
+// Gentle edge auto-scroll for the slash commands menu: moving near the top or bottom interior edge scrolls that way, easing up to a low speed cap closer to the edge.
+(()=>{
+ const menu=$('#slash-menu'),EDGE=46,MAX_SPEED=96;
+ let pointerY=null,frame=0,lastTime=0;
+ const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;lastTime=0;};
+ function tick(now){
+  frame=0;
+  if(pointerY===null||menu.hidden||!menu.isConnected)return stop();
+  const rect=menu.getBoundingClientRect(),limit=menu.scrollHeight-menu.clientHeight;
+  if(limit<=0)return stop();
+  const fromTop=pointerY-rect.top,fromBottom=rect.bottom-pointerY;
+  let direction=0,closeness=0;
+  if(fromTop>=0&&fromTop<EDGE){direction=-1;closeness=1-fromTop/EDGE;}
+  else if(fromBottom>=0&&fromBottom<EDGE){direction=1;closeness=1-fromBottom/EDGE;}
+  if(!direction)return stop();
+  if((direction<0&&menu.scrollTop<=0)||(direction>0&&menu.scrollTop>=limit-0.5))return stop();
+  const dt=lastTime?Math.min(50,now-lastTime):16;lastTime=now;
+  menu.scrollTop+=direction*MAX_SPEED*closeness*closeness*dt/1000;
+  frame=requestAnimationFrame(tick);
+ }
+ menu.addEventListener('pointermove',event=>{
+  if(event.pointerType==='touch'||menu.hidden||menu.scrollHeight<=menu.clientHeight){pointerY=null;stop();return;}
+  pointerY=event.clientY;
+  const rect=menu.getBoundingClientRect();
+  if(!frame&&(pointerY-rect.top<EDGE||rect.bottom-pointerY<EDGE)){lastTime=0;frame=requestAnimationFrame(tick);}
+ });
+ menu.addEventListener('pointerleave',()=>{pointerY=null;stop();});
+ menu.addEventListener('pointercancel',()=>{pointerY=null;stop();});
+ window.addEventListener('blur',()=>{pointerY=null;stop();});
+})();
 // Shared event routing keeps controls consistent across both editor panes.
 document.addEventListener('pointerdown',e=>{const p=e.target.closest('.pane');if(p)focusPane(+p.dataset.pane);if(!e.target.closest('#menu')&&!(currentMenuButton&&e.target.closest('button')===currentMenuButton))closeMenu();if(!e.target.closest('.editor,#selection-toolbar,#slash-menu'))hideFloating();if(e.target.closest('#selection-toolbar,#slash-menu'))e.preventDefault();const handle=e.target.closest('.resize-handle');if(handle)resizeMedia(e,handle.closest('.media'));});
 document.addEventListener('click',e=>{const fmt=e.target.closest('[data-format]');if(fmt){format(fmt.dataset.format);return;}const sourceOption=e.target.closest('[data-source-option]');if(sourceOption){activeSourceEditor()?.chooseMenu(+sourceOption.dataset.sourceOption);return;}const slash=e.target.closest('[data-slash]');if(slash){chooseSlash(slash.dataset.slash);return;}const pdf=e.target.closest('[data-pdf]');if(pdf){e.preventDefault();pdfAction(pdf.closest('.media'),pdf.dataset.pdf);return;}const media=e.target.closest('[data-media-action]');if(media){e.preventDefault();mediaAction(media.closest('.media'),media.dataset.mediaAction);return;}const linked=e.target.closest('[data-open-note]');if(linked){openNote(linked.dataset.openNote);return;}const wiki=e.target.closest('.editor [data-wiki-name]');if(wiki){e.preventDefault();if(e.ctrlKey||e.metaKey){if(wiki.dataset.note)openNote(wiki.dataset.note);else flash('No note named “'+wiki.dataset.wikiName+'”.');}return;}const link=e.target.closest('.editor a');if(link){e.preventDefault();if(e.ctrlKey||e.metaKey){if(link.dataset.note)openNote(link.dataset.note);else if(/^(https?:|mailto:|tel:)/i.test(link.href))window.open(link.href,'_blank','noopener,noreferrer');}else flash('Ctrl/⌘ click to open this link.');return;}
