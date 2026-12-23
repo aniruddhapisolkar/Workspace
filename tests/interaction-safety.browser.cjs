@@ -1869,3 +1869,176 @@ test('Mermaid previews scroll at natural width and show math, icons and links',a
  assert.equal(await preview.locator('a').getAttribute('href'),'https://example.com/');
  assert.equal(await preview.locator('a').getAttribute('rel'),'noopener noreferrer');
 });
+
+test('Mermaid editing keeps arrows literal, preserves empty-block geometry, and unwraps pasted fences',async t=>{
+ const page=await open(t,{offline:true});
+ await page.evaluate(()=>newNote());
+ const fence=String.fromCharCode(96).repeat(3);
+ const replace=(source,selection=null)=>page.evaluate(({source,selection})=>{
+  const editor=paneViews.get(pane()).engine;
+  editor.replace(source,{from:0,to:editor.source().length});
+  if(selection)editor.setSelection(selection);
+ },{source,selection});
+ const source=()=>page.evaluate(()=>paneViews.get(pane()).engine.source());
+ const selection=()=>page.evaluate(()=>paneViews.get(pane()).engine.selection());
+
+ // Typing ASCII arrows inside Mermaid must stay literal.
+ await replace(fence+'mermaid\ngraph TD\n  A \n'+fence,{from:fence.length+21,to:fence.length+21});
+ await page.keyboard.type('--> B');
+ await page.keyboard.press('Enter');
+ await page.keyboard.type('B -> C');
+ await page.keyboard.press('Enter');
+ await page.keyboard.type('C <-> D');
+ assert.equal(await source(),fence+'mermaid\ngraph TD\n  A --> B\nB -> C\nC <-> D\n'+fence);
+
+ // Empty code block must allow selecting the language and placing caret after the closing fence.
+ await replace(fence+'mermaid\n'+fence,{from:3,to:10});
+ assert.deepEqual(await selection(),{from:3,to:10});
+ const end=fence.length+'mermaid\n'.length+fence.length;
+ await page.evaluate(pos=>paneViews.get(pane()).engine.setSelection({from:pos,to:pos}),end);
+ assert.deepEqual(await selection(),{from:end,to:end});
+ await page.keyboard.press('Enter');
+ await page.keyboard.type('Below');
+ assert.equal(await source(),fence+'mermaid\n'+fence+'\nBelow');
+
+ // Forward Delete inside an empty block removes the block instead of corrupting the closing fence.
+ await replace('Top\n\n'+fence+'mermaid\n'+fence+'\n\nBottom');
+ await page.locator('.pane.focused .code-fold-content').click();
+ await page.keyboard.press('Delete');
+ assert.equal(await source(),'Top\n\n\n\nBottom');
+
+ // Indented empty block preserves opening fence indentation when typing.
+ await replace('- item\n  '+fence+'mermaid\n  '+fence);
+ await page.locator('.pane.focused .code-fold-content').click();
+ await page.keyboard.type('graph TD');
+ assert.equal(await source(),'- item\n  '+fence+'mermaid\n  graph TD\n  '+fence);
+
+ // Empty Mermaid blocks inside callouts stay intact on typing, clearing, and Backspace.
+ await replace('> [!callout]\n> '+fence+'mermaid\n> '+fence);
+ await page.locator('.pane.focused .code-fold-content').click();
+ await page.keyboard.type('graph TD');
+ assert.equal(await source(),'> [!callout]\n> '+fence+'mermaid\n> graph TD\n> '+fence);
+ await page.keyboard.press('Enter');
+ await page.keyboard.type('A --> B');
+ assert.equal(await source(),'> [!callout]\n> '+fence+'mermaid\n> graph TD\n> A --> B\n> '+fence);
+ await page.locator('.pane.focused .diagram-viewport > svg').waitFor();
+
+ await replace('> [!callout]\n> '+fence+'mermaid\n> \n> '+fence);
+ await page.locator('.pane.focused .code-fold-content').click();
+ await page.keyboard.type('graph LR');
+ assert.equal(await source(),'> [!callout]\n> '+fence+'mermaid\n> graph LR\n> '+fence);
+
+ await replace('> [!callout]\n> '+fence+'mermaid\n> '+fence);
+ await page.locator('.pane.focused .code-fold-content').click();
+ await page.keyboard.press('Backspace');
+ assert.equal(await source(),'> [!callout]\n> ');
+
+ // Pasting plain or fenced Mermaid into an empty block preserves arrows and unwraps outer fences.
+ await replace(fence+'mermaid\n'+fence);
+ await page.locator('.pane.focused .code-fold-content').click();
+ await page.evaluate(text=>{
+  const dt=new DataTransfer();dt.setData('text/plain',text);
+  document.querySelector('.pane.focused .editor').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));
+ },'graph LR\n  One --> Two');
+ assert.equal(await source(),fence+'mermaid\ngraph LR\n  One --> Two\n'+fence);
+
+ await replace(fence+'mermaid\n'+fence);
+ await page.locator('.pane.focused .code-fold-content').click();
+ await page.evaluate(text=>{
+  const dt=new DataTransfer();dt.setData('text/plain',text);
+  document.querySelector('.pane.focused .editor').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));
+ },fence+'mermaid\ngraph TD\n  Copied --> Diagram\n'+fence);
+ assert.equal(await source(),fence+'mermaid\ngraph TD\n  Copied --> Diagram\n'+fence);
+ await page.locator('.pane.focused .diagram-viewport > svg').waitFor();
+});
+
+test('Mermaid math styling, empty-state detection, print CSS, highlighting, Canvas scrolling, and labels work',async t=>{
+ const page=await open(t,{offline:true,viewport:{width:1000,height:800}});
+ await page.evaluate(()=>newNote());
+ const fence=String.fromCharCode(96).repeat(3);
+ const show=(body,lang='mermaid')=>page.evaluate(({fence,body,lang})=>{
+  const editor=paneViews.get(pane()).engine;
+  editor.replace(fence+lang+'\n'+body+'\n'+fence,{from:0,to:editor.source().length});
+ },{fence,body,lang});
+
+ // Math preserves node color/opacity, strips raw annotation text, and rejects untrusted commands.
+ await show('flowchart TD\n  A["$$\\frac{a}{b}$$"] --> B["$$\\href{javascript:alert(1)}{x}$$"]\n  style A fill:#ffffff,color:#000000');
+ await page.locator('.pane.focused foreignObject math').waitFor();
+ const mathState=await page.evaluate(()=>{
+  const math=document.querySelector('.pane.focused foreignObject math');
+  const out=document.querySelector('.pane.focused .diagram-output');
+  return {
+   color:getComputedStyle(math).color,
+   text:math.textContent,
+   hrefCount:out.querySelectorAll('a[href]').length,
+   merrorColor:out.innerHTML.includes('#cc0000'),
+  };
+ });
+ assert.equal(mathState.color,'rgb(0, 0, 0)');
+ assert.equal(mathState.text,'ab');
+ assert.equal(mathState.hrefCount,0);
+ assert.equal(mathState.merrorColor,false);
+
+ // Title-only gantt, pie, and timeline show empty-state prompts instead of bare titles/circles.
+ await show('gantt\n  title Empty');
+ await page.getByText(/Add at least one task/).waitFor();
+ await show('pie title Empty');
+ await page.getByText(/Add diagram content/).waitFor();
+ await show('timeline\n  title Empty');
+ await page.getByText(/Add diagram content/).waitFor();
+
+ // mmd alias, prototype safety, and expanded highlighting tokens work.
+ assert.equal(await page.evaluate(()=>typeof normalizedCodeLanguage('constructor')),'string');
+ assert.equal(await page.evaluate(()=>normalizedCodeLanguage('mmd')),'mermaid');
+ await show('classDiagram\n  A <|-- B\n  C *-- D\n  E o--o F','mmd');
+ await page.locator('.pane.focused .diagram-viewport > svg[role="img"]').waitFor();
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.pane.focused .diagram-token-operator')].map(el=>el.textContent)),['<|--','*--','o--o']);
+ await show('agentflow-beta\n  user([U]) --> agent[A]');
+ assert.equal(await page.locator('.pane.focused .diagram-token-keyword').textContent(),'agentflow-beta');
+ assert.match(await page.locator('.pane.focused .diagram-viewport').getAttribute('aria-label'),/agentflow/i);
+
+ // Print styles keep diagrams block-displayed, unclipped, light-colored, and hide interactive buttons.
+ await show('flowchart TD\n  A@{ img: "https://example.com/pic.png", label: "Pic", w: 40, h: 40 } --> B');
+ await page.locator('.pane.focused .diagram-viewport').waitFor();
+ await page.emulateMedia({media:'print'});
+ const print=await page.evaluate(()=>{
+  const out=document.querySelector('.pane.focused .diagram-output');
+  const vp=out.querySelector('.diagram-viewport');
+  const btn=out.querySelector('button');
+  const svg=vp.querySelector('svg');
+  return {
+   outDisplay:getComputedStyle(out).display,
+   vpOverflow:getComputedStyle(vp).overflow,
+   vpMaxH:getComputedStyle(vp).maxHeight,
+   btnDisplay:getComputedStyle(btn).display,
+   peleFg:getComputedStyle(svg).getPropertyValue('--pele-fg').trim(),
+  };
+ });
+ assert.equal(print.outDisplay,'block');
+ assert.equal(print.vpOverflow,'visible');
+ assert.equal(print.vpMaxH,'none');
+ assert.equal(print.btnDisplay,'none');
+ assert.equal(print.peleFg,'#1f1f1f');
+ await page.emulateMedia({media:'screen'});
+
+ // Canvas cards let wheel events scroll overflowing diagram viewports instead of panning the canvas.
+ await page.evaluate(fence=>{
+  const n=newCanvas();
+  const nodes=Array.from({length:12},(_,i)=>'N'+i+'[Wide Node '+i+'] --> Hub').join('\n');
+  n.canvas.items.push({id:uid(),type:'text',x:-165,y:-150,width:330,height:320,text:fence+'mermaid\nflowchart TD\n'+nodes+'\n'+fence});
+  changed();
+  const p=pane();paneViews.get(p)?.dispose?.();paneViews.delete(p);renderPanes();
+ },fence);
+ const canvasVp=page.locator('.canvas-card .diagram-viewport');
+ await canvasVp.waitFor();
+ await canvasVp.click({position:{x:20,y:20}});
+ assert.equal(await page.locator('.canvas-card').getAttribute('data-selected'),'true');
+ const wheel=await page.evaluate(()=>{
+  const vp=document.querySelector('.canvas-card .diagram-viewport');
+  const ev=new WheelEvent('wheel',{deltaX:40,deltaY:0,bubbles:true,cancelable:true});
+  vp.dispatchEvent(ev);
+  return {scrollW:vp.scrollWidth,clientW:vp.clientWidth,defaultPrevented:ev.defaultPrevented};
+ });
+ assert.ok(wheel.scrollW>wheel.clientW);
+ assert.equal(wheel.defaultPrevented,false);
+});
