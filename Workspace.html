@@ -7461,6 +7461,27 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
    else{const waiters=drawWaiters;drawWaiters=[];for(const resolve of waiters)resolve();}
   });
  }
+ let imageZoomAnim=null;
+ function cancelImageZoom(){if(imageZoomAnim){cancelAnimationFrame(imageZoomAnim.frame);imageZoomAnim=null;}}
+ function animateImageZoom(target,fit=false){
+  if(!dimensions||disposed)return;
+  if(fit&&state.mode!=='fit'){
+   cancelImageZoom();const scale=Math.min(Math.max(80,stage.offsetWidth-48)/dimensions.width,Math.max(80,stage.offsetHeight-48)/dimensions.height);
+   state.zoom=state.zoom/scale;state.mode='fit';
+  }
+  target=Math.max(.05,Math.min(16,target));
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){cancelImageZoom();zoom(target/state.zoom);return;}
+  if(imageZoomAnim){imageZoomAnim.target=Math.log(target);imageZoomAnim.targetZoom=target;return;}
+  imageZoomAnim={pos:Math.log(state.zoom),vel:0,target:Math.log(target),targetZoom:target,lastTime:performance.now(),frame:0};
+  const tick=now=>{
+   if(disposed||!imageZoomAnim)return;
+   const anim=imageZoomAnim,dt=Math.max(1/120,Math.min(.04,(now-anim.lastTime)/1000));anim.lastTime=now;
+   const step=canvasZoomStep(anim.pos,anim.vel,anim.target,dt);anim.pos=step.pos;anim.vel=step.vel;
+   zoom((step.done?anim.targetZoom:Math.exp(step.pos))/state.zoom);
+   if(step.done){imageZoomAnim=null;saveView();}else anim.frame=requestAnimationFrame(tick);
+  };
+  imageZoomAnim.frame=requestAnimationFrame(tick);
+ }
  function zoom(factor,x=stage.clientWidth/2,y=stage.clientHeight/2){
   const previousZoom=state.zoom,next=Math.max(.05,Math.min(16,(Number.isFinite(+state.zoom)?+state.zoom:1)*factor));if(next===previousZoom)return;
   state.zoom=next;
@@ -7488,13 +7509,13 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
    }
    void scheduleDraw();
   }
-  saveView();
+  if(!imageZoomAnim)saveView();
  }
  function goTo(page){state.page=Math.max(1,Math.min(pageCount,+page||1));updatePage(state.page);pageField.value=pdfDisplayedPage(state.page,printedLabels,state.labelStart);pageField.setCustomValidity('');if(continuous)continuous.goTo(state.page);else void draw();saveView();}
  reader.addEventListener('click',e=>{
   if(e.target.closest('[data-pdf-selection-clear]')){selectedPdfPages.clear();thumbnails?.updateSelection();syncPdfControls();return;}
   if(e.target.closest('[data-pdf-selection-export]')){if(documentPdf&&asset)exportPdfPagesDialog(asset,documentPdf,selectedPdfPages,state.page,state.rotation);return;}
-  const b=e.target.closest('[data-viewer]');if(!b)return;const action=b.dataset.viewer;if(action==='crop'){void cropImageDialog(workspace(),asset);return;}if(action==='compare'){splitPane(n.id);return;}if(action==='download'){void downloadAttachment(asset);return;}if(action==='export-pages'){if(documentPdf&&asset)exportPdfPagesDialog(asset,documentPdf,selectedPdfPages,state.page,state.rotation);return;}if(action==='rename'){if(rename)rename(asset.id);else if(noteBy(n.id)===n)renameNote(n,b.parentElement);else renameImage(workspace(),asset.id);return;}if(action==='in')return zoom(1.2);if(action==='out')return zoom(1/1.2);if(action==='prev')return goTo(adjacent(-1));if(action==='next')return goTo(adjacent(1));if(action==='thumbnails'){
+  const b=e.target.closest('[data-viewer]');if(!b)return;const action=b.dataset.viewer;if(action==='crop'){void cropImageDialog(workspace(),asset);return;}if(action==='compare'){splitPane(n.id);return;}if(action==='download'){void downloadAttachment(asset);return;}if(action==='export-pages'){if(documentPdf&&asset)exportPdfPagesDialog(asset,documentPdf,selectedPdfPages,state.page,state.rotation);return;}if(action==='rename'){if(rename)rename(asset.id);else if(noteBy(n.id)===n)renameNote(n,b.parentElement);else renameImage(workspace(),asset.id);return;}if(action==='in'||action==='out'){const factor=action==='in'?1.2:1/1.2;if(isPdf)return zoom(factor);return animateImageZoom((imageZoomAnim?.targetZoom??state.zoom)*factor);}if(action==='prev')return goTo(adjacent(-1));if(action==='next')return goTo(adjacent(1));if(action==='thumbnails'){
    if(!documentPdf)return;
    if(thumbnails){thumbnails.destroy();thumbnails=null;}else thumbnails=mountPdfThumbnails(reader,documentPdf,state.rotation,state.page,goTo,null,{selectedPages:selectedPdfPages,onSelectionChange:syncPdfControls});
    b.setAttribute('aria-pressed',String(!!thumbnails));syncPdfControls();return;
@@ -7502,7 +7523,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
    state.rotation=(state.rotation+90)%360;continuous?.destroy();continuous=null;
    if(thumbnails){thumbnails.destroy();thumbnails=mountPdfThumbnails(reader,documentPdf,state.rotation,state.page,goTo,null,{selectedPages:selectedPdfPages,onSelectionChange:syncPdfControls});}
    b.title='Rotate clockwise · '+state.rotation+'°';b.setAttribute('aria-label',b.title);void draw();saveView();return;
-  }if(action==='facing'||action==='scroll')return toggleLayout(action);if(action==='bookmark')return toggleBookmark(b);if(action==='bookmarks')return bookmarkMenu(b);if(action==='numbering')return openPageNumbering();if(action==='fit'||action==='actual'){state.mode=action==='fit'?'fit':'actual';state.zoom=1;}draw();saveView();});
+  }if(action==='facing'||action==='scroll')return toggleLayout(action);if(action==='bookmark')return toggleBookmark(b);if(action==='bookmarks')return bookmarkMenu(b);if(action==='numbering')return openPageNumbering();if(!isPdf&&action==='fit')return animateImageZoom(1,true);if(!isPdf)cancelImageZoom();if(action==='fit'||action==='actual'){state.mode=action==='fit'?'fit':'actual';state.zoom=1;}draw();saveView();});
  function jumpFromField(){
   if(!documentPdf)return false;
   const found=pdfFindPage(pageField.value,pageCount,printedLabels,state.labelStart,state.page);
@@ -7523,9 +7544,9 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   const bounds=stage.getBoundingClientRect(),unit=e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1;
   const delta=Math.max(-160,Math.min(160,e.deltaY*unit));
   const factor=isPdf?Math.max(.8,Math.min(1.25,Math.exp(-delta*.0016))):Math.exp(-delta*.0033);
-  zoom(factor,e.clientX-bounds.left,e.clientY-bounds.top);
+  if(!isPdf)cancelImageZoom();zoom(factor,e.clientX-bounds.left,e.clientY-bounds.top);
  },{passive:false});
- stage.addEventListener('keydown',e=>{if(['+','=','-','0'].includes(e.key)){e.preventDefault();if(e.key==='0'){state.mode='fit';state.zoom=1;draw();saveView();}else zoom(e.key==='-'?1/1.2:1.2);}else if(isPdf&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();goTo(adjacent(e.key==='ArrowLeft'?-1:1));}});
+ stage.addEventListener('keydown',e=>{if(['+','=','-','0'].includes(e.key)){if(!isPdf)cancelImageZoom();e.preventDefault();if(e.key==='0'){state.mode='fit';state.zoom=1;draw();saveView();}else zoom(e.key==='-'?1/1.2:1.2);}else if(isPdf&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();goTo(adjacent(e.key==='ArrowLeft'?-1:1));}});
  stage.addEventListener('pointerdown',e=>{if(e.button!==0||e.pointerType==='touch')return;e.preventDefault();stage.focus({preventScroll:true});pan={x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop};stage.setPointerCapture(e.pointerId);stage.classList.add('panning');});stage.addEventListener('pointermove',e=>{if(!pan)return;stage.scrollLeft=pan.left-(e.clientX-pan.x);stage.scrollTop=pan.top-(e.clientY-pan.y);});const endPan=()=>{pan=null;stage.classList.remove('panning');};stage.addEventListener('pointerup',endPan);stage.addEventListener('pointercancel',endPan);
  if(!isPdf){
   if(asset)stage.addEventListener('contextmenu',event=>{if(!event.target.closest('.file-page'))return;event.preventDefault();menuAt([{text:'Crop image…',run:()=>cropImageDialog(workspace(),asset)},{text:'Download original',icon:'download',run:()=>downloadAttachment(asset)}],event);});
@@ -7535,7 +7556,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  }
  let lastWidth=-1,lastHeight=-1;
  const observer=new ResizeObserver(()=>{const width=stage.clientWidth,height=stage.clientHeight;if(width===lastWidth&&height===lastHeight)return;lastWidth=width;lastHeight=height;scheduleDraw();});observer.observe(stage);scheduleDraw();
- return ()=>{disposed=true;sequence++;cancelAnimationFrame(drawFrame);observer.disconnect();continuous?.destroy();thumbnails?.destroy();clearFacing();if(isPdf){document.removeEventListener('workspace-pdf-bookmarks',bookmarkChanged);pdfEngine.release(pageEl);pdfEngine.release(reader);}else{pageEl.onload=pageEl.onerror=null;releaseAttachmentImage(pageEl);}};
+ return ()=>{disposed=true;sequence++;cancelAnimationFrame(drawFrame);cancelImageZoom();observer.disconnect();continuous?.destroy();thumbnails?.destroy();clearFacing();if(isPdf){document.removeEventListener('workspace-pdf-bookmarks',bookmarkChanged);pdfEngine.release(pageEl);pdfEngine.release(reader);}else{pageEl.onload=pageEl.onerror=null;releaseAttachmentImage(pageEl);}};
 }
 
 // Cache both by entry count and retained text size; large equations stay transient.

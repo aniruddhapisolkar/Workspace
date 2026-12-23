@@ -1639,3 +1639,20 @@ test('callout selection uses gray without changing surrounding text',async t=>{
   assert.ok(result.filter(mark=>mark.special&&mark.color==='rgb(128, 128, 128)').length>=2);
   assert.ok(result.some(mark=>!mark.special&&mark.color==='rgb(36, 36, 36)'));
 });
+
+test('image toolbar zoom animates and Fit returns to the fitted size',async t=>{
+  const page=await open(t,{viewport:{width:1100,height:760},reducedMotion:'no-preference'});
+  await page.evaluate(()=>{
+    const w=workspace(),svg='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"></svg>';
+    w.assets.zoomtest={id:'zoomtest',name:'test.svg',mime:'image/svg+xml',data:new Blob([svg],{type:'image/svg+xml'}),size:svg.length};
+    const n=newNote();n.type='image';n.asset='zoomtest';renderPanes();
+  });
+  const image=page.locator('.pane.focused .image-stage .file-page'),toolbar=page.locator('.pane.focused .file-toolbar');
+  await image.waitFor();await page.waitForFunction(()=>document.querySelector('.pane.focused .image-stage .file-page')?.naturalWidth>0);
+  const width=()=>image.evaluate(el=>el.getBoundingClientRect().width),before=await width();
+  await toolbar.getByRole('button',{name:'Zoom in'}).click();await page.waitForTimeout(50);
+  const middle=await width();await page.waitForTimeout(600);const end=await width();
+  assert.ok(middle>before&&middle<end);assert.ok(end>before*1.15);
+  await toolbar.getByRole('button',{name:'Fit to pane'}).click();await page.waitForTimeout(600);
+  assert.ok(Math.abs(await width()-before)<2);
+});
