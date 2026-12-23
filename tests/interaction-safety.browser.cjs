@@ -1571,3 +1571,36 @@ test('note breadcrumb Files and New Note labels show no tooltip',async t=>{
     assert.equal(await page.locator('.workspace-tooltip:not([hidden])').count(),0,'hovering '+label+' opens no tooltip');
   }
 });
+
+test('new-tab plus and sidebar collapse and expand icons show no hover tooltip',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:800}});
+  await page.evaluate(()=>newNote());
+  const noTooltip=async()=>{
+    assert.equal(await page.locator('.workspace-tooltip:not([hidden])').count(),0,'no shared tooltip is visible');
+    assert.equal(await page.evaluate(()=>document.querySelectorAll('[title]').length>0&&[...document.querySelectorAll('.tabs [data-action=new-tab],#sidebar-toggle-fixed,.show-sidebar')].some(el=>el.hasAttribute('title'))),false,'none of these controls keeps a native title tooltip');
+  };
+  const plus=page.locator('.pane.focused .tabs [data-action=new-tab]');
+  assert.equal(await plus.getAttribute('title'),null,'the plus icon has no title');
+  assert.equal(await plus.getAttribute('aria-label'),'Open Home in a new tab','the plus icon keeps its accessible name');
+  await plus.hover();
+  await page.waitForTimeout(160);
+  await noTooltip();
+  const collapse=page.locator('#sidebar-toggle-fixed');
+  assert.equal(await collapse.getAttribute('title'),null,'the sidebar collapse icon has no title');
+  assert.equal(await collapse.getAttribute('aria-label'),'Hide sidebar','the collapse icon keeps its accessible name');
+  await collapse.hover();
+  await page.waitForTimeout(160);
+  await noTooltip();
+  await page.evaluate(()=>setSidebarHidden(true));
+  await page.waitForTimeout(350);
+  const expand=page.locator('.pane.focused .show-sidebar');
+  assert.equal(await expand.isVisible(),true,'the sidebar expand icon appears when the sidebar is hidden');
+  assert.equal(await expand.getAttribute('title'),null,'the sidebar expand icon has no title');
+  assert.equal(await expand.getAttribute('aria-label'),'Toggle sidebar','the expand icon keeps its accessible name');
+  await expand.hover();
+  await page.waitForTimeout(160);
+  await noTooltip();
+  await expand.click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(()=>document.querySelector('#sidebar').classList.contains('sidebar-hidden')),false,'the expand icon still reopens the sidebar');
+});
