@@ -1498,3 +1498,16 @@ test('exporting an unencrypted workspace with saved passwords warns instead of f
   assert.ok(result.download.size>0);
   assert.equal(result.open,false,'the export dialog closes after downloading');
 });
+
+test('sidebar Workspace and Settings buttons show no hover tooltip',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:900}});
+  const attributes=await page.evaluate(()=>({workspace:{title:document.querySelector('.sidebar-footer .workspace-button').getAttribute('title'),label:document.querySelector('.sidebar-footer .workspace-button').getAttribute('aria-label')},settings:{title:document.querySelector('#settings-btn').getAttribute('title'),label:document.querySelector('#settings-btn').getAttribute('aria-label')}}));
+  assert.equal(attributes.workspace.title,null,'the Workspace button has no title tooltip');
+  assert.equal(attributes.settings.title,null,'the Settings button has no title tooltip');
+  assert.equal(attributes.settings.label,'Settings','the Settings button keeps its accessible name');
+  await page.locator('.sidebar-footer .workspace-button').hover();
+  await page.waitForTimeout(150);
+  await page.locator('#settings-btn').hover();
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('body').evaluate(()=>document.querySelectorAll('.workspace-tooltip:not([hidden])').length),0,'hovering neither button opens the shared tooltip');
+});

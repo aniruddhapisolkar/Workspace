@@ -1857,7 +1857,7 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
 <div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"></div>
-<div class="sidebar-footer"><button class="workspace-button" data-action="workspaces" title="Switch workspace"><span id="workspace-name"></span></button><button class="icon" data-action="settings" title="Settings" aria-label="Settings" id="settings-btn"></button></div>
+<div class="sidebar-footer"><button class="workspace-button" data-action="workspaces"><span id="workspace-name"></span></button><button class="icon" data-action="settings" aria-label="Settings" id="settings-btn"></button></div>
 <button id="sidebar-toggle-fixed" class="sidebar-toggle-fixed" type="button" data-action="sidebar" aria-label="Hide sidebar" title="Hide sidebar"></button>
 <div id="sidebar-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical"></div>
 </aside>
@@ -18918,7 +18918,7 @@ init=async function(){
   if(workspaceMotion.matches&&!tooltip.hidden)hideTimer=setTimeout(finish,95);else finish();
  }
  function candidate(node){
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label,.sidebar-footer .workspace-button,#settings-btn'))return null;
   if(node.closest('.storage-bar,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn')&&!node.closest('[title]'))return null;
   if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
