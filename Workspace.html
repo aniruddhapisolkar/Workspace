@@ -1133,6 +1133,7 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 
 .source-editor>.editor-block[data-callout]{background:var(--callout-fill);border:0;padding:0 16px 0 32px;margin:0;color:var(--text);position:relative}
 .source-editor>.editor-block[data-callout=head]{border-radius:var(--radius-md) var(--radius-md) 0 0;padding-top:8px;margin-top:.75em;font-weight:600;color:var(--text)}
+.source-editor>.editor-block[data-callout=head].callout-untitled + [data-callout=body]{padding-top:8px}
 .source-editor>.editor-block[data-callout=head].callout-untitled:not(.md-active){min-height:24px!important;padding-top:4px}
 .source-editor>.editor-block[data-callout=head].callout-untitled:not(.md-active)::after{content:'Optional title';font-size:12px;font-weight:400;color:var(--muted);opacity:0;pointer-events:none}
 .source-editor>.editor-block[data-callout=head].callout-untitled:hover:not(.md-active)::after{opacity:.85}
