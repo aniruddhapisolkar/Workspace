@@ -1526,3 +1526,28 @@ test('pane Back and Forward arrow buttons show no hover tooltip',async t=>{
     assert.equal(await page.locator('body').evaluate(()=>document.querySelectorAll('.workspace-tooltip:not([hidden])').length),0,'hovering the '+action+' arrow opens no tooltip');
   }
 });
+
+test('note editor chevron and three-dot menus reveal from a wider hover zone',async t=>{
+  const page=await open(t,{viewport:{width:1280,height:800}});
+  await page.evaluate(()=>newNote());
+  const body=page.getByRole('textbox',{name:'Note body'});
+  const controls=page.locator('.pane.focused .pane-menu-controls');
+  const waitForControls=opacity=>page.waitForFunction(opacity=>{
+    const buttons=[...document.querySelectorAll('.pane.focused .pane-menu-controls button')];
+    return buttons.length===2&&buttons.every(button=>getComputedStyle(button).opacity===opacity);
+  },opacity);
+  await body.hover();
+  await waitForControls('0');
+  const box=await controls.boundingBox();
+  assert.ok(box.width<110&&Math.abs(box.height-44)<1,'the wider hover zone does not change the toolbar layout');
+  await page.mouse.move(box.x-80,box.y+box.height/2);
+  await waitForControls('1');
+  assert.equal(await page.locator('#menu').isVisible(),false,'merely hovering the wider zone does not open a menu');
+  await page.mouse.move(box.x-140,box.y+box.height/2);
+  await waitForControls('0');
+  assert.equal(await controls.locator('button').first().evaluate(button=>getComputedStyle(button).opacity),'0','the hover zone remains bounded rather than revealing across the whole toolbar');
+  await page.mouse.move(box.x-80,box.y+box.height/2);
+  await waitForControls('1');
+  await page.locator('.pane.focused [data-action=pane-menu]').click();
+  assert.equal(await page.locator('#menu').isVisible(),true,'the chevron still opens its menu from the normal button area');
+});
