@@ -13378,7 +13378,7 @@ function updatePaneMenuHoverZone(event){
  if(event.pointerType!=='mouse'||event.buttons||$('#dialog').open){clearPaneMenuHoverZones();return;}
  const pane=event.target instanceof Element?event.target.closest('.pane'):null,controls=pane?.querySelector(':scope > .pane-top > .pane-menu-controls');
  if(!controls||!controls.getClientRects().length){clearPaneMenuHoverZones();return;}
- const rect=controls.getBoundingClientRect(),inside=event.clientX>=rect.left-300&&event.clientX<=rect.right+12&&event.clientY>=rect.top-20&&event.clientY<=rect.bottom+56;
+ const rect=controls.getBoundingClientRect(),inside=event.clientX>=rect.left-480&&event.clientX<=rect.right+24&&event.clientY>=rect.top-96&&event.clientY<=rect.bottom+180;
  for(const other of document.querySelectorAll('.pane-menu-controls.is-hover-zone'))if(other!==controls||!inside)other.classList.remove('is-hover-zone');
  if(inside)controls.classList.add('is-hover-zone');
 }
