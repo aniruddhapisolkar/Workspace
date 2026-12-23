@@ -13901,10 +13901,10 @@ function diagramMathResolver(entries){
   if(entries.length>=128||tex.length>2048)return null;
   try{
    ensureMath();
-   const markup=katex.renderToString(tex,{output:'mathml',trust:false,throwOnError:true,maxExpand:1000,maxSize:20});
+   const markup=katex.renderToString(tex,{output:'mathml',trust:()=>{throw new Error('Untrusted math command');},throwOnError:true,maxExpand:1000,maxSize:20});
    const probe=document.createElement('div');
    probe.style.cssText='position:fixed;visibility:hidden;top:0;left:-10000px;white-space:nowrap;line-height:normal;font-size:'+size+'px';
-   probe.append(DOMPurify.sanitize(markup,{USE_PROFILES:{mathMl:true},RETURN_DOM_FRAGMENT:true}));
+   probe.append(DOMPurify.sanitize(markup,{USE_PROFILES:{mathMl:true},FORBID_TAGS:['annotation','annotation-xml'],FORBID_CONTENTS:['annotation','annotation-xml'],RETURN_DOM_FRAGMENT:true}));
    const math=probe.querySelector('math');
    if(!math)return null;
    document.body.append(probe);
