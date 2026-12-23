@@ -13924,11 +13924,13 @@ function hydrateDiagramMath(svg,entries){
   const item=entries[Number(marker.dataset.workspaceMath)];
   if(!item)continue;
   const host=marker.parentNode,box=document.createElementNS(diagramSVGNamespace,'foreignObject');
-  for(const key of ['x','y','width','height','overflow','transform']){
+  for(const key of ['x','y','width','height','overflow','transform','opacity']){
    if(host.hasAttribute(key))box.setAttribute(key,host.getAttribute(key));
   }
   const wrapper=document.createElementNS(diagramHtmlNamespace,'div');
   wrapper.style.cssText='height:100%;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:normal;font-size:'+item.size+'px';
+  const color=host.getAttribute('color');
+  if(color)wrapper.style.color=color;
   wrapper.append(item.math.cloneNode(true));
   box.append(wrapper);host.replaceWith(box);
  }
