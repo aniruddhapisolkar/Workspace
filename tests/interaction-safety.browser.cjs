@@ -1173,3 +1173,45 @@ test('switching the note toolbar menus crossfades without leaving clickable copi
   assert.equal(await outgoing.count(),0);
   assert.equal(await menu.getByRole('menuitem',{name:'Outline',exact:true}).count(),1);
 });
+
+test('Home controls reveal in their own areas and follow their menu or scratchpad independently',async t=>{
+  const page=await open(t,{viewport:{width:1200,height:800}});
+  page.setDefaultTimeout(5000);
+  await page.evaluate(()=>{
+    const w=workspace(),bytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN4l9bxHwAG/gLcnhA37wAAAABJRU5ErkJggg=='),c=>c.charCodeAt(0));
+    w.assets.wallpaper={id:'wallpaper',name:'wallpaper.png',mime:'image/png',size:bytes.length,data:new Blob([bytes],{type:'image/png'})};
+    w.wallpaper='wallpaper';
+    openNewTab();
+  });
+  const home=page.locator('.pane.focused .pane-home'),scratch=home.locator('.home-scratch-trigger'),fullscreen=home.locator('.home-fullscreen'),wallpaper=home.locator('.home-wallpaper-upload'),menu=page.locator('#menu');
+  const waitOpacity=(locator,expected)=>page.waitForFunction(({selector,expected})=>{
+    const nodes=[...document.querySelectorAll(selector)];
+    return nodes.length>0&&nodes.every(el=>getComputedStyle(el).opacity===expected);
+  },{selector:locator,expected});
+  const all='.pane.focused .home-actions button';
+  await page.mouse.move(400,350);
+  await waitOpacity(all,'0');
+  const left=await home.locator('.home-scratch-region').boundingBox();
+  await page.mouse.move(left.x+2,left.y+2);
+  await waitOpacity('.pane.focused .home-scratch-trigger','1');
+  assert.equal(await fullscreen.evaluate(el=>getComputedStyle(el).opacity),'0');
+  await scratch.click();
+  await home.locator('.scratchpad').waitFor();
+  await page.mouse.move(400,350);
+  await waitOpacity(all,'0');
+  await page.mouse.move(left.x+2,left.y+2);
+  await waitOpacity('.pane.focused .home-scratch-trigger','1');
+
+  const right=await home.locator('.home-wallpaper-region').boundingBox();
+  await page.mouse.move(right.x+2,right.y+2);
+  await waitOpacity('.pane.focused .home-wallpaper-region button','1');
+  await waitOpacity('.pane.focused .home-scratch-trigger','0');
+  await wallpaper.click();
+  await menu.getByRole('menuitem',{name:'Replace wallpaper…'}).hover();
+  await waitOpacity('.pane.focused .home-wallpaper-region button','1');
+  await page.mouse.move(400,350);
+  await page.mouse.click(400,350);
+  await menu.waitFor({state:'hidden'});
+  await waitOpacity(all,'0');
+  assert.equal(await home.locator('.scratchpad').count(),1);
+});

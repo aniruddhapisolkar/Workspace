@@ -1122,12 +1122,12 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .pw-sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}.pw-sets label{display:flex;align-items:center;gap:var(--space-2);margin:0;font-size:12px;color:var(--text);cursor:pointer}.pw-sets input{margin:0;flex:none}
 .pw-result{display:flex;align-items:center;gap:var(--space-2);min-width:0;padding:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg)}.pw-result input{min-width:0;flex:1;background:transparent;border:0;padding:var(--space-1);font-size:12px;letter-spacing:.02em}.pw-result button{font-size:19px}.pw-hint{margin:0!important;color:var(--muted)}.pw-hint:empty{display:none}
 @media(hover:hover){
- .tab:not(.active) .tab-close,.home-fullscreen,.home-wallpaper-upload{opacity:0;pointer-events:none}
- .tab:is(:hover,:focus-within) .tab-close,.pane-home:is(:hover,:focus-within,.menu-open) .home-fullscreen,.pane-home:is(:hover,:focus-within,.menu-open) .home-wallpaper-upload,.pane-home.wallpaper-positioning .home-wallpaper-upload{opacity:1;pointer-events:auto}
+ .tab:not(.active) .tab-close{opacity:0;pointer-events:none}
+ .tab:is(:hover,:focus-within) .tab-close{opacity:1;pointer-events:auto}
  .tree-row .row-menu{display:block;flex:none;opacity:0;pointer-events:none}.tree-row:is(:hover,:focus-within) .row-menu{opacity:1;pointer-events:auto}
 }
 @media screen and (prefers-reduced-motion:no-preference){
- :is(.tab-close,.home-fullscreen,.home-wallpaper-upload,.row-menu){transition:opacity var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ :is(.tab-close,.row-menu){transition:opacity var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
  .home-fullscreen svg path{transition:transform 300ms var(--motion-ease)}
  :is(.file-page-input,.pw-generate-button,.pw-result button,.cal-task-time,.pane-view-trigger){transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
  .pw-generator-dialog[open],.cal-inbox-panel,.quiet-details[open]>:not(summary){animation:workspace-view-in var(--motion-reveal) var(--motion-ease)}
@@ -1295,8 +1295,17 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 .pane-empty svg{width:32px;height:32px;opacity:.65}
 .home-start{position:absolute;inset:40% 0 auto;text-align:center;font-size:14px;color:var(--muted)}
 .home-start:hover{color:var(--text)}
-.home-actions{position:absolute;inset:auto 16px 16px;display:flex;align-items:center;gap:8px;z-index:1}
-.home-fullscreen{position:absolute;right:0;bottom:44px;width:36px;height:36px;background:var(--side);border:1px solid var(--line);color:var(--muted)}
+.home-actions{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:3}
+.home-action-region{display:flex;align-items:flex-end;pointer-events:auto}
+.home-scratch-region{padding:24px 28px 16px 16px}
+.home-wallpaper-region{flex-direction:column;gap:8px;padding:24px 16px 16px 28px}
+.home-actions button{opacity:var(--home-action-idle,1)}
+@media(any-hover:hover){.home-actions{--home-action-idle:0}}
+body[data-pane-input="mouse"] .home-actions{--home-action-idle:0}
+body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
+.home-action-region:is(:hover,:has(button:focus-visible),:has(button[aria-expanded=true])) button{opacity:1}
+@media(prefers-reduced-motion:no-preference){.home-actions button{transition:opacity var(--motion-pane-menu) ease-in-out,color var(--motion-fast) var(--motion-ease)}}
+.home-fullscreen{width:36px;height:36px;background:var(--side);border:1px solid var(--line);color:var(--muted)}
 .home-fullscreen:hover,.home-fullscreen:focus-visible{color:var(--text);border-color:var(--muted)}
 .home-fullscreen svg{width:18px;height:18px}
 .home-fullscreen svg path{transform-box:view-box}
@@ -1311,8 +1320,7 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 :root:fullscreen{width:100%;height:100%}
 .pane-home:is(.wallpaper-positioning,:has(.scratchpad)) .home-start,.pane-home.wallpaper-positioning .home-actions{display:none}
 .home-scratch-trigger{padding:8px 12px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);font-size:12px;display:flex;gap:8px;align-items:center}
-.pane-home:has(.scratchpad) .home-scratch-trigger{display:none}
-@media(pointer:coarse){.home-actions>button{min-width:44px;min-height:44px}}
+@media(pointer:coarse){.home-action-region>button{min-width:44px;min-height:44px}}
 .scratchpad{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 64px));height:min(480px,calc(100% - 112px));min-height:160px;display:flex;flex-direction:column;overflow:hidden;background:var(--surface-solid);border:1px solid var(--border-elevated);border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-soft);z-index:2;transition:border-color 120ms ease-out}
 .scratchpad-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .scratchpad-header{cursor:grab;touch-action:none;user-select:none}.scratchpad-header:active{cursor:grabbing}.scratchpad-header button{cursor:pointer}.scratchpad{min-height:min(160px,100%)}
@@ -9649,7 +9657,13 @@ function mountHome(paneEl,w){
  };
  updateFullscreenButton();
  fullscreen.addEventListener('fullscreen-sync',updateFullscreenButton);
- actions.append(scratch,wallpaperButton,fullscreen);
+ const scratchRegion=document.createElement('div');
+ scratchRegion.className='home-action-region home-scratch-region';
+ const wallpaperRegion=document.createElement('div');
+ wallpaperRegion.className='home-action-region home-wallpaper-region';
+ scratchRegion.append(scratch);
+ wallpaperRegion.append(fullscreen,wallpaperButton);
+ actions.append(scratchRegion,wallpaperRegion);
 
  let draft=null,drag=null;
  function stopDragging(){
@@ -13057,7 +13071,7 @@ function menuAt(items,anchor,restored=null,options={}){
  el.classList.toggle('pane-hover-menu',model.hover);
  el.classList.toggle('pane-menu-entering',model.hover);
  if(model.hover)el.style.setProperty('--pane-menu-enter-opacity',options.enterOpacity??'0');
- if(button?.matches('[data-pane-hover-menu]'))button.setAttribute('aria-expanded','true');
+ if(button?.matches('[data-pane-hover-menu],.home-wallpaper-upload'))button.setAttribute('aria-expanded','true');
 $$('.pane-home.menu-open').forEach(pane=>pane.classList.remove('menu-open'));originating?.closest?.('.pane-home')?.classList.add('menu-open');
 hideFloating();el.innerHTML='';
 const entries=items.filter((item,i)=>item!=='-'||i>0&&items[i-1]!=='-');
@@ -13087,6 +13101,7 @@ function cancelCreationClose(){clearTimeout(creationCloseTimer);clearTimeout(cre
 function closeMenu({restore=false,unwind=false}={}){
  const menu=$('#menu'),prior=currentMenuModel;
  removeOutgoingPaneMenu();
+ if(currentMenuButton?.matches('.home-wallpaper-upload'))currentMenuButton.setAttribute('aria-expanded','false');
  if(currentMenuButton?.id==='new-note-btn'){currentMenuButton.setAttribute('aria-expanded','false');cancelCreationClose();}
  resetPaneToolbarHover();
  menu.classList.remove('creation-menu','pane-hover-menu','pane-menu-entering','is-closing');
