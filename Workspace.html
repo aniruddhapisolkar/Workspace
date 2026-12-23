@@ -1833,6 +1833,13 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .workspace-diagram{background:#202020;border-radius:var(--radius-lg)}
 .source-editor .md-code.workspace-diagram:not(.code-folded){padding:40px clamp(14px,3vw,28px) 24px}
 .source-editor .md-code.workspace-diagram:not(.code-folded)>.code-fold-content{display:block}
+.source-editor .md-code.workspace-diagram[data-diagram-width]{box-sizing:border-box;--diagram-applied-width:min(var(--diagram-width),var(--diagram-max-width,100%));width:var(--diagram-applied-width);margin-left:calc((100% - var(--diagram-applied-width)) / 2)}
+.source-editor .md-code.workspace-diagram>.diagram-resize{position:absolute;left:0;top:0;bottom:0;width:18px;margin:0;padding:0;border:0;background:transparent;cursor:ew-resize;user-select:none;touch-action:none;z-index:2;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
+.source-editor .md-code.workspace-diagram>.diagram-resize::before{content:'';position:absolute;left:5px;top:50%;transform:translateY(-50%);width:6px;height:48px;max-height:calc(100% - 24px);box-sizing:border-box;border-radius:999px;background:rgba(32,32,32,.55);border:1px solid rgba(255,255,255,.16);transition:border-color var(--motion-fast) var(--motion-ease),background var(--motion-fast) var(--motion-ease)}
+.source-editor .md-code.workspace-diagram:not(.code-folded):is(:hover,.diagram-resizing)>.diagram-resize,.source-editor .md-code.workspace-diagram:not(.code-folded)>.diagram-resize:focus-visible{opacity:1}
+.source-editor .md-code.workspace-diagram>.diagram-resize:is(:hover,:focus-visible)::before,.source-editor .md-code.workspace-diagram.diagram-resizing>.diagram-resize::before{border-color:rgba(255,255,255,.25);background:rgba(32,32,32,.72)}
+.source-editor .md-code.workspace-diagram.code-folded>.diagram-resize,.canvas-inline-editor .diagram-resize{display:none}
+@media(prefers-reduced-motion:reduce){.source-editor .md-code.workspace-diagram>.diagram-resize,.source-editor .md-code.workspace-diagram>.diagram-resize::before{transition:none}}
 .canvas-text-preview .workspace-diagram{padding:12px}
 .canvas-text-preview .workspace-diagram>pre{margin:0;padding:0;background:none;border:0;box-shadow:none;color:var(--text)}
 .canvas-text-preview .canvas-code-block.code-nowrap .workspace-diagram>pre{white-space:pre;overflow:auto}
@@ -1859,7 +1866,7 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .source-editor .code-toolbar svg{width:14px;height:14px;flex:none}
 .source-editor .code-toolbar button:is(:hover,:focus-visible){color:var(--text);background:var(--hover)}
 .source-editor>.editor-block.md-code.code-folded{display:block;min-height:40px;padding:40px 32px 8px;background:#1f1f1f}
-@media print{.source-editor .code-toolbar,.diagram-output button,.editor-block .diagram-output:empty{display:none!important}.editor-block .diagram-output,.diagram-output{display:block!important;color:#333}.workspace-diagram,.source-editor .md-code.workspace-diagram:not(.code-folded){background:#fff;border:1px solid #ddd;break-inside:avoid}.diagram-viewport{max-height:none;overflow:visible}.diagram-viewport>svg{max-width:100%!important;height:auto!important;--pele-bg:#fff;--pele-fg:#1f1f1f;--pele-muted:#555;--pele-line:#333;--pele-surface:#f5f5f5;--pele-surface-alt:#eaeaea;--pele-border:#666}}
+@media print{.source-editor .code-toolbar,.source-editor .md-code.workspace-diagram>.diagram-resize,.diagram-output button,.editor-block .diagram-output:empty{display:none!important}.editor-block .diagram-output,.diagram-output{display:block!important;color:#333}.workspace-diagram,.source-editor .md-code.workspace-diagram:not(.code-folded){background:#fff;border:1px solid #ddd;break-inside:avoid}.source-editor .md-code.workspace-diagram[data-diagram-width]{width:auto;margin-left:0}.diagram-viewport{max-height:none;overflow:visible}.diagram-viewport>svg{max-width:100%!important;height:auto!important;--pele-bg:#fff;--pele-fg:#1f1f1f;--pele-muted:#555;--pele-line:#333;--pele-surface:#f5f5f5;--pele-surface-alt:#eaeaea;--pele-border:#666}}
 
 #dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) :is(.cal-shift-summary,.cal-rehearsal-preview,.quiet-preview,.cal-time-dialog-summary):not(:empty){border-inline-start:2px solid var(--accent);padding:var(--space-2) var(--space-3);background:var(--hover);overflow-wrap:anywhere}
 #dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:var(--space-2)}
@@ -3691,7 +3698,101 @@ function decorateCodeFolds(){
     el.classList.add('workspace-diagram');
     attachDiagramPreview(el,block.token.text);
    }
+   if(el.classList.contains('workspace-diagram'))paintDiagramWidth(el);
  }
+}
+let diagramWidthObserver;
+function syncDiagramMaxWidth(){
+ const scroller=root.closest('.document-scroll');
+ if(!scroller)return;
+ root.style.setProperty('--diagram-max-width',Math.max(0,Math.floor(scroller.clientWidth-24))+'px');
+}
+function diagramWidthBounds(){
+ const scroller=root.closest('.document-scroll');
+ const max=Math.max(0,Math.floor((scroller?.clientWidth||root.clientWidth)-24));
+ return {min:Math.min(max,240),max};
+}
+function savedDiagramWidth(key){
+ return key&&model.diagramWidths&&Object.hasOwn(model.diagramWidths,key)&&Number.isFinite(model.diagramWidths[key])&&model.diagramWidths[key]>0?model.diagramWidths[key]:null;
+}
+function applyDiagramWidth(el,width){
+ if(Number.isFinite(width)&&width>0){const rounded=Math.round(width);el.dataset.diagramWidth=String(rounded);el.style.setProperty('--diagram-width',rounded+'px');}
+ else{delete el.dataset.diagramWidth;el.style.removeProperty('--diagram-width');}
+}
+function setDiagramWidthState(key,width){
+ if(!key)return;
+ if(Number.isFinite(width)&&width>0){
+  model.diagramWidths??={};model.diagramWidths[key]=Math.round(width);
+  const keys=Object.keys(model.diagramWidths);if(keys.length>256)for(const old of keys.slice(0,keys.length-256))delete model.diagramWidths[old];
+ }else if(model.diagramWidths){
+  delete model.diagramWidths[key];if(!Object.keys(model.diagramWidths).length)delete model.diagramWidths;
+ }
+}
+function commitDiagramWidth(el,width){
+ setDiagramWidthState(el.dataset.codeFoldKey,width);applyDiagramWidth(el,width);lastMediaStamp=mediaStamp();scheduleSave();
+ for(const other of $$('.editor')){const engine=sourceEditors.get(other);if(other!==root&&engine?.model===model)engine.receive(editorSource);}
+}
+function paintDiagramWidth(el){
+ const scroller=root.closest('.document-scroll'),canResize=Boolean(scroller)&&el.dataset.callout!=='body';
+ let handle=el.querySelector(':scope > .diagram-resize');
+ if(!canResize){handle?.remove();applyDiagramWidth(el,null);return;}
+ if(!handle){
+  handle=document.createElement('button');
+  handle.type='button';handle.className='diagram-resize';handle.dataset.diagramResize='';
+  handle.dataset.mdPreview='';handle.contentEditable='false';
+  handle.setAttribute('aria-label','Resize diagram width');
+  handle.title='Drag to resize · Double-click to reset';
+  handle.ondblclick=ev=>{ev.preventDefault();ev.stopPropagation();commitDiagramWidth(el,null);};
+  handle.onkeydown=ev=>{
+   if(!['ArrowLeft','ArrowRight','0','Backspace','Delete'].includes(ev.key)||ev.metaKey||ev.ctrlKey||ev.altKey)return;
+   ev.preventDefault();ev.stopPropagation();
+   if(['0','Backspace','Delete'].includes(ev.key)){commitDiagramWidth(el,null);return;}
+   const {min,max}=diagramWidthBounds(),cur=el.getBoundingClientRect().width;
+   commitDiagramWidth(el,Math.max(min,Math.min(max,cur+(ev.key==='ArrowLeft'?24:-24))));
+  };
+  el.prepend(handle);
+  if(!diagramWidthObserver&&typeof ResizeObserver!=='undefined'){
+   diagramWidthObserver=new ResizeObserver(syncDiagramMaxWidth);
+   diagramWidthObserver.observe(scroller);
+  }
+  syncDiagramMaxWidth();
+ }
+ applyDiagramWidth(el,savedDiagramWidth(el.dataset.codeFoldKey));
+}
+function resizeDiagram(handle,event){
+ const el=handle.closest('.md-code.workspace-diagram');
+ if(!el||event.button!==0||el.classList.contains('code-folded')||!root.closest('.document-scroll'))return;
+ event.preventDefault();event.stopPropagation();
+ const key=el.dataset.codeFoldKey,startX=event.clientX,startWidth=el.getBoundingClientRect().width,prevWidth=savedDiagramWidth(key);
+ syncDiagramMaxWidth();
+ let nextWidth=prevWidth,moved=false;
+ el.classList.add('diagram-resizing');
+ const prevCursor=document.body.style.cursor;document.body.style.cursor='ew-resize';
+ try{handle.setPointerCapture(event.pointerId);}catch{}
+ const move=ev=>{
+  const dx=startX-ev.clientX;
+  if(!moved&&Math.abs(dx)<2)return;
+  moved=true;
+  const {min,max}=diagramWidthBounds();
+  nextWidth=Math.max(min,Math.min(max,Math.round(startWidth+dx*2)));
+  applyDiagramWidth(el,nextWidth);
+ };
+ const stop=cancel=>{
+  document.removeEventListener('pointermove',move,true);
+  document.removeEventListener('pointerup',up,true);
+  document.removeEventListener('pointercancel',cancelled,true);
+  document.removeEventListener('keydown',onEsc,true);
+  el.classList.remove('diagram-resizing');
+  document.body.style.cursor=prevCursor;
+  try{if(handle.hasPointerCapture?.(event.pointerId))handle.releasePointerCapture(event.pointerId);}catch{}
+  if(cancel){applyDiagramWidth(el,prevWidth);return;}
+  if(moved)commitDiagramWidth(el,nextWidth);
+ };
+ const up=()=>stop(false),cancelled=()=>stop(true),onEsc=ev=>{if(ev.key==='Escape'){ev.preventDefault();stop(true);}};
+ document.addEventListener('pointermove',move,true);
+ document.addEventListener('pointerup',up,true);
+ document.addEventListener('pointercancel',cancelled,true);
+ document.addEventListener('keydown',onEsc,true);
 }
 function codeBlockWrapped(el){return !el?.dataset.codeFoldKey||!(Array.isArray(model.codeNoWrap)&&model.codeNoWrap.includes(el.dataset.codeFoldKey));}
 function paintCodeWrap(el){if(el){const wrap=codeBlockWrapped(el);el.classList.toggle('code-nowrap',!wrap);el.querySelector('.code-wrap')?.setAttribute('aria-pressed',String(wrap));}}
@@ -5094,6 +5195,7 @@ function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=nu
   const singleChangedIndex=Number.isInteger(i.changedIndex)?i.changedIndex:(!s&&n.length===i.length&&l+c===i.length-1?l:-1);
   const singleChanged=singleChangedIndex>=0;
   const previousParagraph=singleChanged?o.children[singleChangedIndex]:null;
+  const carryDiagramWidth=previousParagraph?.classList.contains('workspace-diagram')&&savedDiagramWidth(previousParagraph.dataset.codeFoldKey)?[previousParagraph.dataset.codeFoldKey,savedDiagramWidth(previousParagraph.dataset.codeFoldKey)]:null;
   const prevListDepth=previousParagraph&&n[singleChangedIndex]?.token.type==='list'?+(previousParagraph.querySelector('.md-list-heading')?.dataset.depth||0):0;
   editorBlocks = i;
   const d = c ? r ? r[n.length - c] : o.children[n.length - c] : null;
@@ -5131,6 +5233,13 @@ function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=nu
     else { t.style.removeProperty("--block-indent"); delete t.dataset.indented; }
   }
   if(!localEdit||n[i.changedIndex]?.token.type==='code'||i[i.changedIndex]?.token.type==='code')decorateCodeFolds();
+  if(carryDiagramWidth){
+   const nextCode=o.children[singleChangedIndex];
+   const nextKey=nextCode?.classList.contains('workspace-diagram')?nextCode.dataset.codeFoldKey:null;
+   if(nextKey&&nextKey!==carryDiagramWidth[0]&&!savedDiagramWidth(nextKey)){
+    setDiagramWidthState(carryDiagramWidth[0],null);setDiagramWidthState(nextKey,carryDiagramWidth[1]);paintDiagramWidth(nextCode);
+   }
+  }
   const sections=noteSections.get(o),changedIndex=singleChangedIndex,oldBlock=singleChanged?n[changedIndex]:null,newBlock=singleChanged?i[changedIndex]:null;
   const sameRole=!s&&singleChanged&&sections&&previousParagraph&&oldBlock&&newBlock&&n.length===i.length&&oldBlock.token.type===newBlock.token.type&&Boolean(oldBlock.source.trim())===Boolean(newBlock.source.trim())&&blockIndentOf(oldBlock)===blockIndentOf(newBlock)&&(oldBlock.token.type!=='heading'||oldBlock.token.depth===newBlock.token.depth)&&(oldBlock.token.type!=='list'||prevListDepth===+(o.children[changedIndex]?.querySelector('.md-list-heading')?.dataset.depth||0))&&(oldBlock.token.callout||'')===(newBlock.token.callout||'')&&(oldBlock.token.quoteDepth||0)===(newBlock.token.quoteDepth||0)&&(oldBlock.token.quoteHeading||0)===(newBlock.token.quoteHeading||0)&&(oldBlock.token.listGroup||0)===(newBlock.token.listGroup||0);
   const anchorSection=sameRole?sections.find(section=>section.anchor===previousParagraph):null;
@@ -5411,7 +5520,7 @@ function growMarkdownTable(block, axis) {
   root.setAttribute('aria-readonly',String(enabled));root.tabIndex=0;
   syncReadingControls();
  }
- function mediaStamp(){return JSON.stringify([model.imageWidths,model.imageAlignments,model.imageRows,model.imageWraps,model.pdfEmbeds,model.imageNames,model.imageCaptions,model.foldedSections,model.foldedCode,model.codeNoWrap,model.marginalia,model.tableDisplays]);}
+ function mediaStamp(){return JSON.stringify([model.imageWidths,model.imageAlignments,model.imageRows,model.imageWraps,model.pdfEmbeds,model.imageNames,model.imageCaptions,model.foldedSections,model.foldedCode,model.codeNoWrap,model.diagramWidths,model.marginalia,model.tableDisplays]);}
  let htmlRenderTimer=0,lastRenderedSource=null,lastRenderedStamp='';
  function flushHTML(){clearTimeout(htmlRenderTimer);htmlRenderTimer=0;if(pendingSourceHTML.get(model)!==flushHTML)return;pendingSourceHTML.delete(model);if(model.source!==editorSource)return;const stamp=mediaStamp();if(lastRenderedSource===editorSource&&lastRenderedStamp===stamp)return;model.html=renderSourceHTML(editorSource,model);model.sourceHtmlHash=sourceHash(model.html);rememberSourceNote(model);lastRenderedSource=editorSource;lastRenderedStamp=stamp;scheduleStatus();}
  function scheduleHTML(){clearTimeout(htmlRenderTimer);pendingSourceHTML.set(model,flushHTML);htmlRenderTimer=setTimeout(flushHTML,editorSource.length>150000?450:300);}
@@ -6429,7 +6538,7 @@ function growMarkdownTable(block, axis) {
  }
  root.classList.add('source-editor','note-body');root._sourceModel=model;
  root.onbeforeinput=onBeforeInput;root.oninput=onInput;root.onkeydown=e=>{
-  if(e.target.closest('.diagram-output'))return;
+  if(e.target.closest('.diagram-output,.diagram-resize'))return;
   if(e.target.matches('input[data-task-pos],.checklist-filter-toggle')){
    const key=e.key.toLowerCase();if(!(e.ctrlKey||e.metaKey)||!['z','y'].includes(key)||readOnly)return;
    e.preventDefault();const index=Number(e.target.closest('[data-md-block]')?.dataset.mdBlock),position=editorBlocks[index]?.start||0,scroll=root.closest('.document-scroll,.scratchpad-scroll'),top=scroll?.scrollTop,left=scroll?.scrollLeft,previous=mayFocus;
@@ -6471,6 +6580,7 @@ function growMarkdownTable(block, axis) {
  }
  root.onpointerdown=e=>{
   const resize=e.target.closest('.table-column-resize,.table-row-resize');if(resize){resizeTable(resize,e);return;}
+  const diagramResize=e.target.closest('.diagram-resize');if(diagramResize){resizeDiagram(diagramResize,e);return;}
   if(readOnly)return;
   if(e.target.closest('.media[data-kind="image"],.md-image-inline img,.diagram-output'))return;
   const emptyBlock=e.target.closest('.md-code');
@@ -6558,7 +6668,7 @@ function growMarkdownTable(block, axis) {
  const position={selection:{...editorCursor}};
  editorSource=source;mayFocus=false;renderEditor(editorCursor,metadataChanged?undefined:previous);mayFocus=true;
  if(ownsFocus&&source===previous)api.restorePosition(position,true);
- api.refreshMarginalia?.();},dispose:()=>{finishTableCell(true);tableEdgeObserver?.disconnect();if(pendingSourceHTML.get(model)===flushHTML)flushHTML();clearTimeout(htmlRenderTimer);cancelAnimationFrame(caretFrame);disposed=true;api.disposeImageRows?.();api.disposeMarginalia?.();if(typeof disposeDocumentTools==='function')disposeDocumentTools(root);
+ api.refreshMarginalia?.();},dispose:()=>{finishTableCell(true);tableEdgeObserver?.disconnect();diagramWidthObserver?.disconnect();if(pendingSourceHTML.get(model)===flushHTML)flushHTML();clearTimeout(htmlRenderTimer);cancelAnimationFrame(caretFrame);disposed=true;api.disposeImageRows?.();api.disposeMarginalia?.();if(typeof disposeDocumentTools==='function')disposeDocumentTools(root);
  if(savedEditorAnchor?.engine===api)savedEditorAnchor=null;
  for(const name of ['savedRange','mediaRange','slashRange']){const range=name==='savedRange'?savedRange:name==='mediaRange'?mediaRange:slashRange;if(range&&root.contains(range.startContainer)){if(name==='savedRange')savedRange=null;else if(name==='mediaRange')mediaRange=null;else slashRange=null;}}
  clearPasteChoice();sourceEditors.delete(root);delete root._sourceModel;
@@ -6648,7 +6758,7 @@ function rewriteImportedMedia(source,mediaRefs){
  }
  return rewriteMarkdownDestinations(source,edits);
 }
-function remapSourceMetadata(note,assets={},notes={}){const ref=s=>s.replace(/^(?:cnvx|asset):([\w-]+)$/,(all,id)=>'cnvx:'+(Object.hasOwn(assets,id)?assets[id]:id)),result={};if(typeof note.source==='string')result.source=rewriteMarkdownReferences(note.source,(all,scheme,id)=>scheme==='note'?(Object.hasOwn(notes,id)?'note:'+notes[id]:all):ref(all));for(const field of ['imageWidths','imageCaptions','imageNames','imageAlignments','imageBorderRadii','pdfEmbeds','tableDisplays'])if(note[field])result[field]=Object.fromEntries(Object.entries(note[field]).map(([key,value])=>[ref(key),structuredClone(value)]));if(note.imageWraps){const entries=Object.entries(note.imageWraps).filter(([key,value])=>/^(?:cnvx|asset):[\w-]+$/.test(key)&&validImageTextWrap(value));if(entries.length)result.imageWraps=Object.fromEntries(entries.map(([key,value])=>[ref(key),{side:value.side,width:value.width,offset:value.offset}]));}if(note.imageRows){result.imageRows={};for(const [key,value]of Object.entries(note.imageRows)){try{const refs=JSON.parse(key);if(Array.isArray(refs)&&refs.every(s=>typeof s==='string')&&validImageRowLayout(value,refs.length))result.imageRows[imageRowKey(refs.map(ref))]=structuredClone(value);}catch{}}}if(note.foldedSections)result.foldedSections=structuredClone(note.foldedSections);if(Array.isArray(note.foldedCode))result.foldedCode=note.foldedCode.filter(key=>typeof key==='string'&&/^[a-z0-9]+:\d+:\d+$/.test(key));if(Array.isArray(note.codeNoWrap))result.codeNoWrap=note.codeNoWrap.filter(key=>typeof key==='string'&&/^[a-z0-9]+:\d+:\d+$/.test(key));if(Array.isArray(note.marginalia)){const rows=marginNotes(note.marginalia).map(row=>({id:row.id,from:row.from,to:row.to,text:row.text,quote:typeof row.quote==='string'?row.quote:'',orphaned:row.orphaned===true}));result.marginalia=typeof note.source==='string'&&typeof result.source==='string'?rebaseMarginNotes(rows,note.source,result.source):rows;}return result;}
+function remapSourceMetadata(note,assets={},notes={}){const ref=s=>s.replace(/^(?:cnvx|asset):([\w-]+)$/,(all,id)=>'cnvx:'+(Object.hasOwn(assets,id)?assets[id]:id)),result={};if(typeof note.source==='string')result.source=rewriteMarkdownReferences(note.source,(all,scheme,id)=>scheme==='note'?(Object.hasOwn(notes,id)?'note:'+notes[id]:all):ref(all));for(const field of ['imageWidths','imageCaptions','imageNames','imageAlignments','imageBorderRadii','pdfEmbeds','tableDisplays'])if(note[field])result[field]=Object.fromEntries(Object.entries(note[field]).map(([key,value])=>[ref(key),structuredClone(value)]));if(note.imageWraps){const entries=Object.entries(note.imageWraps).filter(([key,value])=>/^(?:cnvx|asset):[\w-]+$/.test(key)&&validImageTextWrap(value));if(entries.length)result.imageWraps=Object.fromEntries(entries.map(([key,value])=>[ref(key),{side:value.side,width:value.width,offset:value.offset}]));}if(note.imageRows){result.imageRows={};for(const [key,value]of Object.entries(note.imageRows)){try{const refs=JSON.parse(key);if(Array.isArray(refs)&&refs.every(s=>typeof s==='string')&&validImageRowLayout(value,refs.length))result.imageRows[imageRowKey(refs.map(ref))]=structuredClone(value);}catch{}}}if(note.foldedSections)result.foldedSections=structuredClone(note.foldedSections);if(Array.isArray(note.foldedCode))result.foldedCode=note.foldedCode.filter(key=>typeof key==='string'&&/^[a-z0-9]+:\d+:\d+$/.test(key));if(Array.isArray(note.codeNoWrap))result.codeNoWrap=note.codeNoWrap.filter(key=>typeof key==='string'&&/^[a-z0-9]+:\d+:\d+$/.test(key));if(note.diagramWidths&&typeof note.diagramWidths==='object'&&!Array.isArray(note.diagramWidths)){const widths=Object.entries(note.diagramWidths).filter(([key,val])=>/^[a-z0-9]+:\d+:\d+$/.test(key)&&Number.isFinite(val)&&val>0);if(widths.length)result.diagramWidths=Object.fromEntries(widths.slice(-256).map(([key,val])=>[key,Math.round(val)]));}if(Array.isArray(note.marginalia)){const rows=marginNotes(note.marginalia).map(row=>({id:row.id,from:row.from,to:row.to,text:row.text,quote:typeof row.quote==='string'?row.quote:'',orphaned:row.orphaned===true}));result.marginalia=typeof note.source==='string'&&typeof result.source==='string'?rebaseMarginNotes(rows,note.source,result.source):rows;}return result;}
 
 function normalizeSourceEmbeds(source){
  source=normalizeLiteralCodeFences(source).source;
@@ -19678,7 +19788,7 @@ function mountCanvas(view){
    toggle.title=collapsed?'Expand note card':'Collapse note card';toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-expanded',String(!collapsed));
    summary.textContent=collapsed?(item.text.match(/\S[^\r\n]*/)?.[0].replace(/^#{1,6}\s+/,'').trim()||'Note'):'';summary.title=summary.textContent;
   }
-  const {foldedCode,codeNoWrap,...renderFormatting}=item.formatting||{};
+  const {foldedCode,codeNoWrap,diagramWidths,...renderFormatting}=item.formatting||{};
   const formattingStamp=JSON.stringify(renderFormatting);
   const detailed=nearCards.has(card)&&(detailZoom||card.contains(document.activeElement));
   if(preview&&!preview.hidden&&!detailed){if(preview._source===undefined){$('.canvas-markdown-content',preview).style.minHeight=Math.min(300,Math.max(60,Math.ceil(item.text.length/36)*20))+'px';}const stale=typeof preview._source==='string'&&(preview._source!==item.text||preview._formattingStamp!==formattingStamp);deferCanvasText(card,!stale);}
