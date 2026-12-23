@@ -4239,7 +4239,8 @@ function editorDOMPoint(e) {
     o = editorBlocks[t],
     n = bodyEl(editing).children[t];
   const empty=n.querySelector('[data-code-empty]');
-  if(empty)return {node:empty.parentNode,offset:[...empty.parentNode.childNodes].indexOf(empty)};
+  const emptyBody=empty&&emptyCodeBody(o);
+  if(emptyBody&&e===emptyBody.start)return {node:empty.parentNode,offset:[...empty.parentNode.childNodes].indexOf(empty)};
   let a = Math.max(0, Math.min(e - o.start, o.source.length)),
     i = null,
     s = null;
