@@ -1026,7 +1026,10 @@ test('note toolbar menus follow mouse hover without showing tooltips or stealing
 
   await body.hover();
   await waitForControls('0');
-  await controls.hover({position:{x:1,y:1}});
+  const viewBox=await view.boundingBox();
+  const controlsBox=await controls.boundingBox();
+  assert.ok(viewBox.x-controlsBox.x>=24);
+  await page.mouse.move(viewBox.x-20,viewBox.y+viewBox.height/2);
   await waitForControls('1');
   assert.equal(await menu.isVisible(),false);
   await view.hover();
@@ -1086,4 +1089,33 @@ test('touch still opens note toolbar menus by tapping',async t=>{
   await page.getByRole('menuitem',{name:'Outline',exact:true}).waitFor();
   await doc.tap();
   await page.locator('#menu').waitFor({state:'hidden'});
+});
+
+
+test('mouse movement enables the toolbar reveal on a touch-first device',async t=>{
+  const page=await open(t,{viewport:{width:760,height:840},hasTouch:true,reducedMotion:'reduce'});
+  page.setDefaultTimeout(4500);
+  await page.evaluate(()=>newNote());
+  const doc=page.getByRole('button',{name:'Document options',exact:true});
+  const view=page.getByRole('button',{name:'View options · Write',exact:true});
+  const note=page.getByRole('textbox',{name:'Note body'});
+  const opacity=locator=>locator.evaluate(button=>getComputedStyle(button).opacity);
+
+  assert.equal(await page.evaluate(()=>matchMedia('(any-hover:hover)').matches),false);
+  assert.equal(await opacity(doc),'1');
+  await note.hover();
+  assert.deepEqual(await Promise.all([opacity(view),opacity(doc)]),['0','0']);
+  await doc.hover();
+  const outline=page.getByRole('menuitem',{name:'Outline',exact:true});
+  await outline.hover();
+  assert.deepEqual(await Promise.all([opacity(view),opacity(doc)]),['1','1']);
+  await page.mouse.move(50,700);
+  await page.locator('#menu').waitFor({state:'hidden'});
+  assert.equal(await opacity(doc),'0');
+
+  await doc.tap();
+  await outline.waitFor();
+  await doc.tap();
+  await page.locator('#menu').waitFor({state:'hidden'});
+  assert.equal(await opacity(doc),'1');
 });
