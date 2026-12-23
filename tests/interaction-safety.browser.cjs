@@ -1739,3 +1739,48 @@ test('callouts hide quote markers and support multiline exit and undo',async t=>
  await page.keyboard.press('ControlOrMeta+z');
  assert.equal(await page.evaluate(()=>paneViews.get(pane()).engine.source()),'> [!callout]\n> ');
 });
+
+test('callouts exit when empty and support editable code and centered block math', async t => {
+  const page = await open(t);
+  await page.evaluate(() => newNote());
+  const setSource = (source, at = source.length) => page.evaluate(({source, at}) => {
+    const editor = paneViews.get(pane()).engine;
+    editor.replace(source, {from:0, to:editor.source().length});
+    editor.setSelection({from:at, to:at});
+  }, {source, at});
+  const source = () => page.evaluate(() => paneViews.get(pane()).engine.source());
+  await setSource('> [!callout]\n> ');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('outside');
+  assert.equal(await source(), 'outside');
+
+  const fence = String.fromCharCode(96).repeat(3);
+  const note = '> [!callout]\n> $$\n> y=2\n> $$\n> '+fence+'js\n> let n = 2;\n> '+fence+'\n\nOutside';
+  await setSource(note, note.indexOf('let n') + 5);
+  const code = page.locator('.pane.focused .md-code[data-callout=body]');
+  const math = page.locator('.pane.focused .md-displayMath[data-callout=body]');
+  assert.equal(await code.count(), 1);
+  assert.equal(await math.count(), 1);
+  await page.keyboard.type('x');
+  assert.equal(await source(), note.replace('let n','let nx'));
+  await page.keyboard.press('Enter');
+  assert.match(await source(), /let nx\n>  = 2;/);
+  await setSource(note, note.indexOf('y=2') + 1);
+  assert.equal(await math.evaluate(el => getComputedStyle(el).textAlign), 'center');
+  await page.keyboard.type('x');
+  assert.equal(await source(), note.replace('y=2','yx=2'));
+  assert.equal(await math.locator('.math-widget').count(), 1);
+
+  await setSource('> [!callout]\n> ');
+  await page.keyboard.type('/code');
+  await page.getByRole('option',{name:/Code block/}).click();
+  assert.equal(await code.count(), 1);
+  await setSource('> [!callout]\n> ');
+  await page.keyboard.type('/equation');
+  await page.getByRole('option',{name:/Equation/}).click();
+  await page.locator('#math-source').fill('x^2');
+  await page.locator('input[name=display]').check();
+  await page.locator('#dialog button[type=submit]').click();
+  assert.equal(await math.count(), 1);
+});

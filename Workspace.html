@@ -1146,7 +1146,8 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .source-editor>.editor-block[data-callout=head]:is(.callout-last,.callout-collapsed){border-radius:var(--radius-md)}
 .source-editor>.editor-block[data-callout=body].callout-last{margin-bottom:var(--reading-gap,.85em)}
 .source-editor>.editor-block[data-callout=body]:not(.md-active){color:var(--text)}
-.source-editor>.editor-block[data-callout=body]>.md-marker{display:none!important}
+.source-editor>.editor-block[data-callout=body].md-blockquote>.md-marker,.source-editor .callout-source-prefix{display:none!important}
+.source-editor>.md-code[data-callout=body]{padding-top:44px;padding-bottom:16px}
 .source-editor>.editor-block[data-callout=head].callout-untitled + [data-callout=body]{padding-top:16px}
 .source-editor>.editor-block[data-callout=body].callout-last{padding-bottom:16px}
 .note-reading .editor>.section-hidden.callout-hidden{display:none!important}.note-reading .editor [data-callout=head]>.section-toggle{display:flex!important}
@@ -3673,9 +3674,10 @@ function codeLanguageMenu(button){
  menuAt([{text:codeEl.classList.contains('code-folded')?'Expand code block':'Collapse code block',run:()=>toggleCodeFold(button)},'-',{label:'Code language'},...[...codeLanguageChoices].sort(([a],[b])=>Number(b===current)-Number(a===current)).map(([value,label])=>({text:label+(value===current?' (current)':''),run:()=>setCodeBlockLanguage(block,value)}))],button);
 }
 function setCodeBlockLanguage(block,language){
- const source=editorSource,blockSource=source.slice(block.start,block.start+block.source.length),line=/^([ \t]*)(`{3,}|~{3,})([^\n]*)/.exec(blockSource);
+ const source=editorSource,blockSource=block.token.calloutSource??block.source,line=/^([ \t]*)(`{3,}|~{3,})([^\n]*)/.exec(blockSource);
  if(!line)return;
- const end=block.start+line[0].length,replacement=line[1]+line[2]+String(language||'').trim().slice(0,40),caret=block.start+replacement.length;
+ const quote=block.token.calloutPrefixes?.[0]||'';
+ const end=block.start+quote.length+line[0].length,replacement=quote+line[1]+line[2]+String(language||'').trim().slice(0,40),caret=block.start+replacement.length;
  applyEditorSource(source.slice(0,block.start)+replacement+source.slice(end),{from:caret,to:caret},'action',{structural:true});
  flash('Code language updated.',true);
 }
@@ -3765,7 +3767,32 @@ function containerCodeLines(e, t) {
   return visit([t]), n;
 }
 
-function splitEditorSource(e) {
+function calloutNestedBlock(lines, index) {
+  const first = lines[index].match(/^([ \t]*>[ \t]?)(.*)$/);
+  const opener = first?.[2].trimStart();
+  const fence = opener?.match(/^(`{3,}|~{3,})/);
+  const math = opener?.startsWith('$$') ? '$$' : opener?.startsWith('\\[') ? '\\]' : null;
+  if (!fence && !math) return null;
+  const closingFence = fence && new RegExp('^[ \\t]*' + fence[1][0] + '{' + fence[1].length + ',}[ \\t]*$');
+  const content = [first[2]], prefixes = [first[1]];
+  if (!math || !opener.slice(2).trimEnd().endsWith(math)) {
+    for (let i = index + 1; i < lines.length; i++) {
+      const line = lines[i].match(/^([ \t]*>[ \t]?)(.*)$/);
+      if (!line) break;
+      prefixes.push(line[1]);
+      content.push(line[2]);
+      if ((closingFence && closingFence.test(line[2])) || (math && line[2].trimEnd().endsWith(math))) break;
+    }
+  }
+  const links = editorLinks;
+  let block;
+  try { [block] = splitEditorSource(content.join('\n'), false); }
+  finally { editorLinks = links; }
+  if (block?.token.type !== 'code' && block?.token.type !== 'displayMath') return null;
+  return { ...block, prefixes: prefixes.slice(0, block.source.split('\n').length) };
+}
+
+function splitEditorSource(e, parseCallouts = true) {
   const lines = e.split("\n");
   const lineOffsets = new Array(lines.length);
   let offset = 0;
@@ -3939,6 +3966,19 @@ function splitEditorSource(e) {
 
     const qm = line.match(quoteRe);
     if (qm) {
+      const previous = o.at(-1);
+      const insideCallout = parseCallouts && !calloutHeader(line) &&
+        (previous?.token.callout === 'body' || (previous?.token.type === 'blockquote' && calloutHeader(previous.source)));
+      if (insideCallout) {
+        const nested = calloutNestedBlock(lines, i);
+        if (nested) {
+          const end = i + nested.prefixes.length - 1;
+          o.push({start, source:e.slice(start,lineOffsets[end]+lines[end].length), after:end<lines.length-1?'\n':'',
+            token:{...nested.token,callout:'body',calloutPrefixes:nested.prefixes,calloutSource:nested.source}});
+          i=end+1;
+          continue;
+        }
+      }
       const rest = qm[3] || "";
       const qh = rest.match(/^(#{1,6})(?:[ \t]+|$)/);
       o.push({
@@ -3947,6 +3987,7 @@ function splitEditorSource(e) {
         after: hasNext ? "\n" : "",
         token: attachListContext({
           type: "blockquote",
+          callout: insideCallout && !/^[ \t]*>[ \t]*\[!margin\](?:[ \t]+|$)/i.test(line) ? 'body' : undefined,
           quotePrefix: qm[1] + qm[2],
           quoteBorderPrefix: qm[2],
           quoteDepth: (qm[2].match(/>/g) || []).length,
@@ -3979,7 +4020,7 @@ function splitEditorSource(e) {
     const margin=token.type==='blockquote'&&/^[ \t]*>[ \t]*\[!margin\](?:[ \t]+|$)/i.exec(block.source);
     if(margin){token.marginNote=margin[0];callout=false;}
     else if(head){token.callout='head';token.calloutMarker=head[0].slice(0,head[0].length-head[2].length);callout=true;}
-    else if(callout&&token.type==='blockquote')token.callout='body';
+    else if(callout&&(token.type==='blockquote'||token.calloutPrefixes))token.callout='body';
     else callout=false;
   }
   return o;
@@ -3991,6 +4032,31 @@ function quotedListHTML(text,start){
  const task=match[4]?'<input data-md-preview contenteditable="false" type="checkbox" aria-label="Checklist item" data-task-pos="'+(start+match[0].indexOf('[')+1)+'" '+(match[5].toLowerCase()==='x'?'checked':'')+'>':'';
  return '<span class="md-inline md-list-line'+(task?' md-task-line':'')+'" style="--indent:'+indentCols(match[1])+'ch" data-bullet="'+esc(/\d/.test(match[2])?match[2]:'•')+'">'+marker(match[0])+task+inlineSource(text.slice(match[0].length))+'</span>';
 }
+function renderCalloutNestedSource(element, block) {
+  const {calloutSource, calloutPrefixes} = block.token;
+  element.innerHTML = editorBlockHTML({...block, source:calloutSource});
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+    acceptNode: node => node.parentElement.closest('[data-md-preview]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+  });
+  const nodes = [];
+  let offset = 0;
+  while (walker.nextNode()) {
+    nodes.push({node:walker.currentNode, offset});
+    offset += walker.currentNode.length;
+  }
+  const points = [0, ...Array.from(calloutSource.matchAll(/\n/g), match => match.index + 1)];
+  let index = nodes.length - 1;
+  for (let i = points.length - 1; i >= 0; i--) {
+    while (index >= 0 && nodes[index].offset > points[i]) index--;
+    const prefix = document.createElement('span');
+    prefix.className = 'md-marker callout-source-prefix';
+    prefix.textContent = calloutPrefixes[i];
+    const entry = nodes[index];
+    if (entry) entry.node.splitText(points[i] - entry.offset).before(prefix);
+    else element.prepend(prefix);
+  }
+}
+
 function editorBlockHTML(e) {
   const t = e.source,
     o = e.token;
@@ -4113,7 +4179,7 @@ function editorSelection() {
 
 function isEditorMarkerHidden(block, marker) {
   if (!marker.firstChild) return true;
-  if(block.dataset.callout==='body'&&marker.parentElement===block)return true;
+  if(marker.classList.contains('callout-source-prefix')||(block.dataset.callout==='body'&&block.classList.contains('md-blockquote')&&marker.parentElement===block))return true;
   if (marker.parentElement?.classList.contains("md-highlight")) return true;
   const inline = marker.closest(".md-inline");
   if (inline) return !(inline.classList.contains("md-inline-active") && marker.parentElement === inline);
@@ -4253,6 +4319,26 @@ function calloutDeletionRange(blocks,range){
 }
 function calloutKeyEdit(blocks,index,range,inputType){
  const block=blocks[index];if(!block||block.token.callout!=='body'||range.from!==range.to)return null;
+ if(block.token.calloutPrefixes){
+  const offset=range.from-block.start;
+  const lineStart=offset>0?block.source.lastIndexOf('\n',offset-1)+1:0;
+  const prefix=/^[ \t]*>[ \t]?/.exec(block.source.slice(lineStart))?.[0]||'> ';
+  const contentStart=block.start+lineStart+prefix.length;
+  const pos=Math.max(range.from,contentStart);
+  if(inputType==='insertParagraph'&&block.token.type==='code'&&offset===block.source.length){
+   const fence=block.token.calloutSource.match(/^[ \t]*(\x60{3,}|~{3,})[^\n]*$/);
+   if(fence)return {from:pos,to:pos,text:'\n'+prefix+'\n'+prefix+fence[1],caret:pos+1+prefix.length};
+  }
+  if(inputType==='insertParagraph'||inputType==='insertLineBreak')return {from:pos,to:pos,text:'\n'+prefix};
+  if(inputType==='deleteContentBackward'&&range.from<=contentStart){
+   return lineStart ? {from:block.start+lineStart-1,to:contentStart,text:''} : {from:range.from,to:range.from,text:''};
+  }
+  if(inputType==='deleteContentForward'){
+   const next=/^\n[ \t]*>[ \t]?/.exec(block.source.slice(offset));
+   if(next)return {from:range.from,to:range.from+next[0].length,text:''};
+  }
+  return null;
+ }
  const prefix=/^[ \t]*>[ \t]?/.exec(block.source);if(!prefix)return null;
  let first=index;while(first>0&&blocks[first].token.callout!=='head')first--;
  if(blocks[first]?.token.callout!=='head')return null;
@@ -4267,6 +4353,7 @@ function calloutKeyEdit(blocks,index,range,inputType){
  if(inputType==='insertParagraph'){
   const hasOtherContent=blocks.slice(first+1,last+1).some((item,i)=>first+1+i!==index&&item.source.replace(/^[ \t]*>[ \t]?/,'').trim());
   if(empty&&index===last&&(hasOtherContent||index>first+1)){
+   if(!hasOtherContent&&!calloutHeader(blocks[first].source)?.[2]?.trim())return {from:blocks[first].start,to:end,text:''};
    const previous=blocks[index-1];return {from:previous.start+previous.source.length,to:end,text:'\n\n'};
   }
   return {from:pos,to:pos,text:'\n'+prefix[0]};
@@ -4487,11 +4574,28 @@ function format(e) {
       to: a
     });
   } else "code" === e ? insertCodeBlock(t,o) : "math" === e ? askText("Insert equation", "LaTeX; use $$ or \\[ \\] for display", "", e => {
-    (e = e.trim()) && replaceEditorText(e.startsWith("$") || e.startsWith("\\(") || e.startsWith("\\[") ? e : "$" + e + "$", sourceSavedRange || t);
+    const equation=e.trim();
+    if(!equation)return;
+    const selection=sourceSavedRange||t,block=editorBlocks[editorBlockAt(selection.from)];
+    if(block?.token.callout==='body'&&block.token.type==='blockquote'&&/^(?:\$\$|\\\[)/.test(equation)){
+      insertCalloutBlock(equation,selection);
+    }else{
+      replaceEditorText(/^(?:\$|\\\(|\\\[)/.test(equation)?equation:'$'+equation+'$',selection);
+    }
   }) : "link" === e ? askText("Insert link", "URL", "https://", e => {
     safeURL(e) && replaceEditorText("[" + (o || "Link") + "](" + e + ")", sourceSavedRange || t);
   }) : "note-link" === e ? chooseNoteLink() : "image" === e && chooseMedia();
   rememberRange();
+}
+
+function insertCalloutBlock(markdown, selection) {
+  const block = editorBlocks[editorBlockAt(selection.from)];
+  const prefix = block.source.match(/^[ \t]*>[ \t]?/)[0];
+  const start = block.start + prefix.length;
+  const before = selection.from > start ? '\n' + prefix : '';
+  const fenced = markdown.trim().replace(/\n/g, '\n' + prefix);
+  const from = Math.max(start, selection.from);
+  replaceEditorText(before + fenced + '\n' + prefix, {from, to: Math.max(from, selection.to)});
 }
 
 function insertCodeBlock(selection,selectedText){
@@ -4503,6 +4607,11 @@ function insertCodeBlock(selection,selectedText){
   }
  }
  const body=selectedText||'Write code here',fence='`'.repeat(literalCodeFenceLength(body,'`',3));
+ const callout=editorBlocks[editorBlockAt(from)];
+ if(callout?.token.callout==='body'&&callout.token.type==='blockquote'){
+  insertCalloutBlock(fence+'\n'+body+'\n'+fence,{from,to});
+  return;
+ }
  const before=editorSource.slice(0,from),after=editorSource.slice(to);
  const prefix=before&&!before.endsWith('\n')?'\n':'',suffix=after&&!after.startsWith('\n')?'\n':'';
  const inserted=prefix+fence+'\n'+body+'\n'+fence+suffix,position=from+inserted.length;
@@ -4532,7 +4641,7 @@ function handleEditorInput(e) {
   justIndented = false;
   const t = editorSelection();
   const calloutEdit=calloutKeyEdit(editorBlocks,editorBlockAt(t.from),t,e.inputType);
-  if(calloutEdit){e.preventDefault();if(calloutEdit.from!==calloutEdit.to||calloutEdit.text)replaceEditorText(calloutEdit.text,{from:calloutEdit.from,to:calloutEdit.to});return;}
+  if(calloutEdit){e.preventDefault();if(calloutEdit.from!==calloutEdit.to||calloutEdit.text)replaceEditorText(calloutEdit.text,{from:calloutEdit.from,to:calloutEdit.to});if(calloutEdit.caret!=null)setEditorSelection({from:calloutEdit.caret,to:calloutEdit.caret});return;}
   const highlightDelete=highlightCaretDeletion(t,e.inputType);
   if(highlightDelete){e.preventDefault();if(highlightDelete.from!==highlightDelete.to)replaceEditorText('',highlightDelete);return;}
   if ((e.inputType === "deleteContentBackward" || e.inputType === "deleteContentForward") && deleteHorizontalRule(t, e.inputType === "deleteContentBackward")) {
@@ -4920,7 +5029,8 @@ function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=nu
     if(t.token.callout)o.dataset.callout=t.token.callout;
     if(t.token.marginNote)o.dataset.marginNote='true';
     if (bIndent > 0) { o.style.setProperty("--block-indent", bIndent + "ch"); o.dataset.indented = "true"; }
-    o.innerHTML = editorBlockHTML(t), p.append(o);
+    if(t.token.calloutPrefixes)renderCalloutNestedSource(o,t);else o.innerHTML = editorBlockHTML(t);
+     p.append(o);
     if(t.token.type==='table')observeTableEdges(o);
   }
   o.insertBefore(p, d);
@@ -6340,7 +6450,12 @@ function growMarkdownTable(block, axis) {
  root.addEventListener('click',e=>{const fold=e.target.closest('.code-fold');if(fold){e.preventDefault();e.stopImmediatePropagation();codeLanguageMenu(fold);return;}const wrap=e.target.closest('.code-wrap');if(wrap){e.preventDefault();e.stopImmediatePropagation();toggleCodeBlockWrap(wrap.closest('[data-code-fold-key]'));return;}const button=e.target.closest('[data-code-copy]');if(button){e.preventDefault();e.stopImmediatePropagation();const block=editorBlocks[+button.closest('[data-md-block]').dataset.mdBlock];if(block?.token.type==='code')copyCodeText(block.token.text,button);return;}const section=e.target.closest('[data-section-toggle]'),grow=e.target.closest('[data-table-grow]');if(!section&&!grow)return;e.preventDefault();e.stopImmediatePropagation();if(section)toggleSection(section);else growTable(grow);},true);
 
  mayFocus=false;renderEditor({from:0,to:0});mayFocus=true;model.source=editorSource;rememberSourceNote(model);scheduleHTML();
- const api={root,model,historyKey:key,remember:rememberRange,setSelection:selection=>{mayFocus=true;setEditorSelection(selection);},selection:editorSelection,source:()=>editorSource,replace:(text,selection)=>replaceEditorText(text,selection||sourceSavedRange||editorSelection()),insertHTML:html=>replaceEditorText(htmlToSource(html,model),sourceSavedRange||editorSelection()),command,onKey,onPaste,quietLinkRange,save:snapshotMedia,undo:redo=>undoEditor(redo),editEquation,removeMedia,setCaption,sourceRange,revealMatch,replaceMatches,documentHeadings,jumpToHeading,reorderSection,setReadOnly,isReadOnly:()=>readOnly,blockIndex:editorBlockAt,imageItem,placeImages,imageDropBoundary,positionImage,separateImage,alignRowImage,equalImages,resizeImageRow,contextTable,chooseMenu,showMenu:updateSlash,focus:end=>setEditorSelection({from:end?editorSource.length:0,to:end?editorSource.length:0}),checkTask,receive:(source,record=false)=>{const metadataChanged=lastMediaStamp!==mediaStamp();if(source===editorSource&&!metadataChanged)return;if(record&&source!==editorSource){sourceHistoryPull();const before=editorFrame();recordEditorFrame(before,{...before,source});editorLastKind='';sourceHistoryPush();}const previous=editorSource,ownsFocus=document.activeElement===root;
+ const api={root,model,historyKey:key,remember:rememberRange,setSelection:selection=>{mayFocus=true;setEditorSelection(selection);},selection:editorSelection,source:()=>editorSource,replace:(text,selection)=>replaceEditorText(text,selection||sourceSavedRange||editorSelection()),insertHTML:html=>{
+  const source=htmlToSource(html,model),selection=sourceSavedRange||editorSelection();
+  const block=editorBlocks[editorBlockAt(selection.from)];
+  if(block?.token.callout==='body'&&block.token.type==='blockquote'&&/^(?:\$\$|\\\[)/.test(source.trimStart()))insertCalloutBlock(source,selection);
+  else replaceEditorText(source,selection);
+ },command,onKey,onPaste,quietLinkRange,save:snapshotMedia,undo:redo=>undoEditor(redo),editEquation,removeMedia,setCaption,sourceRange,revealMatch,replaceMatches,documentHeadings,jumpToHeading,reorderSection,setReadOnly,isReadOnly:()=>readOnly,blockIndex:editorBlockAt,imageItem,placeImages,imageDropBoundary,positionImage,separateImage,alignRowImage,equalImages,resizeImageRow,contextTable,chooseMenu,showMenu:updateSlash,focus:end=>setEditorSelection({from:end?editorSource.length:0,to:end?editorSource.length:0}),checkTask,receive:(source,record=false)=>{const metadataChanged=lastMediaStamp!==mediaStamp();if(source===editorSource&&!metadataChanged)return;if(record&&source!==editorSource){sourceHistoryPull();const before=editorFrame();recordEditorFrame(before,{...before,source});editorLastKind='';sourceHistoryPush();}const previous=editorSource,ownsFocus=document.activeElement===root;
  const position={selection:{...editorCursor}};
  editorSource=source;mayFocus=false;renderEditor(editorCursor,metadataChanged?undefined:previous);mayFocus=true;
  if(ownsFocus&&source===previous)api.restorePosition(position,true);
