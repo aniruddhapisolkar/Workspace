@@ -2197,12 +2197,12 @@ test('image Fit animates zoom and position together from a panned view',async t=
  });
  const initial=await metrics();
  for(let i=0;i<5;i++)await toolbar.getByRole('button',{name:'Zoom in'}).click();
- await page.waitForTimeout(700);
+ await page.waitForTimeout(1500);
  await stage.evaluate(el=>{el.scrollLeft=el.scrollWidth;el.scrollTop=el.scrollHeight;});
  const before=await metrics();
  await toolbar.getByRole('button',{name:'Fit to pane'}).click();
  await page.waitForTimeout(60);const middle=await metrics();
- await page.waitForTimeout(700);const end=await metrics();
+ await page.waitForTimeout(1500);const end=await metrics();
  assert.ok(middle.w<before.w&&middle.w>end.w);
  assert.ok(Math.abs(middle.x-middle.vx)<Math.abs(before.x-before.vx));
  assert.ok(Math.abs(middle.y-middle.vy)<Math.abs(before.y-before.vy));
