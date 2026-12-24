@@ -1887,6 +1887,20 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){.image-drop-overlay{transition:width 90ms ease-out,left 70ms ease-out}}
 .canvas-nav .ws-toolbar-overflow span{display:none}.canvas-nav .ws-toolbar-overflow{padding-inline:5px}
 .cal-time-axis,.cal-time-headings .cal-time-corner{position:sticky;left:0;background:var(--bg);z-index:5}
+/* Custom number controls keep the native input and its keyboard semantics. */
+.number-stepper{position:relative;display:inline-flex;vertical-align:middle;width:100%;min-width:0}
+dialog .number-stepper input[type=number]{width:100%!important;min-width:0;padding-right:28px!important;appearance:textfield;-moz-appearance:textfield}
+.number-stepper input[type=number]::-webkit-inner-spin-button,.number-stepper input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.number-stepper-controls{position:absolute;inset:2px 3px 2px auto;display:flex;flex-direction:column;width:22px;z-index:1}
+dialog .number-stepper-controls button{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;min-height:0;width:100%;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
+dialog .number-stepper-controls button:hover{background:var(--hover);color:var(--text)}
+.number-stepper-controls svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.number-stepper:has(input:disabled) .number-stepper-controls,.number-stepper:has(input[readonly]) .number-stepper-controls{opacity:.4;pointer-events:none}
+.dialog-row>.number-stepper{width:130px;flex:none}
+dialog .repeat-interval>.number-stepper{width:5em;flex:none}
+.cal-form-pair .number-stepper,.crop-fields .number-stepper{margin-top:4px}
+.cal-form-pair .number-stepper input,.crop-fields .number-stepper input{margin-top:0}
+.image-radius-fields .number-stepper{width:76px;flex:none}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -20709,6 +20723,35 @@ function wireCustomTimePickers(root){
   input.after(wrap);wrap.append(input,button,panel);display();
  }
 }
+function wireNumberSteppers(root){
+ for(const input of root.querySelectorAll('input[type=number]')){
+  if(input.parentElement?.classList.contains('number-stepper'))continue;
+  const wrap=document.createElement('span'),controls=document.createElement('span');
+  wrap.className='number-stepper';controls.className='number-stepper-controls';controls.setAttribute('aria-hidden','true');
+  input.before(wrap);wrap.append(input,controls);
+  for(const direction of [1,-1]){
+   const button=document.createElement('button');button.type='button';button.tabIndex=-1;
+   button.innerHTML=direction===1?'<svg viewBox="0 0 16 16"><path d="M3 10.5 8 5.5l5 5"/></svg>':'<svg viewBox="0 0 16 16"><path d="M3 5.5 8 10.5l5-5"/></svg>';
+   let timer=0,interval=0;
+   const stop=()=>{clearTimeout(timer);clearInterval(interval);timer=interval=0;};
+   const step=()=>{
+    if(!input.isConnected||input.matches(':disabled,[readonly]')){stop();return;}
+    const before=input.value;
+    try{direction===1?input.stepUp():input.stepDown();}catch{return;}
+    if(input.value!==before){input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+   };
+   button.addEventListener('pointerdown',event=>{
+    if(event.button!==0||input.matches(':disabled,[readonly]'))return;
+    event.preventDefault();input.focus({preventScroll:true});step();
+    button.setPointerCapture(event.pointerId);
+    timer=setTimeout(()=>{interval=setInterval(step,85);},450);
+   });
+   for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,stop);
+   button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(event.detail===0)step();});
+   controls.append(button);
+  }
+ }
+}
 function wireDurationPresets(dialog){
  for(const input of dialog.querySelectorAll('input[type=number][name="duration"],input[type=number][name$="-duration"]')){
   const host=input.closest('.cal-form-pair');if(!host)continue;
@@ -20723,7 +20766,7 @@ function showDialog(title,body,submit=null,label='Save',className=''){const acti
  if(form.getAttribute('aria-busy')==='true')return;
  const values=new FormData(form);form.setAttribute('aria-busy','true');
  try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}
- finally{form.removeAttribute('aria-busy');}}};wireDurationPresets(d);wireCustomTimePickers(d);d.showModal();
+ finally{form.removeAttribute('aria-busy');}}};wireDurationPresets(d);wireCustomTimePickers(d);wireNumberSteppers(d);d.showModal();
  const first=[...d.querySelectorAll('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary')].find(field=>!field.matches(':disabled,[readonly],[inert]')&&!field.closest('[inert]')&&field.getClientRects().length);
  const heading=$('#dialog-title',d);heading.tabIndex=-1;
  (first||heading).focus({preventScroll:true});return d;}
@@ -24817,7 +24860,7 @@ function calendarRehearsalDialog(w,key){
  const tasks=calendarTimeTasks(key,w).filter(task=>task.depth===0),d=showDialog('Rehearse day plan','<p class="quiet-context">Adjust several tasks against a draft. Nothing changes until you apply the whole plan.</p><div class="cal-rehearsal-edit"></div><div class="cal-rehearsal-preview" aria-live="polite"></div>',()=>{},'Apply plan','cal-rehearsal-dialog'),editor=$('.cal-rehearsal-edit',d),preview=$('.cal-rehearsal-preview',d),submit=$('button[type=submit]',d);
  submit.disabled=true;const inputs=new Map();
  for(const task of tasks){
-  const id=calendarBlockId(task),row=calElement('div','cal-rehearsal-row'),name=calElement('span','cal-rehearsal-name',task.text),date=document.createElement('input'),start=document.createElement('input'),duration=document.createElement('input');date.type='date';date.value=key;date.min='1000-01-01';date.max='9999-12-31';date.disabled=!!task.rule;date.title=task.rule?'Recurring occurrence dates stay unchanged':'Destination date';start.type='time';start.step='60';start.value=validCalendarTimeBlock(task.timeBlock)?calendarTimeLabel(task.timeBlock.start):'';start.title='Start time; clear for any time';duration.type='number';duration.min='1';duration.max='1440';duration.step='1';duration.value=validCalendarTimeBlock(task.timeBlock)?task.timeBlock.end-task.timeBlock.start:60;duration.title='Duration in minutes';duration.setAttribute('aria-label','Duration in minutes for '+task.text);date.setAttribute('aria-label','Date for '+task.text);start.setAttribute('aria-label','Start time for '+task.text);const minutes=calElement('label','rehearsal-duration');minutes.append(duration,'min');row.append(name,date,start,minutes);editor.append(row);wireCustomTimePickers(row);inputs.set(id,{date,start,duration});
+  const id=calendarBlockId(task),row=calElement('div','cal-rehearsal-row'),name=calElement('span','cal-rehearsal-name',task.text),date=document.createElement('input'),start=document.createElement('input'),duration=document.createElement('input');date.type='date';date.value=key;date.min='1000-01-01';date.max='9999-12-31';date.disabled=!!task.rule;date.title=task.rule?'Recurring occurrence dates stay unchanged':'Destination date';start.type='time';start.step='60';start.value=validCalendarTimeBlock(task.timeBlock)?calendarTimeLabel(task.timeBlock.start):'';start.title='Start time; clear for any time';duration.type='number';duration.min='1';duration.max='1440';duration.step='1';duration.value=validCalendarTimeBlock(task.timeBlock)?task.timeBlock.end-task.timeBlock.start:60;duration.title='Duration in minutes';duration.setAttribute('aria-label','Duration in minutes for '+task.text);date.setAttribute('aria-label','Date for '+task.text);start.setAttribute('aria-label','Start time for '+task.text);const minutes=calElement('label','rehearsal-duration');minutes.append(duration,'min');row.append(name,date,start,minutes);editor.append(row);wireCustomTimePickers(row);wireNumberSteppers(row);inputs.set(id,{date,start,duration});
  }
  if(!tasks.length)editor.append(calElement('p','quiet-context','No tasks on this day.'));
  let plan=null;

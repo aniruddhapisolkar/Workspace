@@ -19,6 +19,74 @@ async function open(t,options={}){
   return page;
 }
 
+test('number chevrons preserve input behavior, limits, events and keyboard access',async t=>{
+  const page=await open(t);
+  await page.evaluate(()=>{
+    showDialog('Numbers','<label>Minutes<input type="number" id="step-test" name="minutes" min="15" max="60" step="15" value="30"></label><label>Disabled<input type="number" id="step-disabled" disabled value="1"></label><label>Read only<input type="number" id="step-readonly" readonly value="2"></label>');
+    const input=document.querySelector('#step-test');window.stepEvents=[];
+    for(const name of ['input','change'])input.addEventListener(name,()=>window.stepEvents.push(name));
+  });
+  const input=page.locator('#step-test'),control=input.locator('..');
+  assert.equal(await input.getAttribute('type'),'number');
+  assert.equal(await control.locator('button').count(),2);
+  await control.locator('button').nth(0).click();
+  assert.equal(await input.inputValue(),'45');
+  assert.deepEqual(await page.evaluate(()=>window.stepEvents),['input','change']);
+  await control.locator('button').nth(0).click();
+  await control.locator('button').nth(0).click();
+  assert.equal(await input.inputValue(),'60');
+  await control.locator('button').nth(1).click();
+  assert.equal(await input.inputValue(),'45');
+  await input.focus();await page.keyboard.press('ArrowDown');
+  assert.equal(await input.inputValue(),'30');
+  assert.equal(await page.evaluate(()=>new FormData(document.querySelector('#dialog form')).get('minutes')),'30');
+  await page.evaluate(()=>{document.querySelector('#step-disabled').parentElement.querySelector('button').click();document.querySelector('#step-readonly').parentElement.querySelector('button').click();});
+  assert.equal(await page.locator('#step-disabled').inputValue(),'1');
+  assert.equal(await page.locator('#step-readonly').inputValue(),'2');
+  await page.evaluate(()=>{const row=document.createElement('div');row.innerHTML='<input id="dynamic-number" type="number" value="5">';document.querySelector('#dialog form').append(row);wireNumberSteppers(row);wireNumberSteppers(row);});
+  const dynamic=page.locator('#dynamic-number'),dynamicButtons=dynamic.locator('..').locator('button');assert.equal(await dynamicButtons.count(),2);
+  await dynamicButtons.first().click();assert.equal(await dynamic.inputValue(),'6');
+  const box=await dynamicButtons.first().boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(650);await page.mouse.up();
+  assert.ok(Number(await dynamic.inputValue())>=8);
+});
+
+test('settings number chevrons fit the field and change the text size',async t=>{
+  const page=await open(t,{viewport:{width:390,height:800}});
+  await page.evaluate(()=>settingsDialog());
+  const input=page.locator('#font-setting'),controls=input.locator('..').locator('.number-stepper-controls');
+  const bounds=await input.evaluate(el=>{const i=el.getBoundingClientRect(),b=el.parentElement.querySelector('.number-stepper-controls').getBoundingClientRect();return {inside:b.left>=i.left&&b.right<=i.right&&b.top>=i.top&&b.bottom<=i.bottom};});
+  assert.equal(bounds.inside,true);
+  const before=Number(await input.inputValue());
+  await controls.locator('button').first().click();
+  assert.equal(Number(await input.inputValue()),before+1);
+  assert.equal(await page.evaluate(()=>settings().fontSize),before+1);
+});
+
+test('number controls work in image and calendar dialogs, including dynamic rows',async t=>{
+  const page=await open(t,{viewport:{width:600,height:800}});
+  await page.evaluate(()=>openImageRadiusDialog({initial:25}));
+  const radius=page.locator('.image-radius-fields input[type=number]');
+  await radius.locator('..').locator('button').first().click();
+  assert.equal(await radius.inputValue(),'26');
+  assert.equal(await page.locator('.image-radius-fields input[type=range]').inputValue(),'26');
+  await page.evaluate(()=>calendarSettingsDialog());
+  await page.locator('input[name=capacity]').check();
+  const breaks=page.locator('input[name=breaks]');
+  const before=Number(await breaks.inputValue());
+  await breaks.locator('..').locator('button').first().click();
+  assert.equal(Number(await breaks.inputValue()),before+1);
+  await page.evaluate(()=>{
+    const w=workspace(),key='2027-01-04';
+    storeCalendarTasks(key,[{id:'stepper-task',depth:0,text:'Review',done:false,timeBlock:{start:600,end:660}}],w);
+    calendarRehearsalDialog(w,key);
+  });
+  const duration=page.getByLabel('Duration in minutes for Review');
+  assert.equal(await duration.locator('..').locator('button').count(),2);
+  await duration.locator('..').locator('button').first().click();
+  assert.equal(await duration.inputValue(),'61');
+});
+
 test('conflict reload offers Cancel first and retains unsaved text',async t=>{
   const page=await open(t);
   await page.evaluate(()=>{
