@@ -51,16 +51,18 @@ test('number chevrons preserve input behavior, limits, events and keyboard acces
   assert.ok(Number(await dynamic.inputValue())>=8);
 });
 
-test('settings number chevrons fit the field and change the text size',async t=>{
+test('settings number stepper fits cleanly and changes the text size',async t=>{
   const page=await open(t,{viewport:{width:390,height:800}});
   await page.evaluate(()=>settingsDialog());
-  const input=page.locator('#font-setting'),controls=input.locator('..').locator('.number-stepper-controls');
-  const bounds=await input.evaluate(el=>{const i=el.getBoundingClientRect(),b=el.parentElement.querySelector('.number-stepper-controls').getBoundingClientRect();return {inside:b.left>=i.left&&b.right<=i.right&&b.top>=i.top&&b.bottom<=i.bottom};});
-  assert.equal(bounds.inside,true);
+  const input=page.locator('#font-setting'),wrap=input.locator('..');
+  const bounds=await wrap.evaluate(el=>{const r=el.getBoundingClientRect(),btns=[...el.querySelectorAll('button')];return {count:btns.length,inside:btns.every(b=>{const br=b.getBoundingClientRect();return br.left>=r.left&&br.right<=r.right&&br.top>=r.top&&br.bottom<=r.bottom;})};});
+  assert.deepEqual(bounds,{count:2,inside:true});
   const before=Number(await input.inputValue());
-  await controls.locator('button').first().click();
+  await wrap.locator('[data-font-step="1"]').click();
   assert.equal(Number(await input.inputValue()),before+1);
   assert.equal(await page.evaluate(()=>settings().fontSize),before+1);
+  await wrap.locator('[data-font-step="-1"]').click();
+  assert.equal(Number(await input.inputValue()),before);
 });
 
 test('number controls work in image and calendar dialogs, including dynamic rows',async t=>{
