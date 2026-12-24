@@ -18178,7 +18178,7 @@ function mountCanvas(view){
  const fitSelection=$('.canvas-fit-selection',chrome),zoomLabel=$('.canvas-zoom',chrome);
  const floatingBar=document.createElement('div');floatingBar.className='canvas-floating-bar';
  floatingBar.setAttribute('role','toolbar');floatingBar.setAttribute('aria-label','Selection actions');floatingBar.hidden=true;
- floatingBar.innerHTML='<div class="canvas-selection-tools" hidden><output aria-live="polite"></output><button type="button" class="canvas-group-selection" title="Group selection · Ctrl/⌘ G">Group</button><button type="button" class="canvas-ungroup-selection" title="Ungroup selection · Ctrl/⌘ Shift G">Ungroup</button><button type="button" class="canvas-connect-selection" title="Connect two selected elements">Connect</button><button type="button" class="canvas-arrange-selection" aria-haspopup="menu">Arrange…</button><button type="button" class="canvas-frameless-selection" aria-pressed="false" title="Toggle card frame">Frameless</button>'+canvasButton('key','Lock positions','canvas-lock-selection')+canvasButton('copy','Duplicate selection','canvas-duplicate-selection')+canvasButton('trash','Delete selection · Del','canvas-delete-selection')+'</div><div class="canvas-connector-tools" hidden><button type="button" class="canvas-edge-label-btn" title="Add or edit connector label">Add label</button><button type="button" class="canvas-edge-reset" title="Reset manual bend">Reset bend</button><button type="button" class="canvas-edge-flip" title="Reverse connector direction">Flip</button><button type="button" class="canvas-edge-select-cards">Select cards</button>'+canvasButton('trash','Delete connector · Del','canvas-edge-delete')+'</div>';
+ floatingBar.innerHTML='<div class="canvas-selection-tools" hidden><output aria-live="polite"></output><button type="button" class="canvas-group-selection" title="Group selection · Ctrl/⌘ G">Group</button><button type="button" class="canvas-ungroup-selection" title="Ungroup selection · Ctrl/⌘ Shift G">Ungroup</button><button type="button" class="canvas-connect-selection" title="Connect two selected elements">Connect</button><button type="button" class="canvas-arrange-selection" aria-haspopup="menu">Arrange…</button><button type="button" class="canvas-frameless-selection" aria-pressed="false" title="Toggle card frame">Frameless</button>'+canvasButton('key','Lock positions','canvas-lock-selection')+canvasButton('copy','Duplicate selection','canvas-duplicate-selection')+canvasButton('trash','Delete selection · Del','canvas-delete-selection')+'</div><div class="canvas-connector-tools" hidden><button type="button" class="canvas-edge-label-btn" title="Add or edit connector label">Add label</button><button type="button" class="canvas-edge-flip" title="Reverse connector direction">Flip</button><button type="button" class="canvas-edge-select-cards">Select cards</button>'+canvasButton('trash','Delete connector · Del','canvas-edge-delete')+'</div>';
  surface.append(floatingBar);
  floatingBar.addEventListener('wheel',event=>{
   if(event.ctrlKey||event.metaKey||floatingBar.scrollWidth<=floatingBar.clientWidth)return;
@@ -18212,7 +18212,7 @@ function mountCanvas(view){
  lockButton.onclick=()=>{const chosen=items.filter(item=>selected.has(item));if(chosen.length)setCanvasLocks(w,n,chosen,!chosen.every(item=>item.locked));};
  duplicateButton.onclick=()=>duplicateSelection(items.filter(item=>selected.has(item)));
  deleteButton.onclick=()=>deleteSelection();
- const edgeLabelButton=$('.canvas-edge-label-btn',connectorTools),edgeResetButton=$('.canvas-edge-reset',connectorTools),edgeFlipButton=$('.canvas-edge-flip',connectorTools),edgeSelectCardsButton=$('.canvas-edge-select-cards',connectorTools),edgeDeleteButton=$('.canvas-edge-delete',connectorTools);
+ const edgeLabelButton=$('.canvas-edge-label-btn',connectorTools),edgeFlipButton=$('.canvas-edge-flip',connectorTools),edgeSelectCardsButton=$('.canvas-edge-select-cards',connectorTools),edgeDeleteButton=$('.canvas-edge-delete',connectorTools);
  edgeDeleteButton.dataset.danger='true';
  const svgElement=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
  const edgeLayer=svgElement('svg'),edgeLabelsLayer=document.createElement('div'),edgeHandles=svgElement('svg');
@@ -18654,14 +18654,12 @@ function mountCanvas(view){
   selectConnection(edge,false);
   menuAt([
    {text:edge.label?.trim()?'Edit label…':'Add label…',icon:'edit',run:()=>editEdgeLabel(edge)},
-   {text:'Reset route',disabled:!edge.via,run:()=>changeCanvasEdges(w,n,n.canvas.edges.map(item=>item===edge?{...item,via:undefined}:item))},
    {text:'Flip direction',run:()=>flipConnection(edge)},
    {text:'Select connected cards',run:()=>{setSelection(items.filter(item=>item.id===edge.from||item.id===edge.to));surface.focus({preventScroll:true});}},
    '-',{text:'Delete connector',icon:'trash',danger:true,run:()=>{deleteSelection();surface.focus({preventScroll:true});}}
   ],anchor);
  }
  edgeLabelButton.onclick=()=>{const edge=(n.canvas.edges||[]).find(item=>item.id===selectedEdge);if(edge)editEdgeLabel(edge);};
- edgeResetButton.onclick=()=>{const edge=(n.canvas.edges||[]).find(item=>item.id===selectedEdge);if(edge?.via)changeCanvasEdges(w,n,n.canvas.edges.map(item=>item===edge?{...item,via:undefined}:item));};
  edgeFlipButton.onclick=()=>{const edge=(n.canvas.edges||[]).find(item=>item.id===selectedEdge);if(edge)flipConnection(edge);};
  edgeSelectCardsButton.onclick=()=>{const edge=(n.canvas.edges||[]).find(item=>item.id===selectedEdge);if(edge){setSelection(items.filter(item=>item.id===edge.from||item.id===edge.to));surface.focus({preventScroll:true});}};
  edgeDeleteButton.onclick=()=>deleteSelection();
@@ -18716,6 +18714,7 @@ function mountCanvas(view){
    if(!nodes){
     const line=svgElement('path'),hit=svgElement('path');line.setAttribute('class','canvas-edge-line');hit.setAttribute('class','canvas-edge-hit');
     hit.onpointerdown=event=>{if(spaceHeld){startDrag(event,null,surface);return;}if(event.button!==0)return;event.preventDefault();event.stopPropagation();selectConnection(nodes.edge);startLineDrag(event,'edge-body',{edge:nodes.edge});};
+    hit.ondblclick=event=>{event.preventDefault();event.stopPropagation();if(nodes.edge.via)changeCanvasEdges(w,n,(n.canvas.edges||[]).map(item=>item===nodes.edge?{...item,via:undefined}:item));};
     hit.oncontextmenu=event=>{event.preventDefault();event.stopPropagation();connectionMenu(nodes.edge,event);};
     hit.onkeydown=event=>{
      if(!['Enter',' ','ContextMenu'].includes(event.key)&&!(event.key==='F10'&&event.shiftKey))return;
@@ -18944,7 +18943,6 @@ function mountCanvas(view){
   lockButton.title=allLocked?'Unlock positions':'Lock positions';
   lockButton.setAttribute('aria-label',lockButton.title);
   if(edge){
-   edgeResetButton.disabled=!edge.via;
    edgeLabelButton.textContent=edge.label?.trim()?'Edit label':'Add label';
   }
   fitSelection.disabled=!hasSelection;fitSelection.hidden=!hasSelection;queueCanvasChrome();
