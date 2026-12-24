@@ -23845,7 +23845,7 @@ function storageBreakdown(w){
 }
 function formatStorageBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(n<10240?1:0)+' KB';if(n<1073741824)return (n/1048576).toFixed(n<10485760?1:0)+' MB';return (n/1073741824).toFixed(1)+' GB';}
 function storageHealthHTML(){
- return '<div class="storage-health"><strong>Local storage</strong><div id="storage-estimate" aria-live="polite">Checking browser estimate…</div><div class="storage-breakdown"><div class="storage-bar" role="group" aria-label="Workspace storage by content type"></div><div class="storage-detail" aria-live="polite">Hover or focus a segment for exact sizes and counts.</div></div><div id="storage-last-export"></div><div class="storage-risk" id="storage-risk"></div></div>';
+ return '<div class="storage-health"><strong>Local storage</strong><div id="storage-estimate" aria-live="polite">Checking browser estimate…</div><div class="storage-breakdown"><div class="storage-bar" role="group" aria-label="Workspace storage by content type"></div><div class="storage-detail" aria-live="polite">Hover or focus a segment for exact sizes and counts.</div></div><div class="storage-risk" id="storage-risk"></div></div>';
 }
 function mountStorageBreakdown(w){
  const bar=$('.storage-bar'),detail=$('.storage-detail');if(!bar)return;
@@ -23856,9 +23856,7 @@ function mountStorageBreakdown(w){
  for(const row of rows){if(!row.bytes||row.bytes<minVisibleBytes)continue;const button=document.createElement('button');button.type='button';button.className='storage-segment';button.dataset.category=row.name;button.style.flex=String(row.bytes);button.setAttribute('aria-label',row.name+', '+formatStorageBytes(row.bytes)+', '+row.count+' items');const reset=()=>{detail.textContent='Hover or focus a segment for exact sizes and counts.';};button.onmouseenter=button.onfocus=()=>show(row);button.onmouseleave=button.onblur=reset;bar.append(button);}
 }
 async function showStorageHealth(w){
- const estimate=$('#storage-estimate'),last=$('#storage-last-export'),risk=$('#storage-risk');if(!estimate)return;
- const date=Number(w.lastWorkspaceExport);
- last.textContent=date>0&&date<=Date.now()?'Last export prepared: '+new Date(date).toLocaleString()+' · Keep the downloaded file.':'No confirmed export prepared for this workspace.';
+ const estimate=$('#storage-estimate'),risk=$('#storage-risk');if(!estimate)return;
  const size=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':(n/1048576).toFixed(1)+' MB';
  try{
   const result=await navigator.storage?.estimate?.();if(!estimate.isConnected)return;
