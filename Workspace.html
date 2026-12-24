@@ -626,8 +626,9 @@ button.cal-delete-all{color:var(--danger);flex:none}
  #menu.pane-hover-menu.pane-menu-entering{opacity:var(--pane-menu-enter-opacity,0);visibility:visible;transform:translateY(4px);pointer-events:none;transition:none}
  #menu.pane-hover-menu.is-closing{opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
  .menu.pane-menu-outgoing:not([hidden]){animation:none;pointer-events:none}
- #menu.creation-menu:not([hidden]){animation:workspace-creation-in var(--motion-reveal) var(--motion-ease);transform-origin:top left}
- #menu.creation-menu.is-closing{opacity:0;transform:translateY(-2px) scale(.99);transition:opacity 120ms var(--motion-ease),transform 120ms var(--motion-ease);pointer-events:none}
+ #menu.creation-menu:not([hidden]),.reading-preset-menu:not([hidden]){animation:workspace-creation-in var(--motion-reveal) var(--motion-ease);transform-origin:top right}
+ #menu.creation-menu:not([hidden]){transform-origin:top left}
+ #menu.creation-menu.is-closing,.reading-preset-menu.is-closing{opacity:0;transform:translateY(-2px) scale(.99);transition:opacity 120ms var(--motion-ease),transform 120ms var(--motion-ease);pointer-events:none}
  .folder-row.folder-chevron-moving[aria-expanded=true]{--chevron-from:0deg}
  .folder-row.folder-chevron-moving[aria-expanded=false]{--chevron-from:90deg}
  .folder-row.folder-chevron-moving>.chevron svg{animation:workspace-chevron var(--motion-reveal) var(--motion-ease)}
@@ -26215,7 +26216,11 @@ readingStyle.textContent=`
 .quiet-details{margin:12px 0;color:var(--muted);font-size:12px}
 .quiet-details>summary{cursor:pointer;padding:5px 0;color:var(--text)}
 .quiet-details[open]>summary{margin-bottom:8px}
-select[name="reading-preset"]{appearance:none;-webkit-appearance:none;padding-right:36px;line-height:1.4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px}
+.dialog-row>.reading-preset-trigger{position:relative;display:inline-flex;align-items:center;justify-content:flex-start;width:130px;min-height:36px;padding:8px 36px 8px 12px;border:1px solid var(--line);border-radius:var(--radius-md);background-color:var(--bg);color:var(--text);font:inherit;line-height:1.4;text-align:left;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px}
+.dialog-row>.reading-preset-trigger:is(:hover,[aria-expanded=true]):not(:disabled){background-color:var(--hover);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px;border-color:var(--muted)}
+.dialog-row>.reading-preset-trigger:focus-visible{outline:none;border-color:var(--muted)}
+.reading-preset-menu{position:fixed;z-index:80;min-width:130px;max-width:calc(100vw - 12px);padding:4px}
+.menu.reading-preset-menu button,.menu.reading-preset-menu button:not(:has(>svg)){width:100%;min-height:32px;padding:6px 10px;gap:8px;white-space:nowrap}
 
 .quiet-repeat-times{display:grid;gap:6px;margin-top:8px}
 .quiet-repeat-times .time-row{display:grid;grid-template-columns:60px minmax(80px,1fr) minmax(70px,.65fr);gap:8px;align-items:center}
@@ -26252,11 +26257,73 @@ function mountReadingSettings(){
  const row=$('#width-setting')?.closest('.dialog-row');if(!row)return;
  const presets={default:[1.65,.85,720],dense:[1.35,.4,920],relaxed:[1.9,1.15,680]},labels={default:'Original',dense:'Compact',relaxed:'Relaxed'};
  const wrap=document.createElement('div');wrap.className='dialog-row reading-appearance-row';
- wrap.innerHTML='<label for="reading-preset">Reading Appearance</label><select id="reading-preset" name="reading-preset">'+Object.keys(presets).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>';
+ const r=readingValues();
+ let current=Object.keys(presets).find(k=>presets[k].every((v,i)=>v===[r.line,r.gap,r.width][i]))||'default';
+ wrap.innerHTML='<label for="reading-preset">Reading Appearance</label><button type="button" id="reading-preset" class="reading-preset-trigger" aria-haspopup="menu" aria-controls="reading-preset-menu" aria-expanded="false">'+esc(labels[current])+'</button><div id="reading-preset-menu" class="menu reading-preset-menu" hidden role="menu" aria-label="Reading Appearance">'+Object.keys(presets).map(k=>'<button type="button" role="menuitemradio" data-reading-preset="'+k+'" aria-checked="'+(k===current)+'"><span class="menu-checkbox" aria-hidden="true"></span><span>'+labels[k]+'</span></button>').join('')+'</div>';
  row.after(wrap);
- const preset=$('select',wrap),r=readingValues();
- preset.value=Object.keys(presets).find(k=>presets[k].every((v,i)=>v===[r.line,r.gap,r.width][i]))||'default';
- preset.onchange=()=>{const values=presets[preset.value];if(!values)return;settings().reading={line:values[0],gap:values[1],width:values[2]};applyReadingSettings();changed(null,false);};
+ const trigger=$('#reading-preset',wrap),popup=$('#reading-preset-menu',wrap),dialog=$('#dialog');
+ let closeTimer=0,fadeTimer=0;
+ const cancelClose=()=>{clearTimeout(closeTimer);clearTimeout(fadeTimer);closeTimer=0;fadeTimer=0;popup.classList.remove('is-closing');};
+ const positionPopup=()=>{
+  if(popup.hidden)return;
+  const rect=trigger.getBoundingClientRect(),width=Math.max(130,Math.round(rect.width));
+  popup.style.minWidth=width+'px';
+  const pos=menuViewportPosition({left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,align:'right'},popup.offsetWidth,popup.offsetHeight,innerWidth,innerHeight);
+  popup.style.left=pos.left+'px';popup.style.top=pos.top+'px';
+  popup.style.transformOrigin=pos.top<rect.top?'bottom right':'top right';
+ };
+ const closePopup=()=>{cancelClose();popup.hidden=true;trigger.setAttribute('aria-expanded','false');};
+ const openPopup=({focusItem=false}={})=>{
+  cancelClose();
+  if(!popup.hidden){positionPopup();if(focusItem)popup.querySelector('[aria-checked="true"],button')?.focus({preventScroll:true});return;}
+  popup.hidden=false;trigger.setAttribute('aria-expanded','true');positionPopup();
+  if(focusItem)setTimeout(()=>{if(!popup.hidden)popup.querySelector('[aria-checked="true"],button')?.focus({preventScroll:true});},0);
+ };
+ const closeSoon=()=>{
+  if(popup.hidden)return;
+  clearTimeout(closeTimer);clearTimeout(fadeTimer);fadeTimer=0;
+  closeTimer=setTimeout(()=>{
+   closeTimer=0;
+   if(popup.hidden||trigger.matches(':hover')||popup.matches(':hover'))return;
+   if(!workspaceMotion.matches){closePopup();return;}
+   popup.classList.add('is-closing');
+   fadeTimer=setTimeout(()=>{fadeTimer=0;if(!trigger.matches(':hover')&&!popup.matches(':hover'))closePopup();},120);
+  },140);
+ };
+ const selectPreset=key=>{
+  const values=presets[key];if(!values)return;
+  current=key;trigger.textContent=labels[key];
+  for(const btn of $$('button[data-reading-preset]',popup))btn.setAttribute('aria-checked',String(btn.dataset.readingPreset===key));
+  settings().reading={line:values[0],gap:values[1],width:values[2]};applyReadingSettings();changed(null,false);
+ };
+ for(const btn of $$('button[data-reading-preset]',popup))btn.onclick=()=>selectPreset(btn.dataset.readingPreset);
+ trigger.onclick=()=>{if(popup.hidden)openPopup({focusItem:true});else closePopup();};
+ trigger.onkeydown=event=>{
+  if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+  event.preventDefault();openPopup();
+  const items=$$('button[data-reading-preset]',popup);
+  setTimeout(()=>{(event.key==='ArrowUp'?items.at(-1):items[0])?.focus({preventScroll:true});},0);
+ };
+ trigger.addEventListener('pointerenter',event=>{if(event.pointerType==='touch')return;openPopup();});
+ trigger.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')closeSoon();});
+ popup.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')cancelClose();});
+ popup.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')closeSoon();});
+ popup.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closePopup();trigger.focus({preventScroll:true});return;}
+  if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+   event.preventDefault();const items=$$('button[data-reading-preset]',popup);
+   const i=items.indexOf(document.activeElement);
+   items[(i+(event.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus({preventScroll:true});
+  }
+ });
+ const onOutside=event=>{if(!popup.isConnected){cleanup();return;}if(!popup.hidden&&!wrap.contains(event.target))closePopup();};
+ const onScroll=()=>positionPopup();
+ const onResize=()=>positionPopup();
+ const cleanup=()=>{closePopup();document.removeEventListener('pointerdown',onOutside,true);dialog?.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onResize);dialog?.removeEventListener('close',cleanup);};
+ document.addEventListener('pointerdown',onOutside,true);
+ dialog?.addEventListener('scroll',onScroll);
+ window.addEventListener('resize',onResize);
+ dialog?.addEventListener('close',cleanup);
 }
 
 // Rule-level schedules are inherited lazily; date-specific overrides always win.
