@@ -73,7 +73,6 @@ test('number controls work in image and calendar dialogs, including dynamic rows
   assert.equal(await radius.inputValue(),'26');
   assert.equal(await page.locator('.image-radius-fields input[type=range]').inputValue(),'26');
   await page.evaluate(()=>calendarSettingsDialog());
-  await page.locator('input[name=capacity]').check();
   const breaks=page.locator('input[name=breaks]');
   const before=Number(await breaks.inputValue());
   await breaks.locator('..').locator('button').first().click();
