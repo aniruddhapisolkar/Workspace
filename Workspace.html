@@ -895,6 +895,10 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .vault-health-filter:hover,.vault-health-filter.current{background:var(--hover);color:var(--text)}
 .vault-health-filter .vault-health-count{margin-left:auto;color:var(--faint);font-variant-numeric:tabular-nums}
 .vault-health-note{font-size:12px;color:var(--danger);opacity:.9;white-space:nowrap}
+.saved-tab-group-row{display:flex;align-items:center;gap:2px}
+.saved-tab-group-row>button:first-child{flex:1;min-width:0}
+.saved-tab-group-row>.saved-tab-group-forget{flex:none;width:26px;height:26px;min-height:0;padding:0;display:grid;place-content:center;color:var(--faint);border-radius:var(--radius-sm)}
+.saved-tab-group-row>.saved-tab-group-forget:hover{background:var(--hover);color:var(--text)}
 .cal-settings-dialog .dialog-header{gap:6px;margin-bottom:14px}
 .cal-settings-dialog .dialog-back{float:none;margin:0 0 0 -8px;width:28px;height:28px;display:grid;place-content:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--faint);flex:none;box-shadow:none;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 .cal-settings-dialog .dialog-back>svg{width:var(--compact-icon);height:var(--compact-icon)}
@@ -23814,7 +23818,7 @@ function toggleTabGroup(index,groupId){
 function savedGroups(w=workspace()){return Array.isArray(w.savedTabGroups)?w.savedTabGroups:[];}
 function saveClosedTabGroup(index,groupId){
  const w=workspace(),p=w.panes[index],group=tabGroupById(p,groupId);if(!group)return;
- w.savedTabGroups=savedGroups(w).filter(g=>g.id!==groupId);w.savedTabGroups.push({...group,tabs:[...group.tabs]});closeTabs(index,group.tabs);
+ w.savedTabGroups=[...savedGroups(w).filter(g=>g.id!==groupId),{...group,tabs:[...group.tabs]}].slice(-10);closeTabs(index,group.tabs);
 }
 function availableSavedGroupTabs(w,group){return (Array.isArray(group?.tabs)?group.tabs:[]).filter(id=>isNewTab(id)||w.notes.some(n=>n.id===id&&!n.deleted&&!folderInTrash(n.folder,w)));}
 function reopenTabGroup(index,groupId){
@@ -23826,9 +23830,23 @@ function reopenTabGroup(index,groupId){
  const group={...saved,id:tabGroupById(p,groupId)?uid():groupId,tabs,collapsed:false};p.tabGroups.push(group);p.active=tabs[0];
  w.savedTabGroups=savedGroups(w).filter(g=>g.id!==groupId);currentPane=index;render(true);changed(null,false);
 }
+function openRecentlyClosedGroupsMenu(index,anchor){
+ const w=workspace(),groups=savedGroups(w);if(!groups.length)return;
+ menuAt([{label:'Recently closed'}],anchor);
+ const menu=$('#menu');
+ for(const group of [...groups].reverse()){
+  const count=availableSavedGroupTabs(w,group).length,row=document.createElement('div');row.className='saved-tab-group-row';
+  const reopen=document.createElement('button');reopen.type='button';reopen.disabled=!count;reopen.textContent=tabGroupDescription(group,count);
+  reopen.onclick=()=>{closeMenu();reopenTabGroup(index,group.id);};
+  const forget=document.createElement('button');forget.type='button';forget.className='saved-tab-group-forget';forget.setAttribute('aria-label','Forget '+tabGroupName(group));forget.textContent='×';
+  forget.onclick=e=>{e.stopPropagation();w.savedTabGroups=savedGroups(w).filter(s=>s.id!==group.id);changed(null,false);row.remove();if(!savedGroups(w).length)closeMenu();else positionWorkspaceMenu(menu);};
+  row.append(reopen,forget);menu.append(row);
+ }
+ positionWorkspaceMenu(menu);
+}
 function savedTabGroupMenuItems(index,anchor){
- const w=workspace(),groups=savedGroups(w);if(!groups.length)return [];
- return [{text:'Reopen saved group…',run:()=>menuAt([{label:'Saved tab groups'},...groups.map(group=>({text:tabGroupDescription(group,availableSavedGroupTabs(w,group).length),disabled:!availableSavedGroupTabs(w,group).length,run:()=>reopenTabGroup(index,group.id)})),'-',{text:'Forget a saved group…',run:()=>menuAt([{label:'Forget saved group'},...groups.map(g=>({text:tabGroupName(g),run:()=>{w.savedTabGroups=savedGroups(w).filter(s=>s.id!==g.id);changed(null,false);}}))],anchor)}],anchor)}];
+ const groups=savedGroups();if(!groups.length)return [];
+ return [{text:'Recently closed groups…',run:()=>openRecentlyClosedGroupsMenu(index,anchor)}];
 }
 function tabGroupMenu(index,groupId,anchor,focusName=false){
  const p=workspace().panes[index],group=tabGroupById(p,groupId);if(!group)return;
@@ -23837,8 +23855,7 @@ function tabGroupMenu(index,groupId,anchor,focusName=false){
   {text:'New tab in group',icon:'plus',run:()=>{const g=lookup();if(!g)return;const id='workspace:new-tab:'+uid();p.tabs.splice(p.tabs.indexOf(g.tabs.at(-1))+1,0,id);g.tabs.push(id);g.collapsed=false;openNote(id,index,{newTab:true});}},
   {text:group.collapsed?'Expand group':'Collapse group',run:()=>toggleTabGroup(index,groupId)},'-',
   {text:'Ungroup',run:()=>{p.tabGroups=p.tabGroups.filter(g=>g.id!==groupId);updateTabGroups();}},
-  {text:'Close group (keep saved)',run:()=>saveClosedTabGroup(index,groupId)},
-  {text:'Delete group',run:()=>{const g=lookup();if(g)closeTabs(index,g.tabs);}}
+  {text:'Close group',run:()=>saveClosedTabGroup(index,groupId)}
  ],anchor);
  const menu=$('#menu'),controls=document.createElement('div');controls.className='tab-group-controls';
  const name=document.createElement('input');name.type='text';name.maxLength=80;name.placeholder='Name group';name.setAttribute('aria-label','Tab group name');name.value=group.name;
@@ -27116,7 +27133,7 @@ init=async function(){
   if(workspaceMotion.matches&&!tooltip.hidden)hideTimer=setTimeout(finish,95);else finish();
  }
  function candidate(node){
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label,.sidebar-footer .workspace-button,#settings-btn,.dialog-back,.dialog-close,.tab-close,.scratchpad-header button.icon,.canvas-find button[data-close],button[data-find=close],button[data-reminder-dismiss],.cal-split-close,button[data-close-inbox],button[data-action=clear-selection],.workspace-delete,[data-action=back],[data-action=forward],#sidebar-toggle-fixed,.show-sidebar,[data-action=new-tab]'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label,.sidebar-footer .workspace-button,#settings-btn,.dialog-back,.dialog-close,.tab-close,.scratchpad-header button.icon,.canvas-find button[data-close],button[data-find=close],button[data-reminder-dismiss],.cal-split-close,button[data-close-inbox],button[data-action=clear-selection],.workspace-delete,.saved-tab-group-forget,[data-action=back],[data-action=forward],#sidebar-toggle-fixed,.show-sidebar,[data-action=new-tab]'))return null;
   if(node.closest('.storage-bar,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn')&&!node.closest('[title]'))return null;
   if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
