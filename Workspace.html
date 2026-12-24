@@ -22986,7 +22986,7 @@ function refreshTodayAgenda(){
  todayProgress.style.setProperty('--today-progress',progress+'%');
  todayProgress.setAttribute('aria-valuenow',percent);
  todayProgress.setAttribute('aria-valuetext',completion);
- todayProgress.title=completion;todayProgressValue.textContent=percent+'%';
+ todayProgress.removeAttribute('title');todayProgressValue.textContent=percent+'%';
  todayTasks.replaceChildren(renderAgendaRows(today,w));
  if(!today.rows.length){
   const empty=document.createElement('li');empty.className='today-agenda-empty';empty.textContent='No tasks today';todayTasks.append(empty);
