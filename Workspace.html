@@ -1505,6 +1505,8 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 #selection-toolbar .format-menu-panel.outlined-options button{border:1px solid color-mix(in srgb,var(--line) 78%,var(--muted));border-radius:var(--radius-sm)}
 #selection-toolbar .format-menu-panel.outlined-options button:hover{border-color:var(--border-elevated)}
 #selection-toolbar .format-menu-panel button svg{width:14px;height:14px}
+#selection-toolbar .format-menu-panel .script-label{font-weight:600;letter-spacing:0}
+#selection-toolbar .format-menu-panel .script-label :is(sup,sub){font-size:.68em;font-weight:600}
 #selection-toolbar .format-toolbar-row button[aria-expanded=true]{background:var(--hover)}
 #selection-toolbar :is(.format-toolbar-row,.format-menu-panel) button[aria-pressed=true]{background:var(--select);box-shadow:inset 0 0 0 1px var(--border-elevated)}
 #selection-toolbar :is(.format-toolbar-row,.format-menu-panel) button[aria-pressed=mixed]{background:var(--hover);box-shadow:inset 0 -2px var(--muted)}
@@ -20822,13 +20824,13 @@ function openSelectionToolbarMenu(trigger,section='',keepOpen=false){
  let items;const states=selectionFormatStates(noteSelectedTextNodes(selection.getRangeAt(0),root));
  const block=(selection.anchorNode?.nodeType===1?selection.anchorNode:selection.anchorNode?.parentElement)?.closest('[data-md-block]'),headingMatch=block?.tagName.match(/^H([1-6])$/),heading=headingMatch?+headingMatch[1]:0;
  if(trigger.id==='format-list')items=[{text:'Bulleted list',pressed:states.bullet,run:run(()=>engine.toolbarCommand('insertUnorderedList'))},{text:'Numbered list',pressed:states.number,run:run(()=>engine.toolbarCommand('insertOrderedList'))},{text:'Checklist',pressed:states.checklist,run:run(()=>engine.toolbarCommand('checklist'))}];
- else if(trigger.id==='format-heading')items=[{text:'Text',pressed:heading?'false':'true',run:run(()=>engine.toolbarCommand('p'))},...[1,2,3,4,5,6].map(n=>({text:'Heading '+n,pressed:heading===n?'true':'false',run:run(()=>engine.toolbarCommand('h'+n))})),{text:'Superscript',pressed:states.superscript,run:run(()=>engine.toolbarCommand('superscript'))},{text:'Subscript',pressed:states.subscript,run:run(()=>engine.toolbarCommand('subscript'))}];
+ else if(trigger.id==='format-heading')items=[{text:'Text',pressed:heading?'false':'true',run:run(()=>engine.toolbarCommand('p'))},...[1,2,3,4,5,6].map(n=>({text:'H'+n,title:'Heading '+n,pressed:heading===n?'true':'false',run:run(()=>engine.toolbarCommand('h'+n))})),{html:'<span class="script-label">A<sup>x</sup></span>',text:'Superscript',title:'Superscript',pressed:states.superscript,run:run(()=>engine.toolbarCommand('superscript'))},{html:'<span class="script-label">A<sub>x</sub></span>',text:'Subscript',title:'Subscript',pressed:states.subscript,run:run(()=>engine.toolbarCommand('subscript'))}];
  else if(section==='case')items=[{text:'Back',icon:'left',run:run(()=>openSelectionToolbarMenu(trigger))},...['upper','lower','title','sentence'].map((mode,i)=>({text:['UPPERCASE','lowercase','Title Case','Sentence case'][i],run:run(()=>engine.toolbarCommand('case-'+mode))}))];
  else{
   const extraction=engine.extractionSelection();items=[...(selectionExtractionOwner(engine,w)&&extraction.from<extraction.to?[{text:'Extract selection to note…',icon:'note',run:run(()=>extractNoteSelection(engine,extraction))}]:[]),{text:'Add margin note…',shortcut:'Ctrl/⌘ Alt M',run:run(()=>engine.addMarginNote())},{text:'Change case…',run:run(()=>openSelectionToolbarMenu(trigger,'case'))}];
  }
  const panel=$('#format-menu-panel');panel.classList.toggle('outlined-options',trigger.id==='format-list'||trigger.id==='format-selection-actions');panel.setAttribute('aria-label',trigger.getAttribute('aria-label')||'Formatting options');
- for(const item of items){const button=document.createElement('button');button.type='button';if(item.icon)button.innerHTML=icon(item.icon);button.append(document.createTextNode(item.text));if(item.shortcut)button.title=item.shortcut;if(item.pressed!==undefined)button.setAttribute('aria-pressed',item.pressed);button.onclick=item.run;panel.append(button);}
+ for(const item of items){const button=document.createElement('button');button.type='button';if(item.html)button.innerHTML=item.html;else{if(item.icon)button.innerHTML=icon(item.icon);button.append(document.createTextNode(item.text));}if(item.title||item.shortcut)button.title=item.shortcut||item.title;if(item.title||item.html)button.setAttribute('aria-label',item.title||item.text);if(item.pressed!==undefined)button.setAttribute('aria-pressed',item.pressed);button.onclick=item.run;panel.append(button);}
  selectionToolbarMenu={trigger,engine,source,range,section};trigger.setAttribute('aria-expanded','true');panel.hidden=false;paintSelectionFormatting(engine.root,selection.getRangeAt(0));positionSelectionToolbar(selection.getRangeAt(0));return true;
 }
 function paintSelectionFormatting(root,range){

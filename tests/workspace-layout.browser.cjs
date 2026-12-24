@@ -590,10 +590,10 @@ async function main() {
     await page.locator('#selection-toolbar [data-format=italic]').click();
     assert.ok(!(await page.evaluate(()=>paneViews.get(workspace().panes[0]).engine.source())).includes('*Example words*'),'nested italic toggles off');
     await page.locator('#format-heading').click();
-    await page.locator('#format-menu-panel button',{hasText:'Heading 2'}).click();
+    await page.locator('#format-menu-panel button',{hasText:'H2'}).click();
     assert.match(await page.evaluate(()=>paneViews.get(workspace().panes[0]).engine.source()),/## Example words/);
     assert.ok(await page.locator('#format-menu-panel').isVisible(),'heading panel stays open');
-    await page.locator('#format-menu-panel button',{hasText:'Heading 2'}).click();
+    await page.locator('#format-menu-panel button',{hasText:'H2'}).click();
     assert.ok(!(await page.evaluate(()=>paneViews.get(workspace().panes[0]).engine.source())).includes('## Example words'),'heading toggles off');
     await page.locator('#format-list').click();
     await page.locator('#format-menu-panel button',{hasText:'Bulleted list'}).click();
