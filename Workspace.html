@@ -23935,12 +23935,31 @@ function mountStorageBreakdown(w){
  const minVisibleBytes=total*2/Math.max(bar.clientWidth||450,100);
  for(const row of rows){if(!row.bytes||row.bytes<minVisibleBytes)continue;const button=document.createElement('button');button.type='button';button.className='storage-segment';button.dataset.category=row.name;button.style.flex=String(row.bytes);button.setAttribute('aria-label',row.name+', '+formatStorageBytes(row.bytes)+', '+row.count+' items');button.onmouseenter=button.onfocus=()=>show(row);button.onmouseleave=button.onblur=reset;bar.append(button);}
 }
+let storageWarned=false,lastStorageCheck=0;
+async function checkStoragePressure({force=false,notify=true}={}){
+ const now=Date.now();if(!force&&now-lastStorageCheck<10*60*1000)return null;
+ lastStorageCheck=now;
+ try{
+  let result=await navigator.storage?.estimate?.();
+  if(!Number.isFinite(result?.usage)||!Number.isFinite(result?.quota)||result.quota<=0)return null;
+  if(result.usage/result.quota>=.85){
+   let freed=purgeExpiredTrash();
+   for(const w of storeState?.workspaces||[])if(await pruneUnusedAssets(w,{immediate:true})>0)freed=true;
+   if(freed)await saveNow();
+   result=await navigator.storage?.estimate?.();
+   if(!Number.isFinite(result?.usage)||!Number.isFinite(result?.quota)||result.quota<=0)return null;
+   if(result.usage/result.quota>=.85&&notify&&!storageWarned){storageWarned=true;flash('Storage is nearing its limit. Export a copy before importing more files.',true);}
+   else if(result.usage/result.quota<.85)storageWarned=false;
+  }
+  return result;
+ }catch{return null;}
+}
 async function showStorageHealth(w){
  const estimate=$('#storage-estimate'),risk=$('#storage-risk');if(!estimate)return;
  const size=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':(n/1048576).toFixed(1)+' MB';
  const setSummary=text=>{estimate.dataset.summary=text;if(!document.querySelector('.storage-segment:is(:hover,:focus-visible)'))estimate.textContent=text;};
  try{
-  const result=await navigator.storage?.estimate?.();if(!estimate.isConnected)return;
+  const result=await checkStoragePressure({force:true,notify:false})||await navigator.storage?.estimate?.();if(!estimate.isConnected)return;
   if(!Number.isFinite(result?.usage)||!Number.isFinite(result?.quota)||result.quota<=0)throw Error();
   setSummary(size(result.usage)+' / '+size(result.quota)+' ('+Math.min(100,Math.round(result.usage/result.quota*100))+'%)');
   if(result.usage/result.quota>=.85)risk.textContent='Storage is nearing its estimated limit. Export a copy before importing more files.';
@@ -26899,6 +26918,7 @@ function maintainTrashRetention(){
  hideTrashTooltip();
  if(purgeExpiredTrash())return;
  for(const w of storeState?.workspaces||[])void pruneUnusedAssets(w);
+ void checkStoragePressure();
  // Refresh visible warnings as items cross the 3-day threshold while the app is open.
  if(trashMode){
   const w=workspace(),folderById=new Map(w.folders.map(f=>[f.id,f])),noteById=new Map(w.notes.map(n=>[n.id,n]));
@@ -26919,6 +26939,7 @@ init=async function(){
  if(purgeExpiredTrash())await saveNow();
  {let pruned=false;for(const w of storeState?.workspaces||[])if(pruneWorkspaceSavedReferences(w))pruned=true;if(pruned){changed(null,false);await saveNow();}}
  for(const w of storeState?.workspaces||[])void pruneUnusedAssets(w);
+ void checkStoragePressure({force:true});
  setInterval(maintainTrashRetention,60*1000);
  window.addEventListener('focus',maintainTrashRetention);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)maintainTrashRetention();});
