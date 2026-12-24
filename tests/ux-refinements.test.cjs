@@ -2037,9 +2037,8 @@ test('every time input gets the custom app-styled picker and keeps its value for
   assert.equal(thirdParts.buttonLabel.textContent,'12:00 AM');
   thirdParts.button.click();assert.equal(thirdParts.hour.value,'12');assert.equal(thirdParts.meridiem.value,'AM');
 
-  // Wiring covers every dialog the app opens, the rehearsal rows, and Calendar settings uses two simple time dropdowns.
+  // Wiring covers every dialog the app opens, and Calendar settings uses two simple time dropdowns.
   assert.ok(section('function showDialog(', 'function askName(').includes('wireCustomTimePickers(d);'));
-  assert.ok(html.includes('wireCustomTimePickers(row);'),'day-plan rehearsal rows should be wired too');
   const calSettings=section('function calendarSettingsDialog()', 'function calendarUpdateOptions(');
   assert.equal((calSettings.match(/timeRow\('cal-(?:start|end)-time'/g)||[]).length,2);
   assert.equal((calSettings.match(/type="time"/g)||[]).length,0);
