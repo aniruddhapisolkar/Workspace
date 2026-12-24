@@ -20792,7 +20792,7 @@ function wireHighlightToolbar(){
  const divider=$('.divider',row),link=$('[data-format=link]',row);
  if(divider&&link)divider.before(trigger,link);
  const linkPanel=document.createElement('form');linkPanel.id='format-link-panel';linkPanel.className='format-link-panel';linkPanel.hidden=true;linkPanel.setAttribute('aria-label','Insert link');
- linkPanel.innerHTML='<label>Link text<input id="format-link-label" name="label" placeholder="Optional" autocomplete="off"></label><label>URL or note<input id="format-link-url" name="url" type="text" list="format-note-links" placeholder="https://… or [[Note#Heading]]" required autocomplete="off"></label><datalist id="format-note-links"></datalist><div class="format-link-actions"><button type="button" data-link-cancel>Cancel</button><button type="submit">Insert</button></div>';
+ linkPanel.innerHTML='<label>Link text<input id="format-link-label" name="label" placeholder="Optional" autocomplete="off"></label><label>URL or note<input id="format-link-url" name="url" type="text" placeholder="https://… or [[Note#Heading]]" required autocomplete="off"></label><div class="format-link-actions"><button type="button" data-link-cancel>Cancel</button><button type="submit">Insert</button></div>';
  linkPanel.addEventListener('submit',event=>{event.preventDefault();applyLinkToolbar();});
  linkPanel.querySelector('[data-link-cancel]').onclick=()=>{closeLinkToolbar();restoreSelection();showSelectionToolbar();};
  linkPanel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeLinkToolbar();restoreSelection();showSelectionToolbar();}});
@@ -20809,7 +20809,6 @@ function openLinkToolbar(){
  saved.engine.setSelection(saved.selection);
  const text=saved.engine.source().slice(saved.selection.from,saved.selection.to);
  $('#format-link-label').value=text;$('#format-link-url').value='';
- $('#format-note-links').innerHTML=visibleNotes().map(n=>'<option value="'+esc(wikiLinkPath(n))+'"></option>').join('');
  panel.hidden=false;$('[data-format=link]')?.setAttribute('aria-expanded','true');
  const bar=$('#selection-toolbar');bar.hidden=false;
  const selection=getSelection();if(selection?.rangeCount)positionSelectionToolbar(selection.getRangeAt(0));
