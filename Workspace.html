@@ -888,6 +888,8 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-settings-dialog{width:min(416px,calc(80vw - 25.6px));padding:20px 20px 18px}
 .cal-edit-dialog{width:min(540px,calc(100vw - 26px));max-height:calc(100dvh - 26px)}
 .cal-settings-dialog h2{font-size:15px;font-weight:600;margin:0}
+.file-toolbar .file-page-count{padding:2px 4px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:inherit;cursor:pointer;min-height:0}
+.file-toolbar .file-page-count:hover:not(:disabled){background:var(--hover);color:var(--text)}
 .cal-settings-dialog .dialog-header{gap:6px;margin-bottom:14px}
 .cal-settings-dialog .dialog-back{float:none;margin:0 0 0 -8px;width:28px;height:28px;display:grid;place-content:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--faint);flex:none;box-shadow:none;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 .cal-settings-dialog .dialog-back>svg{width:var(--compact-icon);height:var(--compact-icon)}
@@ -15039,7 +15041,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   ?'<button type="button" class="file-viewer-name" data-viewer="rename" title="'+esc(label+' · Rename image')+'" aria-label="'+esc('Rename image: '+label)+'">'+esc(label)+'</button>'
   :'<span class="file-viewer-name">'+esc(label)+'</span>';
  const pdfControl=(action,label,graphic,toggle=false,more='')=>'<button type="button" class="pdf-control" data-viewer="'+action+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"'+(toggle?' aria-pressed="false"':'')+more+'>'+graphic+'</button>';
- const pdfControls='<div class="pdf-toolbar-group" role="group" aria-label="Page navigation"><button type="button" data-viewer="prev" title="Previous page" aria-label="Previous page">‹</button><label class="file-page-label"><input class="file-page-input" aria-label="PDF page number or printed label" title="Printed page label or # followed by the physical page" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="'+esc(state.page)+'"><span class="file-page-count">/ …</span></label><button type="button" data-viewer="next" title="Next page" aria-label="Next page">›</button></div><div class="pdf-toolbar-group" role="group" aria-label="PDF layout">'+pdfControl('facing','Facing pages · click again for single page',icon('facing'),true)+pdfControl('scroll','Continuous scroll · click again for single page',icon('pdfScroll'),true)+pdfControl('thumbnails','Page thumbnails',icon('grid'),true)+pdfControl('rotate','Rotate clockwise',icon('rotateCw'))+'</div><div class="pdf-toolbar-group" role="group" aria-label="Bookmarks and page options">'+pdfControl('bookmark','Bookmark current page',icon('bookmark'),true,' disabled')+pdfControl('bookmarks','Open saved bookmarks',icon('down'),false,' aria-haspopup="menu" disabled')+pdfControl('numbering','PDF page numbering',icon('numbering'),false,' disabled')+pdfControl('compare','Compare PDF in split',icon('compare'))+'</div>';
+ const pdfControls='<div class="pdf-toolbar-group" role="group" aria-label="Page navigation"><button type="button" data-viewer="prev" title="Previous page" aria-label="Previous page">‹</button><label class="file-page-label"><input class="file-page-input" aria-label="PDF page number or printed label" title="Printed page label or # followed by the physical page" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="'+esc(state.page)+'"></label><button type="button" class="file-page-count" data-viewer="numbering" title="Page numbering" aria-label="PDF page numbering" disabled>/ …</button><button type="button" data-viewer="next" title="Next page" aria-label="Next page">›</button></div><div class="pdf-toolbar-group" role="group" aria-label="PDF layout">'+pdfControl('facing','Facing pages · click again for single page',icon('facing'),true)+pdfControl('scroll','Continuous scroll · click again for single page',icon('pdfScroll'),true)+pdfControl('thumbnails','Page thumbnails',icon('grid'),true)+pdfControl('rotate','Rotate clockwise',icon('rotateCw'))+'</div><div class="pdf-toolbar-group" role="group" aria-label="Bookmarks and page options">'+pdfControl('bookmark','Bookmark current page',icon('bookmark'),true,' disabled')+pdfControl('bookmarks','Open saved bookmarks',icon('down'),false,' aria-haspopup="menu" disabled')+pdfControl('compare','Compare PDF in split',icon('compare'))+'</div>';
  const download=asset?'<button type="button" data-viewer="download" title="Download original" aria-label="Download original">'+icon('download')+'</button>':'';
  const exportPages=isPdf&&asset?'<button type="button" data-viewer="export-pages" title="Export selected pages as PDF" aria-label="Export selected pages as PDF" disabled>Export…</button>':'';
  const crop=asset&&!isPdf&&asset.mime?.startsWith('image/')?'<button type="button" data-viewer="crop" title="Crop image">Crop</button>':'';
@@ -26355,10 +26357,28 @@ function canvasCanReconnect(edges,edge,end,target){
 }
 
 const quietPDFLabels=new WeakMap();
+async function inferPdfPrintedLabels(doc){
+ const count=doc.pages?.length||0,limit=Math.min(count,15),offsets=new Map();
+ for(let i=1;i<=limit;i++){
+  try{
+   const page=await doc.pdf.getPage(i),vp=page.getViewport({scale:1}),h=vp.height||1,tc=await page.getTextContent(),seen=new Set();
+   for(const item of tc.items||[]){
+    const s=String(item.str||'').trim();if(!/^\d{1,4}$/.test(s))continue;
+    const y=(item.transform?.[5]||0)/h;if(y>.12&&y<.88)continue;
+    const n=+s,offset=i-n;if(n<1||n>count+50||offset<0||offset>count||seen.has(offset))continue;
+    seen.add(offset);offsets.set(offset,(offsets.get(offset)||0)+1);
+   }
+  }catch{}
+ }
+ let best=null,bestHits=0;
+ for(const [offset,hits] of offsets)if(hits>bestHits){bestHits=hits;best=offset;}
+ if(best===null||bestHits<2||best===0)return null;
+ return Array.from({length:count},(_,idx)=>idx+1>best?String(idx+1-best):'#'+(idx+1));
+}
 function pdfPageLabels(doc){
  let result=quietPDFLabels.get(doc);
  if(!result){
-  result=Promise.resolve().then(()=>doc.pdf.getPageLabels()).then(labels=>Array.isArray(labels)&&labels.length===doc.pages.length?labels:null).catch(()=>null);
+  result=Promise.resolve().then(()=>doc.pdf.getPageLabels()).then(labels=>Array.isArray(labels)&&labels.length===doc.pages.length?labels:inferPdfPrintedLabels(doc)).catch(()=>null);
   quietPDFLabels.set(doc,result);
  }
  return result;
@@ -27138,7 +27158,6 @@ const wsAdaptiveConfigs=[
   {selector:'[data-action="back"]',priority:4,label:'Back',icon:'left'}
  ]},
  {match:'.pdf-reader .file-toolbar',label:'More PDF controls',groups:['.pdf-toolbar-group'],items:[
-  {selector:'[data-viewer="numbering"]',priority:1,label:'Page numbering',icon:'numbering'},
   {selector:'[data-viewer="bookmarks"]',priority:2,label:'Saved bookmarks',icon:'bookmark'},
   {selector:'[data-viewer="bookmark"]',priority:3,label:'Bookmark current page',icon:'bookmark'},
   {selector:'[data-viewer="compare"]',priority:2,label:'Compare PDF in split',icon:'compare'},

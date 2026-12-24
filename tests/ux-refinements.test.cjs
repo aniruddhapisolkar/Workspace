@@ -2270,9 +2270,9 @@ test('PDF toolbar icons show their action instead of cryptic glyphs', () => {
   assert.ok(html.includes('.pdf-reader .file-toolbar [data-viewer=bookmark]{border-radius:4px 0 0 4px}'), 'the bookmark button is squared off where the chevron attaches');
   assert.ok(html.includes('.pdf-reader .file-toolbar [data-viewer=bookmarks]{border-radius:0 4px 4px 0;margin-left:-2px;padding:4px 4px;min-width:20px}'), 'the chevron button sits directly against the bookmark button with no gap');
   assert.ok(!controls.includes("icon('star')"), 'the star is no longer used for PDF bookmarks');
-  assert.ok(controls.includes("icon('numbering')"), 'page numbering uses a number sign instead of a gear');
+  assert.ok(controls.includes('data-viewer="numbering"'), 'clicking the page count opens numbering override');
+  assert.ok(!controls.includes("icon('numbering')"), 'standalone numbering button is removed from toolbar');
   assert.ok(controls.includes("icon('compare')"), 'compare shows two pages in split panes');
-  assert.ok(html.includes("{selector:'[data-viewer=\"numbering\"]',priority:1,label:'Page numbering',icon:'numbering'}"), 'the overflow menu uses the same numbering icon');
   assert.ok(html.includes("{selector:'[data-viewer=\"facing\"]',priority:9,label:'Facing pages',icon:'facing'}"), 'the overflow menu uses the same facing icon');
   assert.ok(html.includes("{selector:'[data-viewer=\"scroll\"]',priority:10,label:'Continuous scroll',icon:'pdfScroll'}"), 'the overflow menu uses the same scroll icon');
   assert.ok(html.includes("icon:'bookmark',run:()=>goTo(b.page)"), 'saved bookmark entries use the ribbon icon');
