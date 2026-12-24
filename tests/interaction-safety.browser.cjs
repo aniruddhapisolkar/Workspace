@@ -1356,7 +1356,7 @@ test('Focus menu combines writing focus with the former settings effects',async 
   const settings=page.locator('#dialog');
   assert.equal(await settings.getByText('Focus Mode',{exact:true}).count(),0);
   assert.equal(await settings.getByLabel('Sticky note headings').count(),0);
-  assert.equal(await settings.getByLabel('Subtle state contrast').count(),1);
+  assert.equal(await settings.getByLabel('Subtle state contrast').count(),0);
   await settings.locator('.dialog-close').click();
   const view=page.getByRole('button',{name:'View options · Write',exact:true});
   await view.click();
@@ -1394,16 +1394,14 @@ test('Settings removes sticky headings and uses 80 percent of the standard dialo
         appearance:[...dialog.querySelectorAll('h3')].some(h=>h.textContent==='Appearance'),
         stickyOption:dialog.textContent.includes('Sticky note headings'),
         stickyElements:document.querySelectorAll('.note-sticky-heading').length,
-        legacy:'stickyNoteHeadings' in settings(),contrast:!!dialog.querySelector('#subtle-hierarchy')};
-      dialog.querySelector('#subtle-hierarchy').click();
-      data.contrastWorks=settings().subtleHierarchy&&document.body.classList.contains('subtle-hierarchy');
+        legacy:'stickyNoteHeadings' in settings()||'subtleHierarchy' in settings(),contrast:!!dialog.querySelector('#subtle-hierarchy')};
       showDialog('Standard again','<p>Standard dialog</p>');
       data.restored=document.querySelector('#dialog').getBoundingClientRect().width;
       return data;
     });
     assert.ok(Math.abs(result.width/result.standard-.8)<.005,JSON.stringify(result));
     assert.ok(result.overflow<=1,JSON.stringify(result));
-    assert.deepEqual([result.appearance,result.stickyOption,result.stickyElements,result.legacy,result.contrast,result.contrastWorks],[false,false,0,false,true,true]);
+    assert.deepEqual([result.appearance,result.stickyOption,result.stickyElements,result.legacy,result.contrast],[false,false,0,false,false]);
     assert.ok(Math.abs(result.restored-result.standard)<.1,JSON.stringify(result));
   }
 });

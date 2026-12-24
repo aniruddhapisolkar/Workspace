@@ -813,15 +813,6 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 @media print{.focus-exit,.cal-time-toggle{display:none!important}}
 
 
-/* Neutral state cues are optional; no warning colors or animated badges. */
-body.subtle-hierarchy{--muted:#99978f;--faint:#8f8e85;--select:#2d2c29}
-body.subtle-hierarchy .tree-row.current{background:color-mix(in srgb,var(--accent) 5%,transparent)}
-body.subtle-hierarchy .tree-row.selected{background:var(--select)}
-body.subtle-hierarchy .tab.active{background:color-mix(in srgb,var(--accent) 4%,transparent);border-color:var(--border-elevated)}
-body.subtle-hierarchy .tab.active .tab-label{font-weight:550}
-body.subtle-hierarchy .nav-item.active{background:color-mix(in srgb,var(--accent) 4%,transparent)}
-body.subtle-hierarchy .cal-modes [aria-pressed=true],body.subtle-hierarchy .cal-time-toggle[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 8%,transparent);box-shadow:inset 0 -1px var(--muted)}
-body.subtle-hierarchy button:disabled{opacity:.45}
 .cal-time-block.conflict:focus-visible{outline-color:var(--muted)}
 .cal-planning-options{color:var(--muted);margin-left:-5px}
 .cal-capacity{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin:8px auto 0;max-width:330px;text-align:left;font-size:12px;line-height:1.5;font-weight:400;color:var(--muted)}
@@ -1216,7 +1207,6 @@ input[type=checkbox]:hover:not(:disabled){border-color:var(--text)}input[type=ch
  --compact-icon:14px;--standard-icon:16px;
 }
 body{--callout-fill:#333333;--file-row-selection:#35332e;--file-row-multiselection:#272727;--file-row-selected-text:#d4d2ca}
-body.subtle-hierarchy{--select:#2b2a27;--file-row-multiselection:#242424}
 
 @media screen{
  .side-nav{padding:8px 12px 0}.nav-item{height:36px;gap:8px;padding:8px}
@@ -1224,8 +1214,8 @@ body.subtle-hierarchy{--select:#2b2a27;--file-row-multiselection:#242424}
  .tabs{height:36px;min-height:36px;padding:0 8px;gap:4px}
  .tab-list{height:36px;gap:4px;align-items:flex-end;padding-top:4px}
  .tab,.tab:not(.pinned),.tab.active:not(.pinned){height:32px;border:1px solid var(--line);border-bottom:2px solid transparent;border-radius:var(--radius-sm) var(--radius-sm) 0 0;box-shadow:none;padding-inline:8px}
- .tab{background:transparent;font-size:13px}.tab.active:not(.pinned),.tab.active.pinned,body.subtle-hierarchy .tab.active{background:transparent;color:var(--text);border-color:var(--line);border-bottom-color:color-mix(in srgb,var(--faint) 88%,var(--bg))}
- .tab.grouped:not(.pinned),.tab.grouped{border-bottom-color:color-mix(in srgb,var(--group-color) 60%,transparent)}.tab.grouped.active,body.subtle-hierarchy .tab.grouped.active{border-bottom-color:var(--group-color)}
+ .tab{background:transparent;font-size:13px}.tab.active:not(.pinned),.tab.active.pinned{background:transparent;color:var(--text);border-color:var(--line);border-bottom-color:color-mix(in srgb,var(--faint) 88%,var(--bg))}
+ .tab.grouped:not(.pinned),.tab.grouped{border-bottom-color:color-mix(in srgb,var(--group-color) 60%,transparent)}.tab.grouped.active{border-bottom-color:var(--group-color)}
  .tab:hover{background:color-mix(in srgb,var(--hover) 65%,transparent)}
  .tabs>.icon{margin:0;width:28px;height:28px}
  .pane-top{height:32px;min-height:32px;padding:0 12px;gap:4px}
@@ -1533,7 +1523,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
  .pane-menu-controls>[data-pane-hover-menu]{transition:opacity var(--motion-pane-menu) ease-in-out}
 }
 .tabs>.flex{min-width:0}
-.tab-list .tab.active,.tab-list .tab.active:not(.pinned),body.subtle-hierarchy .tab-list .tab.active{background:color-mix(in srgb,var(--ws-control-raised) 90%,black);border-color:var(--line);box-shadow:none}
+.tab-list .tab.active,.tab-list .tab.active:not(.pinned){background:color-mix(in srgb,var(--ws-control-raised) 90%,black);border-color:var(--line);box-shadow:none}
 .tab-list .tab.grouped,.tab-list .tab.active.grouped{border-bottom-color:var(--group-color);box-shadow:none}
 .pane-top{padding-inline:8px;gap:3px;min-width:0;overflow:hidden}
 .pane-top button.icon{width:25px;height:25px;flex:none}
@@ -16670,7 +16660,7 @@ function initStatic(){
  wireHighlightToolbar();
 }
 function syncSidebarReopenButtons(){for(const button of $$('.show-sidebar'))button.classList.toggle('sidebar-reopen',!!settings().sidebarHidden);}
-function applySettings(){settings().theme='dark';document.body.classList.remove('light');document.body.classList.toggle('subtle-hierarchy',settings().subtleHierarchy===true);const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
+function applySettings(){settings().theme='dark';document.body.classList.remove('light','subtle-hierarchy');const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
 // Note bodies are stored independently. A normal save rewrites only changed notes.
 const persistedNotes=new Map(),pendingJournalNotes=new Map();
 let changeGeneration=0,savedGeneration=-1,journalTimer=0,statusTimer=0;
@@ -21761,7 +21751,7 @@ async function clearRememberedStates(){
   else flash('Remembered states cleared, but the browser could not forget note positions on reload.',true);
  }else if(!wsConcurrent)flash('Remembered states cleared for this session, but could not be saved. Browser storage may be unavailable.',true);
 }
-function settingsDialog(){const w=workspace();showDialog('Settings',appearanceSettingsHTML()+'<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><div class="dialog-row"><label for="width-setting">Readable width</label><input id="width-setting" type="checkbox" '+(settings().narrow?'checked':'')+'></div><h3 class="settings-group">Workspace</h3><div class="dialog-row wallpaper-setting"><button type="button" id="remove-wallpaper"'+(workspaceWallpaper(w)?'':' disabled')+'>Remove wallpaper</button></div><div class="dialog-row"><button type="button" id="clear-remembered-states" title="Only clears your preferences, not your data">Clear remembered states</button></div><div class="dialog-row"><button type="button" id="settings-calendar">Calendar Settings</button></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#settings-calendar').onclick=calendarSettingsDialog;wireAppearanceSettings();mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#width-setting').onchange=e=>{settings().narrow=e.target.checked;$$('.document').forEach(d=>d.classList.toggle('narrow',e.target.checked));changed();};$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
+function settingsDialog(){const w=workspace();showDialog('Settings','<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><div class="dialog-row"><label for="width-setting">Readable width</label><input id="width-setting" type="checkbox" '+(settings().narrow?'checked':'')+'></div><h3 class="settings-group">Workspace</h3><div class="dialog-row wallpaper-setting"><button type="button" id="remove-wallpaper"'+(workspaceWallpaper(w)?'':' disabled')+'>Remove wallpaper</button></div><div class="dialog-row"><button type="button" id="clear-remembered-states" title="Only clears your preferences, not your data">Clear remembered states</button></div><div class="dialog-row"><button type="button" id="settings-calendar">Calendar Settings</button></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#width-setting').onchange=e=>{settings().narrow=e.target.checked;$$('.document').forEach(d=>d.classList.toggle('narrow',e.target.checked));changed();};$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
 function helpDialog(){
  const group=a=>/Canvas/.test(a)?'Canvas':/calendar/.test(a)?'Calendar':/sidebar|Home|file|tab|Search|Back|Import|empty pane/.test(a)?'Navigation':'Notes';
  let section='';
@@ -24047,14 +24037,12 @@ function refreshPlanningViews(){for(const view of paneViews.values())if(view.act
 function applyQuietDesignSettings(){
  const prefs=settings();
  // The old app-wide preference is now controlled by the active pane's Focus view.
- delete prefs.focusMode;delete prefs.adaptiveInterface;delete prefs.paragraphSpotlight;delete prefs.stickyNoteHeadings;
+ delete prefs.focusMode;delete prefs.adaptiveInterface;delete prefs.paragraphSpotlight;delete prefs.stickyNoteHeadings;delete prefs.subtleHierarchy;
  const enabled=!!writingFocusPane;
  document.body.classList.toggle('focus-mode',enabled);
  document.body.classList.toggle('adaptive-interface',enabled);
  document.body.classList.toggle('paragraph-spotlight',enabled);
 }
-function appearanceSettingsHTML(){return '<div class="dialog-row"><label for="subtle-hierarchy">Subtle state contrast</label><input id="subtle-hierarchy" type="checkbox" '+(settings().subtleHierarchy===true?'checked':'')+'></div><p class="quiet-setting-hint">Neutral highlights for active items, selections, and keyboard focus.</p>';}
-function wireAppearanceSettings(){$('#subtle-hierarchy').onchange=event=>{settings().subtleHierarchy=event.target.checked;document.body.classList.toggle('subtle-hierarchy',event.target.checked);changed(null,false);};}
 function setCalendarOffHours(collapsed){
  settings().collapseOffHours=collapsed;changed(null,false);refreshPlanningViews();
 }

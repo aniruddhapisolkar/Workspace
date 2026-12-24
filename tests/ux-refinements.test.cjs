@@ -392,7 +392,7 @@ test('scratchpad movement is clamped to its home pane even when it is resized', 
 test('Focus view controls both former app-wide effects and removes legacy preferences', () => {
   const prefs={focusMode:true,adaptiveInterface:true,paragraphSpotlight:true,stickyNoteHeadings:true};
   const classes=new Map(),ctx=vm.createContext({settings:()=>prefs,document:{body:{classList:{toggle:(key,value)=>classes.set(key,value)}}},writingFocusPane:null});
-  vm.runInContext(section('function applyQuietDesignSettings(', 'function appearanceSettingsHTML('),ctx);
+  vm.runInContext(section('function applyQuietDesignSettings(', 'function setCalendarOffHours('),ctx);
   ctx.applyQuietDesignSettings();
   assert.equal(classes.get('adaptive-interface'),false);
   assert.equal(classes.get('paragraph-spotlight'),false);
