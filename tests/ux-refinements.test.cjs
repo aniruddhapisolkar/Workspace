@@ -2180,24 +2180,20 @@ test('the storage bar ends match: sub-visible segments are not rendered after th
   const mount=section('function mountStorageBreakdown(', 'async function showStorageHealth(');
   assert.ok(mount.includes('const minVisibleBytes=total*2/Math.max(bar.clientWidth||450,100);'), 'segments under about 2px wide at the bar width are skipped');
   assert.ok(mount.includes('if(!row.bytes||row.bytes<minVisibleBytes)continue;'), 'a zero-width trailing segment cannot leave the visible end square');
-  assert.ok(html.includes('.storage-segment:first-child{border-top-left-radius:inherit;border-bottom-left-radius:inherit}') && html.includes('.storage-segment:last-child{border-top-right-radius:inherit;border-bottom-right-radius:inherit}'), 'the first and last visible segments mirror each other with inherited end radii');
-  assert.ok(html.includes('.storage-segment:last-child{border-right:0}'), 'the last visible segment carries no divider line at the right end');
+  assert.ok(html.includes('.storage-bar{display:flex;width:100%;height:7px;gap:2px;border:0;border-radius:999px;'), 'the slim storage track uses rounded pill ends with gaps instead of hard dividers');
+  assert.ok(html.includes('.storage-segment{min-width:0;padding:0;border:0;border-radius:999px;'), 'every visible segment shares the same rounded pill ends');
   assert.ok(!/\.title\s*=/.test(mount), 'storage segments carry no native tooltip');
   assert.ok(html.includes(".storage-bar,#tree .tree-row"), 'the storage bar is excluded from the shared hover tooltip');
 });
 
-test('storage segments share one neutral gray top glow with no bottom shadow', () => {
-  const css=html.slice(html.indexOf('.storage-breakdown{'),html.indexOf('.storage-detail{',html.indexOf('.storage-breakdown{')));
-  assert.ok(css.includes('.storage-segment{--storage-glow:#FFFFFF;'), 'all segments share one glow colour');
-  assert.ok(css.includes('background:color-mix(in srgb,#808080 30%,transparent);'), 'every segment rests on the same flat neutral gray fill');
-  assert.ok(css.includes('.storage-segment::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.38;transition:opacity 380ms var(--motion-ease);background:linear-gradient(to bottom,color-mix(in srgb,var(--storage-glow) 22%,transparent) 0%,color-mix(in srgb,var(--storage-glow) 8%,transparent) 24%,transparent 55%)}'), 'the glow fades from the top and stops before the bottom so it leaves no dark shadow');
+test('storage segments use flat neutral grayscale fills with no border ring', () => {
+  const css=html.slice(html.indexOf('.storage-breakdown{'),html.indexOf('.storage-empty{',html.indexOf('.storage-breakdown{')));
+  assert.ok(css.includes('background:color-mix(in srgb,#808080 48%,transparent);'), 'every segment rests on the same flat neutral gray fill');
   assert.ok(!css.includes('data-category='), 'no category gets its own colour');
-  assert.ok(!css.includes('--storage-glow-bottom') && !css.includes('--storage-glow-top'), 'there is no separate bottom tone');
   const colors=[...css.matchAll(/#([0-9a-fA-F]{6})\b/g)].map(m=>m[1].toUpperCase());
-  assert.ok(colors.length>=3 && colors.every(c=>c.slice(0,2)===c.slice(2,4)&&c.slice(2,4)===c.slice(4,6)), 'every colour in the storage bar is grayscale');
-  assert.ok(css.includes('#dialog .storage-segment:is(:hover,:focus-visible){background:color-mix(in srgb,#A6A6A6 34%,transparent);outline:none;box-shadow:none}'), 'hover and keyboard focus brighten the gray fill without a border ring');
-  assert.ok(css.includes('#dialog .storage-segment:is(:hover,:focus-visible)::after{opacity:1}'), 'the lit state fades the glow in to full strength');
-  assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.storage-segment,.storage-segment::after{transition:none!important}}'), 'reduced motion keeps the glow without fading');
+  assert.ok(colors.length>=2 && colors.every(c=>c.slice(0,2)===c.slice(2,4)&&c.slice(2,4)===c.slice(4,6)), 'every colour in the storage bar is grayscale');
+  assert.ok(css.includes('#dialog .storage-segment:is(:hover,:focus-visible){background:color-mix(in srgb,#C4C4C4 78%,transparent);outline:none;box-shadow:none}'), 'hover and keyboard focus brighten the gray fill without a border ring');
+  assert.ok(css.includes('@media(prefers-reduced-motion:reduce){.storage-segment{transition:none!important}}'), 'reduced motion removes the hover transition');
   assert.ok(!css.includes('outline:1px solid var(--muted)'), 'segments carry no outline glow');
 });
 

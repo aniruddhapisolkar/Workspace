@@ -1431,44 +1431,36 @@ test('storage segments share one gray top glow with no border ring or bottom sha
   });
   const segments=page.locator('.storage-segment');
   assert.equal(await segments.count(),5,'the seeded workspace fills every storage category');
-  const read=index=>segments.nth(index).evaluate(el=>{const cs=getComputedStyle(el),glow=getComputedStyle(el,'::after');return {outline:cs.outlineStyle,shadow:cs.boxShadow,opacity:Number(glow.opacity),background:glow.backgroundImage,transition:glow.transitionDuration,glowVar:cs.getPropertyValue('--storage-glow').trim(),backgroundValue:cs.backgroundColor,bottom:cs.getPropertyValue('--storage-glow-bottom').trim()};});
+  const read=index=>segments.nth(index).evaluate(el=>{const cs=getComputedStyle(el);return {outline:cs.outlineStyle,shadow:cs.boxShadow,backgroundValue:cs.backgroundColor,height:Math.round(el.getBoundingClientRect().height)};});
   const gray=value=>{const m=value.match(/color\(srgb ([^)]+)\)/);const c=m?m[1].split(/[ /]+/).filter(Boolean).map(Number):value.match(/[\d.]+/g).slice(0,3).map(Number);return c.length>=3&&c[0]===c[1]&&c[1]===c[2];};
   const rest=await read(0);
   assert.equal(rest.outline,'none');
   assert.equal(rest.shadow,'none');
-  assert.ok(Math.abs(rest.opacity-.38)<.02,'a faint top glow rests on each segment');
-  assert.ok(gray(rest.backgroundValue)&&gray(rest.background),'the resting fill and glow are grayscale');
-  assert.ok(rest.background.startsWith('linear-gradient(')&&rest.background.split('linear-gradient(').length===2,'the glow is one soft top gradient, not a two-layer effect');
-  assert.equal(rest.glowVar,'#FFFFFF','every segment uses the same neutral glow colour');
-  assert.equal(rest.bottom,'','no separate bottom tone exists');
-  assert.equal(rest.transition,'0.38s');
+  assert.equal(rest.height,7);
+  assert.ok(gray(rest.backgroundValue),'the resting fill is grayscale');
   for(let i=1;i<5;i++){
     const other=await read(i);
     assert.equal(other.backgroundValue,rest.backgroundValue,'segment '+(i+1)+' has the same resting gray fill');
-    assert.equal(other.background,rest.background,'segment '+(i+1)+' has the same top glow');
-    assert.equal(other.glowVar,rest.glowVar,'segment '+(i+1)+' uses the same glow colour');
   }
   await segments.nth(1).hover();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(150);
   const hovered=await read(1);
-  assert.equal(hovered.opacity,1,'hover fades the segment glow in');
   assert.equal(hovered.outline,'none','hover shows no outline ring');
   assert.equal(hovered.shadow,'none','hover shows no box-shadow ring');
   assert.ok(gray(hovered.backgroundValue),'hover brightens to another neutral gray');
   assert.notEqual(hovered.backgroundValue,rest.backgroundValue,'hover changes the segment fill');
+  assert.match(await page.locator('#storage-estimate').textContent(),/item/,'hover swaps the inline estimate readout');
   await page.mouse.move(2,2);
-  await page.waitForTimeout(500);
-  const faded=await read(1);
-  assert.ok(Math.abs(faded.opacity-.38)<.02,'leaving fades the glow gently back');
+  await page.waitForTimeout(150);
   await page.locator('.dialog-close').focus();
   let focused=false;
   for(let i=0;i<40;i++){await page.keyboard.press('Tab');if(await page.evaluate(()=>document.activeElement.classList.contains('storage-segment')&&document.activeElement.matches(':focus-visible'))){focused=true;break;}}
   assert.ok(focused,'Tab reaches a storage segment with :focus-visible');
-  await page.waitForTimeout(500);
-  const lit=await page.evaluate(()=>{const el=document.activeElement,cs=getComputedStyle(el),glow=getComputedStyle(el,'::after');return {outline:cs.outlineStyle,shadow:cs.boxShadow,opacity:Number(glow.opacity)};});
-  assert.equal(lit.outline,'none','keyboard focus uses the glow, not an outline');
+  await page.waitForTimeout(150);
+  const lit=await page.evaluate(()=>{const el=document.activeElement,cs=getComputedStyle(el);return {outline:cs.outlineStyle,shadow:cs.boxShadow,bg:cs.backgroundColor};});
+  assert.equal(lit.outline,'none','keyboard focus uses fill brightness, not an outline');
   assert.equal(lit.shadow,'none','keyboard focus has no box-shadow ring');
-  assert.equal(lit.opacity,1,'keyboard focus lights the glow fully');
+  assert.notEqual(lit.bg,rest.backgroundValue,'keyboard focus brightens the segment fill');
 });
 
 test('text selection uses a rounded #242424 highlight in the editor and fields',async t=>{
