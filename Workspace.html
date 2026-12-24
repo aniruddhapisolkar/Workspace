@@ -23836,7 +23836,7 @@ function storageBreakdown(w){
 }
 function formatStorageBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(n<10240?1:0)+' KB';if(n<1073741824)return (n/1048576).toFixed(n<10485760?1:0)+' MB';return (n/1073741824).toFixed(1)+' GB';}
 function storageHealthHTML(){
- return '<div class="storage-health"><strong>Local storage</strong><div id="storage-estimate" aria-live="polite">Checking browser estimate…</div><div class="storage-breakdown"><div class="storage-bar" role="group" aria-label="Workspace storage by content type"></div><div class="storage-detail" aria-live="polite">Hover or focus a segment for exact sizes and counts.</div></div><div class="storage-risk" id="storage-risk"></div></div>';
+ return '<div class="storage-health"><strong>Local storage</strong><div id="storage-estimate" aria-live="polite">Checking browser estimate…</div><div class="storage-breakdown"><div class="storage-bar" role="group" aria-label="Workspace storage by content type"></div><div class="storage-detail" aria-live="polite"></div></div><div class="storage-risk" id="storage-risk"></div></div>';
 }
 function mountStorageBreakdown(w){
  const bar=$('.storage-bar'),detail=$('.storage-detail');if(!bar)return;
@@ -23844,7 +23844,7 @@ function mountStorageBreakdown(w){
  if(!total){bar.append(calElement('span','storage-empty',''));detail.textContent='No workspace content yet.';return;}
  const show=row=>{detail.textContent=row.name+': '+formatStorageBytes(row.bytes)+' · '+row.count+' '+(row.count===1?'item':'items')+' · '+(total?Math.round(row.bytes/total*100):0)+'%';};
  const minVisibleBytes=total*2/Math.max(bar.clientWidth||450,100);
- for(const row of rows){if(!row.bytes||row.bytes<minVisibleBytes)continue;const button=document.createElement('button');button.type='button';button.className='storage-segment';button.dataset.category=row.name;button.style.flex=String(row.bytes);button.setAttribute('aria-label',row.name+', '+formatStorageBytes(row.bytes)+', '+row.count+' items');const reset=()=>{detail.textContent='Hover or focus a segment for exact sizes and counts.';};button.onmouseenter=button.onfocus=()=>show(row);button.onmouseleave=button.onblur=reset;bar.append(button);}
+ for(const row of rows){if(!row.bytes||row.bytes<minVisibleBytes)continue;const button=document.createElement('button');button.type='button';button.className='storage-segment';button.dataset.category=row.name;button.style.flex=String(row.bytes);button.setAttribute('aria-label',row.name+', '+formatStorageBytes(row.bytes)+', '+row.count+' items');const reset=()=>{detail.textContent='';};button.onmouseenter=button.onfocus=()=>show(row);button.onmouseleave=button.onblur=reset;bar.append(button);}
 }
 async function showStorageHealth(w){
  const estimate=$('#storage-estimate'),risk=$('#storage-risk');if(!estimate)return;
