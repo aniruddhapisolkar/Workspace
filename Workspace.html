@@ -25084,17 +25084,16 @@ function calendarManageTimeLabel(rule){
  return 'Flexible time';
 }
 function calendarManagementDialog(w=workspace(),initial='cleanup'){
- const d=showDialog('Manage calendar','<div class="manage-calendar-tabs" role="group" aria-label="Management view"><button type="button" data-manage-tab="cleanup">Cleanup</button><button type="button" data-manage-tab="series">Recurring tasks</button><span class="flex"></span><button type="button" class="manage-undo" hidden>Undo last change</button></div><div class="manage-calendar-content"></div>',null,'','calendar-management-dialog');
- const content=$('.manage-calendar-content',d),undo=$('.manage-undo',d),tabs=$$('[data-manage-tab]',d);
+ const d=showDialog('Manage calendar','<div class="manage-calendar-tabs" role="group" aria-label="Management view"><button type="button" data-manage-tab="cleanup">Cleanup</button><button type="button" data-manage-tab="series">Recurring tasks</button></div><div class="manage-calendar-content"></div>',null,'','calendar-management-dialog');
+ const content=$('.manage-calendar-content',d),tabs=$$('[data-manage-tab]',d);
  let view=initial==='series'?'series':'cleanup',selection=new Map(),rows=[],limit=100;
  const selectedDate=calendarState(w).date,week=calendarKey(calendarWeekStart(selectedDate)),fromDate=validCalendarKey(week)?week:selectedDate;
- const filters={from:fromDate,to:moveCalendarDate(fromDate,'day',6),filter:'all',repeat:false,search:'',ended:false};
- function refreshUndo(){undo.hidden=!calendarManageCanUndo(w);}
- undo.onclick=()=>{if(calendarManageUndoLast(w))render();refreshUndo();};
+ const savedKeys=Object.keys(w.calendar?.days||{}).filter(validCalendarKey).sort();
+ const filters={from:savedKeys.length?savedKeys[0]:fromDate,to:savedKeys.length?savedKeys.at(-1):moveCalendarDate(fromDate,'day',6),filter:'all',repeat:false,search:'',ended:false};
  function render(){
   if(!d.open||w!==workspace())return;
   for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.manageTab===view));
-  selection.clear();limit=100;content.replaceChildren();refreshUndo();view==='cleanup'?cleanup():series();
+  selection.clear();limit=100;content.replaceChildren();view==='cleanup'?cleanup():series();
  }
  for(const tab of tabs)tab.onclick=()=>{if(tab.dataset.manageTab!==view){view=tab.dataset.manageTab;render();}};
  function listUI(container,actionOptions,onPreview){
@@ -25126,7 +25125,7 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
  }
  function cleanup(){
   const panel=calElement('section','manage-calendar-panel');
-  panel.innerHTML='<p class="manage-intro">Clean up a date range. Nothing is selected automatically.</p><div class="manage-filters"><label>From<input type="date" data-from min="1000-01-01" max="9999-12-31"></label><label>Through<input type="date" data-to min="1000-01-01" max="9999-12-31"></label><label>Show<select data-filter><option value="all">All tasks</option><option value="completed">Completed</option><option value="unfinished">Unfinished</option><option value="unscheduled">Unscheduled</option><option value="scheduled">Scheduled</option></select></label></div><label class="manage-check"><input type="checkbox" data-repeat> Include repeating occurrences (not entire series)</label><button type="button" class="manage-all-dates" title="Use the earliest and latest saved dates; excludes repeating occurrences">Use all saved dates</button>';
+  panel.innerHTML='<p class="manage-intro">Clean up a date range. Nothing is selected automatically.</p><div class="manage-filters"><label>From<input type="date" data-from min="1000-01-01" max="9999-12-31"></label><label>Through<input type="date" data-to min="1000-01-01" max="9999-12-31"></label><label>Show<select data-filter><option value="all">All tasks</option><option value="completed">Completed</option><option value="unfinished">Unfinished</option><option value="unscheduled">Unscheduled</option><option value="scheduled">Scheduled</option></select></label></div><label class="manage-check"><input type="checkbox" data-repeat> Include repeating occurrences (not entire series)</label>';
   content.append(panel);
   const from=$('[data-from]',panel),to=$('[data-to]',panel),filter=$('[data-filter]',panel),repeat=$('[data-repeat]',panel);
   from.value=filters.from;to.value=filters.to;filter.value=filters.filter;repeat.checked=filters.repeat;
@@ -25135,7 +25134,7 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
    Object.assign(filters,{from:from.value,to:to.value,filter:filter.value,repeat:repeat.checked});selection.clear();limit=100;const result=calendarManageRows(w,from.value,to.value,filter.value,repeat.checked);rows=result.rows.map(row=>({...row,meta:row.key+' · '+(row.task.done?'Completed':'Unfinished')+(row.task.rule?' · Repeats':'')+(validCalendarTimeBlock(row.task.timeBlock)?' · '+calendarTimeSpan(row.task.timeBlock):' · Unscheduled')}));
    ui.draw();if(result.error)ui.error.textContent=result.error;
   }
-  for(const field of [from,to,filter,repeat])field.addEventListener('change',rebuild);$('.manage-all-dates',panel).onclick=()=>{const keys=Object.keys(w.calendar?.days||{}).filter(validCalendarKey).sort();if(!keys.length)return;from.value=keys[0];to.value=keys.at(-1);repeat.checked=false;rebuild();};rebuild();
+  for(const field of [from,to,filter,repeat])field.addEventListener('change',rebuild);rebuild();
  }
  function series(){
   const panel=calElement('section','manage-calendar-panel');
