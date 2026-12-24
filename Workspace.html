@@ -21738,6 +21738,40 @@ function undoNoteDeletionPrepared(redo=false,owners=[]){
 }
 function isEditableTarget(target){return !!target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');}
 
+function pruneWorkspaceSavedReferences(w,removedIds=null){
+ if(!w)return false;
+ const dead=id=>!isNewTab(id)&&id!==CALENDAR_TAB&&id!==PASSWORD_TAB&&(removedIds?removedIds.has(id):!w.notes.some(n=>n.id===id));
+ let changedAny=false;
+ if(Array.isArray(w.layouts)){
+  const next=[];
+  for(const layout of w.layouts){
+   if(!Array.isArray(layout?.panes)){changedAny=true;continue;}
+   const panes=[];
+   for(const p of layout.panes){
+    const tabs=(Array.isArray(p?.tabs)?p.tabs:[]).filter(id=>!dead(id));
+    if(tabs.length!==(p?.tabs?.length||0))changedAny=true;
+    if(!tabs.length)continue;
+    const pinned=(Array.isArray(p?.pinned)?p.pinned:[]).filter(id=>tabs.includes(id));
+    const tabGroups=(Array.isArray(p?.tabGroups)?p.tabGroups:[]).map(g=>({...g,tabs:(Array.isArray(g?.tabs)?g.tabs:[]).filter(id=>tabs.includes(id))})).filter(g=>g.tabs.length);
+    const active=tabs.includes(p.active)?p.active:tabs[0];
+    panes.push({...p,tabs,pinned,tabGroups,active});
+   }
+   if(panes.length)next.push({...layout,panes,focused:Math.min(Math.max(0,layout.focused||0),panes.length-1)});
+   else changedAny=true;
+  }
+  if(next.length!==w.layouts.length||changedAny)w.layouts=next;
+ }
+ if(Array.isArray(w.savedTabGroups)){
+  const next=[];
+  for(const g of w.savedTabGroups){
+   const tabs=(Array.isArray(g?.tabs)?g.tabs:[]).filter(id=>!dead(id));
+   if(tabs.length!==(g?.tabs?.length||0))changedAny=true;
+   if(tabs.length)next.push({...g,tabs});else changedAny=true;
+  }
+  if(next.length!==w.savedTabGroups.length||changedAny)w.savedTabGroups=next;
+ }
+ return changedAny;
+}
 function purgeFilesForever(w,removed,removedFolders){
  purgeTrashLinks(w,removed);
  w.favorites=favoriteItems(w).filter(ref=>!(ref.kind==='folder'?removedFolders:removed).has(ref.id));
@@ -21745,6 +21779,7 @@ function purgeFilesForever(w,removed,removedFolders){
  for(const id of removed){sourceHistory.delete(w.id+':'+id);notePositions(w).delete(id);}
  dirtyResumeWorkspaces.add(w);flushResumePositions();deletionHistories.delete(w.id);w.notes=w.notes.filter(note=>!removed.has(note.id));w.folders=w.folders.filter(folder=>!removedFolders.has(folder.id));clearSelections();if(removedFolders.has(activeFolder))activeFolder=null;
  w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!removed.has(id));if(removed.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();
+ pruneWorkspaceSavedReferences(w,removed);
  const used=workspaceUsedAssetIds(w);for(const id of Object.keys(w.assets))if(!used.has(id)){delete w.assets[id];void pdfEngine.forget(id);}changed();render();
 }
 function deleteForever(ids,folderIds=[]){
@@ -26844,6 +26879,7 @@ function purgeExpiredTrash(now=Date.now()){
    if(expiredNotes.has(p.active))p.active=p.tabs[0]||null;
    if(expiredNotes.has(p.preview))p.preview=null;
   }
+  pruneWorkspaceSavedReferences(w,expiredNotes);
   if(w===workspace()){
    for(const id of expiredNotes)selected.delete(id);
    for(const id of expiredFolders)selectedFolders.delete(id);
@@ -26899,6 +26935,7 @@ const autoTrashOriginalInit=init;
 init=async function(){
  await autoTrashOriginalInit();
  if(purgeExpiredTrash())await saveNow();
+ {let pruned=false;for(const w of storeState?.workspaces||[])if(pruneWorkspaceSavedReferences(w))pruned=true;if(pruned){changed(null,false);await saveNow();}}
  setInterval(maintainTrashRetention,60*1000);
  window.addEventListener('focus',maintainTrashRetention);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)maintainTrashRetention();});
