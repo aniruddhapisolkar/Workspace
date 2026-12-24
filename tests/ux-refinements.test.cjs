@@ -681,7 +681,7 @@ test('all three tree buttons show the drag-over border', () => {
 });
 
 test('the sidebar edge glow sits on the border itself, like the scratchpad edges', () => {
-  assert.match(html, /#sidebar:has\(#sidebar-resizer:hover\),body\.sidebar-resizing #sidebar\{border-right-color:var\(--muted\)\}/);
+  assert.match(html, /#sidebar:has\(#sidebar-resizer:hover\),body\.sidebar-resizing #sidebar\{border-right-color:#C4C4C4\}/);
   assert.doesNotMatch(html, /#sidebar-resizer[^\{]*::after/);
   assert.match(html, /\.pane-divider:hover::after/);
 });
