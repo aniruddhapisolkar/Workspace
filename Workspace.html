@@ -2784,6 +2784,57 @@ function maintainWikiReferences(captured){invalidateWorkspaceIndex();for(const r
  const direct=span.target.type==='image'&&(/[\[\]#|]/.test(path)||resolveWikiLink(destination,row.owner).note!==span.target);
  const link=direct?'['+(parsed.alias??wikiFileName(span.target)).replace(/[\\\[\]]/g,'\\$&')+'](note:'+span.target.id+')':'[['+destination+(parsed.alias===null?'':'|'+parsed.alias)+']]';
  source=source.slice(0,span.start)+link+source.slice(span.end);}if(source!==row.source){setSourceNote(row.owner,source);let recorded=false;for(const root of $$('.editor')){const engine=sourceEditors.get(root);if(engine?.model===row.owner){engine.receive(source,!recorded);recorded=true;}}const history=sourceHistory.get(workspace().id+':'+row.owner.id);if(!recorded&&history){const cursor={from:0,to:0};history.history.push({steps:[{text:{start:0,removed:row.source,inserted:source},beforeCursor:cursor,afterCursor:cursor,changes:{}}]});if(history.history.length>100)history.history.shift();history.redo.length=0;history.kind='';retainSourceHistory(workspace().id+':'+row.owner.id,history);}}}refreshWikiViews();}
+const headingLinkSnapshots=new WeakMap(),headingLinkTimers=new WeakMap();
+function rewriteRenamedHeadingLinks(target,oldH,newH){
+ const oldKey=wikiKey(oldH.label),newLabel=newH.label.trim();if(!oldKey||!newLabel||oldKey===wikiKey(newLabel))return 0;
+ const oldPath=oldH.path.map(wikiKey);let updated=0;
+ const w=workspace();if(!w)return 0;
+ for(const owner of visibleNotes()){
+  if(isMediaFile(owner)||isCanvasFile(owner)||(typeof wsLazy!=='undefined'&&wsLazy.has(owner)))continue;
+  const src=sourceForNote(owner),spans=wikiContent(owner).spans;if(!spans.length)continue;
+  let next=src;
+  for(const span of [...spans].reverse()){
+   const parsed=parseWikiLink(span.raw);if(!parsed.fragment||parsed.fragment.startsWith('^'))continue;
+   const destNote=parsed.file?resolveWikiLink(span.raw,owner).note:owner;if(destNote!==target)continue;
+   const parts=parsed.fragment.split('#');
+   const matchesPath=parts.length<=oldPath.length&&parts.every((part,i)=>wikiKey(part)===oldPath[oldPath.length-parts.length+i]);
+   if(!matchesPath)continue;
+   parts[parts.length-1]=newLabel;
+   const updatedDest=(parsed.file?parsed.destination.slice(0,parsed.destination.indexOf('#')):'' )+'#'+parts.join('#');
+   const replacement='[['+updatedDest+(parsed.alias===null?'':'|'+parsed.alias)+']]';
+   if(replacement!=='[['+span.raw+']]')next=next.slice(0,span.start)+replacement+next.slice(span.end);
+  }
+  if(next!==src){
+   setSourceNote(owner,next);updated++;
+   for(const root of $$('.editor')){const engine=sourceEditors.get(root);if(engine?.model===owner)engine.receive(next,false);}
+   changed(owner);
+  }
+ }
+ if(updated)refreshWikiViews();
+ return updated;
+}
+function checkRenamedHeadingLinks(model){
+ if(!model||isMediaFile(model)||isCanvasFile(model))return;
+ const next=wikiScan(sourceForNote(model)).headings;
+ const prev=headingLinkSnapshots.get(model);
+ headingLinkSnapshots.set(model,next);
+ if(!prev||prev.length!==next.length)return;
+ const diffs=[];
+ for(let i=0;i<prev.length;i++)if(prev[i].label!==next[i].label||prev[i].depth!==next[i].depth)diffs.push([prev[i],next[i]]);
+ if(diffs.length!==1)return;
+ const [oldH,newH]=diffs[0];
+ if(oldH.depth!==newH.depth||!oldH.label.trim()||!newH.label.trim())return;
+ const oldCount=prev.filter(h=>wikiKey(h.label)===wikiKey(oldH.label)).length;
+ const newCount=next.filter(h=>wikiKey(h.label)===wikiKey(newH.label)).length;
+ if(oldCount!==1||newCount!==1)return;
+ rewriteRenamedHeadingLinks(model,oldH,newH);
+}
+function scheduleHeadingLinkSync(model){
+ if(!model||isMediaFile(model)||isCanvasFile(model))return;
+ if(!headingLinkSnapshots.has(model))headingLinkSnapshots.set(model,wikiScan(sourceForNote(model)).headings);
+ clearTimeout(headingLinkTimers.get(model));
+ headingLinkTimers.set(model,setTimeout(()=>{headingLinkTimers.delete(model);if(visibleNotes().includes(model))checkRenamedHeadingLinks(model);},600));
+}
 function renameLinkedNote(n,title){if(title===n.title)return;const refs=captureWikiReferences();n.title=title;n.updated=Date.now();maintainWikiReferences(refs);updateTitles(n);changed(n);}
 function sourceMediaHTML(ref,alt='',title='',n=sourceRenderNote){
  const id=ref.match(/^(?:cnvx|asset):([\w-]+)$/i)?.[1];if(!id||!workspace().assets[id])return '<img src="'+esc(ref)+'" alt="'+esc(alt)+'" title="'+esc(title)+'">';
@@ -5574,7 +5625,7 @@ function growMarkdownTable(block, axis) {
  let htmlRenderTimer=0,lastRenderedSource=null,lastRenderedStamp='';
  function flushHTML(){clearTimeout(htmlRenderTimer);htmlRenderTimer=0;if(pendingSourceHTML.get(model)!==flushHTML)return;pendingSourceHTML.delete(model);if(model.source!==editorSource)return;const stamp=mediaStamp();if(lastRenderedSource===editorSource&&lastRenderedStamp===stamp)return;model.html=renderSourceHTML(editorSource,model);model.sourceHtmlHash=sourceHash(model.html);rememberSourceNote(model);lastRenderedSource=editorSource;lastRenderedStamp=stamp;scheduleStatus();}
  function scheduleHTML(){clearTimeout(htmlRenderTimer);pendingSourceHTML.set(model,flushHTML);htmlRenderTimer=setTimeout(flushHTML,editorSource.length>150000?450:300);}
- function syncEditor(historyAction=null){if(disposed)return;rebaseTrashLinks(model,model.source,editorSource);model.source=editorSource;model.updated=Date.now();rememberSourceNote(model);lastMediaStamp=mediaStamp();sourceHistoryPush();scheduleHTML();if(historyAction&&saveModel!==changed)saveModel(model,historyAction);else saveModel(model);for(const other of $$('.editor')){const engine=sourceEditors.get(other);if(other!==root&&engine?.model===model)engine.receive(editorSource);}sourceEditors.get(root)?.refreshMarginalia?.();if(typeof scheduleDocumentTools==='function')scheduleDocumentTools(root); }
+ function syncEditor(historyAction=null){if(disposed)return;if(!headingLinkSnapshots.has(model)&&!isMediaFile(model)&&!isCanvasFile(model))headingLinkSnapshots.set(model,wikiScan(model.source||'').headings);rebaseTrashLinks(model,model.source,editorSource);model.source=editorSource;model.updated=Date.now();rememberSourceNote(model);lastMediaStamp=mediaStamp();sourceHistoryPush();scheduleHTML();if(historyAction&&saveModel!==changed)saveModel(model,historyAction);else saveModel(model);scheduleHeadingLinkSync(model);for(const other of $$('.editor')){const engine=sourceEditors.get(other);if(other!==root&&engine?.model===model)engine.receive(editorSource);}sourceEditors.get(root)?.refreshMarginalia?.();if(typeof scheduleDocumentTools==='function')scheduleDocumentTools(root); }
  let caretFrame=0;
  function revealCaret(){if(caretFrame)return;caretFrame=requestAnimationFrame(()=>{caretFrame=0;if(disposed||suppressCaretReveal||document.activeElement!==root)return;const s=getSelection();if(!s.rangeCount||!root.contains(s.focusNode))return;const range=document.createRange();range.setStart(s.focusNode,s.focusOffset);range.collapse(true);let r=range.getBoundingClientRect();if(!r.height){const node=range.startContainer,offset=range.startOffset,block=(node.nodeType===1?node:node.parentElement)?.closest('[data-md-block]');if(node.nodeType===3&&node.length){range.setStart(node,offset===node.length?offset-1:offset);range.setEnd(node,offset===node.length?offset:offset+1);r=range.getBoundingClientRect();}if(!r.height&&!block?.classList.contains('md-code'))r=block?.getBoundingClientRect()||r;}const viewport=root.closest('.document-scroll,.scratchpad-scroll,.canvas-inline-editor');if(!viewport||!r.height||r.height>=viewport.clientHeight)return;const bounds=viewport.getBoundingClientRect();if(r.bottom>bounds.bottom-28)viewport.scrollTop+=r.bottom-bounds.bottom+28;else if(r.top<bounds.top+12)viewport.scrollTop-=bounds.top+12-r.top;});}
  function rememberRange(){const s=getSelection();if(editorComposition||document.activeElement?.closest('.md-table-preview,.table-actions,input[data-task-pos],.checklist-filter-toggle')||!root.contains(s.anchorNode)||!root.contains(s.focusNode))return {...editorCursor};const next=editorSelection(),moved=next.from!==editorCursor.from||next.to!==editorCursor.to;if(moved){editorLastKind='';historyState.kind='';}editorCursor=next;sourceSavedRange={...next};if(moved||!activeEditorElements.size)activateEditorBlocks(next);return {...next};}
