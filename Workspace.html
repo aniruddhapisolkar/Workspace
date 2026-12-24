@@ -21059,9 +21059,12 @@ function layoutPane(raw,w,remap=id=>id,allowTrashed=false){
  return {tabs,active:chosen,history,pos:Math.max(0,history.indexOf(chosen)),pinned,tabGroups:readTabGroups(raw?.tabGroups,tabs.filter(id=>!pinned.includes(id)),resolve)};
 }
 function restoreLayout(layout){
- if(layout?.panes?.length>1&&typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to restore a split layout.');return;}
  const w=workspace(),panes=layout.panes.map(p=>layoutPane(p,w));
  if(!panes.some(p=>p.tabs.length)){flash('The files in this layout are unavailable.');return;}
+ if(layout?.panes?.length>1&&typeof calendarSplitActive==='function'&&calendarSplitActive()){
+  for(const shell of [...calendarSplitShells])shell.querySelector('[data-cal-split-close]')?.click();
+  if(calendarSplitActive()){calendarSplitShells.clear();calendarState(w).split=null;}
+ }
  flushPendingNoteHTML();clearSelections();
  const previous=w.panes.flatMap(p=>p.tabs);w.panes=panes;w.splitRatio=layout.ratio;currentPane=layout.focused;
  $('#dialog').close();render(true);changed(null,false);void cleanClosedNewNotes(w,previous);
