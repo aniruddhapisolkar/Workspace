@@ -16772,7 +16772,7 @@ function changed(journalNote=null,structure=true){
  if(journalNote)for(const p of workspace().panes)if(p.preview===journalNote.id){promotePreview(p,journalNote.id);const view=paneViews.get(p);if(view)renderPaneTabs(view.el,p,view.index,view);}
  trackPendingSave();dirty=true;changeGeneration++;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,Math.max(0,Math.min(350,1000-(Date.now()-pendingSince))));
  if(journalNote){noteIdentityChanged(journalNote);pendingJournalNotes.set(journalNote,workspace().id);if(!journalTimer)journalTimer=setTimeout(writeRecoveryJournal,300);}
- else if(structure)invalidateWorkspaceIndex();scheduleStatus();
+ else if(structure)invalidateWorkspaceIndex();scheduleStatus();cleanUpRefreshListener?.();
 }
 async function readStoredNotes(state){
  if(state?.storageVersion>4)throw Error('This workspace needs a newer version of Workspace.');
@@ -25879,6 +25879,7 @@ async function autoCleanWorkspace(w,stillOpen=()=>true,allowed=null){
   failures:brokenResult.failures
  };
 }
+let cleanUpRefreshListener=null;
 function cleanUpWorkspaceDialog(){
  flushPendingNoteHTML?.();
  const w=workspace(),urls=[];
@@ -25890,18 +25891,17 @@ function cleanUpWorkspaceDialog(){
    '<section class="clean-section" data-clean-section="integrity"><div class="clean-section-head"><div class="clean-section-title"><h3>Attachment integrity</h3><span class="clean-badge" data-clean-count="integrity"></span></div></div><p class="quiet-context">Checks referenced local images and PDFs for missing or unreadable data and lets you relink a replacement.</p><div class="clean-integrity-list" data-clean-list="integrity"></div></section>'+
   '</div>'+
   '<input type="file" accept="image/*,application/pdf,.pdf" hidden data-clean-relink-input>'+
-  '<div class="buttons"><button type="button" class="secondary" data-rescan>Refresh</button><button type="button" class="secondary" data-close>Done</button></div>',
+  '<div class="buttons"><button type="button" class="secondary" data-close>Done</button></div>',
   null,'','clean-workspace-dialog quiet-action-dialog'
  );
- const status=$('.clean-workspace-status',d),refreshBtn=$('[data-rescan]',d),doneBtn=$('[data-close]',d),relinkInput=$('[data-clean-relink-input]',d);
+ const status=$('.clean-workspace-status',d),doneBtn=$('[data-close]',d),relinkInput=$('[data-clean-relink-input]',d);
  const listEls={links:$('[data-clean-list="links"]',d),folders:$('[data-clean-list="folders"]',d),integrity:$('[data-clean-list="integrity"]',d)};
  const countEls={links:$('[data-clean-count="links"]',d),folders:$('[data-clean-count="folders"]',d),integrity:$('[data-clean-count="integrity"]',d)};
  const actionBtns={links:$('[data-clean-action="links"]',d),folders:$('[data-clean-action="folders"]',d)};
- let generation=0,busy=false,current={links:[],folders:[],integrity:[],integrityFailures:0},pendingRelinkId=null;
+ let generation=0,busy=false,rescanTimer=0,rescanQueued=false,suppressAutoScan=false,current={links:[],folders:[],integrity:[],integrityFailures:0},pendingRelinkId=null;
  const revokeUrls=()=>{while(urls.length)URL.revokeObjectURL(urls.pop());};
  const countText=(n,singular,plural)=>n?n+' '+(n===1?singular:plural):'None';
  const setControlsDisabled=disabled=>{
-  refreshBtn.disabled=disabled;
   actionBtns.links.disabled=disabled||!current.links.length;
   actionBtns.folders.disabled=disabled||!current.folders.length;
   for(const btn of $$('.clean-relink-btn',d))btn.disabled=disabled;
@@ -25952,7 +25952,7 @@ function cleanUpWorkspaceDialog(){
   countEls.integrity.textContent=current.integrity.length?countText(current.integrity.length,'issue','issues'):current.integrityFailures?'Scan incomplete':'All readable';
   listEls.integrity.replaceChildren();
   if(!current.integrity.length){
-   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent=current.integrityFailures?'Some attachments could not be checked. Refresh to try again.':'All referenced attachments are present and readable.';listEls.integrity.append(empty);
+   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent=current.integrityFailures?'Some attachments could not be checked.':'All referenced attachments are present and readable.';listEls.integrity.append(empty);
   }else{
    for(const issue of current.integrity){
     const row=document.createElement('div');row.className='clean-integrity-row';row.dataset.assetId=issue.assetId;
@@ -25997,44 +25997,50 @@ function cleanUpWorkspaceDialog(){
    const failures=brokenResult.failures+integrityResult.failures;
    status.textContent=(banner||(totalClean||current.integrity.length?(totalClean+' cleanup item'+(totalClean===1?'':'s')+' · '+current.integrity.length+' integrity issue'+(current.integrity.length===1?'':'s')):(failures?'Scan incomplete.':'Workspace looks clean.')))+(failures?' ('+failures+' item(s) could not be scanned.)':'');
   }catch(error){if(active())status.textContent='Could not scan workspace: '+error.message;}
-  finally{if(active()){busy=false;setControlsDisabled(false);}}
+  finally{if(active()){busy=false;setControlsDisabled(false);if(rescanQueued){rescanQueued=false;void scan();}}}
  }
  actionBtns.links.onclick=async()=>{
   if(busy||workspace()!==w)return;
   const chosen=$$('input[type=checkbox]:checked',listEls.links).map(cb=>current.links[+cb.value]).filter(Boolean);
   if(!chosen.length){flash('Select at least one broken link.');return;}
-  busy=true;setControlsDisabled(true);
+  busy=true;suppressAutoScan=true;setControlsDisabled(true);
   try{
    const result=await deleteBrokenNoteLinks(w,chosen);
    const skipped=chosen.length-result.removedLinks;
    await scan('Deleted '+result.removedLinks+' · Skipped '+skipped+' · Failed notes '+result.failures+'.');
    actionBtns.links.focus({preventScroll:true});
   }catch(error){busy=false;setControlsDisabled(false);status.textContent='Could not delete broken links: '+error.message;}
+  finally{suppressAutoScan=false;}
  };
  actionBtns.folders.onclick=()=>{
   if(busy||workspace()!==w)return;
   const chosen=new Set($$('input[name="empty-folder"]:checked',listEls.folders).map(cb=>cb.value));
   const roots=emptyFolderRoots(w,chosen);
   if(!roots.length){flash('Select an empty folder with no unselected subfolders.');return;}
-  trashWorkspaceFolders(roots,true);
+  suppressAutoScan=true;try{trashWorkspaceFolders(roots,true);}finally{suppressAutoScan=false;}
   void scan('Moved '+chosen.size+' empty folder'+(chosen.size===1?'':'s')+' to Trash.').then(()=>actionBtns.folders.focus({preventScroll:true}));
  };
  relinkInput.onchange=async()=>{
   const file=relinkInput.files?.[0],oldId=pendingRelinkId;
   relinkInput.value='';pendingRelinkId=null;
   if(!file||!oldId||workspace()!==w)return;
-  busy=true;setControlsDisabled(true);status.textContent='Relinking attachment…';
+  busy=true;suppressAutoScan=true;setControlsDisabled(true);status.textContent='Relinking attachment…';
   try{
    const result=await relinkWorkspaceAsset(w,oldId,file);
    await scan('Relinked '+file.name+' across '+result.updatedCount+' reference'+(result.updatedCount===1?'':'s')+'.');
   }catch(error){
    busy=false;setControlsDisabled(false);status.textContent=error?.message||'Could not relink attachment.';
    flash(status.textContent,true);
-  }
+  }finally{suppressAutoScan=false;}
  };
- refreshBtn.onclick=()=>void scan();
+ const scheduleRescan=()=>{
+  if(!d.open||suppressAutoScan||workspace()!==w)return;
+  if(busy){rescanQueued=true;return;}
+  clearTimeout(rescanTimer);rescanTimer=setTimeout(()=>{rescanTimer=0;if(d.open&&workspace()===w)void scan();},250);
+ };
+ cleanUpRefreshListener=scheduleRescan;
  doneBtn.onclick=()=>d.close();
- d.addEventListener('close',()=>{generation++;revokeUrls();wsScheduleEvict?.();},{once:true});
+ d.addEventListener('close',()=>{generation++;clearTimeout(rescanTimer);if(cleanUpRefreshListener===scheduleRescan)cleanUpRefreshListener=null;revokeUrls();wsScheduleEvict?.();},{once:true});
  void scan();
 }
 
