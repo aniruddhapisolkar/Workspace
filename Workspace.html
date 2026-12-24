@@ -1666,8 +1666,9 @@ body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 #panes.split .pane{contain:layout style}
 #panes.split .pane::after{content:'';position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:25;transition:opacity 180ms var(--motion-ease)}
 #panes.split .pane:not(.focused)::after{opacity:.25}
-.source-editor .md-code.code-nowrap{overflow-x:auto}
-.source-editor .md-code.code-nowrap>.code-fold-content{white-space:pre}
+.source-editor .md-code.code-nowrap{overflow-x:hidden}
+.source-editor .md-code.code-nowrap>.code-fold-content{display:block;max-width:100%;overflow-x:auto;white-space:pre}
+.source-editor .md-code.code-nowrap.md-active>.code-fold-content>.md-marker{position:sticky;left:0;z-index:1;background:#1f1f1f}
 .document-scroll:has(.source-editor:focus),.scratchpad-scroll:has(.source-editor:focus){overflow-anchor:none}
 @media print{.document-scroll{-webkit-mask-image:none!important;mask-image:none!important}#panes.split .pane::after{display:none}}
 .canvas-card .canvas-resize,.canvas-card .canvas-resize:is(:hover,:active,:focus,:focus-visible,.is-resizing){background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
@@ -5327,11 +5328,12 @@ function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=nu
   const preserveCodeScroll=selectedIndex>=l&&selectedIndex<n.length-c;
   const scroller=preserveCodeScroll?o.closest('.document-scroll,.scratchpad-scroll,.canvas-inline-editor'):null;
   const scrollPosition=scroller?{top:scroller.scrollTop,left:scroller.scrollLeft}:null;
-  const codeScrollLeft=preserveCodeScroll?selectedCode.scrollLeft:0;
+  const codeScrollLeft=preserveCodeScroll?(selectedCode.querySelector(':scope > .code-fold-content')||selectedCode).scrollLeft:0;
   const singleChangedIndex=Number.isInteger(i.changedIndex)?i.changedIndex:(!s&&n.length===i.length&&l+c===i.length-1?l:-1);
   const singleChanged=singleChangedIndex>=0;
   const previousParagraph=singleChanged?o.children[singleChangedIndex]:null;
   const carryDiagramWidth=previousParagraph?.classList.contains('workspace-diagram')&&savedDiagramWidth(previousParagraph.dataset.codeFoldKey)?[previousParagraph.dataset.codeFoldKey,savedDiagramWidth(previousParagraph.dataset.codeFoldKey)]:null;
+  const carryCodeNoWrap=previousParagraph?.classList.contains('md-code')&&previousParagraph.classList.contains('code-nowrap')?previousParagraph.dataset.codeFoldKey:null;
   const prevListDepth=previousParagraph&&n[singleChangedIndex]?.token.type==='list'?+(previousParagraph.querySelector('.md-list-heading')?.dataset.depth||0):0;
   editorBlocks = i;
   const d = c ? r ? r[n.length - c] : o.children[n.length - c] : null;
@@ -5369,6 +5371,13 @@ function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=nu
     else { t.style.removeProperty("--block-indent"); delete t.dataset.indented; }
   }
   if(!localEdit||n[i.changedIndex]?.token.type==='code'||i[i.changedIndex]?.token.type==='code')decorateCodeFolds();
+  if(carryCodeNoWrap){
+   const nextCode=o.children[singleChangedIndex],nextKey=nextCode?.dataset.codeFoldKey;
+   if(nextKey&&nextKey!==carryCodeNoWrap&&Array.isArray(model.codeNoWrap)&&model.codeNoWrap.includes(carryCodeNoWrap)){
+    model.codeNoWrap=model.codeNoWrap.map(key=>key===carryCodeNoWrap?nextKey:key);
+    paintCodeWrap(nextCode);
+   }
+  }
   if(carryDiagramWidth){
    const nextCode=o.children[singleChangedIndex];
    const nextKey=nextCode?.classList.contains('workspace-diagram')?nextCode.dataset.codeFoldKey:null;
@@ -5414,7 +5423,7 @@ function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=nu
     }
   }
   lastMediaStamp=mediaStamp();o.dataset.sourceEmpty=String(!editorSource);for(let index=l;index<i.length-c;index++){hydrateMedia(o.children[index]);hydrateMath(o.children[index]);if(readOnly)syncReadingControls(o.children[index]);}decorateImageRows(o,model,Array.from({length:i.length-c-l},(_,j)=>o.children[l+j]));applyChecklistFilters();setEditorSelection(e);
-  if(preserveCodeScroll){const code=o.children[editorBlockAt(e.to)];if(code?.classList.contains('md-code'))code.scrollLeft=codeScrollLeft;}
+  if(preserveCodeScroll){const code=o.children[editorBlockAt(e.to)];if(code?.classList.contains('md-code')){const scroller=code.querySelector(':scope > .code-fold-content')||code;scroller.scrollLeft=codeScrollLeft;}}
   if(scrollPosition){scroller.scrollTop=scrollPosition.top;scroller.scrollLeft=scrollPosition.left;}
   if(mayFocus&&!suppressCaretReveal)revealCaret();
 }
