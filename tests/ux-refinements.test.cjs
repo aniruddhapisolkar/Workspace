@@ -1049,12 +1049,8 @@ test('renumbering follows edited lists, preserves nesting and unrelated literal 
   assert.equal(renumber('$$\n5. data\n$$','$$\n5. data\n9. data\n$$'),'$$\n5. data\n9. data\n$$');
 });
 
-test('case conversion and selection formatting states distinguish active, mixed, and inactive', () => {
+test('selection formatting states distinguish active, mixed, and inactive', () => {
   const ctx = editorHelpers();
-  const pieces = [{text:'hELLO '},{text:'wORLD. aNOTHER'}];
-  assert.deepEqual(plain(ctx.noteCaseTransform(pieces,'sentence')).map(x=>x.text), ['Hello ','world. Another']);
-  assert.deepEqual(plain(ctx.noteCaseTransform(pieces,'title')).map(x=>x.text), ['Hello ','World. Another']);
-  assert.equal(ctx.noteCaseTransform([{text:'Straße'}],'upper')[0].text,'STRASSE');
   const node = selectors => ({parentElement:{closest:q=>selectors[q]||null}});
   const first = {text:'one',node:node({'strong,b':{},'mark[data-highlight]':{dataset:{highlight:'#F1B5B8'}}})};
   const second = {text:'two',node:node({})};

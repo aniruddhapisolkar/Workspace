@@ -3330,20 +3330,6 @@ function clearNoteFormattingMarkdown(source){
   return (stripped?'':lead)+clearNoteInlineMarkdown(rest);
  }).join('\n');
 }
-// Work on visible text only: the caller supplies source-aligned pieces, so
-// changing case never changes Markdown delimiters, URLs, or equations.
-function noteCaseTransform(pieces,mode){
- let word=true,sentence=true;const result=[];
- for(const piece of pieces){let text='';if(piece.breakBefore){word=true;sentence=true;}
-  for(const ch of piece.text){const letter=/\p{L}/u.test(ch),wordChar=/[\p{L}\p{N}\p{M}]/u.test(ch);
-   if(mode==='upper')text+=ch.toLocaleUpperCase();else if(mode==='lower')text+=ch.toLocaleLowerCase();
-   else if(mode==='title')text+=word&&letter?ch.toLocaleUpperCase():ch.toLocaleLowerCase();
-   else text+=sentence&&letter?ch.toLocaleUpperCase():ch.toLocaleLowerCase();
-   if(letter)sentence=false;else if(/[.!?]/.test(ch))sentence=true;
-   if(wordChar)word=false;else if(!/[’']/.test(ch))word=true;
-  }result.push({...piece,text});
- }return result;
-}
 function noteSelectedTextNodes(range,root,editable=false){
  const scope=range.commonAncestorContainer||root,walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT),nodes=[];
  let node=scope.nodeType===3?scope:walker.nextNode();
@@ -5716,19 +5702,6 @@ function growMarkdownTable(block, axis) {
   try{applyEditorSource(next,{from:first,to:last});}finally{suppressCaretReveal=previous;if(scroll){scroll.scrollTop=top;scroll.scrollLeft=left;}}
   return true;
  }
- function changeSelectionCase(mode){
-  if(readOnly||disposed)return false;
-  const selection=getSelection();if(!selection.rangeCount||selection.isCollapsed||!root.contains(selection.anchorNode)||!root.contains(selection.focusNode))return false;
-  const range=editorSelection(),pieces=[];let previousBlock=null;
-  for(const item of noteSelectedTextNodes(selection.getRangeAt(0),root,true)){
-   const start=editorOffset(item.node,item.from),end=editorOffset(item.node,item.to),block=item.node.parentElement.closest('[data-md-block]');
-   if(start<range.from||end>range.to||editorSource.slice(start,end)!==item.text)continue;
-   pieces.push({start,end,text:item.text,breakBefore:previousBlock!==null&&previousBlock!==block});previousBlock=block;
-  }
-  const edits=noteCaseTransform(pieces,mode).filter((piece,i)=>piece.text!==pieces[i].text),nextRange={from:mapNotePositionThroughEdits(range.from,edits),to:mapNotePositionThroughEdits(range.to,edits)};
-  if(!edits.length)return false;let next='',cursor=0;for(const edit of edits){next+=editorSource.slice(cursor,edit.start)+edit.text;cursor=edit.end;}next+=editorSource.slice(cursor);
-  applyEditorSource(next,nextRange);return true;
- }
  function checkTask(input){
   if(readOnly||disposed||!root.contains(input))return;
   const element=input.closest('[data-md-block]'),index=Number(element?.dataset.mdBlock),block=editorBlocks[index];
@@ -6513,7 +6486,6 @@ function growMarkdownTable(block, axis) {
    return;
   }
   if(value==='margin-note'){api.addMarginNote();return;}
-  if(value.startsWith('case-')){restoreRange();changeSelectionCase(value.slice(5));return;}
   if(value==='superscript'||value==='subscript'){restoreRange();const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const states=selectionFormatStates(noteSelectedTextNodes(s.getRangeAt(0),root));highlightSelection(states[value]==='true'?'':value==='superscript'?'sup':'sub',editorSelection(),true);return;}
   if(value==='p'){restoreRange();applyHeading(0,editorSelection());return;}
   if(value==='removeFormat'){
@@ -20811,29 +20783,27 @@ function wireHighlightToolbar(){
  bar.append(row,palette,panel);
  for(const button of $$('#format-heading,#format-list,#format-selection-actions',row)){button.removeAttribute('aria-haspopup');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',panel.id);}
 }
-function openSelectionToolbarMenu(trigger,section='',keepOpen=false){
+function openSelectionToolbarMenu(trigger,keepOpen=false){
  const selection=getSelection(),root=editorForNode(selection?.anchorNode),engine=root&&sourceEditors.get(root);
  if(!engine||engine.isReadOnly()||selection.isCollapsed||!root.contains(selection.focusNode))return false;
- if(!keepOpen&&selectionToolbarMenu?.trigger===trigger&&selectionToolbarMenu.section===section){closeSelectionToolbarMenu();positionSelectionToolbar(selection.getRangeAt(0));return false;}
+ if(!keepOpen&&selectionToolbarMenu?.trigger===trigger){closeSelectionToolbarMenu();positionSelectionToolbar(selection.getRangeAt(0));return false;}
  closeSelectionToolbarPanels();rememberSelection();const range={...engine.selection()},source=engine.source(),w=workspace();
  const run=action=>()=>{
   if(workspace()!==w||!engine.root.isConnected||engine.isReadOnly()||engine.source()!==source){closeSelectionToolbarMenu();showSelectionToolbar();return;}
   engine.setSelection(range);action();
   if($('#dialog').open){closeSelectionToolbarMenu();return;}
-  if(selectionToolbarMenu?.trigger===trigger&&selectionToolbarMenu.section!==section)return;
-  if(!openSelectionToolbarMenu(trigger,section,true))closeSelectionToolbarMenu();
+  if(!openSelectionToolbarMenu(trigger,true))closeSelectionToolbarMenu();
  };
  let items;const states=selectionFormatStates(noteSelectedTextNodes(selection.getRangeAt(0),root));
  const block=(selection.anchorNode?.nodeType===1?selection.anchorNode:selection.anchorNode?.parentElement)?.closest('[data-md-block]'),headingMatch=block?.tagName.match(/^H([1-6])$/),heading=headingMatch?+headingMatch[1]:0;
  if(trigger.id==='format-list')items=[{html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="7" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 7H19"/><circle cx="5" cy="12" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 12H19"/><circle cx="5" cy="17" r="1.15" fill="currentColor" stroke="none"/><path d="M9.5 17H19"/></svg>',text:'Bulleted list',title:'Bulleted list',pressed:states.bullet,run:run(()=>engine.toolbarCommand('insertUnorderedList'))},{html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 5.4h1.5V9"/><path d="M3.8 9h2.4"/><path d="M9.5 7H19"/><path d="M3.7 11.1c.3-.7 1.7-.8 2.1-.1.4.7-.2 1.2-.9 1.6L3.7 14h2.5"/><path d="M9.5 12H19"/><path d="M3.8 16.2h2.1c.7 0 1.1.4 1.1.9s-.4.9-1.1.9H4.6"/><path d="M4.6 18h1.4c.8 0 1.2.4 1.2 1s-.5 1-1.3 1H3.8"/><path d="M9.5 17H19"/></svg>',text:'Numbered list',title:'Numbered list',pressed:states.number,run:run(()=>engine.toolbarCommand('insertOrderedList'))},{html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="5.1" width="3.8" height="3.8" rx=".7"/><path d="m4.3 7 1 1 1.7-1.8"/><path d="M9.5 7H19"/><rect x="3.4" y="10.1" width="3.8" height="3.8" rx=".7"/><path d="M9.5 12H19"/><rect x="3.4" y="15.1" width="3.8" height="3.8" rx=".7"/><path d="M9.5 17H19"/></svg>',text:'Checklist',title:'Checklist',pressed:states.checklist,run:run(()=>engine.toolbarCommand('checklist'))}];
  else if(trigger.id==='format-heading')items=[{text:'Text',pressed:heading?'false':'true',run:run(()=>engine.toolbarCommand('p'))},...[1,2,3,4,5,6].map(n=>({text:'H'+n,title:'Heading '+n,pressed:heading===n?'true':'false',run:run(()=>engine.toolbarCommand('h'+n))})),{html:'<span class="script-label">A<sup>x</sup></span>',text:'Superscript',title:'Superscript',pressed:states.superscript,run:run(()=>engine.toolbarCommand('superscript'))},{html:'<span class="script-label">A<sub>x</sub></span>',text:'Subscript',title:'Subscript',pressed:states.subscript,run:run(()=>engine.toolbarCommand('subscript'))}];
- else if(section==='case')items=[{text:'Back',icon:'left',run:run(()=>openSelectionToolbarMenu(trigger))},...['upper','lower','title','sentence'].map((mode,i)=>({text:['UPPERCASE','lowercase','Title Case','Sentence case'][i],run:run(()=>engine.toolbarCommand('case-'+mode))}))];
  else{
-  const extraction=engine.extractionSelection();items=[...(selectionExtractionOwner(engine,w)&&extraction.from<extraction.to?[{text:'Extract selection to note…',icon:'note',run:run(()=>extractNoteSelection(engine,extraction))}]:[]),{text:'Add margin note…',shortcut:'Ctrl/⌘ Alt M',run:run(()=>engine.addMarginNote())},{text:'Change case…',run:run(()=>openSelectionToolbarMenu(trigger,'case'))}];
+  const extraction=engine.extractionSelection();items=[...(selectionExtractionOwner(engine,w)&&extraction.from<extraction.to?[{text:'Extract selection to note…',icon:'note',run:run(()=>extractNoteSelection(engine,extraction))}]:[]),{text:'Add margin note…',shortcut:'Ctrl/⌘ Alt M',run:run(()=>engine.addMarginNote())}];
  }
  const panel=$('#format-menu-panel');panel.classList.toggle('outlined-options',trigger.id==='format-list'||trigger.id==='format-selection-actions');panel.classList.toggle('list-options',trigger.id==='format-list');panel.setAttribute('aria-label',trigger.getAttribute('aria-label')||'Formatting options');
  for(const item of items){const button=document.createElement('button');button.type='button';if(item.html)button.innerHTML=item.html;else{if(item.icon)button.innerHTML=icon(item.icon);button.append(document.createTextNode(item.text));}if(item.title||item.shortcut)button.title=item.shortcut||item.title;if(item.title||item.html)button.setAttribute('aria-label',item.title||item.text);if(item.pressed!==undefined)button.setAttribute('aria-pressed',item.pressed);button.onclick=item.run;panel.append(button);}
- selectionToolbarMenu={trigger,engine,source,range,section};trigger.setAttribute('aria-expanded','true');panel.hidden=false;paintSelectionFormatting(engine.root,selection.getRangeAt(0));positionSelectionToolbar(selection.getRangeAt(0));return true;
+ selectionToolbarMenu={trigger,engine,source,range};trigger.setAttribute('aria-expanded','true');panel.hidden=false;paintSelectionFormatting(engine.root,selection.getRangeAt(0));positionSelectionToolbar(selection.getRangeAt(0));return true;
 }
 function paintSelectionFormatting(root,range){
  const states=selectionFormatStates(noteSelectedTextNodes(range,root)),bar=$('#selection-toolbar');
