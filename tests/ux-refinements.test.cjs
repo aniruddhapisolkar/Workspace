@@ -391,12 +391,13 @@ test('scratchpad movement is clamped to its home pane even when it is resized', 
 
 test('Focus view controls both former app-wide effects and removes legacy preferences', () => {
   const prefs={focusMode:true,adaptiveInterface:true,paragraphSpotlight:true,stickyNoteHeadings:true};
-  const classes=new Map(),ctx=vm.createContext({settings:()=>prefs,document:{body:{classList:{toggle:(key,value)=>classes.set(key,value)}}},stickyHeadingViews:[],writingFocusPane:null});
-  vm.runInContext(section('const quietDesignSettings=', 'function appearanceSettingsHTML('),ctx);
+  const classes=new Map(),ctx=vm.createContext({settings:()=>prefs,document:{body:{classList:{toggle:(key,value)=>classes.set(key,value)}}},writingFocusPane:null});
+  vm.runInContext(section('function applyQuietDesignSettings(', 'function appearanceSettingsHTML('),ctx);
   ctx.applyQuietDesignSettings();
   assert.equal(classes.get('adaptive-interface'),false);
   assert.equal(classes.get('paragraph-spotlight'),false);
-  assert.equal(classes.get('sticky-headings'),true);
+  assert.equal(classes.has('sticky-headings'),false);
+  assert.equal('stickyNoteHeadings' in prefs,false);
   assert.equal('focusMode' in prefs,false);
   assert.equal('adaptiveInterface' in prefs,false);
   assert.equal('paragraphSpotlight' in prefs,false);
@@ -691,7 +692,7 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
     .map(m => parseFloat(m[1] ?? m[2])).filter(size => size < 12);
   assert.deepEqual(smallFonts, []);
   assert.match(html, /--muted:#AAA8A0;--faint:#929089/);
-  assert.match(html, /<h3 class="settings-group">Appearance<\/h3>/);
+  assert.doesNotMatch(html, /<h3 class="settings-group">Appearance<\/h3>/);
   assert.match(html, /\.section-toggle\{opacity:0\}/);
   assert.match(html, /\.section-anchor:hover \.section-toggle/);
   assert.match(html, /\.tree-row \.chevron\{opacity:0\}/);

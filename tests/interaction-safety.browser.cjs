@@ -1287,7 +1287,7 @@ test('Focus menu combines writing focus with the former settings effects',async 
   await page.evaluate(()=>settingsDialog());
   const settings=page.locator('#dialog');
   assert.equal(await settings.getByText('Focus Mode',{exact:true}).count(),0);
-  assert.equal(await settings.getByLabel('Sticky note headings').count(),1);
+  assert.equal(await settings.getByLabel('Sticky note headings').count(),0);
   assert.equal(await settings.getByLabel('Subtle state contrast').count(),1);
   await settings.locator('.dialog-close').click();
   const view=page.getByRole('button',{name:'View options · Write',exact:true});
@@ -1304,6 +1304,40 @@ test('Focus menu combines writing focus with the former settings effects',async 
   assert.deepEqual(await effects(),[true,true,true,true]);
   await page.keyboard.press('Escape');
   assert.deepEqual(await effects(),[false,false,false,false]);
+});
+
+test('Settings removes sticky headings and uses 80 percent of the standard dialog width',async t=>{
+  const page=await open(t);
+  for(const width of [1100,390]){
+    await page.setViewportSize({width,height:800});
+    const result=await page.evaluate(()=>{
+      Object.assign(settings(),{stickyNoteHeadings:true,subtleHierarchy:false});
+      applySettings();
+      newNote();
+      paneViews.get(pane()).engine.replace('# Heading\n\n'+'Content\n\n'.repeat(100),{from:0,to:0});
+      const scroll=paneViews.get(pane()).scroll;
+      scroll.scrollTop=300;
+      showDialog('Standard','<p>Standard dialog</p>');
+      const standard=document.querySelector('#dialog').getBoundingClientRect().width;
+      settingsDialog();
+      const dialog=document.querySelector('#dialog');
+      const data={standard,width:dialog.getBoundingClientRect().width,overflow:dialog.scrollWidth-dialog.clientWidth,
+        headings:dialog.querySelectorAll('h3.settings-group').length,
+        appearance:[...dialog.querySelectorAll('h3')].some(h=>h.textContent==='Appearance'),
+        stickyOption:dialog.textContent.includes('Sticky note headings'),
+        stickyElements:document.querySelectorAll('.note-sticky-heading').length,
+        legacy:'stickyNoteHeadings' in settings(),contrast:!!dialog.querySelector('#subtle-hierarchy')};
+      dialog.querySelector('#subtle-hierarchy').click();
+      data.contrastWorks=settings().subtleHierarchy&&document.body.classList.contains('subtle-hierarchy');
+      showDialog('Standard again','<p>Standard dialog</p>');
+      data.restored=document.querySelector('#dialog').getBoundingClientRect().width;
+      return data;
+    });
+    assert.ok(Math.abs(result.width/result.standard-.8)<.005,JSON.stringify(result));
+    assert.ok(result.overflow<=1,JSON.stringify(result));
+    assert.deepEqual([result.appearance,result.stickyOption,result.stickyElements,result.legacy,result.contrast,result.contrastWorks],[false,false,0,false,true,true]);
+    assert.ok(Math.abs(result.restored-result.standard)<.1,JSON.stringify(result));
+  }
 });
 
 test('Settings dialog is opaque so background content cannot show through',async t=>{
