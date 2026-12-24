@@ -2179,3 +2179,33 @@ test('Mermaid left-only hover handle resizes symmetrically in Readable Width and
  await page.locator('.pane.focused .diagram-viewport > svg').waitFor();
  assert.equal(await page.locator('.pane.focused .diagram-resize').count(),0);
 });
+
+test('image Fit animates zoom and position together from a panned view',async t=>{
+ const page=await open(t,{viewport:{width:1100,height:760},reducedMotion:'no-preference'});
+ await page.evaluate(()=>{
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"></svg>';
+  const pane=document.createElement('div');
+  pane.className='pane focused';pane.style.cssText='position:fixed;inset:0;display:flex;flex-direction:column';
+  document.body.append(pane);
+  createStandaloneViewer(pane,{id:'testimage',title:'Test',type:'image',asset:'missing'},{},{imageSource:{url:'data:image/svg+xml,'+encodeURIComponent(svg)}});
+ });
+ await page.waitForFunction(()=>document.querySelector('.image-stage .file-page')?.naturalWidth>0);
+ const stage=page.locator('.image-stage'),toolbar=page.locator('.file-toolbar');
+ const metrics=()=>stage.evaluate(el=>{
+  const v=el.getBoundingClientRect(),r=el.querySelector('img').getBoundingClientRect();
+  return {x:r.left+r.width/2-v.left,y:r.top+r.height/2-v.top,w:r.width,vx:el.clientWidth/2,vy:el.clientHeight/2};
+ });
+ const initial=await metrics();
+ for(let i=0;i<5;i++)await toolbar.getByRole('button',{name:'Zoom in'}).click();
+ await page.waitForTimeout(700);
+ await stage.evaluate(el=>{el.scrollLeft=el.scrollWidth;el.scrollTop=el.scrollHeight;});
+ const before=await metrics();
+ await toolbar.getByRole('button',{name:'Fit to pane'}).click();
+ await page.waitForTimeout(60);const middle=await metrics();
+ await page.waitForTimeout(700);const end=await metrics();
+ assert.ok(middle.w<before.w&&middle.w>end.w);
+ assert.ok(Math.abs(middle.x-middle.vx)<Math.abs(before.x-before.vx));
+ assert.ok(Math.abs(middle.y-middle.vy)<Math.abs(before.y-before.vy));
+ assert.ok(Math.abs(end.x-end.vx)<2&&Math.abs(end.y-end.vy)<2);
+ assert.ok(Math.abs(end.w-initial.w)<2);
+});
