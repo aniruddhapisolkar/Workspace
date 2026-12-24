@@ -885,9 +885,31 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-overdue>summary{cursor:pointer;width:max-content;padding:4px 0}
 .cal-overdue-date{margin-top:8px;color:var(--muted);font-size:12px;text-align:left}
 .cal-overdue .today-agenda-list{margin:4px 0 8px;padding:0}.cal-overdue .today-agenda-task{font-size:12px}
-.cal-settings-dialog,.cal-edit-dialog{width:min(540px,calc(100vw - 26px));max-height:calc(100dvh - 26px)}
-.cal-setting-section{border-top:1px solid var(--line);padding:12px 0}.cal-setting-section h3{font-size:12px;font-weight:500;color:var(--text);margin:0 0 8px}.cal-setting-section p{margin:0 0 8px}
-.cal-setting-section .working-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0 12px;user-select:none;touch-action:none}
+.cal-settings-dialog{width:min(416px,calc(80vw - 25.6px));padding:20px 20px 18px}
+.cal-edit-dialog{width:min(540px,calc(100vw - 26px));max-height:calc(100dvh - 26px)}
+.cal-settings-dialog h2{font-size:15px;font-weight:600;margin:0}
+.cal-settings-dialog .dialog-header{margin-bottom:14px}
+.cal-setting-section{border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent);padding:14px 0 0;margin-top:14px}
+.cal-settings-dialog form>.cal-setting-section:first-child{border-top:0;padding-top:0;margin-top:0}
+.cal-setting-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.cal-setting-section h3{font-size:12px;font-weight:500;color:var(--faint);margin:0}
+.cal-setting-section .cal-schedule-summary{margin:0;color:var(--muted);font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-settings-dialog .cal-setting-rows{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.cal-settings-dialog .dialog-row{min-height:32px;margin:0}
+.cal-settings-dialog .dialog-row>label{margin:0;font-size:13px;color:var(--text)}
+.cal-settings-dialog .ws-time-picker{width:auto}
+.cal-settings-dialog .ws-time-button{min-height:30px;height:30px;padding:4px 8px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;font-size:13px;font-variant-numeric:tabular-nums;gap:6px;width:auto}
+.cal-settings-dialog .ws-time-button:is(:hover,[aria-expanded=true],:focus-visible){background:var(--hover);border-color:transparent;outline:none}
+.cal-settings-dialog .cal-setting-error{margin:8px 0 0;font-size:12px;color:var(--danger)}
+.cal-settings-dialog .cal-setting-error:empty{display:none}
+.cal-settings-dialog .cal-inline-stepper{display:inline-flex;align-items:center;gap:6px;flex:none}
+.cal-settings-dialog .cal-inline-stepper small{font-size:12px;color:var(--faint)}
+.cal-settings-dialog .settings-font-stepper{display:inline-flex;align-items:center;width:96px;height:30px;flex:none;padding:2px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--panel) 55%,transparent)}
+.cal-settings-dialog .settings-font-stepper button{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;min-height:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:14px;line-height:1;flex:none}
+.cal-settings-dialog .settings-font-stepper button:hover{background:var(--hover);color:var(--text)}
+.cal-settings-dialog .settings-font-stepper input[type=number]{flex:1;width:100%!important;min-width:0;height:24px;min-height:0;margin:0;padding:0 2px!important;border:0;border-radius:0;background:transparent;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;box-shadow:none;appearance:textfield;-moz-appearance:textfield}
+.cal-settings-dialog .settings-font-stepper input[type=number]:focus-visible{outline:none;box-shadow:none}
+.cal-setting-section .working-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 0 10px;user-select:none;touch-action:none}
 .cal-settings-dialog .working-day-btn{display:inline-flex;align-items:center;justify-content:center;aspect-ratio:1;min-width:0;min-height:36px;padding:0;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;user-select:none;touch-action:none;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 .cal-settings-dialog .working-day-btn:hover{background:var(--hover);color:var(--text)}
 .cal-settings-dialog .working-day-btn:focus-visible{outline:none;border-color:var(--muted)}
@@ -24971,14 +24993,24 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
 
 function calendarSettingsDialog(){
  const hours=workingHours(),capacity=capacitySettings(),prefs=settings(),dayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],dayLetters=['S','M','T','W','T','F','S'];
- const d=showDialog('Calendar settings','<section class="cal-setting-section"><h3>Working schedule</h3><p class="cal-schedule-summary" aria-live="polite"></p><div class="working-days" role="group" aria-label="Working days">'+dayNames.map((name,i)=>'<button type="button" class="working-day-btn" data-work-day="'+i+'" aria-label="'+name+'" aria-pressed="'+hours.days.includes(i)+'">'+dayLetters[i]+'</button>').join('')+'</div><div class="cal-form-pair"><label>Start<input type="time" name="start" value="'+calendarTimeLabel(hours.start)+'" required></label><label>End<input type="time" name="end" value="'+(hours.end===1440?'00:00':calendarTimeLabel(hours.end))+'" required></label></div></section><section class="cal-setting-section"><h3>Breaks &amp; buffers</h3><div class="cal-capacity-options cal-form-pair"><label>Daily breaks (min)<input type="number" name="breaks" min="0" max="1440" value="'+capacity.breakMinutes+'" required></label><label>Buffer between blocks (min)<input type="number" name="buffer" min="0" max="120" value="'+capacity.bufferMinutes+'" required></label></div></section><p class="cal-setting-error" role="status"></p>',data=>{
-  const start=calendarParseClock(data.get('start')),end=calendarParseClock(data.get('end'),true);if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end){$('.cal-setting-error',d).textContent='End must be after start. Midnight is the end of the day.';return;}
-  for(const w of storeState.workspaces)calendarState(w).showEarlyHours=false;prefs.workingHours={enabled:true,start,end,days:[...selectedDays].sort((a,b)=>a-b)};prefs.capacity={enabled:true,breakMinutes:Number(data.get('breaks')),bufferMinutes:Number(data.get('buffer'))};
-  d.close();changed(null,false);refreshPlanningViews();
- },'Save','cal-settings-dialog');
- const form=$('form',d),dayGroup=$('.working-days',d),selectedDays=new Set(hours.days);
+ const stepper=(id,name,label,val,max)=>'<div class="dialog-row"><label for="'+id+'">'+label+'</label><span class="cal-inline-stepper"><span class="number-stepper settings-font-stepper"><button type="button" data-cal-step="-1" aria-label="Decrease '+label.toLowerCase()+'">−</button><input id="'+id+'" type="number" name="'+name+'" min="0" max="'+max+'" value="'+val+'"><button type="button" data-cal-step="1" aria-label="Increase '+label.toLowerCase()+'">+</button></span><small>min</small></span></div>';
+ const d=showDialog('Calendar settings','<section class="cal-setting-section"><div class="cal-setting-head"><h3>Working schedule</h3><p class="cal-schedule-summary" aria-live="polite"></p></div><div class="working-days" role="group" aria-label="Working days">'+dayNames.map((name,i)=>'<button type="button" class="working-day-btn" data-work-day="'+i+'" aria-label="'+name+'" aria-pressed="'+hours.days.includes(i)+'">'+dayLetters[i]+'</button>').join('')+'</div><div class="cal-setting-rows"><div class="dialog-row"><label for="cal-start-time">Start</label><input id="cal-start-time" type="time" name="start" value="'+calendarTimeLabel(hours.start)+'" required></div><div class="dialog-row"><label for="cal-end-time">End</label><input id="cal-end-time" type="time" name="end" value="'+(hours.end===1440?'00:00':calendarTimeLabel(hours.end))+'" required></div></div></section><section class="cal-setting-section"><div class="cal-setting-head"><h3>Breaks &amp; buffers</h3></div><div class="cal-setting-rows">'+stepper('cal-breaks','breaks','Daily breaks',capacity.breakMinutes,1440)+stepper('cal-buffer','buffer','Buffer between blocks',capacity.bufferMinutes,120)+'</div></section><p class="cal-setting-error" role="status"></p>',null,'Save','cal-settings-dialog');
+ $('#dialog-title',d)?.focus({preventScroll:true});
+ const form=$('form',d),dayGroup=$('.working-days',d),selectedDays=new Set(hours.days),errorEl=$('.cal-setting-error',d);
+ const save=()=>{
+  const data=new FormData(form),start=calendarParseClock(data.get('start')),end=calendarParseClock(data.get('end'),true);
+  const validRange=Number.isFinite(start)&&Number.isFinite(end)&&start<end;
+  $('.cal-schedule-summary',d).textContent=validRange?calendarScheduleSummary({start,end,days:[...selectedDays]}):'Set a valid range';
+  if(!validRange){errorEl.textContent='End must be after start. Midnight is the end of the day.';return;}
+  errorEl.textContent='';
+  const clamp=(v,max)=>Math.max(0,Math.min(max,Math.round(Number(v)||0)));
+  for(const w of storeState.workspaces)calendarState(w).showEarlyHours=false;
+  prefs.workingHours={enabled:true,start,end,days:[...selectedDays].sort((a,b)=>a-b)};
+  prefs.capacity={enabled:true,breakMinutes:clamp(data.get('breaks'),1440),bufferMinutes:clamp(data.get('buffer'),120)};
+  changed(null,false);refreshPlanningViews();
+ };
  let dayDrag=null;
- const setDay=(day,on)=>{if(selectedDays.has(day)===on)return;on?selectedDays.add(day):selectedDays.delete(day);const btn=$('[data-work-day="'+day+'"]',dayGroup);if(btn)btn.setAttribute('aria-pressed',String(on));preview();};
+ const setDay=(day,on)=>{if(selectedDays.has(day)===on)return;on?selectedDays.add(day):selectedDays.delete(day);const btn=$('[data-work-day="'+day+'"]',dayGroup);if(btn)btn.setAttribute('aria-pressed',String(on));save();};
  const onDayMove=event=>{if(!dayDrag||event.pointerId!==dayDrag.pointerId)return;const btn=document.elementFromPoint(event.clientX,event.clientY)?.closest?.('.working-day-btn');if(btn&&dayGroup.contains(btn))setDay(Number(btn.dataset.workDay),dayDrag.target);};
  const stopDayDrag=()=>{if(!dayDrag)return;dayDrag=null;document.removeEventListener('pointermove',onDayMove);document.removeEventListener('pointerup',stopDayDrag);document.removeEventListener('pointercancel',stopDayDrag);};
  d.addEventListener('close',stopDayDrag,{once:true});
@@ -24995,8 +25027,14 @@ function calendarSettingsDialog(){
   });
   btn.addEventListener('click',event=>{if(event.detail===0){const day=Number(btn.dataset.workDay);setDay(day,!selectedDays.has(day));}});
  }
- function preview(){const data=new FormData(form),start=calendarParseClock(data.get('start')),end=calendarParseClock(data.get('end'),true);$('.cal-schedule-summary',d).textContent=Number.isFinite(start)&&Number.isFinite(end)&&start<end?calendarScheduleSummary({start,end,days:[...selectedDays]}):'Set a working time range.';$('.cal-setting-error',d).textContent='';}
- form.addEventListener('input',preview);preview();
+ for(const btn of $$('[data-cal-step]',d))btn.onclick=()=>{
+  const input=btn.parentElement.querySelector('input[type=number]'),before=input.value;
+  Number(btn.dataset.calStep)>0?input.stepUp():input.stepDown();
+  if(input.value!==before){input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+ };
+ form.addEventListener('input',save);
+ form.addEventListener('change',save);
+ $('.cal-schedule-summary',d).textContent=calendarScheduleSummary({start:hours.start,end:hours.end,days:[...selectedDays]});
 }
 
 function calendarUpdateOptions(button,w,key,task){const reminder=taskReminder(w,key,task),label=task.text.trim();button.hidden=!label;button.classList.toggle('has-reminder',!!reminder);const owner=button.parentElement;

@@ -75,7 +75,7 @@ test('number controls work in image and calendar dialogs, including dynamic rows
   await page.evaluate(()=>calendarSettingsDialog());
   const breaks=page.locator('input[name=breaks]');
   const before=Number(await breaks.inputValue());
-  await breaks.locator('..').locator('button').first().click();
+  await breaks.locator('..').locator('[data-cal-step="1"]').click();
   assert.equal(Number(await breaks.inputValue()),before+1);
   await page.evaluate(()=>{
     const w=workspace(),key='2027-01-04';
