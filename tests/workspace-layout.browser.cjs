@@ -596,10 +596,10 @@ async function main() {
     await page.locator('#format-menu-panel button',{hasText:'H2'}).click();
     assert.ok(!(await page.evaluate(()=>paneViews.get(workspace().panes[0]).engine.source())).includes('## Example words'),'heading toggles off');
     await page.locator('#format-list').click();
-    await page.locator('#format-menu-panel button',{hasText:'Bulleted list'}).click();
+    await page.locator('#format-menu-panel button[aria-label="Bulleted list"]').click();
     assert.match(await page.evaluate(()=>paneViews.get(workspace().panes[0]).engine.source()),/- Example words/);
     assert.ok(await page.locator('#format-menu-panel').isVisible(),'list panel stays open');
-    await page.locator('#format-menu-panel button',{hasText:'Bulleted list'}).click();
+    await page.locator('#format-menu-panel button[aria-label="Bulleted list"]').click();
     assert.ok(!(await page.evaluate(()=>paneViews.get(workspace().panes[0]).engine.source())).includes('- Example words'),'list toggles off');
     await page.locator('.pane').first().locator('.note-title').click();
     assert.ok(!(await page.locator('#format-menu-panel').isVisible()),'clicking away closes the panel');
