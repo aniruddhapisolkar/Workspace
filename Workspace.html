@@ -21583,19 +21583,37 @@ const recentMoveFolders=new WeakMap();
 function availableFileTitle(title,used,suffix=index=>' ('+index+')'){let name=title,index=2;while(used.has(wikiKey(name)))name=title+suffix(index++);return name;}
 function renameConflictFile(w,n,title){if(n.title===title)return;const asset=isMediaFile(n)&&w.assets[n.asset];if(asset){const extension=asset.name.match(/\.[^.]+$/)?.[0]||'',shared=w.notes.some(other=>other!==n&&noteAssetIds(other).has(n.asset))||w.wallpaper===n.asset,id=shared?uid():n.asset;w.assets[id]={...asset,id,name:title+extension};n.asset=id;}n.title=title;n.updated=Date.now();}
 function fileMoveConflicts(w,files,destination){const incoming=new Set(files.map(n=>n.id)),names=new Map(),ambiguous=new Set(),rows=[];for(const n of w.notes)if(!n.deleted&&!incoming.has(n.id)&&(n.folder||null)===(destination||null)){const key=wikiKey(n.title);if(names.has(key))ambiguous.add(key);names.set(key,n);}for(const n of files){const key=wikiKey(n.title),existing=names.get(key);if(existing)rows.push({file:n,existing:ambiguous.has(key)||incoming.has(existing.id)?null:existing});else names.set(key,n);}return rows;}
-function fileConflictDialog(rows){return new Promise(resolve=>{const choices=new Map(rows.map(row=>[row.file.id,{action:'rename',existing:row.existing}]));let submitted=false;const d=showDialog('File name conflicts','<p class="quiet-context">Rename the incoming file, skip it, or replace the existing file (which moves to Trash).</p><div class="quiet-import-list"></div>',()=>{submitted=true;d.close();resolve(choices);},'Continue','quiet-action-dialog');const closed=()=>{if(d.open)return;d.removeEventListener('close',closed);if(!submitted)resolve(null);};d.addEventListener('close',closed);const list=$('.quiet-import-list',d);for(const row of rows){const line=calElement('div','quiet-import-row'),label=calElement('div','',row.file.title),select=document.createElement('select');select.setAttribute('aria-label','Action for '+row.file.title);select.append(new Option('Rename','rename'),new Option('Skip','skip'));if(row.existing)select.append(new Option('Replace','replace'));select.onchange=()=>choices.get(row.file.id).action=select.value;line.append(label,select);list.append(line);}});}
 async function moveFilesWithConflicts(w,files,destination){
  files=files.filter(n=>n&&!n.deleted&&(n.folder||null)!==(destination||null));if(!files.length)return false;
- const conflicts=fileMoveConflicts(w,files,destination);
- const reviewed=[...files,...conflicts.map(row=>row.existing).filter(Boolean)].map(note=>({note,title:note.title,folder:note.folder,updated:note.updated}));
- const unchanged=()=>reviewed.every(({note,title,folder,updated})=>w.notes.includes(note)&&!note.deleted&&note.title===title&&note.folder===folder&&note.updated===updated);
- const choices=conflicts.length?await fileConflictDialog(conflicts):new Map();if(!choices||workspace()!==w)return false;
- const valid=()=>workspace()===w&&unchanged()&&(!destination||w.folders.some(f=>f.id===destination&&!folderInTrash(f.id,w)))&&files.every(n=>w.notes.includes(n)&&!n.deleted&&!folderInTrash(n.folder,w));if(!valid())return false;
- const replace=new Set();for(const [id,choice] of choices)if(choice.action==='replace'&&choice.existing&&!choice.existing.deleted&&w.notes.includes(choice.existing)&&(choice.existing.folder||null)===(destination||null)&&wikiKey(choice.existing.title)===wikiKey(files.find(n=>n.id===id)?.title))replace.add(choice.existing.id);
- if(replace.size){let owners;try{flushPendingNoteHTML();owners=await prepareTrashLinkOwners(w,replace);}catch(error){flash(error.message,true);return false;}if(!valid())return false;trashNotes([...replace],true,owners);}
- const refs=captureWikiReferences(),used=new Set(w.notes.filter(n=>!n.deleted&&(n.folder||null)===(destination||null)).map(n=>wikiKey(n.title)));let moved=0;
- for(const n of files){if(choices.get(n.id)?.action==='skip')continue;const title=availableFileTitle(n.title,used);used.add(wikiKey(title));if(title!==n.title){renameConflictFile(w,n,title);updateTitles(n);}n.folder=destination;changed(n);moved++;}
- if(!moved)return false;maintainWikiReferences(refs);const folder=w.folders.find(f=>f.id===destination);if(folder)folder.closed=false;clearSelections();changed();renderTree();return true;
+ const conflicts=fileMoveConflicts(w,files,destination),conflictById=new Map(conflicts.map(row=>[row.file.id,row]));
+ const refs=captureWikiReferences(),used=new Set(w.notes.filter(n=>!n.deleted&&(n.folder||null)===(destination||null)).map(n=>wikiKey(n.title))),renamed=[];let moved=0;
+ for(const n of files){
+  const fromFolder=n.folder,fromTitle=n.title,title=availableFileTitle(n.title,used);used.add(wikiKey(title));
+  if(title!==n.title){renameConflictFile(w,n,title);updateTitles(n);renamed.push({note:n,fromFolder,fromTitle,toTitle:title,existing:conflictById.get(n.id)?.existing||null});}
+  n.folder=destination;changed(n);moved++;
+ }
+ if(!moved)return false;maintainWikiReferences(refs);const folder=w.folders.find(f=>f.id===destination);if(folder)folder.closed=false;clearSelections();changed();renderTree();
+ if(renamed.length&&typeof flash==='function'){
+  const msg=renamed.length===1?'Renamed “'+renamed[0].fromTitle+'” to “'+renamed[0].toTitle+'”.':'Renamed '+renamed.length+' conflicting files.';
+  flash(msg,true);
+  const toast=typeof $==='function'?$('#toast'):null;
+  if(toast?.append&&typeof calButton==='function'){
+   toast.append(calButton('Undo',()=>{
+    if(workspace()!==w)return;
+    const undoRefs=captureWikiReferences();
+    for(const row of renamed)if(w.notes.includes(row.note)&&!row.note.deleted){renameConflictFile(w,row.note,row.fromTitle);row.note.folder=row.fromFolder;updateTitles(row.note);changed(row.note);}
+    maintainWikiReferences(undoRefs);changed();renderTree();flash('Move undone.');
+   },'cal-move-undo'));
+   const single=renamed.length===1&&renamed[0].existing&&!renamed[0].existing.deleted&&w.notes.includes(renamed[0].existing)?renamed[0]:null;
+   if(single)toast.append(calButton('Replace existing',async()=>{
+    if(workspace()!==w||single.existing.deleted||!w.notes.includes(single.note)||single.note.deleted)return;
+    let owners;try{flushPendingNoteHTML();owners=await prepareTrashLinkOwners(w,new Set([single.existing.id]));}catch(error){flash(error.message,true);return;}
+    const repRefs=captureWikiReferences();trashNotes([single.existing.id],true,owners);renameConflictFile(w,single.note,single.fromTitle);updateTitles(single.note);maintainWikiReferences(repRefs);changed();renderTree();flash('Replaced “'+single.fromTitle+'”. Old copy moved to Trash.');
+   },'cal-move-undo'));
+   if(typeof dismissToast==='function')dismissToast(4000);
+  }
+ }
+ return true;
 }
 function moveDialog(ids,folderId=null){
  const w=workspace(),invalid=folderId?descendants(folderId):new Set(),movingFolder=folderId?w.folders.find(f=>f.id===folderId):null;
@@ -22473,7 +22491,7 @@ async function importFiles(inputFiles,folder=defaultCreationFolder()){if(!inputF
  }catch(e){failures.push(f.name+': '+e.message);}}
  for(const f of files){await importTick();if(assetRefs.has(f)||!(/^(image\/|application\/pdf)/.test(f.type)||/\.(png|jpe?g|gif|webp|svg|avif|pdf)$/i.test(f.name)))continue;try{const a=await assetForFile(new File([f],f.name,{type:f.type!=='application/octet-stream'?f.type:mimeFor(f.name)})),path=pathOf(f),n={id:uid(),title:assetKind(a)==='image'?imageLabel(a):f.name.replace(/\.[^.]+$/,''),type:assetKind(a),asset:a.id,html:'',folder:importDestinationFolder(path,importOwner,importFolder),created:Date.now(),updated:Date.now()};await commitReviewedImport(workspace(),n,f,preview);imported.push(n.id);}catch(e){failures.push(f.name+': '+e.message);}}
  recordFileImports(importOwner,importOwner.notes.filter(n=>!priorNotes.has(n)),importOwner.folders.filter(f=>!priorFolders.has(f)),new Map(Object.entries(importOwner.assets).filter(([id])=>!priorAssets.has(id))),preview.replacements);
- workspaceBatchDepth--;invalidateWorkspaceIndex();if(imported.length&&noteBy(imported[0])){const first=noteBy(imported[0]);revealCreatedFile(first);openNote(first.id);}else{if(lastImportedWorkspace){storeState.active=lastImportedWorkspace.id;showArchiveTree(false);currentPane=0;}else if(importWasArchive){archiveWorkspace=importOwner;archiveMode=true;activeFolder=importFolder;trashMode=false;clearSidebarQuery();}render();}changed();const importSaved=await saveNow();flash((imported.length?imported.length+(imported.length===1?' file imported. ':' files imported. '):'')+(workspaceCount?workspaceCount+(workspaceCount===1?' workspace imported. ':' workspaces imported. '):'')+(passwordCount?passwordCount+(passwordCount===1?' password imported. ':' passwords imported. '):'')+(preview.replacements.length?preview.replacements.length+' replaced. ':'')+(allFiles.length-files.length?allFiles.length-files.length+' skipped. ':'')+(failures.length?failures.length+(failures.length===1?' file':' files')+' could not be imported.':'')||(canceledCount?'Import canceled.':'No supported files found.'));if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);if(failures.length)showDialog('Import results','<p>Other supported files were imported.</p><ul>'+failures.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>');}finally{if(workspaceBatchDepth){workspaceBatchDepth--;invalidateWorkspaceIndex();}}}
+ workspaceBatchDepth--;invalidateWorkspaceIndex();if(imported.length&&noteBy(imported[0])){const first=noteBy(imported[0]);revealCreatedFile(first);openNote(first.id);}else{if(lastImportedWorkspace){storeState.active=lastImportedWorkspace.id;showArchiveTree(false);currentPane=0;}else if(importWasArchive){archiveWorkspace=importOwner;archiveMode=true;activeFolder=importFolder;trashMode=false;clearSidebarQuery();}render();}changed();const importSaved=await saveNow();flash((imported.length?imported.length+(imported.length===1?' file imported. ':' files imported. '):'')+(workspaceCount?workspaceCount+(workspaceCount===1?' workspace imported. ':' workspaces imported. '):'')+(passwordCount?passwordCount+(passwordCount===1?' password imported. ':' passwords imported. '):'')+(preview.autoRenamed?preview.autoRenamed+(preview.autoRenamed===1?' duplicate renamed. ':' duplicates renamed. '):'')+(preview.replacements.length?preview.replacements.length+' replaced. ':'')+(allFiles.length-files.length?allFiles.length-files.length+' skipped. ':'')+(failures.length?failures.length+(failures.length===1?' file':' files')+' could not be imported.':'')||(canceledCount?'Import canceled.':'No supported files found.'));if(!importSaved)flash('Imported files could not be saved yet. Keep this tab open and use Retry in the save warning.',true);if(failures.length)showDialog('Import results','<p>Other supported files were imported.</p><ul>'+failures.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>');}finally{if(workspaceBatchDepth){workspaceBatchDepth--;invalidateWorkspaceIndex();}}}
 /* In-note find/replace and heading navigation. No persisted UI state. */
 let noteFindSession=null,documentToolsFrame=0;
 const documentOutlineViews=new Map();
@@ -26698,11 +26716,12 @@ async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaul
     const data=JSON.parse(await readImportText(f));if(['workspace-note','workspace-canvas'].includes(data.format))title=data.note?.title||title;else{separate=true;opaque=data.format==='workspace-encrypted';}
    }
   }catch{}
-  const key=(folder+'\0'+title).toLowerCase(),existing=separate?null:names.get(key),duplicate=claimed.has(key)&&!separate;
-  const item={action:'keep',title,folder,existing,duplicate,separate,opaque};
-  if(existing){item.reviewedUpdate=existing.updated;item.ambiguous=ambiguous.has(key);}plan.set(f,item);rows.push([f,item]);if(!separate)claimed.add(key);
+ const key=(folder+'\0'+title).toLowerCase(),existing=separate?null:names.get(key),duplicate=claimed.has(key)&&!separate;
+ const item={action:(existing||duplicate)?'rename':'keep',title,folder,existing,duplicate,separate,opaque};
+ if(existing||duplicate)plan.autoRenamed=(plan.autoRenamed||0)+1;
+ if(existing){item.reviewedUpdate=existing.updated;item.ambiguous=ambiguous.has(key);}plan.set(f,item);rows.push([f,item]);if(!separate)claimed.add(key);
  }
- const needsReview=rows.filter(([,item])=>item.separate||item.existing||item.duplicate);
+ const needsReview=rows.filter(([,item])=>item.separate);
  if(!needsReview.length)return plan;
  return new Promise(resolve=>{
   const d=showDialog('Review import','<p class="quiet-context">'+needsReview.length+' of '+files.length+' file'+(files.length===1?'':'s')+' need review · '+(files.length-needsReview.length)+' will import as-is.</p><div class="quiet-import-list"></div><p class="quiet-context">Rename is the default for conflicts. Replace keeps the existing file identity and places a recoverable copy in Trash. Workspace backups open separately; encrypted files are kept separately by default.</p>',()=>{

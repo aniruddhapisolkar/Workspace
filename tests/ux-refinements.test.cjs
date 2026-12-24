@@ -465,19 +465,18 @@ test('empty folder cleanup never selects folders containing files, Trash or unse
 });
 
 test('file conflicts detect sibling and batch collisions and reserve unique case-insensitive names', () => {
-  const ctx=vm.createContext({wikiKey:s=>String(s||'').toLowerCase()});vm.runInContext(section('function availableFileTitle(', 'function fileConflictDialog('),ctx);
+  const ctx=vm.createContext({wikiKey:s=>String(s||'').toLowerCase()});vm.runInContext(section('function availableFileTitle(', 'async function moveFilesWithConflicts('),ctx);
   const existing={id:'old',title:'Study',folder:'to'},a={id:'a',title:'study',folder:'from'},b={id:'b',title:'Study',folder:'another'},c={id:'c',title:'fresh',folder:'from'},d={id:'d',title:'FRESH',folder:'another'},w={notes:[existing,a,b,c,d]};
   const rows=ctx.fileMoveConflicts(w,[a,b,c,d],'to');assert.deepEqual(plain(rows).map(r=>[r.file.id,r.existing?.id||null]),[['a','old'],['b','old'],['d',null]]);
   assert.equal(ctx.availableFileTitle('Study',new Set(['study','study (2)'])),'Study (3)');
   existing.deleted=1;assert.deepEqual(plain(ctx.fileMoveConflicts(w,[a,b],'to')).map(r=>[r.file.id,r.existing]),[['b',null]]);
 });
 
-test('move conflicts skip, rename and replace without losing incoming file identities', async () => {
+test('move conflicts auto-rename without losing incoming file identities', async () => {
   const old={id:'old',title:'Replace',folder:'to'},a={id:'a',title:'Replace',folder:'from'},b={id:'b',title:'Rename',folder:'from'},c={id:'c',title:'Skip',folder:'from'},w={notes:[old,a,b,c,{id:'old-b',title:'Rename',folder:'to'},{id:'old-c',title:'Skip',folder:'to'}],folders:[{id:'to'}],assets:{}};
-  const ctx=vm.createContext({workspace:()=>w,wikiKey:s=>String(s||'').toLowerCase(),isMediaFile:()=>false,folderInTrash:()=>false,flushPendingNoteHTML:()=>{},prepareTrashLinkOwners:async()=>[],trashNotes:ids=>w.notes.filter(n=>ids.includes(n.id)).forEach(n=>n.deleted=1),captureWikiReferences:()=>[],maintainWikiReferences:()=>{},updateTitles:()=>{},clearSelections:()=>{},changed:()=>{},renderTree:()=>{},flash:()=>{}});
-  vm.runInContext(section('function availableFileTitle(', 'function fileConflictDialog(')+section('async function moveFilesWithConflicts(', 'function moveDialog('),ctx);
-  ctx.fileConflictDialog=async rows=>new Map(rows.map(r=>[r.file.id,{action:{a:'replace',b:'rename',c:'skip'}[r.file.id],existing:r.existing}]));
-  assert.equal(await ctx.moveFilesWithConflicts(w,[a,b,c],'to'),true);assert.equal(old.deleted,1);assert.equal(a.folder,'to');assert.equal(a.title,'Replace');assert.equal(b.title,'Rename (2)');assert.equal(b.folder,'to');assert.equal(c.folder,'from');
+  const flashes=[],ctx=vm.createContext({workspace:()=>w,wikiKey:s=>String(s||'').toLowerCase(),isMediaFile:()=>false,folderInTrash:()=>false,flushPendingNoteHTML:()=>{},prepareTrashLinkOwners:async()=>[],trashNotes:ids=>w.notes.filter(n=>ids.includes(n.id)).forEach(n=>n.deleted=1),captureWikiReferences:()=>[],maintainWikiReferences:()=>{},updateTitles:()=>{},clearSelections:()=>{},changed:()=>{},renderTree:()=>{},flash:m=>flashes.push(m)});
+  vm.runInContext(section('function availableFileTitle(', 'function moveDialog('),ctx);
+  assert.equal(await ctx.moveFilesWithConflicts(w,[a,b,c],'to'),true);assert.equal(old.deleted,undefined);assert.equal(a.folder,'to');assert.equal(a.title,'Replace (2)');assert.equal(b.title,'Rename (2)');assert.equal(b.folder,'to');assert.equal(c.title,'Skip (2)');assert.equal(c.folder,'to');assert.ok(flashes[0].includes('Renamed 3 conflicting files'));
 });
 
 test('closing a tab captures the current selection even when focus is on its close button', () => {
@@ -1790,17 +1789,19 @@ test('routine imports skip review, while conflicts, encrypted files and backups 
   assert.equal(dialogs.length,0,'routine import should not open review');
   assert.deepEqual(routine.map(file=>routinePlan.get(file).action),['keep','keep']);
   assert.ok(Array.isArray(routinePlan.replacements));
-  // A name that already exists in the destination keeps its review.
+  // A name that already exists in the destination auto-renames without blocking review.
   existing=[{id:'old',title:'One',folder:null}];dialogs=[];
-  const conflictFile=md('one.md','One'),conflict=review([conflictFile]);await conflict.opened;
-  assert.equal(dialogs.length,1);assert.match(dialogs[0].body,/need review/);
-  dialogs[0].submit();const conflictPlan=await conflict.promise;
+  const conflictFile=md('one.md','One');
+  const conflictPlan=await review([conflictFile]).promise;
+  assert.equal(dialogs.length,0,'name conflict should auto-rename without a modal');
   assert.equal(conflictPlan.get(conflictFile).action,'rename');
-  // Two files fighting for the same new name also keep review.
+  assert.equal(conflictPlan.autoRenamed,1);
+  // Two files fighting for the same new name also auto-rename without blocking.
   existing=[];dialogs=[];
-  const dupA=md('a.md','Same'),dupB=md('b.md','Same'),duplicate=review([dupA,dupB]);await duplicate.opened;
-  assert.equal(dialogs.length,1,'duplicate names within one import should be reviewed');
-  dialogs[0].submit();await duplicate.promise;
+  const dupA=md('a.md','Same'),dupB=md('b.md','Same');
+  const dupPlan=await review([dupA,dupB]).promise;
+  assert.equal(dialogs.length,0,'duplicate names within one import should auto-rename without a modal');
+  assert.equal(dupPlan.get(dupB).action,'rename');
   // Encrypted files and workspace backups always keep review.
   for(const [name,format] of [['Secret.notespace','workspace-encrypted'],['Backup.notespace','workspace-notes']]){
     existing=[];dialogs=[];
