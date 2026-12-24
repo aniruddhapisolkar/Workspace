@@ -1380,10 +1380,12 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .cal-time-block.conflict{border-left:3px dashed var(--warning)}.cal-time-block.compact{font-size:12px;padding:0 4px}
 
 .cal-block-edit{display:grid;place-content:center;width:20px;height:20px;padding:2px}
-:is(.cal-task-row,.cal-repeat-row,.today-agenda-task,.cal-unscheduled-day button)[data-colored=true]{background:color-mix(in srgb,var(--task-color) 10%,transparent);border-radius:var(--radius-sm);box-shadow:inset 3px 0 var(--task-color)}
+:is(.cal-task-row,.cal-repeat-row,.today-agenda-task,.cal-unscheduled-day button)[data-colored=true]{background:color-mix(in srgb,var(--task-color) 10%,transparent);border-radius:var(--radius-sm)}
+.today-agenda-task[data-colored=true]{box-shadow:inset 3px 0 var(--task-color)}
+.calendar-shell .today-agenda-task[data-colored=true]{box-shadow:none}
 .today-agenda-task[data-colored=true]>label{padding-left:8px}
 .cal-unscheduled-day button[data-colored=true]{padding-left:8px}
-.cal-inbox-row[data-colored=true]{background:color-mix(in srgb,var(--task-color) 10%,transparent);box-shadow:inset 3px 0 var(--task-color);border-radius:var(--radius-sm);padding-inline:8px}
+.cal-inbox-row[data-colored=true]{background:color-mix(in srgb,var(--task-color) 10%,transparent);border-radius:var(--radius-sm);padding-inline:8px}
 .cal-inbox-row.done>span{text-decoration:line-through;color:var(--muted)}
 .cal-task-row[data-colored=true] .cal-task-time,.cal-repeat-row[data-colored=true] .cal-task-time{border-color:color-mix(in srgb,var(--task-color) 48%,var(--line));background:color-mix(in srgb,var(--task-color) 14%,var(--panel))}
 .vault-field{grid-template-columns:100px minmax(0,1fr);align-items:start;gap:12px;margin-bottom:16px}
