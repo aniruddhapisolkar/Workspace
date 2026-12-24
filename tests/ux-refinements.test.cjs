@@ -2134,7 +2134,7 @@ test('.pass export and import treat the password as optional, like workspaces', 
 test('the + button opens its menu on hover, creates nothing itself, and has no chevron', () => {
   assert.ok(!html.includes('id="create-options"') && !html.includes('Creation options'), 'the chevron button is gone');
   assert.ok(html.includes('id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"'), 'the + button carries the menu semantics instead');
-  const creation=section('const creationButton=', 'function canvasGuidesMenuItem(');
+  const creation=section('const creationButton=', 'function canvasOptionMenuItem(');
   assert.ok(creation.includes("creationButton.addEventListener('pointerenter'"), 'hovering + opens the menu');
   assert.ok(creation.includes('showCreationOptions({focusItem:false})'), 'a hover opening does not steal keyboard focus into the menu');
   assert.ok(creation.includes("$('#menu').addEventListener('pointerenter'") && creation.includes('cancelCreationClose()'), 'moving into the dropdown keeps it open');
@@ -2578,22 +2578,8 @@ test('Canvas alignment and spacing guides are enabled by default and toggle clea
    workspace:()=>({id:'w'}),
    commitCanvas:(_w,n)=>commits.push(n.canvas.guides),
   });
-  vm.runInContext(
-   'function canvasGuidesEnabled(canvas){return canvas?.guides!==false;}\n'+
-   section('function canvasGuidesMenuItem(', 'function canvasFramelessMenuItem('),
-   ctx
-  );
-  assert.equal(ctx.canvasGuidesEnabled({items:[]}),true,'legacy canvases without an explicit flag enable guides');
-  assert.equal(ctx.canvasGuidesEnabled({items:[],guides:false}),false,'explicitly disabled guides stay off');
-  const note={canvas:{items:[]}};
-  const item=ctx.canvasGuidesMenuItem(note);
-  assert.equal(item.checked(),true);
-  item.run();
-  assert.equal(note.canvas.guides,false,'toggling from default ON writes explicit false');
-  assert.equal(item.checked(),false);
-  item.run();
-  assert.equal(note.canvas.guides,true,'toggling again turns guides back on');
-  assert.deepEqual(commits,[false,true]);
+  assert.ok(html.includes('function canvasGuidesEnabled(){return true;}'),'guides are always on');
+  assert.ok(!html.includes('function canvasGuidesMenuItem('),'guides menu toggle is removed');
   assert.ok(section('function newCanvas(', 'function canvasButton(').includes('guides:true'), 'new canvases default guides to true');
 });
 

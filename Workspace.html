@@ -17587,7 +17587,7 @@ function mountHome(paneEl,w){
  paint();paneEl.append(home);if(scratchpads.has(w))openScratchpad(home,w,paneEl,false);
  return paint;
 }
-function canvasGuidesEnabled(canvas){return canvas?.guides!==false;}
+function canvasGuidesEnabled(){return true;}
 function newCanvas(){
  const w=workspace(),folder=defaultCreationFolder(w);
  const used=new Set(w.notes.filter(note=>!note.deleted&&(note.folder||null)===folder).map(note=>wikiKey(note.title)));
@@ -21003,9 +21003,6 @@ $('#menu').addEventListener('keydown',event=>{
  if(event.key==='Escape')event.preventDefault();
  event.stopPropagation();closeMenu();creationButton.focus({preventScroll:true});
 });
-function canvasGuidesMenuItem(n){
- return canvasOptionMenuItem(n,'guides','alignment & spacing guides',true);
-}
 function canvasOptionMenuItem(n,key,label,defaultValue=false){
  const enabled=()=>defaultValue?n.canvas[key]!==false:n.canvas[key]===true;
  return {text:label[0].toUpperCase()+label.slice(1),checked:enabled,run:()=>{
@@ -21123,7 +21120,7 @@ function documentMenu(anchor,index,options){
  flushPendingNoteHTML();
  const view=paneViews.get(p),engine=index===currentPane?activeSourceEditor():view?.embeddedViewer?null:view?.engine;
  const reading=engine?.isReadOnly();
- const tools=isCanvasFile(n)&&!engine?[canvasGuidesMenuItem(n),canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:'Outline',icon:'note',run:()=>documentOutlineViews.get(engine.root)?.toggle()},...(!reading?[{text:'Insert…',icon:'plus',run:()=>noteInsertMenu(anchor)}]:[]),{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind}]:[];
+ const tools=isCanvasFile(n)&&!engine?[canvasFramelessMenuItem(n),canvasSelectionMenuItem(n)]:isMediaFile(n)?[]:engine?[{text:'Outline',icon:'note',run:()=>documentOutlineViews.get(engine.root)?.toggle()},...(!reading?[{text:'Insert…',icon:'plus',run:()=>noteInsertMenu(anchor)}]:[]),{text:reading?'Find in note…':'Find and replace…',icon:'search',shortcut:'Ctrl/⌘ F',run:openNoteFind}]:[];
  menuAt([{label:'Document'},...tools,...(tools.length?['-',{label:'Files'}]:[]),...fileActionItems(n,[n.id],'editor')],anchor,null,options);
 }
 const hoverWidgetCloseDelay=200;
