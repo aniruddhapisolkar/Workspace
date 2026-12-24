@@ -18643,7 +18643,7 @@ function mountCanvas(view){
   const peer=relocating?items.find(item=>item.id===current.edge[end==='from'?'to':'from']):current.item;
   if(!peer||!items.includes(peer)||relocating&&!(n.canvas.edges||[]).includes(current.edge))return false;
   const width=canvasCardWidth(undefined,'text'),height=120,point=current.end;
-  const item={id:uid(),type:'text',x:point.x-width/2,y:point.y-height/2,text:'',frameless:n.canvas.framelessMode===true};
+  const item={id:uid(),type:'text',x:point.x-width/2,y:point.y-height/2,text:''};
   const box={x:item.x,y:item.y,w:width,h:height},other=visualBox(peer);
   const anchor=canvasConnectionAnchors(end==='from'?box:other,end==='from'?other:box)[end];
   const edge=relocating?{...current.edge,[end]:item.id,[end+'Anchor']:anchor}:
@@ -19833,7 +19833,7 @@ function mountCanvas(view){
   card.setAttribute('aria-label',isText?'Text card':asset?.name||(isImage?'Image card':'PDF card'));
   let header='',tools;
   if(isText){
-   tools=(item.frameless===true?'<button type="button" class="icon canvas-move-grip" title="Drag to move" aria-label="Drag to move">'+icon('grip')+'</button>':'')+'<span class="flex canvas-text-summary"></span><button type="button" class="icon canvas-text-collapse" title="Collapse note card" aria-label="Collapse note card" aria-expanded="true">'+icon('down')+'</button>'+canvasButton('expand','Open full text editor','canvas-text-full');
+   tools=((item.frameless===true||n.canvas.framelessMode===true)?'<button type="button" class="icon canvas-move-grip" title="Drag to move" aria-label="Drag to move">'+icon('grip')+'</button>':'')+'<span class="flex canvas-text-summary"></span><button type="button" class="icon canvas-text-collapse" title="Collapse note card" aria-label="Collapse note card" aria-expanded="true">'+icon('down')+'</button>'+canvasButton('expand','Open full text editor','canvas-text-full');
   }else{
    header='<div class="canvas-card-header"><input type="text" class="canvas-filename" aria-label="Attachment name"></div>';
    const caption=canvasButton('note','Add caption','canvas-caption-button');
@@ -20037,12 +20037,13 @@ function mountCanvas(view){
  }
  function syncCard(card,item){
   card._canvasItem=item;card.style.setProperty('--canvas-image-radius',imageRadiusValue(item.borderRadius||0)+'px');
-  const nextFrameless=String(item.frameless===true&&['text','image'].includes(item.type));
+  const isCardFrameless=item.frameless===true||(item.type==='text'&&n.canvas.framelessMode===true);
+  const nextFrameless=String(isCardFrameless&&['text','image'].includes(item.type));
   if(card.dataset.frameless!==nextFrameless){card.dataset.frameless=nextFrameless;cardSizes.delete(card);}
   card.dataset.imageCard=String(item.type==='image');
   if(item.type==='text'&&item.collapsed===true&&inlineText?.item===item)closeInlineText();
   card.dataset.locked=String(!!item.locked);let lock=$('.canvas-lock-indicator',card);if(item.locked&&!lock){lock=document.createElement('span');lock.className='canvas-lock-indicator';lock.title='Position locked; content is editable';lock.setAttribute('aria-label',lock.title);lock.innerHTML=icon('key');$('.canvas-card-tools',card).append(lock);}else if(!item.locked&&lock)lock.remove();
-  if(item.type==='text'&&item.frameless===true&&!$('.canvas-move-grip',card)){const grip=document.createElement('button');grip.type='button';grip.className='icon canvas-move-grip';grip.title='Drag to move';grip.setAttribute('aria-label',grip.title);grip.innerHTML=icon('grip');grip.onpointerdown=event=>startDrag(event,selectionUnit(item),event.currentTarget);$('.canvas-card-tools',card).prepend(grip);}else if(item.type==='text'&&item.frameless!==true)$('.canvas-move-grip',card)?.remove();
+  if(item.type==='text'&&isCardFrameless&&!$('.canvas-move-grip',card)){const grip=document.createElement('button');grip.type='button';grip.className='icon canvas-move-grip';grip.title='Drag to move';grip.setAttribute('aria-label',grip.title);grip.innerHTML=icon('grip');grip.onpointerdown=event=>startDrag(event,selectionUnit(item),event.currentTarget);$('.canvas-card-tools',card).prepend(grip);}else if(item.type==='text'&&!isCardFrameless)$('.canvas-move-grip',card)?.remove();
   let port=$('.canvas-port',card);
   if(!port){
    port=document.createElement('button');port.type='button';port.className='canvas-port';port.title='Drag to connect or create a note';port.setAttribute('aria-label',port.title);
@@ -20169,7 +20170,7 @@ function mountCanvas(view){
  }
  function addText(point,centered=false){
   const width=canvasCardWidth(undefined,'text'),height=120;
-  const item={id:uid(),type:'text',x:centered?point.x-width/2:point.x,y:centered?point.y-height/2:point.y,text:'',frameless:n.canvas.framelessMode===true};recordCanvasItems(w,n,[item],items.length,true);items.push(item);commit();
+  const item={id:uid(),type:'text',x:centered?point.x-width/2:point.x,y:centered?point.y-height/2:point.y,text:''};recordCanvasItems(w,n,[item],items.length,true);items.push(item);commit();
   setSelection([item]);const card=cards.get(item.id);
   if(centered&&card){card.classList.add('is-entering');card.addEventListener('animationend',()=>card.classList.remove('is-entering'),{once:true});}
   editInline(card,item);
@@ -20216,7 +20217,7 @@ function mountCanvas(view){
     const step=32/camera.zoom;
     while(items.some(item=>item.x===point.x&&item.y===point.y)){point.x+=step;point.y+=step;}
    }else while(items.some(item=>Math.abs(item.x-point.x)<350&&Math.abs(item.y-point.y)<340))point.x+=350;
-   if(kind==='text')items.push({id:uid(),type:'text',...point,text,frameless:n.canvas.framelessMode===true});
+   if(kind==='text')items.push({id:uid(),type:'text',...point,text});
    else{w.assets[asset.id]=asset;items.push({id:uid(),type:kind,...point,asset:asset.id,caption:''});}
   }
   if(items.length>start){recordCanvasItems(w,n,items.slice(start),start,true);commit();}
@@ -21095,7 +21096,7 @@ function canvasOptionMenuItem(n,key,label,defaultValue=false){
  }};
 }
 function canvasFramelessMenuItem(n){
- return {text:'Frameless mode',checked:()=>n.canvas.framelessMode===true,run:()=>{n.canvas.framelessMode=n.canvas.framelessMode!==true;for(const item of n.canvas.items)if(item.type==='text')item.frameless=n.canvas.framelessMode;commitCanvas(workspace(),n);}};
+ return {text:'Frameless mode',checked:()=>n.canvas.framelessMode===true,run:()=>{n.canvas.framelessMode=n.canvas.framelessMode!==true;commitCanvas(workspace(),n);}};
 }
 function canvasSelectionMenuItem(n){
  const view=paneViews.get(workspace().panes[currentPane]);
