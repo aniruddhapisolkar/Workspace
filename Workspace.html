@@ -16556,7 +16556,23 @@ function showUnrestoredTrashLinks(w,exceptions){
  if(!exceptions?.length)return;
  const describe=exception=>{const owner=w.notes.find(note=>note.id===exception.owner);const where=owner?(typeof wikiNotePath==='function'?wikiNotePath(owner):owner.title||'A note'):'A missing note';return where+' -- '+exception.text+' ('+exception.reason+')';};
  const safe=value=>typeof esc==='function'?esc(value):String(value??'');
- if(typeof showDialog==='function'){try{showDialog('Links not restored','<p>These links were kept for review. The file(s) were restored without them, and the links were not put back anywhere else.</p><ul>'+exceptions.map(exception=>'<li>'+safe(describe(exception))+'</li>').join('')+'</ul><p class="quiet-context">Fix the note named first, then move the restored file to Trash and restore it again to retry these links, or leave them out.</p>',null,'Done','quiet-action-dialog');}catch{}}
+ if(typeof showDialog==='function'){try{
+  const targetIds=new Set(exceptions.map(exception=>exception.target).filter(Boolean));
+  const d=showDialog('Links not restored','<p>These links were kept queued safely while the file(s) stayed restored.</p><ul>'+exceptions.map(exception=>'<li>'+safe(describe(exception))+'</li>').join('')+'</ul><div class="buttons"><button type="button" class="secondary" data-retry-links>Retry links</button><button type="button" class="primary" data-close-links>Done</button></div>',null,'','quiet-action-dialog');
+  $('[data-close-links]',d)?.addEventListener('click',()=>d.close());
+  $('[data-retry-links]',d)?.addEventListener('click',async()=>{
+   if(workspace()!==w)return;
+   const liveIds=new Set([...targetIds].filter(id=>{const n=w.notes.find(note=>note.id===id);return n&&!n.deleted&&!folderInTrash(n.folder,w);}));
+   if(!liveIds.size){d.close();return;}
+   if(typeof loadTrashLinkOwners==='function')await loadTrashLinkOwners(w,liveIds);
+   flushPendingNoteHTML();
+   const summary=restoreTrashLinks(w,liveIds);
+   changed();render();
+   if(summary.restoredLinks)flash(summary.restoredLinks+' link'+(summary.restoredLinks===1?'':'s')+' restored.');
+   if(summary.exceptions?.length)showUnrestoredTrashLinks(w,summary.exceptions);
+   else d.close();
+  });
+ }catch{}}
 }
 function offerTrashRestoreUndo(w,summary,notesBefore,foldersBefore=[]){
  if(!summary?.restoredLinks||typeof calButton!=='function'||typeof $!=='function')return;
