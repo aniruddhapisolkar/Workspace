@@ -881,8 +881,9 @@ test('settings keeps preferences while import and workspace export live at their
   assert.doesNotMatch(html,/id="settings-export"/);
   const start=html.indexOf('function settingsDialog('),storageAt=html.indexOf('storageHealthHTML()',start),markup=html.slice(start,storageAt);
   assert.ok(markup.indexOf('id="clear-remembered-states"')<markup.indexOf('id="settings-calendar"'),'Calendar sits higher up in the Workspace group, right after Clear remembered states');
-  assert.ok(markup.includes('<div class="dialog-row"><button type="button" id="settings-calendar">Calendar</button></div>'),'Calendar uses the same aligned dialog row as the settings above it');
-  assert.ok(html.slice(start,storageAt+21).includes('+storageHealthHTML());'),'Local storage is the last section in Settings');
+  assert.ok(markup.includes('<div class="dialog-row"><button type="button" id="settings-calendar">Calendar Settings</button></div>'),'Calendar uses the same aligned dialog row as the settings above it');
+  assert.doesNotMatch(markup,/Notes save automatically in this browser/);
+  assert.ok(html.slice(start,storageAt+21).includes('+storageHealthHTML(),'),'Local storage is the last section in Settings');
 });
 
 test('split PDF views are independent and only single-pane PDF state is persisted', () => {
