@@ -577,7 +577,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .today-progress-fill::after{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--accent)}
 .today-progress-value{font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--muted)}
 .today-agenda-list{margin:0;padding:0;list-style:none}
-.today-agenda-task{margin:0 0 8px;overflow-wrap:anywhere}.today-agenda-task label{display:flex;align-items:flex-start;gap:8px;cursor:pointer}.today-agenda-task input{width:13px;height:13px;flex-shrink:0;margin:4px 0 0;cursor:pointer}
+.today-agenda-task{margin:0 0 4px;overflow-wrap:anywhere}.today-agenda-task label{display:flex;align-items:flex-start;gap:8px;padding-left:8px;cursor:pointer}.today-agenda-task input{width:13px;height:13px;flex-shrink:0;margin:3px 0 0;cursor:pointer}
 .today-agenda-task.done label span{color:var(--muted);text-decoration:line-through}.today-agenda-empty{margin:1px 0 12px;color:var(--muted)}
 .today-overdue{padding:8px 0}.today-overdue summary{cursor:pointer;color:var(--text)}.today-overdue-date{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}
 .today-agenda-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding-top:8px;border-top:1px solid var(--line);flex-shrink:0;color:var(--faint);font-size:12px}
@@ -645,7 +645,7 @@ button.cal-delete-all{color:var(--danger);flex:none}
 .content-reader{display:flex;flex-direction:column;flex:1;min-height:0}.content-body{flex:1;min-height:0;overflow:auto;padding:16px}.content-tools{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;overflow:hidden}.content-tools button,.content-tools select{padding:4px 8px;border:1px solid var(--line)}.content-tools input{width:75px;padding:4px}.content-filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;color:var(--muted)}.content-hint{font-size:12px;color:var(--muted);line-height:1.6}.stored-file-card{display:block;width:100%;min-height:70px;padding:12px;text-align:left;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.local-attachment-body{padding:8px}
 
 .today-agenda-tasks{min-width:0}
-.today-task-add{margin:0 0 4px;padding-left:20px}
+.today-task-add{margin:0 0 4px;padding-left:30px}
 .today-task-add input,.today-task-add input:focus-visible{display:block;min-width:0;width:100%;padding:4px 0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;font-size:12px}
 /* Quiet navigation, reading comfort, and planning details. */
 
@@ -851,8 +851,8 @@ body.subtle-hierarchy button:disabled{opacity:.45}
 :is(.cal-task-row,.cal-repeat-row,.today-agenda-task):is(:hover,:focus-within) .cal-task-options,.cal-task-options.has-reminder{opacity:.7}
 .cal-task-options.icon:is(:hover,:focus-visible){opacity:1}
 .cal-task-options.icon[hidden]{display:none!important}
-.today-agenda-task{position:relative;padding-right:24px}
-.today-agenda-task>.cal-task-options{position:absolute;right:0;top:-6px;width:22px;height:25px;margin:0}
+.today-agenda-task{position:relative;padding:3px 26px 3px 0}
+.today-agenda-task>.cal-task-options{position:absolute;right:2px;top:1px;width:22px;height:23px;margin:0}
 .cal-repeat-row>.cal-task-options{margin:0}
 .cal-task-text{flex:1}
 .reminder-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -1380,7 +1380,6 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 
 .cal-block-edit{display:grid;place-content:center;width:20px;height:20px;padding:2px}
 :is(.cal-task-row,.cal-repeat-row,.today-agenda-task,.cal-unscheduled-day button)[data-colored=true]{background:color-mix(in srgb,var(--task-color) 10%,transparent);border-radius:var(--radius-sm)}
-.today-agenda-task[data-colored=true]>label{padding-left:8px}
 .cal-unscheduled-day button[data-colored=true]{padding-left:8px}
 .cal-inbox-row[data-colored=true]{background:color-mix(in srgb,var(--task-color) 10%,transparent);border-radius:var(--radius-sm);padding-inline:8px}
 .cal-inbox-row.done>span{text-decoration:line-through;color:var(--muted)}
