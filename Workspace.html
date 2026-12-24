@@ -24649,7 +24649,8 @@ function calendarSaveRepeat(w,key,task,rule,text){
  (calendarData(w).repeats??=[]).push(series);return true;
 }
 
-function calendarScheduleSummary(hours){const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],days=[...hours.days].sort((a,b)=>a-b);let label=days.map(day=>names[day]).join(', ');if(days.length===7)label='Every day';else if(days.length>2&&days.every((n,i)=>n===days[0]+i))label=names[days[0]]+'–'+names[days.at(-1)];return (label||'No working days')+' · '+calendarTimeLabel(hours.start)+'–'+calendarTimeLabel(hours.end);}
+function calendarClock12(minutes){const h24=Math.floor(((minutes%1440)+1440)%1440/60),m=((minutes%60)+60)%60;return (h24%12||12)+':'+String(m).padStart(2,'0')+' '+(h24>=12?'PM':'AM');}
+function calendarScheduleSummary(hours){const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],days=[...hours.days].sort((a,b)=>a-b);let label=days.map(day=>names[day]).join(', ');if(days.length===7)label='Every day';else if(days.length>2&&days.every((n,i)=>n===days[0]+i))label=names[days[0]]+'–'+names[days.at(-1)];return (label||'No days')+' · '+calendarClock12(hours.start)+'–'+calendarClock12(hours.end);}
 // Calendar maintenance is intentionally isolated from the everyday calendar views.
 const calendarManagementUndo=new WeakMap();
 function cleanRepeatPauses(value){
