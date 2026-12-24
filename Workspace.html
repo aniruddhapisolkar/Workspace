@@ -1500,6 +1500,13 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 #selection-toolbar .highlight-swatches{contain:inline-size;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:7px 5px 4px;border-top:1px solid var(--soft-line)}
 #selection-toolbar .highlight-swatches .tab-group-color{width:20px;height:20px;min-height:20px;min-width:20px;padding:0}
 #selection-toolbar .highlight-swatches .no-color svg{width:13px;height:13px}
+#selection-toolbar .format-link-panel{display:grid;gap:8px;min-width:min(320px,calc(100vw - 32px));padding:8px 4px 2px;border-top:1px solid var(--soft-line)}
+#selection-toolbar .format-link-panel[hidden]{display:none!important}
+#selection-toolbar .format-link-panel label{display:grid;gap:4px;margin:0;font-size:12px;color:var(--muted)}
+#selection-toolbar .format-link-panel input{width:100%;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);color:var(--text)}
+#selection-toolbar .format-link-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:2px}
+#selection-toolbar .format-link-actions button{min-height:30px;padding:4px 12px}
+#selection-toolbar .format-link-actions button[type=submit]{background:var(--text);color:var(--bg)}
 #selection-toolbar .format-menu-panel{contain:inline-size;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:4px 2px 0;border-top:1px solid var(--soft-line)}
 #selection-toolbar .format-menu-panel button{display:flex;align-items:center;justify-content:center;gap:6px;height:auto;min-height:28px;max-width:100%;font-size:12px;white-space:normal;text-align:left}
 #selection-toolbar .format-menu-panel.outlined-options button{border:1px solid color-mix(in srgb,var(--line) 78%,var(--muted));border-radius:var(--radius-sm)}
@@ -4799,7 +4806,7 @@ function removeInlineFormat(e,t,a){
 
 function format(e) {
   if (!editing) return;
-  if(e==='math'){mathDialog();return;}if(e==='link'||e==='note-link'){linkDialog();return;}if(e==='image'){chooseMedia();return;}
+  if(e==='math'){mathDialog();return;}if(e==='link'||e==='note-link'){openLinkToolbar();return;}if(e==='image'){chooseMedia();return;}
   if (closeHeadingMenu(), "done" === e) return finishEdit(), void viewport.focus();
   restoreRange();
   let t = editorSelection(),
@@ -20743,7 +20750,9 @@ function closeSelectionToolbarMenu(){
  const panel=$('#format-menu-panel');if(panel){panel.hidden=true;panel.replaceChildren();}
  selectionToolbarMenu?.trigger.setAttribute('aria-expanded','false');selectionToolbarMenu=null;
 }
-function closeSelectionToolbarPanels(){closeHighlightPalette();closeSelectionToolbarMenu();}
+function closeLinkToolbar(){const panel=$('#format-link-panel');if(panel)panel.hidden=true;$('[data-format=link]')?.setAttribute('aria-expanded','false');}
+function linkToolbarOpen(){const panel=$('#format-link-panel');return !!panel&&!panel.hidden;}
+function closeSelectionToolbarPanels(){closeHighlightPalette();closeSelectionToolbarMenu();closeLinkToolbar();}
 function hideSelectionToolbar(){$('#selection-toolbar').hidden=true;closeSelectionToolbarPanels();}
 function hideFloating(){hideSelectionToolbar();$('#slash-menu').hidden=true;}
 function positionSelectionToolbar(range){
@@ -20768,6 +20777,7 @@ function wireHighlightToolbar(){
  const none=$('.no-color',palette);none.title='Remove highlight';none.setAttribute('aria-label','Remove highlight');
  trigger.onclick=()=>{
   if(!palette.hidden){closeHighlightPalette();}else{
+   if(linkToolbarOpen()){closeLinkToolbar();restoreSelection();}
    closeSelectionToolbarMenu();
    rememberSelection();const selection=getSelection(),editor=editorForNode(selection.anchorNode),states=editor&&selection.rangeCount?selectionFormatStates(noteSelectedTextNodes(selection.getRangeAt(0),editor)):null;
    const selected=states?.color||'';for(const swatch of $$('button',palette))swatch.setAttribute('aria-pressed',String(swatch.dataset.color===selected&&(selected!==''||states?.highlight==='false')));
@@ -20780,10 +20790,46 @@ function wireHighlightToolbar(){
  const row=document.createElement('div');row.className='format-toolbar-row';row.append(...bar.children,trigger,actions);
  const divider=$('.divider',row),link=$('[data-format=link]',row);
  if(divider&&link)divider.before(trigger,link);
- bar.append(row,palette,panel);
+ const linkPanel=document.createElement('form');linkPanel.id='format-link-panel';linkPanel.className='format-link-panel';linkPanel.hidden=true;linkPanel.setAttribute('aria-label','Insert link');
+ linkPanel.innerHTML='<label>Link text<input id="format-link-label" name="label" placeholder="Optional" autocomplete="off"></label><label>URL or note<input id="format-link-url" name="url" type="text" list="format-note-links" placeholder="https://… or [[Note#Heading]]" required autocomplete="off"></label><datalist id="format-note-links"></datalist><div class="format-link-actions"><button type="button" data-link-cancel>Cancel</button><button type="submit">Insert</button></div>';
+ linkPanel.addEventListener('submit',event=>{event.preventDefault();applyLinkToolbar();});
+ linkPanel.querySelector('[data-link-cancel]').onclick=()=>{closeLinkToolbar();restoreSelection();showSelectionToolbar();};
+ linkPanel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeLinkToolbar();restoreSelection();showSelectionToolbar();}});
+ bar.append(row,palette,panel,linkPanel);
+ const linkButton=$('[data-format=link]',row);if(linkButton){linkButton.setAttribute('aria-haspopup','true');linkButton.setAttribute('aria-expanded','false');linkButton.setAttribute('aria-controls',linkPanel.id);}
  for(const button of $$('#format-heading,#format-list,#format-selection-actions',row)){button.removeAttribute('aria-haspopup');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',panel.id);}
 }
+function openLinkToolbar(){
+ rememberSelection();
+ const saved=savedEditorAnchor;if(!saved?.engine?.root?.isConnected||saved.engine.isReadOnly())return;
+ if(linkToolbarOpen()){closeLinkToolbar();restoreSelection();showSelectionToolbar();return;}
+ closeSelectionToolbarPanels();
+ const panel=$('#format-link-panel');if(!panel)return;
+ saved.engine.setSelection(saved.selection);
+ const text=saved.engine.source().slice(saved.selection.from,saved.selection.to);
+ $('#format-link-label').value=text;$('#format-link-url').value='';
+ $('#format-note-links').innerHTML=visibleNotes().map(n=>'<option value="'+esc(wikiLinkPath(n))+'"></option>').join('');
+ panel.hidden=false;$('[data-format=link]')?.setAttribute('aria-expanded','true');
+ const bar=$('#selection-toolbar');bar.hidden=false;
+ const selection=getSelection();if(selection?.rangeCount)positionSelectionToolbar(selection.getRangeAt(0));
+ else positionSelectionToolbar(saved.engine.sourceRange(saved.selection.from,saved.selection.to));
+ $('#format-link-url').focus({preventScroll:true});
+}
+function applyLinkToolbar(){
+ const saved=savedEditorAnchor;if(!saved?.engine?.root?.isConnected||saved.engine.isReadOnly())return;
+ const owner=saved.engine.model||activeNote(),target=$('#format-link-url').value.trim(),label=$('#format-link-label').value;
+ if(!target){$('#format-link-url').focus({preventScroll:true});return;}
+ const explicit=target.startsWith('[[')&&target.endsWith(']]'),raw=explicit?target.slice(2,-2):target,parsed=parseWikiLink(raw);
+ const internal=explicit||wikiCandidates(raw,owner).length||target.startsWith('#')&&!target.startsWith('#note-');
+ closeLinkToolbar();
+ saved.engine.setSelection(saved.selection);
+ if(internal){saved.engine.replace('[['+parsed.destination+(label?'|'+label:parsed.alias!==null?'|'+parsed.alias:'')+']]',saved.selection);rememberSelection();return;}
+ let href=target;if(!/^(https?:|mailto:|tel:|#)/i.test(href))href='https://'+href;
+ saved.engine.replace(htmlToSource('<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(label||target)+'</a>',saved.engine.model),saved.selection);
+ rememberSelection();
+}
 function openSelectionToolbarMenu(trigger,keepOpen=false){
+ if(linkToolbarOpen()){closeLinkToolbar();restoreSelection();}
  const selection=getSelection(),root=editorForNode(selection?.anchorNode),engine=root&&sourceEditors.get(root);
  if(!engine||engine.isReadOnly()||selection.isCollapsed||!root.contains(selection.focusNode))return false;
  if(!keepOpen&&selectionToolbarMenu?.trigger===trigger){closeSelectionToolbarMenu();positionSelectionToolbar(selection.getRangeAt(0));return false;}
@@ -20813,8 +20859,8 @@ function paintSelectionFormatting(root,range){
  $('#format-list')?.setAttribute('aria-pressed',states.list);
  const highlight=$('.highlight-trigger',bar);if(highlight){highlight.setAttribute('aria-pressed',states.highlight);if(validNoteHighlight(states.color)){highlight.dataset.activeColor=states.color;highlight.style.setProperty('--active-highlight',states.color);}else{delete highlight.dataset.activeColor;highlight.style.removeProperty('--active-highlight');}}
 }
-function showSelectionToolbar(){const s=getSelection();if(!s?.rangeCount||!s.anchorNode||s.isCollapsed||$('#dialog').open||!$('#menu').hidden){hideSelectionToolbar();return;}const math=(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement)?.closest('.md-math,.md-displayMath');if(math&&math.contains(s.focusNode)){hideSelectionToolbar();return;}const e=editorForNode(s.anchorNode),engine=e&&sourceEditors.get(e);if(!engine||engine.isReadOnly()||!e.contains(s.focusNode)||s.anchorNode?.parentElement?.closest('.media')){hideSelectionToolbar();return;}rememberSelection();if(selectionToolbarMenu){const current=engine.selection(),menu=selectionToolbarMenu;if(menu.engine!==engine||menu.source!==engine.source()||menu.range.from!==current.from||menu.range.to!==current.to)closeSelectionToolbarMenu();}const bar=$('#selection-toolbar');paintSelectionFormatting(e,s.getRangeAt(0));bar.hidden=false;positionSelectionToolbar(s.getRangeAt(0));}
-function format(command){closeSelectionToolbarPanels();if(command==='math')return mathDialog();if(command==='link')return linkDialog();rememberSelection();const saved=savedEditorAnchor;if(!saved?.engine.root.isConnected||saved.engine.isReadOnly())return;saved.engine.setSelection(saved.selection);saved.engine.toolbarCommand(command);rememberSelection();showSelectionToolbar();}
+function showSelectionToolbar(){if(linkToolbarOpen()){const bar=$('#selection-toolbar');if(bar)bar.hidden=false;return;}const s=getSelection();if(!s?.rangeCount||!s.anchorNode||s.isCollapsed||$('#dialog').open||!$('#menu').hidden){hideSelectionToolbar();return;}const math=(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement)?.closest('.md-math,.md-displayMath');if(math&&math.contains(s.focusNode)){hideSelectionToolbar();return;}const e=editorForNode(s.anchorNode),engine=e&&sourceEditors.get(e);if(!engine||engine.isReadOnly()||!e.contains(s.focusNode)||s.anchorNode?.parentElement?.closest('.media')){hideSelectionToolbar();return;}rememberSelection();if(selectionToolbarMenu){const current=engine.selection(),menu=selectionToolbarMenu;if(menu.engine!==engine||menu.source!==engine.source()||menu.range.from!==current.from||menu.range.to!==current.to)closeSelectionToolbarMenu();}const bar=$('#selection-toolbar');paintSelectionFormatting(e,s.getRangeAt(0));bar.hidden=false;positionSelectionToolbar(s.getRangeAt(0));}
+function format(command){if(command==='link')return openLinkToolbar();closeSelectionToolbarPanels();if(command==='math')return mathDialog();rememberSelection();const saved=savedEditorAnchor;if(!saved?.engine.root.isConnected||saved.engine.isReadOnly())return;saved.engine.setSelection(saved.selection);saved.engine.toolbarCommand(command);rememberSelection();showSelectionToolbar();}
 function editorKey(event,editor){sourceEditors.get(editor)?.onKey(event);}
 const slashCommands=[['Heading 1','h1','Large heading'],['Heading 2','h2','Section heading'],['Heading 3','h3','Small heading'],['Bullet list','insertUnorderedList','Unordered list'],['Numbered list','insertOrderedList','Ordered list'],['Checklist','checklist','Tasks you can tick off'],['Quote','quote','A block quotation'],['Callout','callout','Gray highlighted block'],['Margin note','margin-note','Annotate a block · Ctrl/⌘ Alt M'],['Code block','code','Plain code, preserved spacing'],['Equation','math','KaTeX, inline or display'],['Diagram','diagram','Mermaid, rendered offline'],['Table','table','Rows and columns'],['Image / PDF','media','Upload or paste files'],['Link','link','A URL or another note'],['Note link','wikilink','Obsidian-style [[note]] link'],['Divider','divider','A horizontal line']];
 function chooseSlash(command){const engine=activeSourceEditor();if(!engine)return;if(command==='table')tableDialog();else if(command==='media')chooseMedia();else if(command==='divider')engine.replace('\n---\n');else engine.command(command);}
@@ -20986,7 +21032,6 @@ function confirmAction(title,text,callback,label='Continue'){const d=showDialog(
  $('button.primary',d)?.classList.add('destructive');$('[data-cancel]',d)?.focus({preventScroll:true});
  }}
 function mathDialog(existing=null){rememberSelection();const tex=existing?.dataset.tex||getSelection().toString();showDialog(existing?'Edit equation':'Insert equation','<label for="math-source">LaTeX</label><textarea id="math-source" name="tex" placeholder="\\frac{a}{b} or E = mc^2">'+esc(tex)+'</textarea><label><input type="checkbox" name="display" '+(existing?.dataset.display==='1'?'checked':'')+'> Display on its own line</label><div id="math-preview" class="math-preview"></div>',data=>{const t=data.get('tex');if(!t.trim())return;const display=data.has('display');$('#dialog').close();if(existing?.isConnected){existing.dataset.tex=t;existing.dataset.display=display?'1':'0';existing.classList.toggle('block',display);renderMathWidgets(existing.parentElement);saveEditor(existing.closest('.editor'));}else insertHTML(mathHTML(t,display)+(display?'<p><br></p>':'\u00a0'));});const update=()=>{ensureMath();try{$('#math-preview').innerHTML=katex.renderToString($('#math-source').value,{throwOnError:false,displayMode:true,trust:false});}catch{}};$('#math-source').oninput=update;update();}
-function linkDialog(){rememberSelection();const text=getSelection().toString(),owner=activeSourceEditor()?.model||activeNote();showDialog('Insert link','<label for="link-label">Link text</label><input id="link-label" name="label" value="'+esc(text)+'" placeholder="Optional"><label for="link-url">URL or note</label><input id="link-url" name="url" type="text" list="note-links" placeholder="https://… or [[Note#Heading]]" required><datalist id="note-links">'+visibleNotes().map(n=>'<option value="'+esc(wikiLinkPath(n))+'"></option>').join('')+'</datalist>',data=>{const target=data.get('url').trim(),explicit=target.startsWith('[[')&&target.endsWith(']]'),raw=explicit?target.slice(2,-2):target,parsed=parseWikiLink(raw),label=data.get('label'),internal=explicit||wikiCandidates(raw,owner).length||target.startsWith('#')&&!target.startsWith('#note-');$('#dialog').close();if(internal){restoreSelection();activeSourceEditor()?.replace('[['+parsed.destination+(label?'|'+label:parsed.alias!==null?'|'+parsed.alias:'')+']]');rememberSelection();return;}let href=target;if(!/^(https?:|mailto:|tel:|#)/i.test(href))href='https://'+href;insertHTML('<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(label||target)+'</a>');},'Insert');}
 function tableDialog(){rememberSelection();showDialog('Insert table','<div class="dialog-row"><label for="table-rows">Rows</label><input id="table-rows" name="rows" type="number" value="3" min="1" max="100"></div><div class="dialog-row"><label for="table-cols">Columns</label><input id="table-cols" name="cols" type="number" value="3" min="1" max="20"></div><label><input type="checkbox" name="header" checked> Header row</label><p>Open Edit cells to tab between cells or paste a spreadsheet range.</p>',data=>{const rows=Math.max(1,Math.min(100,+data.get('rows'))),cols=Math.max(1,Math.min(20,+data.get('cols')));let html='<table><tbody>';for(let y=0;y<rows;y++){const tag=y===0&&data.has('header')?'th':'td';html+='<tr>'+Array.from({length:cols},()=>'<'+tag+'><br></'+tag+'>').join('')+'</tr>';}html+='</tbody></table><p><br></p>';$('#dialog').close();insertHTML(html);},'Insert');}
 
 let wsOverflowMenuAnchor=null;
@@ -21208,7 +21253,7 @@ function paneMenu(anchor,index,options){
 }
 function noteInsertMenu(e){
  const editor=activeSourceEditor();if(!editor||editor.isReadOnly())return;
- const at=run=>()=>{restoreSelection();run();};menuAt([{label:'Insert at cursor'},{text:'Image or PDF…',icon:'upload',run:at(()=>chooseMedia())},{text:'Callout',run:at(()=>editor.command('callout'))},{text:'Margin note…',shortcut:'Ctrl/⌘ Alt M',run:at(()=>editor.addMarginNote())},{text:'Diagram',run:at(()=>editor.command('diagram'))},{text:'Equation…',run:at(mathDialog)},{text:'Table…',icon:'table',run:at(tableDialog)},{text:'Link…',icon:'link',run:at(linkDialog)}],e);
+ const at=run=>()=>{restoreSelection();run();};menuAt([{label:'Insert at cursor'},{text:'Image or PDF…',icon:'upload',run:at(()=>chooseMedia())},{text:'Callout',run:at(()=>editor.command('callout'))},{text:'Margin note…',shortcut:'Ctrl/⌘ Alt M',run:at(()=>editor.addMarginNote())},{text:'Diagram',run:at(()=>editor.command('diagram'))},{text:'Equation…',run:at(mathDialog)},{text:'Table…',icon:'table',run:at(tableDialog)},{text:'Link…',icon:'link',run:at(openLinkToolbar)}],e);
 }
 function documentMenu(anchor,index,options){
  const p=workspace().panes[index],n=noteBy(p.active);
@@ -22994,7 +23039,7 @@ function scheduleSelectionMarks(){
 document.addEventListener('selectionchange',scheduleSelectionMarks);
 document.addEventListener('scroll',scheduleSelectionMarks,true);
 window.addEventListener('resize',scheduleSelectionMarks);
-$('#selection-toolbar').addEventListener('pointerdown',e=>{if(!e.target.closest('select'))e.preventDefault();});
+$('#selection-toolbar').addEventListener('pointerdown',e=>{if(!e.target.closest('select,input,textarea'))e.preventDefault();});
 document.addEventListener('click',e=>{const trigger=e.target.closest('#format-heading,#format-list,#format-selection-actions');if(trigger)openSelectionToolbarMenu(trigger);});
 $('#search-input').oninput=e=>{query=e.target.value;searchMode=!!query.trim()||!!sidebarSearchFolderId()||archiveMode||trashMode;treeSearchGeneration++;clearTimeout(window._treeSearchTimer);window._treeSearchTimer=setTimeout(renderTree,120);};
 $('.search-folder-scope').onclick=()=>{sidebarSearchFolder=null;searchMode=!!query.trim()||archiveMode||trashMode;renderTree();$('#search-input').focus();};
