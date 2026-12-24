@@ -14593,9 +14593,14 @@ function navigationNote(nav){
  if(nav.wiki!==undefined)return resolveWikiLink(nav.wiki,nav.owner).note||null;
  const n=nav.id?noteBy(nav.id):null;return quietNoteAvailable(n)?n:null;
 }
+function closeCalendarSplits(w=workspace()){
+ if(typeof calendarSplitShells!=='undefined')for(const shell of [...calendarSplitShells])shell.querySelector('[data-cal-split-close]')?.click();
+ if(typeof calendarSplitShells!=='undefined')calendarSplitShells.clear();
+ if(typeof calendarState==='function'&&w)calendarState(w).split=null;
+}
 function openNavigationInSplit(nav){
- if(typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to open links in split.');return true;}
  const n=navigationNote(nav);if(!n||isMediaFile(n)&&!n.asset)return false;
+ closeCalendarSplits();
  if(workspace().panes.length<2){splitPane(n.id,'right');return true;}
  const target=currentPane===0?1:0;openNote(n.id,target,{activate:true,local:true});return true;
 }
@@ -20676,7 +20681,7 @@ function closeTabs(i,ids){
 }
 function closeTab(i,id){closeTabs(i,[id]);}
 function splitPane(id=activeNote()?.id,side=null){
- if(typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to split panes.');return;}
+ closeCalendarSplits();
  const w=workspace(),original=pane(),source=paneViews.get(original),preview=source?.embeddedViewer;
  let target;
  // A split from Home should be empty, not silently reopen the first note.
@@ -21144,10 +21149,7 @@ function layoutPane(raw,w,remap=id=>id,allowTrashed=false){
 function restoreLayout(layout){
  const w=workspace(),panes=layout.panes.map(p=>layoutPane(p,w));
  if(!panes.some(p=>p.tabs.length)){flash('The files in this layout are unavailable.');return;}
- if(layout?.panes?.length>1&&typeof calendarSplitActive==='function'&&calendarSplitActive()){
-  for(const shell of [...calendarSplitShells])shell.querySelector('[data-cal-split-close]')?.click();
-  if(calendarSplitActive()){calendarSplitShells.clear();calendarState(w).split=null;}
- }
+ if(layout?.panes?.length>1)closeCalendarSplits(w);
  flushPendingNoteHTML();clearSelections();
  const previous=w.panes.flatMap(p=>p.tabs);w.panes=panes;w.splitRatio=layout.ratio;currentPane=layout.focused;
  $('#dialog').close();render(true);changed(null,false);void cleanClosedNewNotes(w,previous);
@@ -23898,7 +23900,6 @@ function paneAtPoint(x,y){
  return [...document.querySelectorAll('.pane')].find(visiblePane)||null;
 }
 function tabSplitAt(x,y){
- if(typeof calendarSplitActive==='function'&&calendarSplitActive())return null;
  const el=paneAtPoint(x,y)||document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
  const rect=el.getBoundingClientRect(),hint=activeTabSplitTarget?.el===el?activeTabSplitTarget.hint:null;
  const preview=hint&&hint.isConnected?{side:activeTabSplitTarget.side,left:rect.left+hint.offsetLeft,right:rect.left+hint.offsetLeft+hint.offsetWidth,top:rect.top+hint.offsetTop,bottom:rect.top+hint.offsetTop+hint.offsetHeight}:null;
@@ -23906,7 +23907,6 @@ function tabSplitAt(x,y){
  return side?{el,index:+el.dataset.pane,side}:null;
 }
 function treeFileSplitAt(x,y){
- if(typeof calendarSplitActive==='function'&&calendarSplitActive())return null;
  if(workspace().panes.length===1)return tabSplitAt(x,y);
  const el=paneAtPoint(x,y)||document.elementsFromPoint(x,y).map(node=>node.closest?.('.pane')).find(Boolean);if(!el)return null;
  const rect=el.getBoundingClientRect();
@@ -23924,7 +23924,6 @@ function removeTabSplitHints(){
  for(const hint of $$('.tab-split-target')){clearTimeout(hint._splitHideTimer);hint.remove();}
 }
 function showTabSplitTarget(target){
- if(typeof calendarSplitActive==='function'&&calendarSplitActive()){removeTabSplitHints();return;}
  const previous=activeTabSplitTarget;
  if(previous&&target&&previous.el===target.el&&previous.side===target.side&&previous.hint.isConnected)return;
  if(previous)hideTabSplitHint(previous.hint);
@@ -23957,8 +23956,8 @@ function animateCompletedTabSplit(w){
  Promise.allSettled(animations.map(animation=>animation.finished)).then(()=>{if(currentTabSplitAnimation===running){currentTabSplitAnimation=null;root.classList.remove('tab-split-animating');}});
 }
 function dropTabToSplit(fromIndex,id,target){
- if(typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to split panes.');return false;}
  const w=workspace(),from=w.panes[fromIndex];if(!from?.tabs.includes(id))return false;
+ closeCalendarSplits(w);
  if(w.panes.length>1){if(target.index===fromIndex)return false;const moved=reorderTab(fromIndex,id,target.index,w.panes[target.index].tabs.length);if(moved){render();changed(null,false);}return moved;}
  flushPendingNoteHTML();normalizePaneTabs(from);promotePreview(from,id);
  const source=paneViews.get(from),preview=source?.embeddedViewer,pinned=from.pinned.includes(id),at=from.tabs.indexOf(id);
@@ -23970,8 +23969,8 @@ function dropTabToSplit(fromIndex,id,target){
  changed(null,false);return true;
 }
 function openTreeFilesInSplit(ids,target){
- if(typeof calendarSplitActive==='function'&&calendarSplitActive()){flash('Close Calendar split view to split panes.');return false;}
  const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted&&!folderInTrash(n.folder,w));if(!notes.length||!target)return false;
+ closeCalendarSplits(w);
  const noteIds=notes.map(n=>n.id);
  if(w.panes.length<2){
   const from=w.panes[0],next={tabs:noteIds,pinned:[],active:noteIds[0],history:noteIds,pos:0,fileViews:structuredClone(from.fileViews||{})};
