@@ -6720,12 +6720,12 @@ function growMarkdownTable(block, axis) {
   if(readOnly)return;
   if(e.target.closest('.media[data-kind="image"],.md-image-inline img,.diagram-output'))return;
   const emptyBlock=e.target.closest('.md-code');
-  if(e.button===0&&emptyBlock?.querySelector('[data-code-empty]')&&!e.target.closest('.code-toolbar')){
+  if(e.button===0&&emptyBlock?.querySelector('[data-code-empty]')&&!e.target.closest('.code-toolbar,.code-collapse')){
    const body=emptyCodeBody(editorBlocks[+emptyBlock.dataset.mdBlock]);
    if(body){e.preventDefault();setEditorSelection({from:body.start,to:body.start});return;}
   }
   if(e.target.closest('a,[data-note-link],[data-note],[data-wiki-name]'))return;
-  if(e.target.closest('.section-toggle,[data-table-grow],[data-table-equal],[data-code-copy],.code-fold,.code-wrap')){e.preventDefault();return;}
+  if(e.target.closest('.section-toggle,[data-table-grow],[data-table-equal],[data-code-copy],.code-fold,.code-wrap,.code-collapse')){e.preventDefault();return;}
   const emptyTitle=e.target.closest('[data-callout=head].callout-untitled');if(e.button===0&&emptyTitle&&!emptyTitle.classList.contains('md-active')){e.preventDefault();const block=editorBlocks[+emptyTitle.dataset.mdBlock],position=block.start+block.source.length;setEditorSelection({from:position,to:position});dragSelectFrom(position,e);return;}
   justIndented=false;
   if(e.target.closest('button,input,textarea,.resize-handle'))return;
