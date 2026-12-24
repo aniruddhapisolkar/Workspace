@@ -1627,6 +1627,12 @@ body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 @media print{.document-scroll{-webkit-mask-image:none!important;mask-image:none!important}#panes.split .pane::after{display:none}}
 .canvas-card .canvas-resize,.canvas-card .canvas-resize:is(:hover,:active,:focus,:focus-visible,.is-resizing){background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
 /* Polish pass: readable small text, aligned edges, quieter chrome. Same colors and layout. */
+dialog.app-settings-dialog .settings-actions{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+dialog.app-settings-dialog .settings-actions .dialog-row{margin:0}
+dialog.app-settings-dialog .settings-row-action{display:flex;align-items:center;justify-content:space-between;width:calc(100% + 16px);min-height:32px;margin-inline:-8px;padding:6px 8px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);font-size:13px;text-align:left;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+dialog.app-settings-dialog .settings-row-action:hover:not(:disabled),dialog.app-settings-dialog .settings-row-action:focus-visible{background:var(--hover);outline:none}
+dialog.app-settings-dialog .settings-row-action.is-destructive:hover:not(:disabled),dialog.app-settings-dialog .settings-row-action.is-destructive:focus-visible{color:var(--danger)}
+dialog.app-settings-dialog .settings-row-action svg{width:14px;height:14px;color:var(--faint);flex:none}
 .settings-group{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
 .settings-group:first-child{margin-top:0}
 .dialog-row>button{border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 8px}
@@ -17322,7 +17328,7 @@ function setWorkspaceWallpaper(w,asset=null){
  refreshWorkspaceWallpaper(w);
  if(w===workspace()){
   const remove=$('#remove-wallpaper');
-  if(remove)remove.disabled=!asset;
+  if(remove){remove.disabled=!asset;remove.closest('.dialog-row')?.toggleAttribute('hidden',!asset);}
  }
 }
 async function uploadWorkspaceWallpaper(w,file){
@@ -21751,7 +21757,7 @@ async function clearRememberedStates(){
   else flash('Remembered states cleared, but the browser could not forget note positions on reload.',true);
  }else if(!wsConcurrent)flash('Remembered states cleared for this session, but could not be saved. Browser storage may be unavailable.',true);
 }
-function settingsDialog(){const w=workspace();showDialog('Settings','<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><h3 class="settings-group">Workspace</h3><div class="dialog-row wallpaper-setting"><button type="button" id="remove-wallpaper"'+(workspaceWallpaper(w)?'':' disabled')+'>Remove wallpaper</button></div><div class="dialog-row"><button type="button" id="clear-remembered-states" title="Only clears your preferences, not your data">Clear remembered states</button></div><div class="dialog-row"><button type="button" id="settings-calendar">Calendar Settings</button></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
+function settingsDialog(){const w=workspace(),hasWallpaper=!!workspaceWallpaper(w);showDialog('Settings','<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><h3 class="settings-group">Workspace</h3><div class="settings-actions"><div class="dialog-row wallpaper-setting"'+(hasWallpaper?'':' hidden')+'><button type="button" class="settings-row-action is-destructive" id="remove-wallpaper"'+(hasWallpaper?'':' disabled')+'><span>Remove wallpaper</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action is-destructive" id="clear-remembered-states" title="Only clears your preferences, not your data"><span>Clear remembered states</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action" id="settings-calendar"><span>Calendar Settings</span>'+icon('right')+'</button></div></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
 function helpDialog(){
  const group=a=>/Canvas/.test(a)?'Canvas':/calendar/.test(a)?'Calendar':/sidebar|Home|file|tab|Search|Back|Import|empty pane/.test(a)?'Navigation':'Notes';
  let section='';
