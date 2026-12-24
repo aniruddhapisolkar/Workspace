@@ -890,6 +890,11 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-settings-dialog h2{font-size:15px;font-weight:600;margin:0}
 .file-toolbar .file-page-count{padding:2px 4px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:inherit;cursor:pointer;min-height:0}
 .file-toolbar .file-page-count:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.vault-health-dot{width:6px;height:6px;border-radius:999px;background:var(--danger);flex:none;margin-right:2px;opacity:.85}
+.vault-health-filter{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:4px 8px;margin-top:2px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:12px;text-align:left;cursor:pointer}
+.vault-health-filter:hover,.vault-health-filter.current{background:var(--hover);color:var(--text)}
+.vault-health-filter .vault-health-count{margin-left:auto;color:var(--faint);font-variant-numeric:tabular-nums}
+.vault-health-note{font-size:12px;color:var(--danger);opacity:.9;white-space:nowrap}
 .cal-settings-dialog .dialog-header{gap:6px;margin-bottom:14px}
 .cal-settings-dialog .dialog-back{float:none;margin:0 0 0 -8px;width:28px;height:28px;display:grid;place-content:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--faint);flex:none;box-shadow:none;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 .cal-settings-dialog .dialog-back>svg{width:var(--compact-icon);height:var(--compact-icon)}
@@ -15550,7 +15555,7 @@ function keyHintHTML(value,explicit=false,mac=typeof navigator!=='undefined'&&/M
  return out+esc(text.slice(cursor));
 }
 const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
-const paths={key:'<rect x="6" y="10" width="12" height="11" rx="2"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',eyeOff:'<path d="m3 3 18 18M10 5a12 12 0 0 1 12 7 17 17 0 0 1-4 5M6 6a18 18 0 0 0-4 6s3 7 10 7a12 12 0 0 0 5-1M10 10a3 3 0 0 0 4 4"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>',heart:'<path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-5 5 8 15 8 15S25 10 20 5Z"/>',book:'<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-12 4h.1m4 0h.1m4 0h.1"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/>',globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',bulb:'<path d="M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Zm0 0h6m-6 3h6"/>',briefcase:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 12c6 3 12 3 18 0M10 13v3h4v-3"/>',person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',flag:'<path d="M5 22V3c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>',folderOpen:'<path d="M3 9V5h6l2 2h10v3M3 9h19l-3 10H3Z"/>',folder:'<path d="M3 7V5h6l2 2h10v12H3V7Z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',note:'<path d="M14 3H5v18h14V8Z M14 3v5h5 M8 12h8 M8 16h6"/>',edit:'<path d="m15 4 5 5M4 20l4-1L21 6l-5-5L3 14Z"/>',folderPlus:'<path d="M3 7V5h6l2 2h10v12H3V7Z M12 10v6 M9 13h6"/>',plus:'<path d="M12 5v14M5 12h14"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',more:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',left:'<path d="m14 6-6 6 6 6M8 12h12"/>',right:'<path d="m10 6 6 6-6 6M4 12h12"/>',down:'<path d="m6 9 6 6 6-6"/>',chevron:'<path d="m9 6 6 6-6 6"/>',settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',sidebar:'<rect x="3" y="4" width="18" height="16" rx="2"/><rect class="ws-sidebar-toggle-panel" x="6" y="7" width="5" height="10" rx="1.25"/>',split:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>',trash:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-5 5 7"/>',pdf:'<path d="M14 3H5v18h14V8Z M14 3v5h5"/><text x="6.3" y="17.3" font-size="6" font-family="sans-serif" font-weight="700" fill="currentColor" stroke="none">PDF</text>',link:'<path d="m10 14 4-4M8 16l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M16 8l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',check:'<path d="m5 12 4 4L20 5"/>',ecg:'<path d="M22 12h-4l-3 9L9 3 6 12H2"/>',table:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',code:'<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-16-2 20"/>',copy:'<rect x="8" y="8" width="13" height="13" rx="1"/><path d="M16 8V3H3v13h5"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 3-3 2-3 5M12 17v.2"/>'};
+const paths={key:'<rect x="6" y="10" width="12" height="11" rx="2"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',eyeOff:'<path d="m3 3 18 18M10 5a12 12 0 0 1 12 7 17 17 0 0 1-4 5M6 6a18 18 0 0 0-4 6s3 7 10 7a12 12 0 0 0 5-1M10 10a3 3 0 0 0 4 4"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>',heart:'<path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-5 5 8 15 8 15S25 10 20 5Z"/>',book:'<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-12 4h.1m4 0h.1m4 0h.1"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/>',globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',bulb:'<path d="M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Zm0 0h6m-6 3h6"/>',briefcase:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 12c6 3 12 3 18 0M10 13v3h4v-3"/>',person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',flag:'<path d="M5 22V3c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>',folderOpen:'<path d="M3 9V5h6l2 2h10v3M3 9h19l-3 10H3Z"/>',folder:'<path d="M3 7V5h6l2 2h10v12H3V7Z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',note:'<path d="M14 3H5v18h14V8Z M14 3v5h5 M8 12h8 M8 16h6"/>',edit:'<path d="m15 4 5 5M4 20l4-1L21 6l-5-5L3 14Z"/>',folderPlus:'<path d="M3 7V5h6l2 2h10v12H3V7Z M12 10v6 M9 13h6"/>',plus:'<path d="M12 5v14M5 12h14"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',more:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',left:'<path d="m14 6-6 6 6 6M8 12h12"/>',right:'<path d="m10 6 6 6-6 6M4 12h12"/>',down:'<path d="m6 9 6 6 6-6"/>',chevron:'<path d="m9 6 6 6-6 6"/>',settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',sidebar:'<rect x="3" y="4" width="18" height="16" rx="2"/><rect class="ws-sidebar-toggle-panel" x="6" y="7" width="5" height="10" rx="1.25"/>',split:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>',trash:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-5 5 7"/>',pdf:'<path d="M14 3H5v18h14V8Z M14 3v5h5"/><text x="6.3" y="17.3" font-size="6" font-family="sans-serif" font-weight="700" fill="currentColor" stroke="none">PDF</text>',link:'<path d="m10 14 4-4M8 16l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M16 8l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',check:'<path d="m5 12 4 4L20 5"/>',table:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',code:'<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-16-2 20"/>',copy:'<rect x="8" y="8" width="13" height="13" rx="1"/><path d="M16 8V3H3v13h5"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 3-3 2-3 5M12 17v.2"/>'};
 paths.graph='<path d="m7 16 4-7m3 0 4 7M8 18h8"/><circle cx="5" cy="18" r="2.5"/><circle cx="12.5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/>';
 paths.bell='<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>';
 paths.minus='<path d="M5 12h14"/>';
@@ -16037,38 +16042,46 @@ function passwordHealth(entries,now=Date.now()){
   return {entry,weak,reused:counts.get(p)>1,stale,unknown:!known,since,ageDays:known?Math.max(0,Math.floor((now-since)/dayMs)):null};
  });
 }
-function passwordHealthDialog(w,openEntry){
- const report=passwordHealth(passwordData(w).entries),issues=report.filter(x=>x.weak||x.reused||x.stale),unknown=report.filter(x=>x.unknown).length;
- const d=showDialog('Password health','<p class="cal-feature-note">Checked on this device. Weak passwords are estimated; stale means unchanged for at least one year. This does not check for breaches.</p><p class="cal-feature-note" data-health-summary></p><div class="cal-feature-list" data-health-list></div>');
- $('[data-health-summary]',d).textContent=issues.length+' '+(issues.length===1?'entry needs':'entries need')+' attention'+(unknown?' · '+unknown+' with unknown password age':'')+'.';
- const list=$('[data-health-list]',d);
- for(const item of issues){const reasons=[item.weak&&'Weak',item.reused&&'Reused',item.stale&&'Stale',item.unknown&&'Age unknown'].filter(Boolean);const button=calButton('',()=>{d.close();openEntry(item.entry);});button.append(calElement('span','',item.entry.name||'Untitled entry'),calElement('small','',reasons.join(' · ')));list.append(button);}
- if(!issues.length)list.append(calElement('p','cal-feature-note','No issues found by these checks.'));
+function passwordIssueMap(entries,now=Date.now()){
+ const map=new Map();
+ for(const item of passwordHealth(entries,now)){
+  const reasons=[item.weak&&'Weak',item.reused&&'Reused',item.stale&&'Stale'].filter(Boolean);
+  if(reasons.length)map.set(item.entry.id,reasons);
+ }
+ return map;
 }
 function mountPasswordManager(paneEl){
  const w=workspace(),data=passwordData(w),state=passwordView(w),shell=document.createElement('section');shell.className='vault-shell';shell.setAttribute('aria-label','Password manager');
  const action=(name,label,key,withText=false)=>'<button type="button" data-vault-action="'+key+'" class="'+(withText?'vault-new':'icon')+'" title="'+label+'" aria-label="'+label+'">'+icon(name)+(withText?'New':'')+'</button>';
- shell.innerHTML='<header class="vault-heading"><span class="vault-count"></span><div class="vault-actions">'+action('plus','New password','new',true)+action('folderPlus','New folder','folder')+action('ecg','Password health','health')+action('download','Export passwords (.pass)','export')+'</div></header><div class="vault-layout"><aside class="vault-browser" aria-label="Password folders"><div class="vault-search-wrap"><input type="search" class="vault-search" placeholder="Find a password…" aria-label="Search passwords" autocomplete="off" spellcheck="false"></div><div class="vault-tree" role="tree" aria-label="Passwords and folders"></div><div class="vault-trash-bar"><button type="button" class="vault-trash-toggle" data-vault-action="trash" aria-pressed="false">'+icon('trash')+'<span>Trash</span><span class="vault-trash-count"></span></button></div></aside><div class="vault-detail"></div></div>';
+ shell.innerHTML='<header class="vault-heading"><span class="vault-count"></span><div class="vault-actions">'+action('plus','New password','new',true)+action('folderPlus','New folder','folder')+action('download','Export passwords (.pass)','export')+'</div></header><div class="vault-layout"><aside class="vault-browser" aria-label="Password folders"><div class="vault-search-wrap"><input type="search" class="vault-search" placeholder="Find a password…" aria-label="Search passwords" autocomplete="off" spellcheck="false"></div><div class="vault-tree" role="tree" aria-label="Passwords and folders"></div><div class="vault-trash-bar"><button type="button" class="vault-trash-toggle" data-vault-action="trash" aria-pressed="false">'+icon('trash')+'<span>Trash</span><span class="vault-trash-count"></span></button></div></aside><div class="vault-detail"></div></div>';
  paneEl.classList.add('password-pane');const sidebarButton=document.createElement('button');sidebarButton.type='button';sidebarButton.className='icon show-sidebar';sidebarButton.dataset.action='sidebar';sidebarButton.setAttribute('aria-label','Toggle sidebar');sidebarButton.innerHTML=icon('sidebar');$('.tabs',paneEl).prepend(sidebarButton);
  paneEl.append(shell);const tree=$('.vault-tree',shell),detail=$('.vault-detail',shell),search=$('.vault-search',shell),trashToggle=$('.vault-trash-toggle',shell),trashCount=$('.vault-trash-count',shell);search.value=state.query;
- shell.addEventListener('click',e=>{const act=e.target.closest('[data-vault-action]')?.dataset.vaultAction;if(act==='new')addPasswordEntry();else if(act==='folder')addPasswordFolder();else if(act==='export')exportPasswords();else if(act==='health')passwordHealthDialog(w,entry=>{state.trash=false;state.folder=entry.folder;state.entry=entry.id;state.query='';search.value='';renderPasswordTree();renderPasswordDetail();});else if(act==='trash'){state.trash=!state.trash;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;if(!data.entries.some(entry=>entry.id===state.entry&&!!entry.deleted===state.trash))state.entry=null;renderPasswordTree();renderPasswordDetail();}});
+ shell.addEventListener('click',e=>{const act=e.target.closest('[data-vault-action]')?.dataset.vaultAction;if(act==='new')addPasswordEntry();else if(act==='folder')addPasswordFolder();else if(act==='export')exportPasswords();else if(act==='trash'){state.trash=!state.trash;state.healthOnly=false;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;if(!data.entries.some(entry=>entry.id===state.entry&&!!entry.deleted===state.trash))state.entry=null;renderPasswordTree();renderPasswordDetail();}});
  search.oninput=()=>{state.query=search.value;renderPasswordTree();};
- function entryRow(entry,depth){
+ function entryRow(entry,depth,issues){
   const row=document.createElement('div');row.className='tree-row vault-entry'+(entry.id===state.entry?' current':'');row.dataset.passwordEntry=entry.id;row.draggable=!entry.deleted;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-selected',String(entry.id===state.entry));row.style.paddingLeft=(8+depth*16)+'px';
   row.innerHTML='<span class="chevron"></span><span class="tree-label"></span><button type="button" class="row-menu" aria-label="Password options">'+icon('more')+'</button>';
   $('.tree-label',row).textContent=entry.name||'Untitled entry';
+  if(!entry.deleted&&issues?.length){const dot=document.createElement('span');dot.className='vault-health-dot';dot.title=issues.join(' · ');dot.setAttribute('aria-label',dot.title);row.querySelector('.row-menu').before(dot);}
   if(entry.deleted)appendTrashWarning(row,entry,'password');
   row.onclick=e=>{if(e.target.closest('.row-menu'))return passwordEntryMenu(entry,e);const switched=state.entry!==entry.id;state.entry=entry.id;if(!entry.deleted)state.folder=entry.folder;state.selectedFolders.clear();state.folderAnchor=null;renderPasswordTree();renderPasswordDetail();if(switched)fadeWorkspaceView(detail);};
   row.onkeydown=e=>{if(e.target===row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}};row.oncontextmenu=e=>{e.preventDefault();passwordEntryMenu(entry,e);};return row;
  }
  function renderPasswordTree(){
   const scroll=tree.scrollTop;tree.replaceChildren();
-  const activeEntries=data.entries.filter(e=>!e.deleted),trashedEntries=data.entries.filter(e=>e.deleted);
+  const activeEntries=data.entries.filter(e=>!e.deleted),trashedEntries=data.entries.filter(e=>e.deleted),issueMap=passwordIssueMap(data.entries);
+  if(state.healthOnly&&!issueMap.size)state.healthOnly=false;
   $('.vault-count',shell).textContent=state.trash?(trashedEntries.length+' trashed'):(activeEntries.length+' '+(activeEntries.length===1?'password':'passwords'));
   trashToggle.classList.toggle('current',state.trash);trashToggle.setAttribute('aria-pressed',String(state.trash));
   trashCount.textContent=trashedEntries.length?String(trashedEntries.length):'';
-  const root=document.createElement('div');root.className='vault-root'+(!state.trash&&!state.folder?' current':'');root.dataset.passwordRoot='';root.tabIndex=0;root.role='treeitem';root.innerHTML=icon('folderOpen')+'<span>All passwords</span>';root.onclick=()=>{state.trash=false;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;if(!activeEntries.some(e=>e.id===state.entry))state.entry=null;renderPasswordTree();renderPasswordDetail();};root.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();root.click();}};tree.append(root);
+  const root=document.createElement('div');root.className='vault-root'+(!state.trash&&!state.folder&&!state.healthOnly?' current':'');root.dataset.passwordRoot='';root.tabIndex=0;root.role='treeitem';root.innerHTML=icon('folderOpen')+'<span>All passwords</span>';root.onclick=()=>{state.trash=false;state.healthOnly=false;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;if(!activeEntries.some(e=>e.id===state.entry))state.entry=null;renderPasswordTree();renderPasswordDetail();};root.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();root.click();}};tree.append(root);
   const q=state.query.trim().toLocaleLowerCase(),sorted=items=>items.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));let shown=0;
+  if(!state.trash&&issueMap.size){
+   const filterBtn=document.createElement('button');filterBtn.type='button';filterBtn.className='vault-health-filter'+(state.healthOnly?' current':'');filterBtn.setAttribute('aria-pressed',String(!!state.healthOnly));
+   filterBtn.innerHTML='<span class="vault-health-dot" aria-hidden="true"></span><span>Needs attention</span><span class="vault-health-count">'+issueMap.size+'</span>';
+   filterBtn.onclick=()=>{state.healthOnly=!state.healthOnly;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;renderPasswordTree();};
+   tree.append(filterBtn);
+  }
   if(state.trash){
    if(trashedEntries.length){
     const controls=document.createElement('div');controls.className='vault-trash-controls';controls.innerHTML='<span>Auto-deletes after 30 days</span><button type="button" class="empty-trash">Empty trash…</button>';
@@ -16079,7 +16092,7 @@ function mountPasswordManager(paneEl){
    if(!shown){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=q?'No matches':'Trash is empty';tree.append(empty);}
    tree.scrollTop=scroll;return;
   }
-  if(q){for(const entry of sorted(activeEntries).filter(e=>(e.name+' '+e.username+' '+e.notes+' '+passwordFolderPath(e.folder,data)).toLocaleLowerCase().includes(q))){tree.append(entryRow(entry,0));shown++;}}
+  if(q||state.healthOnly){for(const entry of sorted(activeEntries).filter(e=>(!state.healthOnly||issueMap.has(e.id))&&(!q||(e.name+' '+e.username+' '+e.notes+' '+passwordFolderPath(e.folder,data)).toLocaleLowerCase().includes(q)))){tree.append(entryRow(entry,0,issueMap.get(entry.id)));shown++;}}
   else{
    const visited=new Set(),foldersByParent=new Map(),entriesByFolder=new Map();
    for(const f of data.folders){const parent=f.parent||null;if(!foldersByParent.has(parent))foldersByParent.set(parent,[]);foldersByParent.get(parent).push(f);}
@@ -16094,7 +16107,7 @@ function mountPasswordManager(paneEl){
        if(!f.closed)stack.push({parent:f.id,depth:depth+1,folders:sorted(foldersByParent.get(f.id)||[]),index:0});
        continue;
       }
-      for(const entry of sorted(entriesByFolder.get(frame.parent)||[])){tree.append(entryRow(entry,frame.depth));shown++;}
+      for(const entry of sorted(entriesByFolder.get(frame.parent)||[])){tree.append(entryRow(entry,frame.depth,issueMap.get(entry.id)));shown++;}
       stack.pop();
      }
     }branch(null,0);
@@ -16115,7 +16128,8 @@ function mountPasswordManager(paneEl){
    $('[data-vault-trash-action=restore]',top).onclick=()=>restorePasswordEntry(entry,w);
    $('[data-vault-trash-action=delete]',top).onclick=()=>deletePasswordForever(entry,w);
   }else{
-   top.innerHTML='<span class="vault-detail-path"></span><button type="button" class="icon" aria-label="Entry options" title="Entry options">'+icon('more')+'</button>';
+   const issues=passwordIssueMap(data.entries).get(entry.id);
+   top.innerHTML='<span class="vault-detail-path"></span>'+(issues?.length?'<span class="vault-health-note">'+esc(issues.join(' · '))+'</span>':'')+'<button type="button" class="icon" aria-label="Entry options" title="Entry options">'+icon('more')+'</button>';
    $('.vault-detail-path',top).textContent=passwordFolderPath(entry.folder,data)||'All passwords';
    $('button',top).onclick=e=>passwordEntryMenu(entry,e);
   }
@@ -27255,7 +27269,6 @@ const wsAdaptiveConfigs=[
  ]},
  {match:'.vault-heading',label:'More password controls',insertInside:'.vault-actions',minFlex:['.vault-count',64,false],items:[
   {selector:'[data-vault-action="export"]',priority:1,label:'Export passwords (.pass)',icon:'download'},
-  {selector:'[data-vault-action="health"]',priority:2,label:'Password health',icon:'ecg'},
   {selector:'[data-vault-action="folder"]',priority:3,label:'New folder',icon:'folderPlus'}
  ]},
  {match:'.canvas-heading',label:'More canvas controls',insertBefore:'.canvas-input',minFlex:['.canvas-title',80,true],items:[

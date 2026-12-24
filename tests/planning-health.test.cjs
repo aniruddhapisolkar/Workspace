@@ -6,7 +6,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../Workspace.html'),'utf8');
 function section(a,b){const i=html.indexOf(a),j=html.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return html.slice(i,j);}
 test('password health checks active entries locally and tracks password age separately',()=>{
- const ctx=vm.createContext({});vm.runInContext(section('function passwordHealth(entries','function passwordHealthDialog('),ctx);
+ const ctx=vm.createContext({});vm.runInContext(section('function passwordHealth(entries','function passwordIssueMap('),ctx);
  const now=500*86400000,entries=[
   {name:'old',password:'123456',passwordChangedAt:now-366*86400000,updated:now},
   {name:'reused',password:'123456',created:now-400*86400000,updated:1},
@@ -31,10 +31,11 @@ test('storage breakdown separates notes, media, Canvas assets and passwords with
  const rows=Object.fromEntries(ctx.storageBreakdown(w).map(row=>[row.name,row]));
  assert.equal(rows.PDFs.bytes,1000);assert.equal(rows.Images.bytes,2000);assert.equal(rows['Canvas assets'].count,2);assert.equal(rows['Canvas assets'].bytes,4000+new Blob([JSON.stringify(w.notes[1])]).size);assert.equal(rows.Notes.count,1);assert.equal(rows.Passwords.count,1);
 });
-test('password health button uses an ECG wave icon, not the checkmark',()=>{
- assert.match(html,/ecg:'<path d="M22 12h-4l-3 9L9 3 6 12H2"\/>'/);
- assert.match(html,/action\('ecg','Password health','health'\)/);
- assert.doesNotMatch(html,/action\('check','Password health','health'\)/);
+test('password health surfaces inline dots and filter without the ECG button',()=>{
+ assert.doesNotMatch(html,/ecg:'<path/);
+ assert.doesNotMatch(html,/action\('ecg','Password health','health'\)/);
+ assert.match(html,/vault-health-dot/);
+ assert.match(html,/vault-health-filter/);
 });
 test('day-plan rehearsal drafts moves, detects conflicts and working hours without changing live data',()=>{
  const tasks=key=>key==='2026-01-01'?[{id:'a',text:'A',depth:0,timeBlock:{start:540,end:600}},{id:'b',text:'B',depth:0,timeBlock:{start:600,end:660}},{id:'c',text:'C',depth:0,timeBlock:{start:600,end:660}}]:[];
