@@ -1874,7 +1874,8 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .source-editor .editor-block.md-code.md-active :is(.code-fold,.code-copy){opacity:1}
 /* Code block controls occupy a single compact toolbar at the upper right. */
 .source-editor .md-code{background:#1f1f1f;border:0;border-radius:12px;padding:44px 32px 32px}
-.source-editor .md-code>.code-fold-content>.md-marker{display:none}
+.source-editor .md-code:not(.md-active)>.code-fold-content>.md-marker{display:none}
+.source-editor .md-code.md-active>.code-fold-content>.md-marker{display:inline;color:var(--muted);opacity:.85}
 .workspace-diagram{background:#202020;border-radius:var(--radius-lg)}
 .source-editor .md-code.workspace-diagram:not(.code-folded){padding:40px clamp(14px,3vw,28px) 24px}
 .source-editor .md-code.workspace-diagram:not(.code-folded)>.code-fold-content{display:block}
