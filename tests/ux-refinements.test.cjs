@@ -1942,9 +1942,8 @@ test('auto-clean detects broken links without deleting them, and the dialog send
   assert.ok(!auto.includes('deleteBrokenNoteLinks('),'auto-clean should not delete broken links');
   assert.ok(auto.includes('brokenLinksFound') && auto.includes('brokenLinksNeedingReview'));
   const dialog=section('function cleanUpWorkspaceDialog(', 'function sidebarFocusStorageKey(');
-  assert.ok(dialog.includes('never deleted automatically'));
-  assert.ok(dialog.includes('not deleted. Review them in Broken links below.'));
-  assert.ok(!dialog.includes('Deletes broken links, unused attachments'));
+  assert.ok(!dialog.includes('clean-auto-btn'),'manual auto-clean button is replaced by automatic pruning');
+  assert.ok(!dialog.includes('data-clean-section="unused"'),'manual unused attachments section is removed');
   assert.ok(dialog.includes("data-clean-action=\"links\"") && dialog.includes('Delete selected'),'manual reviewed deletion of broken links should stay available');
 });
 

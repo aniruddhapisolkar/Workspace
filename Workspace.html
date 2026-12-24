@@ -25833,6 +25833,28 @@ async function relinkWorkspaceAsset(w,oldId,file,options={}){
  if(typeof render==='function')render();
  return {oldId,newId,asset:nextAsset,updatedCount};
 }
+const AUTO_ASSET_GRACE_MS=24*60*60*1000,pruningUnusedAssets=new WeakSet();
+async function pruneUnusedAssets(w,options={}){
+ const {now=Date.now(),immediate=false,stillOpen=()=>true}=options;
+ if(!w?.assets||pruningUnusedAssets.has(w))return 0;
+ pruningUnusedAssets.add(w);
+ try{
+  if(!await prepareAttachmentIndex(w,stillOpen))return 0;
+  const used=workspaceUsedAssetIds(w),marks=w.unusedAssetSince&&typeof w.unusedAssetSince==='object'?w.unusedAssetSince:{};
+  let removed=0,dirty=false;
+  for(const id of Object.keys(marks))if(!w.assets[id]||used.has(id)){delete marks[id];dirty=true;}
+  for(const id of Object.keys(w.assets)){
+   if(used.has(id))continue;
+   if(!Number.isFinite(marks[id])){marks[id]=now;dirty=true;}
+   if(immediate||now-marks[id]>=AUTO_ASSET_GRACE_MS){
+    delete w.assets[id];delete marks[id];pdfEngine?.forget?.(id);removed++;dirty=true;
+   }
+  }
+  if(Object.keys(marks).length)w.unusedAssetSince=marks;else if('unusedAssetSince' in w){delete w.unusedAssetSince;dirty=true;}
+  if(dirty)changed(null,false);
+  return removed;
+ }finally{pruningUnusedAssets.delete(w);}
+}
 async function autoCleanWorkspace(w,stillOpen=()=>true,allowed=null){
  const brokenResult=await scanBrokenNoteLinks(w,stillOpen);
  if(!brokenResult)return null;
@@ -25858,11 +25880,9 @@ function cleanUpWorkspaceDialog(){
  flushPendingNoteHTML?.();
  const w=workspace(),urls=[];
  const d=showDialog('Clean up Workspace',
-  '<div class="clean-hero"><p class="quiet-context">Auto-clean deletes unused attachments and trashes empty folders. Broken links are never deleted automatically.</p><button type="button" class="primary clean-auto-btn" title="Deletes unused attachments and moves empty folders to Trash. Broken links are shown for review, not deleted">auto-clean Workspace</button></div>'+
   '<div class="clean-workspace-status" role="status">Scanning workspace…</div>'+
   '<div class="clean-sections">'+
    '<section class="clean-section" data-clean-section="links"><div class="clean-section-head"><div class="clean-section-title"><h3>Broken links</h3><span class="clean-badge" data-clean-count="links"></span></div><button type="button" class="clean-section-action" data-clean-action="links" disabled>Delete selected</button></div><p class="quiet-context">Internal note links and missing heading or block references, including Archive.</p><div class="broken-links-list" data-clean-list="links"></div></section>'+
-   '<section class="clean-section" data-clean-section="unused"><div class="clean-section-head"><div class="clean-section-title"><h3>Unused attachments</h3><span class="clean-badge" data-clean-count="unused"></span></div><button type="button" class="clean-section-action" data-clean-action="unused" disabled>Delete selected</button></div><p class="quiet-context">Attachments not referenced by any note, canvas, or wallpaper.</p><div class="unused-attachment-list" data-clean-list="unused"></div></section>'+
    '<section class="clean-section" data-clean-section="folders"><div class="clean-section-head"><div class="clean-section-title"><h3>Clean up empty folders</h3><span class="clean-badge" data-clean-count="folders"></span></div><button type="button" class="clean-section-action" data-clean-action="folders" disabled>Move to Trash</button></div><p class="quiet-context">Empty folders not containing any files, including trashed files.</p><div class="empty-folders-list" data-clean-list="folders"></div></section>'+
    '<section class="clean-section" data-clean-section="integrity"><div class="clean-section-head"><div class="clean-section-title"><h3>Attachment integrity</h3><span class="clean-badge" data-clean-count="integrity"></span></div></div><p class="quiet-context">Checks referenced local images and PDFs for missing or unreadable data and lets you relink a replacement.</p><div class="clean-integrity-list" data-clean-list="integrity"></div></section>'+
   '</div>'+
@@ -25870,18 +25890,16 @@ function cleanUpWorkspaceDialog(){
   '<div class="buttons"><button type="button" class="secondary" data-rescan>Refresh</button><button type="button" class="secondary" data-close>Done</button></div>',
   null,'','clean-workspace-dialog quiet-action-dialog'
  );
- const autoBtn=$('.clean-auto-btn',d),status=$('.clean-workspace-status',d),refreshBtn=$('[data-rescan]',d),doneBtn=$('[data-close]',d),relinkInput=$('[data-clean-relink-input]',d);
- const listEls={links:$('[data-clean-list="links"]',d),unused:$('[data-clean-list="unused"]',d),folders:$('[data-clean-list="folders"]',d),integrity:$('[data-clean-list="integrity"]',d)};
- const countEls={links:$('[data-clean-count="links"]',d),unused:$('[data-clean-count="unused"]',d),folders:$('[data-clean-count="folders"]',d),integrity:$('[data-clean-count="integrity"]',d)};
- const actionBtns={links:$('[data-clean-action="links"]',d),unused:$('[data-clean-action="unused"]',d),folders:$('[data-clean-action="folders"]',d)};
- let generation=0,busy=false,current={links:[],unused:[],folders:[],integrity:[],integrityFailures:0},pendingRelinkId=null;
+ const status=$('.clean-workspace-status',d),refreshBtn=$('[data-rescan]',d),doneBtn=$('[data-close]',d),relinkInput=$('[data-clean-relink-input]',d);
+ const listEls={links:$('[data-clean-list="links"]',d),folders:$('[data-clean-list="folders"]',d),integrity:$('[data-clean-list="integrity"]',d)};
+ const countEls={links:$('[data-clean-count="links"]',d),folders:$('[data-clean-count="folders"]',d),integrity:$('[data-clean-count="integrity"]',d)};
+ const actionBtns={links:$('[data-clean-action="links"]',d),folders:$('[data-clean-action="folders"]',d)};
+ let generation=0,busy=false,current={links:[],folders:[],integrity:[],integrityFailures:0},pendingRelinkId=null;
  const revokeUrls=()=>{while(urls.length)URL.revokeObjectURL(urls.pop());};
  const countText=(n,singular,plural)=>n?n+' '+(n===1?singular:plural):'None';
  const setControlsDisabled=disabled=>{
   refreshBtn.disabled=disabled;
-  autoBtn.disabled=disabled||(!current.links.length&&!current.unused.length&&!current.folders.length);
   actionBtns.links.disabled=disabled||!current.links.length;
-  actionBtns.unused.disabled=disabled||!current.unused.length;
   actionBtns.folders.disabled=disabled||!current.folders.length;
   for(const btn of $$('.clean-relink-btn',d))btn.disabled=disabled;
  };
@@ -25913,22 +25931,6 @@ function cleanUpWorkspaceDialog(){
      });
     };
     wrap.append(cb,btn);listEls.links.append(wrap);
-   });
-  }
-  countEls.unused.textContent=countText(current.unused.length,'unused file','unused files');
-  listEls.unused.replaceChildren();
-  if(!current.unused.length){
-   const empty=document.createElement('div');empty.className='clean-section-empty';empty.textContent='No unused attachments found.';listEls.unused.append(empty);
-  }else{
-   current.unused.forEach(asset=>{
-    const row=document.createElement('label');row.className='unused-attachment-row';
-    const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.value=asset.id;cb.name='unused-asset';
-    const preview=document.createElement('span');preview.className='unused-attachment-preview';
-    if(!asset.mime?.startsWith('image/')){const badge=document.createElement('span');badge.className='unused-attachment-file';badge.textContent=(asset.name||'File').split('.').pop()?.toUpperCase().slice(0,5)||'FILE';preview.append(badge);}
-    else void attachmentBlob(asset).then(blob=>{if(!d.open||!preview.isConnected)return;const url=URL.createObjectURL(blob);urls.push(url);const img=document.createElement('img');img.src=url;img.alt='';preview.append(img);}).catch(()=>{});
-    const name=document.createElement('span');name.className='unused-attachment-name';name.textContent=asset.name||'Untitled attachment';
-    const size=document.createElement('small');size.textContent=attachmentSizeLabel(asset.size);
-    row.append(cb,preview,name,size);listEls.unused.append(row);
    });
   }
   countEls.folders.textContent=countText(current.folders.length,'empty folder','empty folders');
@@ -25983,37 +25985,17 @@ function cleanUpWorkspaceDialog(){
   try{
    const [brokenResult,integrityResult]=await Promise.all([scanBrokenNoteLinks(w,active),scanAttachmentIntegrity(w,active)]);
    if(!active()||!brokenResult||!integrityResult)return;
-   current={links:brokenResult.rows,unused:unusedAttachmentAssets(w),folders:emptyFolderCandidates(w),integrity:integrityResult.rows,integrityFailures:integrityResult.failures};
+   current={links:brokenResult.rows,folders:emptyFolderCandidates(w),integrity:integrityResult.rows,integrityFailures:integrityResult.failures};
    renderLists();
    for(const [key,list] of Object.entries(listEls)){
     list.closest('.clean-section').classList.toggle('empty-review',!current[key].length&&!(key==='integrity'&&current.integrityFailures));
    }
-   const totalClean=current.links.length+current.unused.length+current.folders.length;
+   const totalClean=current.links.length+current.folders.length;
    const failures=brokenResult.failures+integrityResult.failures;
    status.textContent=(banner||(totalClean||current.integrity.length?(totalClean+' cleanup item'+(totalClean===1?'':'s')+' · '+current.integrity.length+' integrity issue'+(current.integrity.length===1?'':'s')):(failures?'Scan incomplete.':'Workspace looks clean.')))+(failures?' ('+failures+' item(s) could not be scanned.)':'');
   }catch(error){if(active())status.textContent='Could not scan workspace: '+error.message;}
   finally{if(active()){busy=false;setControlsDisabled(false);}}
  }
- autoBtn.onclick=async()=>{
-  if(busy||workspace()!==w)return;
-  const assets=current.unused.length,folders=current.folders.length;
-  if((assets||folders)&&!confirm('Auto-clean ignores individual selections. Permanently delete all unused attachments ('+assets+') and trash all empty folders ('+folders+')?'))return;
-  busy=true;setControlsDisabled(true);status.textContent='Cleaning workspace…';
-  const active=()=>d.open&&status.isConnected&&workspace()===w;
-  try{
-   const allowed=new Set([...current.unused,...current.folders].map(item=>item.id));
-   const result=await autoCleanWorkspace(w,active,allowed);
-   if(!active()||!result)return;
-   const parts=[];
-   if(result.unusedAttachmentsRemoved)parts.push(result.unusedAttachmentsRemoved+' unused attachment'+(result.unusedAttachmentsRemoved===1?'':'s')+' deleted');
-   if(result.foldersMoved)parts.push(result.foldersMoved+' empty folder'+(result.foldersMoved===1?'':'s')+' moved to Trash');
-   let banner=parts.length?'Auto-cleaned: '+parts.join(', ')+'.':'Nothing to auto-clean.';
-   if(result.brokenLinksFound)banner+=' '+result.brokenLinksFound+' broken link'+(result.brokenLinksFound===1?'':'s')+' not deleted. Review them in Broken links below.';
-   await scan(banner+(result.failures?' · '+result.failures+' failed scans.':''));
-   if(result.brokenLinksFound)$('[data-clean-section="links"]',d)?.scrollIntoView?.({block:'nearest'});
-   autoBtn.focus({preventScroll:true});
-  }catch(error){if(active()){busy=false;setControlsDisabled(false);status.textContent='Auto-clean failed: '+error.message;}}
- };
  actionBtns.links.onclick=async()=>{
   if(busy||workspace()!==w)return;
   const chosen=$$('input[type=checkbox]:checked',listEls.links).map(cb=>current.links[+cb.value]).filter(Boolean);
@@ -26025,16 +26007,6 @@ function cleanUpWorkspaceDialog(){
    await scan('Deleted '+result.removedLinks+' · Skipped '+skipped+' · Failed notes '+result.failures+'.');
    actionBtns.links.focus({preventScroll:true});
   }catch(error){busy=false;setControlsDisabled(false);status.textContent='Could not delete broken links: '+error.message;}
- };
- actionBtns.unused.onclick=()=>{
-  if(busy||workspace()!==w)return;
-  const ids=new Set($$('input[name="unused-asset"]:checked',listEls.unused).map(cb=>cb.value));
-  flushPendingNoteHTML();
-  const live=new Set(unusedAttachmentAssets(w).map(a=>a.id)),removed=[...ids].filter(id=>live.has(id));
-  if(!removed.length){flash('Select at least one unused attachment.');return;}
-  for(const id of removed){delete w.assets[id];void pdfEngine.forget(id);}
-  changed(null,false);
-  void scan('Deleted '+removed.length+' unused attachment'+(removed.length===1?'':'s')+'.').then(()=>actionBtns.unused.focus({preventScroll:true}));
  };
  actionBtns.folders.onclick=()=>{
   if(busy||workspace()!==w)return;
@@ -26917,6 +26889,7 @@ document.addEventListener('scroll',hideTrashTooltip,true);
 function maintainTrashRetention(){
  hideTrashTooltip();
  if(purgeExpiredTrash())return;
+ for(const w of storeState?.workspaces||[])void pruneUnusedAssets(w);
  // Refresh visible warnings as items cross the 3-day threshold while the app is open.
  if(trashMode){
   const w=workspace(),folderById=new Map(w.folders.map(f=>[f.id,f])),noteById=new Map(w.notes.map(n=>[n.id,n]));
@@ -26936,6 +26909,7 @@ init=async function(){
  await autoTrashOriginalInit();
  if(purgeExpiredTrash())await saveNow();
  {let pruned=false;for(const w of storeState?.workspaces||[])if(pruneWorkspaceSavedReferences(w))pruned=true;if(pruned){changed(null,false);await saveNow();}}
+ for(const w of storeState?.workspaces||[])void pruneUnusedAssets(w);
  setInterval(maintainTrashRetention,60*1000);
  window.addEventListener('focus',maintainTrashRetention);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)maintainTrashRetention();});

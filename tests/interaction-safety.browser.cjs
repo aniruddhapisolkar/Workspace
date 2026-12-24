@@ -806,8 +806,7 @@ test('attachment cleanup protects Markdown links in archived notes and can relin
       return badge.right<=button.left||badge.bottom<=button.top;
     }));
   }
-  page.once('dialog',d=>d.accept());
-  await page.locator('.clean-auto-btn').click();
+  await page.evaluate(async()=>{const w=workspace(),t=Date.now();await pruneUnusedAssets(w,{now:t});if(!w.assets['orphan-png'])throw new Error('deleted before grace period');await pruneUnusedAssets(w,{now:t+25*60*60*1000});});
   await page.waitForFunction(()=>!workspace().assets['orphan-png']);
   assert.ok(await page.evaluate(()=>!!workspace().assets['keep-png']));
   const chooser=page.waitForEvent('filechooser');
