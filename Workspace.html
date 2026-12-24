@@ -20898,7 +20898,7 @@ function menuViewportPosition(anchor,width,height,viewportWidth,viewportHeight,g
  return {left:Math.max(margin,Math.min(viewportWidth-width-margin,left)),top:Math.max(margin,Math.min(viewportHeight-height-margin,below+height<=viewportHeight-margin?below:above>=margin?above:below))};
 }
 let currentMenuAnchor=null,currentMenuButton=null,currentMenuModel=null,menuParentOnAction=null;
-function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(el.querySelector('.ws-menu-shortcut')?270:230,innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';}
+function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(el.classList.contains('creation-menu')?192:el.querySelector('.ws-menu-shortcut')?270:230,innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';}
 let creationCloseTimer=0,creationFadeTimer=0;
 function cancelCreationClose(){clearTimeout(creationCloseTimer);clearTimeout(creationFadeTimer);creationCloseTimer=0;creationFadeTimer=0;$('#menu').classList.remove('is-closing');}
 function closeMenu({restore=false,unwind=false}={}){
