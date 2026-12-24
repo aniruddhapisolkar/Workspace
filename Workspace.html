@@ -21052,7 +21052,6 @@ function paneMenu(anchor,index,options){
   {text:'Read',icon:'book',checked:()=>paneViewMode(p)==='read',run:()=>setPaneViewMode('read',true)}
  ]:[{text:'Standard',checked:()=>paneViewMode(p)==='standard',run:()=>setPaneViewMode('standard',true)}]),
  {text:'Focus',shortcut:'Ctrl/⌘ Shift Enter',checked:()=>paneViewMode(p)==='focus',run:()=>setPaneViewMode('focus',true)});
- if(editable)entries.push({text:'Readable width',checked:()=>!!settings().narrow,run:()=>{settings().narrow=!settings().narrow;renderPanes();changed();}});
  entries.push({label:'Layout'});
  if(workspace().panes.length<2)entries.push({text:'Split left',icon:'split',run:()=>splitPane(undefined,'left')},{text:'Split right',icon:'split',run:()=>splitPane(undefined,'right')});
  else entries.push({text:'Swap panes',icon:'split',run:swapPanes},{text:'Close this split',icon:'split',run:closeSplit});
@@ -21752,7 +21751,7 @@ async function clearRememberedStates(){
   else flash('Remembered states cleared, but the browser could not forget note positions on reload.',true);
  }else if(!wsConcurrent)flash('Remembered states cleared for this session, but could not be saved. Browser storage may be unavailable.',true);
 }
-function settingsDialog(){const w=workspace();showDialog('Settings','<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><div class="dialog-row"><label for="width-setting">Readable width</label><input id="width-setting" type="checkbox" '+(settings().narrow?'checked':'')+'></div><h3 class="settings-group">Workspace</h3><div class="dialog-row wallpaper-setting"><button type="button" id="remove-wallpaper"'+(workspaceWallpaper(w)?'':' disabled')+'>Remove wallpaper</button></div><div class="dialog-row"><button type="button" id="clear-remembered-states" title="Only clears your preferences, not your data">Clear remembered states</button></div><div class="dialog-row"><button type="button" id="settings-calendar">Calendar Settings</button></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#width-setting').onchange=e=>{settings().narrow=e.target.checked;$$('.document').forEach(d=>d.classList.toggle('narrow',e.target.checked));changed();};$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
+function settingsDialog(){const w=workspace();showDialog('Settings','<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"></div><h3 class="settings-group">Workspace</h3><div class="dialog-row wallpaper-setting"><button type="button" id="remove-wallpaper"'+(workspaceWallpaper(w)?'':' disabled')+'>Remove wallpaper</button></div><div class="dialog-row"><button type="button" id="clear-remembered-states" title="Only clears your preferences, not your data">Clear remembered states</button></div><div class="dialog-row"><button type="button" id="settings-calendar">Calendar Settings</button></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);$('#font-setting').onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
 function helpDialog(){
  const group=a=>/Canvas/.test(a)?'Canvas':/calendar/.test(a)?'Calendar':/sidebar|Home|file|tab|Search|Back|Import|empty pane/.test(a)?'Navigation':'Notes';
  let section='';
@@ -26256,7 +26255,7 @@ function applyReadingSettings(){
  if(settings().reading)root.setProperty('--reading-width',r.width+'px');else root.removeProperty('--reading-width');
 }
 function mountReadingSettings(){
- const row=$('#width-setting')?.closest('.dialog-row');if(!row)return;
+ const row=$('#font-setting')?.closest('.dialog-row');if(!row)return;
  const presets={default:[1.65,.85,720],dense:[1.35,.4,920],relaxed:[1.9,1.15,680]},labels={default:'Original',dense:'Compact',relaxed:'Relaxed'};
  const wrap=document.createElement('div');wrap.className='dialog-row reading-appearance-row';
  const r=readingValues();
