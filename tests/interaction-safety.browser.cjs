@@ -2209,3 +2209,45 @@ test('image Fit animates zoom and position together from a panned view',async t=
  assert.ok(Math.abs(end.x-end.vx)<2&&Math.abs(end.y-end.vy)<2);
  assert.ok(Math.abs(end.w-initial.w)<2);
 });
+
+test('PDF zoom and Fit animate across page layouts and honor reduced motion',async t=>{
+ const page=await open(t,{viewport:{width:1100,height:760},reducedMotion:'no-preference'});
+ await page.evaluate(()=>{
+  const doc={pages:Array.from({length:4},()=>({width:600,height:800})),pdf:{getPage:async()=>({getViewport:()=>({width:600,height:800})})}};
+  pdfEngine.acquire=async()=>doc;pdfEngine.render=async canvas=>{canvas.width=600;canvas.height=800;};
+  pdfEngine.cancel=()=>{};pdfEngine.release=()=>{};pdfPageLabels=async()=>null;
+  workspace().assets.pdftest={id:'pdftest',name:'sample.pdf',mime:'application/pdf',data:new Blob(['test']),size:4};
+  const pane=document.createElement('div');
+  pane.className='pane focused';pane.style.cssText='position:fixed;z-index:999;inset:0;display:flex;flex-direction:column';
+  document.body.append(pane);
+  createStandaloneViewer(pane,{id:'pdftest',title:'Test',type:'pdf',asset:'pdftest'},{});
+ });
+ const stage=page.locator('.pdf-reader .file-stage'),toolbar=page.locator('.pdf-reader .file-toolbar');
+ await page.waitForFunction(()=>document.querySelector('.pdf-reader .file-page')?.style.width);
+ const button=name=>toolbar.getByRole('button',{name,exact:true});
+ const run=async mode=>{
+  const host=stage.locator(mode==='single'?'.file-sheet>.file-page':mode==='facing'?'.file-facing-sheet':'.pdf-page-stack');
+  const width=()=>host.evaluate(el=>el.getBoundingClientRect().width);
+  const initial=await width();await button('Zoom in').click();await page.waitForTimeout(90);
+  const middle=await width();await page.waitForTimeout(1400);const enlarged=await width();
+  assert.ok(middle>initial&&middle<enlarged,mode+' zoom animates');
+  await stage.evaluate(el=>{el.scrollLeft=el.scrollWidth;el.scrollTop=el.scrollHeight/2;});
+  await button('Fit to pane').click();await page.waitForTimeout(90);
+  const duringFit=await width();await page.waitForTimeout(1600);const fitted=await width();
+  assert.ok(duringFit<enlarged&&duringFit>fitted,mode+' fit animates');
+  assert.ok(Math.abs(fitted-initial)<3,mode+' returns to fit');
+ };
+ await run('single');
+ await toolbar.locator('[data-viewer=facing]').click();await page.waitForSelector('.file-facing-sheet');
+ await run('facing');
+ await toolbar.locator('[data-viewer=scroll]').click();await page.waitForSelector('.pdf-page-stack');
+ await run('continuous');
+ await toolbar.locator('[data-viewer=scroll]').click();await page.waitForTimeout(200);
+ const pdf=stage.locator('.file-sheet>.file-page'),before=await pdf.evaluate(el=>el.getBoundingClientRect().width);
+ for(let i=0;i<3;i++)await button('Zoom in').click();
+ await page.waitForTimeout(1700);
+ assert.ok(Math.abs((await pdf.evaluate(el=>el.getBoundingClientRect().width))/before-Math.pow(1.2,3))<.03);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await button('Fit to pane').click();await page.waitForTimeout(200);
+ assert.ok(Math.abs(await pdf.evaluate(el=>el.getBoundingClientRect().width)-before)<3);
+});
