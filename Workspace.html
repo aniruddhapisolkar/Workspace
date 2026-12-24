@@ -16554,8 +16554,6 @@ function protectedExport(name,payload,kind){
  const d=showDialog(kind==='workspace'?'Export workspace':'Export passwords','<p>'+(optional?(kind==='workspace'?'A blank password leaves this workspace and any saved passwords unencrypted. You will need the password to import an encrypted workspace.':'A blank password leaves all exported passwords unencrypted. You will need the password to import an encrypted .pass file.'):'Choose a password to protect this file. You will need it to import the file again.')+'</p><label for="export-password">'+(optional?'Password (optional)':'Password')+'</label><input id="export-password" name="password" type="password" autocomplete="new-password"'+(optional?' placeholder="Leave blank for no password"':' required minlength="8"')+'><label for="export-password-confirm">'+(optional?'Confirm password (optional)':'Confirm password')+'</label><input id="export-password-confirm" name="confirm" type="password" autocomplete="new-password"'+(optional?' placeholder="Leave blank for no password"':' required minlength="8"')+'><p class="crypto-error" role="alert"></p>',async values=>{
   if(busy)return;const password=String(values.get('password')||''),confirmation=String(values.get('confirm')||''),error=$('.crypto-error',d);error.textContent='';
   const unencrypted=optional&&!password&&!confirmation;
-  if(unencrypted&&(kind==='passwords'||payload.workspace?.passwordManager?.entries?.length)&&
-     !window.confirm('This file includes passwords without encryption. Anyone with the file can read them. Export without encryption?'))return;
   if(!unencrypted){
    if(password.length<8){error.textContent='Use at least 8 characters.';return;}
    if(password!==confirmation){error.textContent='Passwords do not match.';return;}

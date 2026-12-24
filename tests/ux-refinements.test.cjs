@@ -2122,7 +2122,7 @@ test('.pass export and import treat the password as optional, like workspaces', 
   assert.ok(exportFn.includes("kind==='workspace'?'Export workspace':'Export passwords'"), 'the dialog is titled for passwords too');
   assert.ok(exportFn.includes('A blank password leaves all exported passwords unencrypted. You will need the password to import an encrypted .pass file.'), 'the .pass dialog explains the blank-password choice');
   assert.ok(exportFn.includes("const unencrypted=optional&&!password&&!confirmation;"), 'a blank password exports plainly for both kinds');
-  assert.ok(exportFn.includes("!window.confirm('This file includes passwords without encryption. Anyone with the file can read them. Export without encryption?')"), 'the plaintext-password warning calls the browser confirm dialog instead of a shadowed local variable');
+  assert.ok(!exportFn.includes('window.confirm('), 'blank-password export skips the redundant confirmation dialog');
   assert.ok(!exportFn.includes("confirm=String(values.get('confirm')||'')"), 'the confirmation field value does not shadow the confirm function');
   assert.ok(exportFn.includes("if(password.length<8){error.textContent='Use at least 8 characters.';return;}"), 'a chosen password still needs 8 characters and matching confirmation');
   const importFn=section('async function importFiles(', '/* In-note find/replace');

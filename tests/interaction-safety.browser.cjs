@@ -1563,7 +1563,7 @@ test('exporting an unencrypted workspace with saved passwords warns instead of f
   await page.waitForFunction(()=>window.__download||document.querySelector('.crypto-error')?.textContent);
   const result=await page.evaluate(()=>({download:window.__download,confirms:window.__confirms,error:document.querySelector('#dialog .crypto-error')?.textContent||'',open:document.querySelector('#dialog').open}));
   assert.equal(result.error,'','a blank-password workspace export must not throw confirm is not a function');
-  assert.deepEqual(result.confirms,['This file includes passwords without encryption. Anyone with the file can read them. Export without encryption?'],'the plaintext warning asks for confirmation');
+  assert.deepEqual(result.confirms,[],'unencrypted export proceeds without a browser confirm popup');
   assert.equal(result.download.name,'My Workspace.notespace','confirming the warning downloads the workspace file');
   assert.ok(result.download.size>0);
   assert.equal(result.open,false,'the export dialog closes after downloading');
