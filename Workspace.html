@@ -21195,7 +21195,7 @@ function paneMenu(anchor,index,options){
  if(workspace().panes.length<2)entries.push({text:'Split left',icon:'split',run:()=>splitPane(undefined,'left')},{text:'Split right',icon:'split',run:()=>splitPane(undefined,'right')});
  else entries.push({text:'Swap panes',icon:'split',run:swapPanes},{text:'Close this split',icon:'split',run:closeSplit});
  const tabGroups=savedTabGroupMenuItems(index,anchor);
- entries.push({text:'Saved layouts…',icon:'split',run:layoutDialog},...(tabGroups.length?[{text:'Tab groups…',run:()=>menuAt(tabGroups,anchor)}]:[]));
+ entries.push({text:'Saved layouts…',icon:'split',run:layoutDialog},...tabGroups);
  menuAt(entries,anchor,null,note?options:{...options,minWidth:workspace().panes.length<2?176:192});
 }
 function noteInsertMenu(e){
