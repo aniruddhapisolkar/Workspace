@@ -2766,5 +2766,6 @@ test('callout editing handles empty deletion, multiline input and exit',()=>{
  const first={start:13,source:'> hello',token:{callout:'body'}},last={start:21,source:'> ',token:{callout:'body'}};
  assert.deepEqual(plain(ctx.calloutKeyEdit([head,first,last],1,{from:20,to:20},'insertParagraph')),{from:20,to:20,text:'\n> '});
  assert.deepEqual(plain(ctx.calloutKeyEdit([head,first,last],2,{from:23,to:23},'insertParagraph')),{from:20,to:23,text:'\n\n'});
+ assert.deepEqual(plain(ctx.calloutKeyEdit([head,first,last],2,{from:23,to:23},'insertLineBreak')),{from:23,to:23,text:'\n> '});
  assert.deepEqual(plain(ctx.calloutKeyEdit([head,first,last],2,{from:23,to:23},'deleteContentBackward')),{from:20,to:23,text:''});
 });
