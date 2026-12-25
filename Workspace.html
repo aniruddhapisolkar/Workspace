@@ -2828,7 +2828,15 @@ function followWikiLink(raw,owner){const result=resolveWikiLink(raw,owner);if(re
 }
 function wikiSuggestions(query,owner){
  const link=parseWikiLink(query),alias=link.alias===null?'':'|'+link.alias,hash=query.includes('#'),globalHead=query.startsWith('##'),globalBlock=query.startsWith('^^'),localBlock=query.startsWith('^')&&!globalBlock;
- const focus=typeof activeSidebarFocus==='function'?activeSidebarFocus():null,focusSet=focus&&typeof descendants==='function'?descendants(focus.id):null;
+ const w=typeof workspace==='function'?workspace():null,foldersById=w&&typeof workspaceIndex==='function'?workspaceIndex(w).foldersById:null;
+ const validFocusFolder=id=>typeof id==='string'&&id&&(!foldersById||foldersById.has(id))&&(typeof folderInTrash!=='function'||!folderInTrash(id,w));
+ const remembered=typeof rememberedSidebarFocus==='function'&&(typeof trashMode==='undefined'||!trashMode)?rememberedSidebarFocus(w):null;
+ const explicitFocus=(typeof activeSidebarFocus==='function'?activeSidebarFocus(w)?.id:null)
+  ||(remembered&&(typeof archiveMode==='undefined'||typeof inArchive!=='function'||inArchive(remembered.id,w)===archiveMode)?remembered.id:null);
+ const selectedFocus=typeof selectedFolders!=='undefined'&&selectedFolders?.size===1?[...selectedFolders][0]:null;
+ const folderCandidates=[explicitFocus,selectedFocus,owner?.folder,typeof activeFolder==='string'?activeFolder:null];
+ const focusId=folderCandidates.find(validFocusFolder)||null;
+ const focusSet=focusId&&typeof descendants==='function'?descendants(focusId):focusId?new Set([focusId]):null;
  const inFocus=note=>!!focusSet&&focusSet.has(note?.folder);
  if(hash||globalBlock||localBlock){const resolved=resolveWikiLink(query,owner),rawTargets=globalHead||globalBlock?visibleNotes().filter(n=>!isMediaFile(n)&&!isCanvasFile(n)):resolved.note?[resolved.note]:[],targets=focusSet&&rawTargets.length>1?[...rawTargets.filter(inFocus),...rawTargets.filter(n=>!inFocus(n))]:rawTargets,needle=wikiKey(globalHead?query.slice(2):globalBlock?query.slice(2):localBlock?query.slice(1):link.fragment.replace(/^\^/,'')),wantBlocks=globalBlock||localBlock||link.fragment.startsWith('^'),items=[];for(const n of targets){const content=wikiContent(n);for(const anchor of wantBlocks?content.blocks:content.headings){if(!wikiKey(anchor.label).includes(needle)&&!wikiKey(anchor.fragment).includes(needle))continue;const file=globalHead||globalBlock?wikiLinkPath(n):link.file;items.push({name:anchor.label,description:(wantBlocks?'Block · ':'Heading · ')+wikiNotePath(n),value:file+'#'+anchor.fragment+alias});if(items.length>=16)return items;}}return items.slice(0,16);}
  const needle=wikiKey(link.file),focusPrefix=[],focusContains=[],otherPrefix=[],otherContains=[];
