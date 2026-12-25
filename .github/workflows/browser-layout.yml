@@ -4,6 +4,7 @@ on:
     paths:
       - Workspace.html
       - tests/workspace-layout.browser.cjs
+      - tests/canvas-navigation.browser.cjs
       - tests/code-block-scroll.browser.cjs
       - .github/workflows/browser-layout.yml
   workflow_dispatch:
@@ -22,6 +23,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
+      - run: node tests/canvas-navigation.browser.cjs
       - run: node --test tests/*.test.cjs
       - run: node tests/workspace-layout.browser.cjs
       - run: node tests/code-block-scroll.browser.cjs

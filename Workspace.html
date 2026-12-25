@@ -19580,9 +19580,9 @@ function mountCanvas(view){
  }
  function closeTextView(restoreFocus=false){
   if(!textView)return;
-  const {panel,engine,item,disposeOutline,disposeSticky}=textView;textView=null;
+  const {panel,engine,item,disposeOutline}=textView;textView=null;
   saveTextPosition(item,engine,$('.document-scroll',panel),'full');
-  disposeOutline();disposeSticky();
+  disposeOutline();
   engine.dispose();releasePdfs(panel);panel.remove();hideFloating();
   heading.hidden=surface.hidden=false;updateView();
   if(restoreFocus)$('.canvas-text-full',cards.get(item.id))?.focus({preventScroll:true});
@@ -19595,7 +19595,7 @@ function mountCanvas(view){
   panel.innerHTML='<div class="canvas-heading"><button type="button" class="canvas-back">'+icon('left')+' Back to canvas</button></div><div class="document-scroll"><article class="document'+(settings().narrow?' narrow':'')+'"><div class="editor" role="textbox" aria-label="Canvas text" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write anything, or type / for more…"></div></article></div><footer class="statusbar"></footer>';
   heading.hidden=surface.hidden=true;shell.append(panel);
   const root=$('.editor',panel),engine=mountCanvasTextEditor(root,item);
-  textView={panel,engine,item,disposeOutline:wireDocumentOutline(el,engine),disposeSticky:wireStickyNoteHeading({engine,scroll:$('.document-scroll',panel)})};
+  textView={panel,engine,item,disposeOutline:wireDocumentOutline(el,engine)};
   $('.canvas-back',panel).onclick=()=>closeTextView(true);
   panel.onkeydown=event=>{if(event.key==='Escape'&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeTextView(true);}};
   restoreTextPosition(item,engine,$('.document-scroll',panel),'full');rememberSelection();scheduleStatus();
