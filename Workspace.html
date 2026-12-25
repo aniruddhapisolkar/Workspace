@@ -1439,7 +1439,8 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .menu .tab-group-color.no-color:hover,.tab-group-color.no-color:hover{background:var(--hover)}
 .calendar-colors{padding:8px 12px 12px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;justify-items:center}
 .calendar-color-field{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0}.calendar-color-field>span{font-size:12px;color:var(--muted);flex-basis:100%}
-.calendar-color-field .tab-group-color{flex:none}
+.calendar-color-field .tab-group-color{flex:none;background:var(--swatch)}
+.calendar-color-field .tab-group-color:not(.no-color):hover,.calendar-color-field .tab-group-color:not(.no-color):focus-visible{background:var(--swatch);filter:none}
 .crop-selection{border:1px solid color-mix(in srgb,var(--text) 80%,white);box-shadow:0 0 0 100vmax rgb(0 0 0 / .48)}
 .crop-selection>i{background:var(--surface-solid);border:1px solid var(--muted);width:12px;height:12px;box-shadow:var(--shadow-small)}
 
