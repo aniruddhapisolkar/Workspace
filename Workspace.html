@@ -23145,7 +23145,8 @@ const sidebarClock=$('#sidebar-clock'),todayAgenda=$('#today-agenda');
 const todayAgendaBody=$('.today-agenda-body',todayAgenda),todayTasks=$('.today-task-list',todayAgenda);
 const todayProgress=$('.today-progress',todayAgenda),todayProgressValue=$('.today-progress-value',todayProgress);
 const todayOverdue=$('.today-overdue',todayAgenda),todayOverdueDays=$('.today-overdue-days',todayOverdue);
-let todayAgendaDate=null,todayAgendaWorkspace=null,todayAgendaCloseTimer=0;
+let todayAgendaDate=null,todayAgendaWorkspace=null,todayAgendaOpenTimer=0,todayAgendaCloseTimer=0;
+function cancelTodayAgendaOpen(){clearTimeout(todayAgendaOpenTimer);todayAgendaOpenTimer=0;}
 const todayAddForm=$('.today-task-add',todayAgenda),todayAddInput=$('input',todayAddForm);
 const todayAdditionHistories=new WeakMap();let todayTaskDraftWorkspace=null;
 const quickTaskPlaceholder='Task @ 09:15-13:40';
@@ -23309,13 +23310,14 @@ function refreshTodayAgenda(){
  }
 }
 function showTodayAgenda(){
- clearTimeout(todayAgendaCloseTimer);
+ cancelTodayAgendaOpen();clearTimeout(todayAgendaCloseTimer);
  if(!storeState||!todayAgenda.inert)return;
  todayAgendaDate=null;todayAgenda.inert=false;
  sidebarClock.setAttribute('aria-expanded','true');
  refreshTodayAgenda();todayAgenda.classList.add('is-visible');
 }
 function hideTodayAgenda(){
+ cancelTodayAgendaOpen();
  todayAgenda.classList.remove('is-visible');todayAgenda.inert=true;
  sidebarClock.setAttribute('aria-expanded','false');
  if(todayAddInput.value)resetTodayTaskDraft();
@@ -23331,10 +23333,19 @@ function initTodayAgenda(){
    if(leavingDraft||!todayAgenda.contains(focus))hideTodayAgenda();
   },hoverWidgetCloseDelay);
  }
- sidebarClock.addEventListener('mouseenter',showTodayAgenda);
- sidebarClock.addEventListener('mouseleave',()=>scheduleClose(true));
- sidebarClock.addEventListener('focus',showTodayAgenda);
+ sidebarClock.addEventListener('mouseenter',()=>{
+  clearTimeout(todayAgendaCloseTimer);
+  if(!storeState||!todayAgenda.inert)return;
+  cancelTodayAgendaOpen();
+  todayAgendaOpenTimer=setTimeout(()=>{
+   todayAgendaOpenTimer=0;
+   if(!$('#dialog').open&&sidebarClock.matches(':hover'))showTodayAgenda();
+  },hoverWidgetOpenDelay);
+ });
+ sidebarClock.addEventListener('mouseleave',()=>{cancelTodayAgendaOpen();scheduleClose(true);});
+ sidebarClock.addEventListener('focus',()=>{cancelTodayAgendaOpen();showTodayAgenda();});
  sidebarClock.addEventListener('blur',()=>scheduleClose());
+ window.addEventListener('blur',cancelTodayAgendaOpen);
  todayAgenda.addEventListener('mouseenter',()=>clearTimeout(todayAgendaCloseTimer));
  todayAgenda.addEventListener('mouseleave',()=>scheduleClose(true));
  todayAgenda.addEventListener('focusout',()=>scheduleClose());
