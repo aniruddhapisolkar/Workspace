@@ -775,7 +775,8 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-unscheduled-day:nth-of-type(5){grid-column:6}
 .cal-unscheduled-day:nth-of-type(6){grid-column:7}
 .cal-unscheduled-day:nth-of-type(7){grid-column:8}
-.cal-unscheduled-day button{display:block;width:100%;padding:4px;text-align:left;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-unscheduled-day button{display:block;width:100%;padding:4px;text-align:left;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:grab}
+.cal-drop-indicator{position:absolute;left:3px;right:3px;height:2px;border-radius:2px;background:var(--accent);opacity:.8;pointer-events:none;z-index:5}
 .cal-unscheduled-day button.done{text-decoration:line-through;opacity:.6}
 .cal-time-axis{position:relative;height:calc(24*var(--hour-height));color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
 .cal-time-axis span{position:absolute;right:8px;transform:translateY(-50%)}
@@ -23744,9 +23745,35 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
   const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{if(openDay)openDay(key);else{state.mode='day';state.date=key;refreshCalendarViews(w,key);}},'cal-week-open-day');dateButton.title=state.split?'Select day':'Open day';if(key===calendarKey())dateButton.setAttribute('aria-current','date');heading.append(dateButton);appendCalendarCapacity(heading,w,key);if(!capacitySettings().enabled)appendWorkloadWarning(heading,w,key);
   if(dayHeads[index])dayHeads[index].replaceWith(heading);else headings.append(heading);dayHeads[index]=heading;
   const tasks=tasksByDay.get(key),unscheduled=document.createElement('div');unscheduled.className='cal-unscheduled-day';
-  for(const task of tasks.filter(item=>!(item.depth>0)&&!validCalendarTimeBlock(item.timeBlock))){const button=document.createElement('button');button.type='button';button.textContent=task.text+(task.rule?' ↻':'');button.classList.toggle('done',task.done);button.title='Task actions: '+task.text;button.dataset.calendarTaskId=calendarBlockId(task);paintTaskColor(button,task);button.onclick=e=>calendarTaskActions(w,key,task,e);unscheduled.append(button);}
+  for(const task of tasks.filter(item=>!(item.depth>0)&&!validCalendarTimeBlock(item.timeBlock))){const button=document.createElement('button');button.type='button';button.draggable=true;button.textContent=task.text+(task.rule?' ↻':'');button.classList.toggle('done',task.done);button.title='Task actions: '+task.text;button.dataset.calendarTaskId=calendarBlockId(task);paintTaskColor(button,task);button.ondragstart=e=>{e.dataTransfer.setData(UNSCHEDULED_DRAG,JSON.stringify({key,id:calendarBlockId(task)}));e.dataTransfer.effectAllowed='move';};button.onclick=e=>calendarTaskActions(w,key,task,e);unscheduled.append(button);}
   if(dayTrays[index])dayTrays[index].replaceWith(unscheduled);else tray.append(unscheduled);dayTrays[index]=unscheduled;
   const column=calElement('div','cal-time-column');const weekend=[0,6].includes(calendarDate(key).getDay());column.classList.toggle('weekend',weekend);heading.classList.toggle('weekend',weekend);column.dataset.timeDate=key;column.style.height=scale.height+'px';if(columns[index])columns[index].replaceWith(column);else grid.append(column);columns[index]=column;
+  let dropLine=null;
+  const clearDrop=()=>{dropLine?.remove();dropLine=null;};
+  column.addEventListener('dragover',e=>{
+   const types=e.dataTransfer?.types;if(!types||(!types.includes(UNSCHEDULED_DRAG)&&!types.includes(INBOX_DRAG)))return;
+   e.preventDefault();e.dataTransfer.dropEffect='move';
+   const start=minuteAt(column,e.clientY);
+   if(!dropLine){dropLine=calElement('div','cal-drop-indicator');dropLine.setAttribute('aria-hidden','true');column.append(dropLine);}
+   dropLine.style.top=scale.top(start)+'px';
+  });
+  column.addEventListener('dragleave',e=>{if(!column.contains(e.relatedTarget))clearDrop();});
+  column.addEventListener('drop',e=>{
+   const raw=e.dataTransfer?.getData(UNSCHEDULED_DRAG),inboxId=e.dataTransfer?.getData(INBOX_DRAG);
+   if(!raw&&!inboxId)return;
+   e.preventDefault();e.stopPropagation();clearDrop();
+   const start=minuteAt(column,e.clientY),range={start,end:Math.min(1440,start+60)};
+   if(!validCalendarTimeBlock(range))return;
+   if(raw){
+    let data=null;try{data=JSON.parse(raw);}catch{return;}
+    const live=data?.key&&data?.id&&calendarTaskFor(w,data.key,data.id);if(!live)return;
+    if(live.rule&&data.key!==key){flash('Drag this repeating occurrence inside its own day.');return;}
+    if(storeCalendarTimeBlock(w,data.key,live,key,range))refreshCalendarViews(w,[data.key,key]);
+   }else if(inboxId&&placeInboxTask(w,inboxId,key)){
+    const placed=calendarTaskFor(w,key,inboxId);
+    if(placed&&storeCalendarTimeBlock(w,key,placed,key,range))refreshCalendarViews(w,key);
+   }
+  });
   shadeWorkingHours(column,key,scale,hours);
   if(compact){
    for(const tick of ticks){const line=document.createElement('span');line.className='cal-time-tick'+(tick.hour?' full-hour':'');line.style.top=tick.y+'px';column.append(line);}
@@ -26804,7 +26831,7 @@ function saveFutureRepeat(w,key,task,rule,text){
 }
 
 // An undated inbox, opened only on request; cards can be dropped on a calendar date.
-const INBOX_DRAG='application/x-workspace-inbox-task';
+const INBOX_DRAG='application/x-workspace-inbox-task',UNSCHEDULED_DRAG='application/x-workspace-unscheduled-task';
 function cleanInbox(value){return Array.isArray(value)?value.filter(t=>typeof t?.text==='string'&&t.text.trim()).map(t=>({id:typeof t.id==='string'?t.id:uid(),text:t.text.trim().slice(0,2000),done:!!t.done,color:validTaskColor(t.color)?t.color:undefined})):[];}
 function inboxTasks(w){return calendarData(w).inbox??=[];}
 function syncInboxButton(button,w){button.textContent='Inbox'+(inboxTasks(w).length?' · '+inboxTasks(w).length:'');}
