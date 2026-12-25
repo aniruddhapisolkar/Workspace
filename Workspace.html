@@ -16771,14 +16771,23 @@ function selectWorkspaceFolder(folder,event){
  if(!folder.deleted)activeFolder=folder.id;if(!activeSidebarFocus())changed(null,false);renderTree();
  if(workspaceMotion.matches&&sidebarFolderClosed(folder)!==wasClosed)$('.folder-row[data-folder="'+CSS.escape(folder.id)+'"]')?.classList.add('folder-chevron-moving');
 }
-function trashWorkspaceFolders(ids,reviewed=false,owners=[]){
+function trashWorkspaceFolders(ids,reviewed=false,owners=[],eligible=null){
  const w=workspace(),roots=ids.filter(id=>w.folders.some(folder=>folder.id===id&&!folder.deleted));if(!roots.length)return;
- const all=new Set();for(const id of roots)for(const child of descendants(id))all.add(child);const folders=w.folders.filter(folder=>all.has(folder.id)&&!folder.deleted),notes=w.notes.filter(note=>all.has(note.folder)&&!note.deleted),stamp=Date.now(),batch=uid();
- if(!reviewed)return moveToTrash(w,notes,(_,owners)=>trashWorkspaceFolders(roots,true,owners));
+ const all=new Set();for(const id of roots)for(const child of descendants(id))all.add(child);
+ let folders=w.folders.filter(folder=>all.has(folder.id)&&!folder.deleted),notes=w.notes.filter(note=>all.has(note.folder)&&!note.deleted);
+ eligible??=new Set(emptyFolderCandidates(w).filter(folder=>all.has(folder.id)).map(folder=>folder.id));
+ if(!reviewed)return moveToTrash(w,notes,(_,owners)=>trashWorkspaceFolders(roots,true,owners,eligible));
  const nextFocus=trashFocusTarget(new Set([...all,...notes.map(note=>note.id)]));
+ const permanent=new Set();for(const id of emptyFolderRoots(w,eligible))for(const child of descendants(id))if(all.has(child))permanent.add(child);
+ if(permanent.size){
+  purgeFilesForever(w,new Set(),permanent);
+  folders=folders.filter(folder=>!permanent.has(folder.id));
+  if(!folders.length){focusAfterTrash(nextFocus);flash(permanent.size===1?'Empty folder deleted permanently.':permanent.size+' empty folders deleted permanently.');return;}
+ }
+ const stamp=Date.now(),batch=uid();
  const frame={kind:'folders',roots,batch,stamp,paneRefs:w.panes.slice(),folderRows:folders.map(folder=>({id:folder.id,deleted:folder.deleted||0,trashBatch:folder.trashBatch})),notes:notes.map(note=>({id:note.id,deleted:note.deleted||0,trashBatch:note.trashBatch})),panes:structuredClone(w.panes),currentPane};
  let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}detachTrashLinks(w,new Set(notes.map(note=>note.id)),owners);for(const folder of folders){folder.deleted=stamp;folder.trashBatch=batch;}for(const note of notes){note.deleted=stamp;note.trashBatch=batch;}
- const targets=new Set(notes.map(note=>note.id));for(const p of w.panes){normalizePaneTabs(p);p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;}collapseEmptyPanes();frame.afterActive=new Map(w.panes.map(p=>[p,p.active]));recordFileHistory(w,history,frame,50);if(all.has(activeFolder))activeFolder=null;clearSelections();changed();render();focusAfterTrash(nextFocus);flashTrashUndo(folders.length+' folder'+(folders.length===1?'':'s')+' moved to Trash.',frame);
+ const targets=new Set(notes.map(note=>note.id));for(const p of w.panes){normalizePaneTabs(p);p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;}collapseEmptyPanes();frame.afterActive=new Map(w.panes.map(p=>[p,p.active]));recordFileHistory(w,history,frame,50);if(all.has(activeFolder))activeFolder=null;clearSelections();changed();render();focusAfterTrash(nextFocus);flashTrashUndo(folders.length+' folder'+(folders.length===1?'':'s')+' moved to Trash.'+(permanent.size?' '+permanent.size+' empty folder'+(permanent.size===1?'':'s')+' deleted permanently.':''),frame);
 }
 function deleteWorkspaceSelection(){if(trashMode){deleteForever([...selected],[...selectedFolders]);return;}if(selectedFolders.size)trashWorkspaceFolders([...selectedFolders]);else if(selected.size)trashNotes([...selected]);}
 function deletePasswordFolders(ids){
@@ -26122,7 +26131,7 @@ function cleanUpWorkspaceDialog(){
   '<div class="clean-workspace-status" role="status">Scanning workspace…</div>'+
   '<div class="clean-sections">'+
    '<section class="clean-section" data-clean-section="links"><div class="clean-section-head"><div class="clean-section-title"><h3>Broken links</h3><span class="clean-badge" data-clean-count="links"></span></div><button type="button" class="clean-section-action" data-clean-action="links" disabled>Delete selected</button></div><p class="quiet-context">Internal note links and missing heading or block references, including Archive.</p><div class="broken-links-list" data-clean-list="links"></div></section>'+
-   '<section class="clean-section" data-clean-section="folders"><div class="clean-section-head"><div class="clean-section-title"><h3>Clean up empty folders</h3><span class="clean-badge" data-clean-count="folders"></span></div><button type="button" class="clean-section-action" data-clean-action="folders" disabled>Move to Trash</button></div><p class="quiet-context">Empty folders not containing any files, including trashed files.</p><div class="empty-folders-list" data-clean-list="folders"></div></section>'+
+   '<section class="clean-section" data-clean-section="folders"><div class="clean-section-head"><div class="clean-section-title"><h3>Clean up empty folders</h3><span class="clean-badge" data-clean-count="folders"></span></div><button type="button" class="clean-section-action" data-clean-action="folders" disabled>Delete permanently</button></div><p class="quiet-context">Empty folders not containing any files, including trashed files.</p><div class="empty-folders-list" data-clean-list="folders"></div></section>'+
    '<section class="clean-section" data-clean-section="integrity"><div class="clean-section-head"><div class="clean-section-title"><h3>Attachment integrity</h3><span class="clean-badge" data-clean-count="integrity"></span></div></div><p class="quiet-context">Checks referenced local images and PDFs for missing or unreadable data and lets you relink a replacement.</p><div class="clean-integrity-list" data-clean-list="integrity"></div></section>'+
   '</div>'+
   '<input type="file" accept="image/*,application/pdf,.pdf" hidden data-clean-relink-input>'+
@@ -26253,7 +26262,7 @@ function cleanUpWorkspaceDialog(){
   const roots=emptyFolderRoots(w,chosen);
   if(!roots.length){flash('Select an empty folder with no unselected subfolders.');return;}
   suppressAutoScan=true;try{trashWorkspaceFolders(roots,true);}finally{suppressAutoScan=false;}
-  void scan('Moved '+chosen.size+' empty folder'+(chosen.size===1?'':'s')+' to Trash.').then(()=>actionBtns.folders.focus({preventScroll:true}));
+  void scan('Deleted '+chosen.size+' empty folder'+(chosen.size===1?'':'s')+' permanently.').then(()=>actionBtns.folders.focus({preventScroll:true}));
  };
  relinkInput.onchange=async()=>{
   const file=relinkInput.files?.[0],oldId=pendingRelinkId;
