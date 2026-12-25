@@ -1320,8 +1320,13 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 #sidebar-resizer:hover::after,body.sidebar-resizing #sidebar-resizer::after{opacity:1}
 .floating-toolbar{padding:4px;gap:4px}.floating-toolbar .format-style-trigger{display:flex;align-items:center;gap:4px;min-width:64px;padding:4px 8px}.format-style-trigger svg{width:14px;height:14px}#selection-toolbar [data-format=link]{display:inline-flex;align-items:center;justify-content:center}#selection-toolbar [data-format=link] svg{width:16px;height:16px;overflow:visible}
 #toast,#reminder-toast{border-radius:var(--radius-md);padding:12px 16px;bottom:32px;animation:toast-in 160ms var(--motion-ease)}
+#toast{overflow:hidden}
+#toast::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in srgb,var(--text) 38%,transparent);transform-origin:left center;transform:scaleX(1);pointer-events:none}
+#toast.has-countdown::after{animation:toast-countdown var(--toast-duration,4000ms) linear forwards}
 #toast.is-leaving,#reminder-toast.is-leaving{animation:toast-out 160ms var(--motion-ease) forwards;pointer-events:none}
 #reminder-toast{right:16px}
+@keyframes toast-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){#toast::after{display:none}}
 @keyframes toast-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
 @keyframes toast-out{from{opacity:1;translate:0 0}to{opacity:0;translate:0 6px}}
 .pane-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;color:var(--muted)}
@@ -16781,12 +16786,18 @@ function dismissToast(delay=4000){
  clearTimeout(toastTimer);clearTimeout(toastExitTimer);
  toast.classList.remove('is-leaving');
  if(toast.dataset)toast.dataset.until=String(Date.now()+delay);
+ if(toast.style){
+  toast.style.setProperty('--toast-duration',Math.max(0,delay)+'ms');
+  toast.classList.remove('has-countdown');
+  void toast.offsetWidth;
+  if(delay>0)toast.classList.add('has-countdown');
+ }
  const fadeMs=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:160;
  toastTimer=setTimeout(()=>{
   if(!toast||toast.hidden)return;
-  if(!fadeMs){toast.hidden=true;return;}
+  if(!fadeMs){toast.hidden=true;toast.classList.remove('has-countdown');return;}
   toast.classList.add('is-leaving');
-  toastExitTimer=setTimeout(()=>{toast.hidden=true;toast.classList.remove('is-leaving');},fadeMs);
+  toastExitTimer=setTimeout(()=>{toast.hidden=true;toast.classList.remove('is-leaving','has-countdown');},fadeMs);
  },Math.max(0,delay-fadeMs));
 }
 function flash(message,sticky=false,withDownload=false){
