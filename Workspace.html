@@ -6889,12 +6889,6 @@ function growMarkdownTable(block, axis) {
   },'Add');
  };
  if(initialMargin.changed)queueMicrotask(()=>{if(!disposed)syncEditor();});
- api.checklistText=target=>{
-  const line=target.closest('.md-task-line'),input=line&&$('input[data-task-pos]',line),block=input?.closest('[data-md-block]');if(!input||!block)return '';
-  const position=+input.dataset.taskPos+editorBlocks[+block.dataset.mdBlock].start-(+block.dataset.mdSourceStart||0);
-  if(!Number.isFinite(position))return '';const end=editorSource.indexOf('\n',position);
-  return editorSource.slice(position+2,end<0?editorSource.length:end).trim();
- };
  return api;
 }
 function rewriteMarkdownDestinations(source,edits,from=0,to=source.length){
@@ -21075,17 +21069,6 @@ function extractNoteSelection(engine,range){
   const note=createStandaloneSourceNote(w,owner.folder,name,text,formatting),leading=text.match(/^\n+/)?.[0]||'',trailing=text.match(/\n+$/)?.[0]||'';engine.replace(leading+workspaceNoteLink(note,owner,owner!==engine.model||owner.ephemeral===true)+trailing,range);renderTree();flash('Selection extracted to '+note.title);
  });
 }
-function scheduleNoteChecklist(text){
- const w=workspace();const d=showDialog('Schedule checklist item','<label for="note-task-name">Task</label><input id="note-task-name" name="text" maxlength="2000" required value="'+esc(text.slice(0,2000))+'"><label for="note-task-date">Date</label><input id="note-task-date" type="date" name="date" required value="'+calendarKey()+'"><div class="cal-form-pair"><label for="note-task-time">Start time (optional)<input id="note-task-time" type="time" name="start" step="900"></label><label id="note-task-duration-field" for="note-task-duration" hidden>Minutes<input id="note-task-duration" type="number" name="duration" min="15" max="1440" step="15" value="60"></label></div>',data=>{
-  if(workspace()!==w)return;const date=String(data.get('date')),name=String(data.get('text')||'').trim(),start=String(data.get('start')||''),duration=Number(data.get('duration'));
-  if(!validCalendarKey(date)||!name){flash('Choose a date and task name.');return;}
-  const task={id:uid(),depth:0,done:false,text:name};if(start){const from=calendarParseClock(start),range={start:from,end:from+duration};if(!validCalendarTimeBlock(range)||from%15||duration%15){flash('Choose a valid time block in 15-minute steps.');return;}task.timeBlock=range;}
-  storeCalendarTasks(date,[...calendarTasks(date,w),task],w);$('#dialog').close();flash('Task scheduled for '+date);
- },'Schedule','cal-edit-dialog');
- const timeInput=$('#note-task-time',d),durationField=$('#note-task-duration-field',d),durationPresets=$('.duration-presets',d);
- const syncTaskDuration=()=>{const show=!!timeInput?.value;if(durationField)durationField.hidden=!show;if(durationPresets)durationPresets.hidden=!show;};
- timeInput?.addEventListener('input',syncTaskDuration);timeInput?.addEventListener('change',syncTaskDuration);syncTaskDuration();
-}
 function imageExtension(asset){
  const mime=(typeof asset.data==='string'?asset.data.match(/^data:(image\/[\w.+-]+)/i)?.[1]:asset.data?.type)||asset.mime;
  const original=asset.name?.match(/\.([a-z][a-z0-9]*)$/i)?.[1];
@@ -23441,7 +23424,6 @@ document.addEventListener('contextmenu',e=>{
   }});
  }
  if(linkNav&&navigationNote(linkNav))actions.push({text:workspace().panes.length<2?'Open link in split':'Open link in other split',icon:'split',run:()=>openNavigationInSplit(linkNav)});
- const task=engine.checklistText(e.target);if(task)actions.push({text:'Schedule task…',icon:'calendar',run:()=>scheduleNoteChecklist(task)});
  const checklist=e.target.closest('.md-task-line,.checklist-filter-toggle')?engine.checklistActions(e.target):[];
  if(checklist.length){if(actions.length)actions.push('-');actions.push(...checklist);}
  const heading=e.target.closest('.md-heading');if(heading?.parentElement===root&&!engine.isReadOnly()&&!e.target.closest('a,[data-wiki-name]')){

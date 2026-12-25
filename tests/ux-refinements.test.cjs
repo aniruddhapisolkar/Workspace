@@ -1831,38 +1831,6 @@ test('duplicating a file uses the folder copy naming rule, numbers repeats and a
   assert.ok(!html.includes("src.title+' copy'"),'file duplication should not append copy blindly');
 });
 
-test('checklist scheduling reveals duration and its presets only after a start time is entered', () => {
-  const timeInput={value:'',listeners:{},addEventListener(event,run){this.listeners[event]=run;}};
-  const durationField={hidden:false},durationPresets={hidden:false};
-  const elements={'#note-task-time':timeInput,'#note-task-duration-field':durationField,'.duration-presets':durationPresets,'#dialog':{close(){}}};
-  let body='',submit=null;const stored=[],flashes=[];
-  const w={};
-  const ctx=vm.createContext({
-    workspace:()=>w,esc:value=>value,calendarKey:()=>'2026-12-12',validCalendarKey:()=>true,
-    calendarParseClock:()=>540,validCalendarTimeBlock:range=>range.end<=1440,
-    calendarTasks:()=>[],storeCalendarTasks:(date,tasks)=>stored.push({date,tasks}),uid:()=>'task-1',
-    flash:message=>flashes.push(message),$:(selector)=>elements[selector]||{},
-    showDialog:(title,html,run)=>{body=html;submit=run;return {};}
-  });
-  vm.runInContext(section('function scheduleNoteChecklist(', 'function imageExtension('),ctx);
-  ctx.scheduleNoteChecklist('Call Sam');
-  assert.match(body,/id="note-task-duration-field"[^>]* hidden>/,'duration should start hidden');
-  assert.match(body,/id="note-task-time"[^>]*>/,'start time should still be offered');
-  assert.equal(durationField.hidden,true);assert.equal(durationPresets.hidden,true);
-  timeInput.value='09:00';timeInput.listeners.input();
-  assert.equal(durationField.hidden,false,'entering a start time should reveal duration');
-  assert.equal(durationPresets.hidden,false,'duration presets should reveal with duration');
-  timeInput.value='';timeInput.listeners.change();
-  assert.equal(durationField.hidden,true,'clearing the start time should hide duration again');
-  assert.equal(durationPresets.hidden,true);
-  // Date-only scheduling still works with no time block.
-  submit(new Map([['date','2026-12-12'],['text','Call Sam'],['start',''],['duration','60']]));
-  assert.equal(stored.at(-1).tasks[0].text,'Call Sam');assert.equal(stored.at(-1).tasks[0].timeBlock,undefined);
-  // Precise scheduling still works once a start time is present.
-  submit(new Map([['date','2026-12-12'],['text','Call Sam'],['start','09:00'],['duration','60']]));
-  assert.deepEqual(plain(stored.at(-1).tasks[0].timeBlock),{start:540,end:600});
-});
-
 test('restoring a trashed file is one action: fitting links return, unsafe links stay for review, and Undo reverses it', async () => {
   const ctx=trashLinkHelpers();
   const settle=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setTimeout(resolve,0));};
