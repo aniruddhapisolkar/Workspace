@@ -895,10 +895,6 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .vault-health-filter:hover,.vault-health-filter.current{background:var(--hover);color:var(--text)}
 .vault-health-filter .vault-health-count{margin-left:auto;color:var(--faint);font-variant-numeric:tabular-nums}
 .vault-health-note{font-size:12px;color:var(--danger);opacity:.9;white-space:nowrap}
-.saved-tab-group-row{display:flex;align-items:center;gap:2px}
-.saved-tab-group-row>button:first-child{flex:1;min-width:0}
-.saved-tab-group-row>.saved-tab-group-forget{flex:none;width:26px;height:26px;min-height:0;padding:0;display:grid;place-content:center;color:var(--faint);border-radius:var(--radius-sm)}
-.saved-tab-group-row>.saved-tab-group-forget:hover{background:var(--hover);color:var(--text)}
 .cal-settings-dialog .dialog-header{gap:6px;margin-bottom:14px}
 .cal-settings-dialog .dialog-back{float:none;margin:0 0 0 -8px;width:28px;height:28px;display:grid;place-content:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--faint);flex:none;box-shadow:none;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 .cal-settings-dialog .dialog-back>svg{width:var(--compact-icon);height:var(--compact-icon)}
@@ -14646,7 +14642,6 @@ function wireTabDrop(container,paneIndex){
  container.addEventListener('drop',e=>{
   if(e.dataTransfer?.types.includes(treeDragType)){e.preventDefault();e.stopPropagation();container.classList.remove('tab-drop-zone');let payload;try{payload=JSON.parse(e.dataTransfer.getData(treeDragType));}catch{return;}const notes=(payload.ids||[]).map(noteBy).filter(n=>n&&!n.deleted&&!folderInTrash(n.folder));for(const note of notes)openNote(note.id,paneIndex,{newTab:true,activate:true,local:true});return;}
   if(!tabDrag||tabDrag.workspace!==workspace().id)return;e.preventDefault();e.stopPropagation();const drag=tabDrag,at=tabDropAt(e.clientX,e.clientY);clearTabDrag();lastTabDrop=Date.now();if(finishTabDrop(drag,at)){render();changed(null,false);}});
- container.addEventListener('contextmenu',e=>{if(e.defaultPrevented||e.target.closest('.tab,.tab-group-label,button'))return;const items=savedTabGroupMenuItems(paneIndex,e);if(items.length){e.preventDefault();menuAt(items,e);}});
 }
 function removeWorkspace(id){flushPendingNoteHTML();const index=storeState.workspaces.findIndex(w=>w.id===id);if(index<0)return false;const removed=storeState.workspaces[index];
  discardWorkspaceMemory(removed);dirtyResumeWorkspaces.delete(removed);
@@ -21298,8 +21293,7 @@ function paneMenu(anchor,index,options){
  entries.push({label:'Layout'});
  if(workspace().panes.length<2)entries.push({text:'Split left',icon:'split',run:()=>splitPane(undefined,'left')},{text:'Split right',icon:'split',run:()=>splitPane(undefined,'right')});
  else entries.push({text:'Swap panes',icon:'split',run:swapPanes},{text:'Close this split',icon:'split',run:closeSplit});
- const tabGroups=savedTabGroupMenuItems(index,anchor);
- entries.push({text:'Saved layouts…',icon:'split',run:layoutDialog},...tabGroups);
+ entries.push({text:'Saved layouts…',icon:'split',run:layoutDialog});
  menuAt(entries,anchor,null,note?options:{...options,minWidth:workspace().panes.length<2?176:192});
 }
 function noteInsertMenu(e){
@@ -21971,15 +21965,6 @@ function pruneWorkspaceSavedReferences(w,removedIds=null){
   }
   if(next.length!==w.layouts.length||changedAny)w.layouts=next;
  }
- if(Array.isArray(w.savedTabGroups)){
-  const next=[];
-  for(const g of w.savedTabGroups){
-   const tabs=(Array.isArray(g?.tabs)?g.tabs:[]).filter(id=>!dead(id));
-   if(tabs.length!==(g?.tabs?.length||0))changedAny=true;
-   if(tabs.length)next.push({...g,tabs});else changedAny=true;
-  }
-  if(next.length!==w.savedTabGroups.length||changedAny)w.savedTabGroups=next;
- }
  return changedAny;
 }
 function purgeFilesForever(w,removed,removedFolders){
@@ -22644,7 +22629,6 @@ function importPortableWorkspace(data){const input=data.workspace;if(!input||!Ar
  });
  const resolveTab=id=>isNewTab(id)?id:nm[id];
  for(const p of (input.panes||[]).slice(0,2)){const tabs=(p.tabs||[]).filter(id=>!isSpecialTab(id)||isNewTab(id)).map(resolveTab).filter(Boolean),pinned=(Array.isArray(p.pinned)?p.pinned:[]).map(id=>nm[id]).filter(id=>tabs.includes(id));w.panes.push({tabs,pinned,tabGroups:readTabGroups(p.tabGroups,tabs.filter(id=>!pinned.includes(id)),resolveTab),active:resolveTab(p.active)||tabs[0]||null,history:tabs.slice(),pos:Math.max(0,tabs.length-1),fileViews:Object.fromEntries(Object.entries(p.fileViews||{}).filter(([id])=>nm[id]).map(([id,value])=>[nm[id],value]))});}
- if(Array.isArray(input.savedTabGroups)){w.savedTabGroups=input.savedTabGroups.flatMap(group=>readTabGroups([group],Array.isArray(group?.tabs)?[...new Set(group.tabs.map(resolveTab).filter(Boolean))]:[],resolveTab));}
  if(!w.panes.length){const id=w.notes.find(n=>!n.deleted)?.id;w.panes=[{tabs:id?[id]:[],active:id||null,history:id?[id]:[],pos:0}];}storeState.workspaces.push(w);storeState.active=w.id;currentPane=0;activeFolder=null;return w;}
 function importOldWorkspace(data,name){const canvases=data.canvases||(data.canvas?[data.canvas]:null);if(!Array.isArray(canvases))throw Error('Unsupported Workspace file.');const w={id:uid(),name:name.replace(/\.[^.]+$/,'')||'Imported Workspace',notes:[],folders:[],assets:{},panes:[],splitRatio:.5};const topFolders={};for(const f of data.folders||[]){topFolders[f.id]=uid();w.folders.push({id:topFolders[f.id],name:f.name||'Folder',parent:null,closed:!!f.closed});}for(const f of data.folders||[])w.folders.find(x=>x.id===topFolders[f.id]).parent=topFolders[f.parent]||null;const previous=storeState.active;storeState.workspaces.push(w);storeState.active=w.id;try{const noteMap={};canvases.forEach(c=>(c.notes||[]).forEach(n=>noteMap[n.id]=uid()));for(const c of canvases){let root=topFolders[c.folder]||null;if(canvases.length>1){const f={id:uid(),name:c.name||c.title||'Notes',parent:root,closed:false};w.folders.push(f);root=f.id;}const am={};for(const [key,a]of Object.entries(c.assets||{})){if(!a.data)continue;if(unsupportedAV(a))throw Error('Audio and video attachments are not supported.');const id=uid();am[key]=id;w.assets[id]={id,name:a.name||'Attachment',mime:a.mime||a.type||a.data.match(/^data:([^;,]+)/)?.[1]||'application/octet-stream',data:a.data,size:a.size||0};}
  const fm={};for(const f of c.noteFolders||[]){fm[f.id]=uid();w.folders.push({id:fm[f.id],name:f.name||'Folder',parent:null,closed:!!f.closed});}for(const f of c.noteFolders||[]){const target=w.folders.find(x=>x.id===fm[f.id]);target.parent=fm[f.parent]||root;}
@@ -23399,9 +23383,9 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();deletePasswordFolders([...passwordView().selectedFolders]);return;
  }
  if(!editable&&mod&&(key==='z'||key==='y')&&!e.altKey&&e.target.closest('#tree,#favorites,.file-actions')){
- if(undoFileOperation(workspace(),e.shiftKey||key==='y'))e.preventDefault();
+ if(undoFileOperation(workspace(),e.shiftKey||key==='y')||(!e.shiftKey&&key==='z'&&undoClosedTabGroup(workspace())))e.preventDefault();
  return;
-}if(!editable&&!mod&&!e.altKey&&!e.repeat&&(!pane().active||isNewTab(pane().active))&&$('#menu').hidden){if(key==='n'){e.preventDefault();newNote();return;}if(key==='c'){e.preventDefault();newCanvas();return;}if(key==='f'){e.preventDefault();createFolder();return;}}if(!editable&&!mod&&!e.altKey&&(e.key==='?'||(e.shiftKey&&e.code==='Slash'))){e.preventDefault();helpDialog();return;}if(mod&&key==='/'){e.preventDefault();helpDialog();return;}if(mod&&key==='n'){e.preventDefault();newNote();}else if(mod&&key==='o'){e.preventDefault();$('#import-input').click();}else if(mod&&e.shiftKey&&key==='f'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='\\'){e.preventDefault();toggleSidebar();}else if(mod&&e.shiftKey&&key==='e'){e.preventDefault();if(activeNote())exportDialog([activeNote().id]);}else if(mod&&e.shiftKey&&key==='w'){e.preventDefault();closeTab(currentPane,pane().active);}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);}else if(mod&&key==='s'){e.preventDefault();saveNow();}
+}if(!editable&&mod&&key==='z'&&!e.shiftKey&&!e.altKey&&undoClosedTabGroup(workspace())){e.preventDefault();return;}if(!editable&&!mod&&!e.altKey&&!e.repeat&&(!pane().active||isNewTab(pane().active))&&$('#menu').hidden){if(key==='n'){e.preventDefault();newNote();return;}if(key==='c'){e.preventDefault();newCanvas();return;}if(key==='f'){e.preventDefault();createFolder();return;}}if(!editable&&!mod&&!e.altKey&&(e.key==='?'||(e.shiftKey&&e.code==='Slash'))){e.preventDefault();helpDialog();return;}if(mod&&key==='/'){e.preventDefault();helpDialog();return;}if(mod&&key==='n'){e.preventDefault();newNote();}else if(mod&&key==='o'){e.preventDefault();$('#import-input').click();}else if(mod&&e.shiftKey&&key==='f'){e.preventDefault();setSidebarHidden(false);$('#search-input').focus();}else if(mod&&key==='\\'){e.preventDefault();toggleSidebar();}else if(mod&&e.shiftKey&&key==='e'){e.preventDefault();if(activeNote())exportDialog([activeNote().id]);}else if(mod&&e.shiftKey&&key==='w'){e.preventDefault();closeTab(currentPane,pane().active);}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);}else if(mod&&key==='s'){e.preventDefault();saveNow();}
 });
 async function pastePlainFromClipboard(engine,selection,source){
  try{
@@ -23996,38 +23980,35 @@ function toggleTabGroup(index,groupId){
   });
  }
 }
-function savedGroups(w=workspace()){return Array.isArray(w.savedTabGroups)?w.savedTabGroups:[];}
-function saveClosedTabGroup(index,groupId){
+const closedTabGroupUndo=new WeakMap();
+function closeTabGroup(index,groupId){
  const w=workspace(),p=w.panes[index],group=tabGroupById(p,groupId);if(!group)return;
- w.savedTabGroups=[...savedGroups(w).filter(g=>g.id!==groupId),{...group,tabs:[...group.tabs]}].slice(-10);closeTabs(index,group.tabs);
+ let stack=closedTabGroupUndo.get(w);if(!stack){stack=[];closedTabGroupUndo.set(w,stack);}
+ const insertAt=Math.max(0,p.tabs.indexOf(group.tabs[0]));
+ stack.push({paneIndex:index,paneRef:p,group:structuredClone(group),tabs:[...group.tabs],insertAt,active:group.tabs.includes(p.active)?p.active:null});
+ if(stack.length>20)stack.shift();
+ delete w.savedTabGroups;
+ closeTabs(index,group.tabs);
 }
-function availableSavedGroupTabs(w,group){return (Array.isArray(group?.tabs)?group.tabs:[]).filter(id=>isNewTab(id)||w.notes.some(n=>n.id===id&&!n.deleted&&!folderInTrash(n.folder,w)));}
-function reopenTabGroup(index,groupId){
- const w=workspace(),p=w.panes[index],saved=savedGroups(w).find(g=>g.id===groupId);if(!saved||!p)return;
- const tabs=availableSavedGroupTabs(w,saved);if(!tabs.length)return;
+function undoClosedTabGroup(w=workspace()){
+ const stack=closedTabGroupUndo.get(w);if(!stack?.length)return false;
+ const entry=stack.pop();
+ const tabs=entry.tabs.filter(id=>isNewTab(id)||isSpecialTab(id)||w.notes.some(n=>n.id===id&&!n.deleted&&!folderInTrash(n.folder,w)));
+ if(!tabs.length)return false;
+ const target=w.panes.includes(entry.paneRef)?entry.paneRef:w.panes[Math.min(entry.paneIndex,w.panes.length-1)]||w.panes[0];
+ if(!target)return false;
  flushPendingNoteHTML();
- normalizePaneTabs(p);const members=new Set(tabs);for(const id of tabs)removeTabGroupMembership(p,id);
- p.tabs=p.tabs.filter(id=>!members.has(id)).concat(tabs);p.pinned=p.pinned.filter(id=>!members.has(id));
- const group={...saved,id:tabGroupById(p,groupId)?uid():groupId,tabs,collapsed:false};p.tabGroups.push(group);p.active=tabs[0];
- w.savedTabGroups=savedGroups(w).filter(g=>g.id!==groupId);currentPane=index;render(true);changed(null,false);
-}
-function openRecentlyClosedGroupsMenu(index,anchor){
- const w=workspace(),groups=savedGroups(w);if(!groups.length)return;
- menuAt([{label:'Recently closed'}],anchor);
- const menu=$('#menu');
- for(const group of [...groups].reverse()){
-  const count=availableSavedGroupTabs(w,group).length,row=document.createElement('div');row.className='saved-tab-group-row';
-  const reopen=document.createElement('button');reopen.type='button';reopen.disabled=!count;reopen.textContent=tabGroupDescription(group,count);
-  reopen.onclick=()=>{closeMenu();reopenTabGroup(index,group.id);};
-  const forget=document.createElement('button');forget.type='button';forget.className='saved-tab-group-forget';forget.setAttribute('aria-label','Forget '+tabGroupName(group));forget.textContent='×';
-  forget.onclick=e=>{e.stopPropagation();w.savedTabGroups=savedGroups(w).filter(s=>s.id!==group.id);changed(null,false);row.remove();if(!savedGroups(w).length)closeMenu();else positionWorkspaceMenu(menu);};
-  row.append(reopen,forget);menu.append(row);
- }
- positionWorkspaceMenu(menu);
-}
-function savedTabGroupMenuItems(index,anchor){
- const groups=savedGroups();if(!groups.length)return [];
- return [{text:'Recently closed groups…',run:()=>openRecentlyClosedGroupsMenu(index,anchor)}];
+ normalizePaneTabs(target);
+ const members=new Set(tabs);for(const id of tabs)removeTabGroupMembership(target,id);
+ target.tabs=target.tabs.filter(id=>!members.has(id));
+ target.pinned=(target.pinned||[]).filter(id=>!members.has(id));
+ const at=Math.max(0,Math.min(entry.insertAt,target.tabs.length));
+ target.tabs.splice(at,0,...tabs);
+ target.tabGroups.push({...entry.group,id:tabGroupById(target,entry.group.id)?uid():entry.group.id,tabs,collapsed:false});
+ if(entry.active&&tabs.includes(entry.active))target.active=entry.active;
+ currentPane=w.panes.indexOf(target);
+ render(true);changed(null,false);flash('Tab group restored.');
+ return true;
 }
 function tabGroupMenu(index,groupId,anchor,focusName=false){
  const p=workspace().panes[index],group=tabGroupById(p,groupId);if(!group)return;
@@ -24036,7 +24017,7 @@ function tabGroupMenu(index,groupId,anchor,focusName=false){
   {text:'New tab in group',icon:'plus',run:()=>{const g=lookup();if(!g)return;const id='workspace:new-tab:'+uid();p.tabs.splice(p.tabs.indexOf(g.tabs.at(-1))+1,0,id);g.tabs.push(id);g.collapsed=false;openNote(id,index,{newTab:true});}},
   {text:group.collapsed?'Expand group':'Collapse group',run:()=>toggleTabGroup(index,groupId)},'-',
   {text:'Ungroup',run:()=>{p.tabGroups=p.tabGroups.filter(g=>g.id!==groupId);updateTabGroups();}},
-  {text:'Close group',run:()=>saveClosedTabGroup(index,groupId)}
+  {text:'Close group',run:()=>closeTabGroup(index,groupId)}
  ],anchor);
  const menu=$('#menu'),controls=document.createElement('div');controls.className='tab-group-controls';
  const name=document.createElement('input');name.type='text';name.maxLength=80;name.placeholder='Name group';name.setAttribute('aria-label','Tab group name');name.value=group.name;
@@ -24057,7 +24038,7 @@ function tabMenu(index,id,event){
   ...(note?[{text:pinned?'Unpin tab':'Pin tab',run:()=>{untouchedNewNotes.delete(note);promotePreview(p,id);p.pinned=pinned?p.pinned.filter(tab=>tab!==id):[...p.pinned,id];normalizePaneTabs(p);renderPanes();changed(null,false);}},
   ...openSplitMenuItems(id,index),
   {text:'File options…',icon:'more',run:()=>noteMenu(note,event)},'-']:[]),
-  ...groupItems,...savedTabGroupMenuItems(index,event),...(savedGroups().length?['-']:[]),
+  ...groupItems,
   {text:'Close tab',run:()=>closeTab(index,id)},
   {text:'Close others',disabled:!others.length,run:()=>closeTabs(index,others)},
   {text:'Close to the left',disabled:!left.length,run:()=>closeTabs(index,left)},
@@ -27294,7 +27275,7 @@ init=async function(){
   if(workspaceMotion.matches&&!tooltip.hidden)hideTimer=setTimeout(finish,95);else finish();
  }
  function candidate(node){
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label,.sidebar-footer .workspace-button,#settings-btn,.dialog-back,.dialog-close,.tab-close,.scratchpad-header button.icon,.canvas-find button[data-close],button[data-find=close],button[data-reminder-dismiss],.cal-split-close,button[data-close-inbox],button[data-action=clear-selection],.workspace-delete,.saved-tab-group-forget,.code-collapse,.cal-mini-day,.cal-month-day,[data-font-step],[data-action=back],[data-action=forward],#sidebar-toggle-fixed,.show-sidebar,[data-action=new-tab]'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label,.sidebar-footer .workspace-button,#settings-btn,.dialog-back,.dialog-close,.tab-close,.scratchpad-header button.icon,.canvas-find button[data-close],button[data-find=close],button[data-reminder-dismiss],.cal-split-close,button[data-close-inbox],button[data-action=clear-selection],.workspace-delete,.code-collapse,.cal-mini-day,.cal-month-day,[data-font-step],[data-action=back],[data-action=forward],#sidebar-toggle-fixed,.show-sidebar,[data-action=new-tab]'))return null;
   if(node.closest('.storage-bar,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn')&&!node.closest('[title]'))return null;
   if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
