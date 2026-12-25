@@ -23171,9 +23171,10 @@ function renderAgendaRows(day,w){
   check.type='checkbox';check.checked=task.done;check.dataset.agendaTask=day.key+'-'+calendarBlockId(task);text.textContent=task.text;text.title=task.text;
   check.onchange=()=>{
    task.done=check.checked;
+   if(task.done&&taskReminder(w,day.key,task))saveTaskReminder(w,day.key,task,null,false);
    if(task.rule){setCalendarRepeatDone(task,day.key,task.done);changed(null,false);refreshCalendarViews(w,day.key);}
    else{
-    const latest=calendarTasks(day.key,w),current=latest.find(t=>t.id===task.id);if(current){current.done=check.checked;storeCalendarTasks(day.key,latest,w);}
+    const latest=calendarTasks(day.key,w),current=latest.find(t=>t.id===task.id);if(current){current.done=check.checked;if(current.done)delete current.reminder;storeCalendarTasks(day.key,latest,w);}
    }
   };
   label.append(check,text);
@@ -24213,9 +24214,13 @@ function reminderTask(w,key,id){return calendarTimeTasks(key,w).find(task=>calen
 function saveTaskReminder(w,key,task,value,notify=true){
  const current=reminderTask(w,key,calendarBlockId(task));if(!current)return false;
  const days=calendarData(w).days,day=days[key]??={markdown:'',taskIds:[],blocks:{}};
- if(value){if(!validTaskReminder(value))return false;(day.reminders??={})[calendarBlockId(task)]=copyTaskReminder(value);}
- else if(day.reminders)delete day.reminders[calendarBlockId(task)];
- day.updated=Date.now();if(notify){changed(null,false);refreshCalendarViews(w,key);}return true;
+ if(value){if(!validTaskReminder(value))return false;(day.reminders??={})[calendarBlockId(task)]=copyTaskReminder(value);day.updated=Date.now();}
+ else{
+  if(day.reminders){delete day.reminders[calendarBlockId(task)];if(!Object.keys(day.reminders).length)delete day.reminders;}
+  if(!day.markdown&&!['blocks','reminders','colors'].some(f=>Object.keys(day[f]||{}).length))delete days[key];
+  else day.updated=Date.now();
+ }
+ if(notify){changed(null,false);refreshCalendarViews(w,key);}return true;
 }
 function reminderDateValue(at){const date=new Date(at);return calendarKey(date)+'T'+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');}
 function reminderLabel(value){return new Date(value.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(value.firedAt?' · Delivered':'');}
@@ -24253,7 +24258,7 @@ function showTaskReminder(w,key,task,value,pending){
  toast.hidden=false;activeTaskReminder={workspace:w.id,key,id:calendarBlockId(task),at:value.at};
  const acknowledge=()=>{
   const live=taskReminder(w,key,task);
-  if(live?.at===value.at){live.firedAt=Date.now();changed(null,false);persistSoon();}
+  if(live?.at===value.at)saveTaskReminder(w,key,task,null);
  };
  $('[data-reminder-dismiss]',toast).onclick=()=>{acknowledge();closeTaskReminder();checkTaskReminders();};
  $('[data-reminder-open]',toast).onclick=()=>{
@@ -24277,11 +24282,28 @@ function checkTaskReminders(){
   if(!current||current.done||!value||value.at!==activeTaskReminder.at)closeTaskReminder();
  }
  if($('#dialog').open)return;
- const due=[];
+ const due=[],clearedKeys=[];
  for(const [key,day]of Object.entries(w.calendar?.days||{})){
-  const pending=Object.entries(day.reminders||{}).filter(([,value])=>validTaskReminder(value)&&!value.firedAt&&value.at<=Date.now());if(!pending.length)continue;
-  for(const [id,value]of pending){const task=reminderTask(w,key,id);if(task&&!task.done)due.push({key,task,value});}
+  const entries=Object.entries(day.reminders||{});if(!entries.length)continue;
+  let cleared=false;
+  for(const [id,value]of entries){
+   const task=reminderTask(w,key,id);
+   if(!validTaskReminder(value)||value.firedAt||!task||task.done){
+    if(!(activeTaskReminder&&w.id===activeTaskReminder.workspace&&activeTaskReminder.key===key&&activeTaskReminder.id===id)){
+     delete day.reminders[id];cleared=true;
+    }
+    continue;
+   }
+   if(value.at<=Date.now())due.push({key,task,value});
+  }
+  if(cleared){
+   if(!Object.keys(day.reminders).length)delete day.reminders;
+   if(!day.markdown&&!['blocks','reminders','colors'].some(f=>Object.keys(day[f]||{}).length))delete w.calendar.days[key];
+   else day.updated=Date.now();
+   clearedKeys.push(key);
+  }
  }
+ if(clearedKeys.length){changed(null,false);refreshCalendarViews(w,clearedKeys);}
  if(activeTaskReminder){
   const caption=$('#reminder-toast .reminder-toast-caption');
   if(caption)caption.textContent='Reminder'+(due.length>1?' · '+(due.length-1)+' more':'');
@@ -25355,7 +25377,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   input.classList.toggle('cal-task-entry',!task.depth&&!task.text.trim()&&task===tasks.at(-1));
   check.type='checkbox';input.rows=1;input.autocomplete='off';input.title=quickTaskHelp;input.setAttribute('aria-description',quickTaskHelp);input.setAttribute('aria-label','Task');input.dataset.calTaskText='';row.dataset.calendarTaskId=task.id;steps.hidden=true;row.append(check,input,steps,time,options);
   steps.onclick=()=>{const current=tasks.find(item=>item.id===task.id);if(!current)return;if(calendarStepExpanded(w,current.id))calendarStepState(w).delete(current.id);else calendarStepState(w).add(current.id);sync();};
-  check.onchange=()=>{task.done=check.checked;row.classList.toggle('done',task.done);save();
+  check.onchange=()=>{task.done=check.checked;if(task.done)delete task.reminder;row.classList.toggle('done',task.done);save();
    if(task.depth>0)sync();
   };
   let edited=false;
@@ -25385,7 +25407,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   return {row,check,input,steps,time,options,task,updatePlaceholder};
  }
  function repeated(task){const row=calElement('div','cal-repeat-row'),label=calElement('label'),check=calElement('input'),text=calElement('span','cal-repeat-text'),mark=calendarRepeatMark(task.rule),time=timeBadge(),options=calButton('⋯',null,'icon cal-task-options');check.type='checkbox';row.dataset.calendarTaskId=calendarBlockId(task);label.append(check,text);row.append(label,mark,time,options);
-  check.onchange=()=>{const current=calendarTaskFor(w,key,row.dataset.calendarTaskId);if(current){setCalendarRepeatDone(current,key,check.checked);changed(null,false);refreshCalendarViews(w,key);}};return {row,check,text,mark,time,options};}
+  check.onchange=()=>{const current=calendarTaskFor(w,key,row.dataset.calendarTaskId);if(current){if(check.checked&&taskReminder(w,key,current))saveTaskReminder(w,key,current,null,false);setCalendarRepeatDone(current,key,check.checked);changed(null,false);refreshCalendarViews(w,key);}};return {row,check,text,mark,time,options};}
  function reconcile(root,rows,map,make,update){const ids=new Set(rows.map(t=>calendarBlockId(t)));for(const [id,entry] of map)if(!ids.has(id)){entry.row.remove();map.delete(id);}let cursor=root.firstChild;for(const task of rows){const id=calendarBlockId(task);let entry=map.get(id);if(!entry){entry=make(task);map.set(id,entry);}if(entry.row!==cursor)root.insertBefore(entry.row,cursor);cursor=entry.row.nextSibling;const reminder=taskReminder(w,key,task),signature=JSON.stringify([task.text,task.depth,task.done,task.timeBlock,task.color,reminder,task.rule&&calendarRepeatLabel(task.rule)]);if(signature!==entry.signature){paintTaskColor(entry.row,task);update(entry,task);entry.signature=signature;}}}
  function sync(){
   const last=tasks.at(-1);
