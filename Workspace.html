@@ -24186,8 +24186,7 @@ function renderBreadcrumbs(el,n){
  const stamp=JSON.stringify([n.id,n.title,folders.map(folder=>[folder.id,folder.name])]);if(nav?.dataset.stamp===stamp)return;
  if(!nav){nav=document.createElement('nav');nav.className='workspace-breadcrumb';nav.setAttribute('aria-label','File location');top.insertBefore(nav,$('.flex',top));}
  nav.dataset.stamp=stamp;nav.replaceChildren();
- const rows=[{id:null,name:'Files'},...folders];
- for(const folder of rows){const button=document.createElement('button');button.type='button';button.textContent=folder.name;button.onclick=()=>revealBreadcrumbFolder(folder.id);nav.append(button);const separator=document.createElement('span');separator.className='crumb-separator';separator.textContent='/';separator.setAttribute('aria-hidden','true');nav.append(separator);}
+ for(const folder of folders){const button=document.createElement('button');button.type='button';button.textContent=folder.name;button.onclick=()=>revealBreadcrumbFolder(folder.id);nav.append(button);const separator=document.createElement('span');separator.className='crumb-separator';separator.textContent='/';separator.setAttribute('aria-hidden','true');nav.append(separator);}
  const file=document.createElement('button');file.type='button';file.textContent=n.title||'New Note';file.setAttribute('aria-current','page');file.setAttribute('aria-haspopup','menu');file.onclick=()=>{const w=workspace(),p=Number(el.dataset.pane),siblings=(workspaceIndex(w).notesByFolder.get(n.folder||null)||[]).filter(item=>!item.deleted&&!folderInTrash(item.folder,w)).map(item=>({kind:'note',item})).sort(treeEntryCompare);menuAt([{label:'Files in this folder'},...siblings.map(({item})=>({text:(item.title||'New Note')+(item.id===n.id?' (current)':''),disabled:item.id===n.id,run:()=>openNote(item.id,p,{local:true})})), '-',{text:'Reveal folder in sidebar',run:()=>revealBreadcrumbFolder(n.folder)}],file);};nav.append(file);
 }
 

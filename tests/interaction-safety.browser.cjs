@@ -1625,19 +1625,18 @@ test('chevron and sidebar options are visible and their menus open on direct hov
 });
 
 
-test('note breadcrumb Files and New Note labels show no tooltip',async t=>{
+test('note breadcrumb omits Files and New Note label shows no tooltip',async t=>{
   const page=await open(t,{viewport:{width:1280,height:800}});
   await page.evaluate(()=>newNote());
   const nav=page.locator('.pane.focused .workspace-breadcrumb');
   await nav.waitFor();
-  const attributes=await nav.evaluate(el=>({title:el.getAttribute('title'),buttons:[...el.querySelectorAll('button')].map(button=>button.getAttribute('title'))}));
+  const attributes=await nav.evaluate(el=>({title:el.getAttribute('title'),buttons:[...el.querySelectorAll('button')].map(button=>button.getAttribute('title')),labels:[...el.querySelectorAll('button')].map(button=>button.textContent)}));
   assert.equal(attributes.title,null,'the breadcrumb path itself has no title tooltip');
-  assert.deepEqual(attributes.buttons,[null,null],'Files and the current note name carry no title tooltips');
-  for(const label of ['Files','New Note']){
-    await nav.getByRole('button',{name:label,exact:true}).hover();
-    await page.waitForTimeout(180);
-    assert.equal(await page.locator('.workspace-tooltip:not([hidden])').count(),0,'hovering '+label+' opens no tooltip');
-  }
+  assert.deepEqual(attributes.labels,['New Note'],'root note breadcrumb omits the redundant Files prefix');
+  assert.deepEqual(attributes.buttons,[null],'the current note name carries no title tooltip');
+  await nav.getByRole('button',{name:'New Note',exact:true}).hover();
+  await page.waitForTimeout(180);
+  assert.equal(await page.locator('.workspace-tooltip:not([hidden])').count(),0,'hovering New Note opens no tooltip');
 });
 
 test('new-tab plus and sidebar collapse and expand icons show no hover tooltip',async t=>{
