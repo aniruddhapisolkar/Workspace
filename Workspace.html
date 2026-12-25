@@ -26861,7 +26861,16 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
     picker.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closeActivePicker?.();dateBtn.focus({preventScroll:true});}else if(e.key==='Enter'&&validCalendarKey(picker.value)){e.preventDefault();if(placeInboxTask(w,task.id,picker.value))closeActivePicker?.();}};
     row.append(picker);document.addEventListener('pointerdown',outside,true);picker.focus();
    };
-   const del=calButton('',()=>confirmAction('Delete undated task?',task.text,()=>{const i=inboxTasks(w).indexOf(task);if(i>=0)inboxTasks(w).splice(i,1);changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);},'Delete'),'icon cal-inbox-delete');
+   const del=calButton('',()=>{
+    const listRef=inboxTasks(w),at=listRef.indexOf(task);if(at<0)return;
+    const removed=listRef.splice(at,1)[0];changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);
+    flash('Undated task deleted.',true);
+    $('#toast').append(calButton('Undo',()=>{
+     if(workspace()!==w||inboxTasks(w).some(item=>item.id===removed.id)){flash('Task already restored or workspace changed.');return;}
+     inboxTasks(w).splice(Math.min(at,inboxTasks(w).length),0,removed);changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);flash('Task restored.');
+    },'cal-move-undo'));
+    if(typeof dismissToast==='function')dismissToast(4000);
+   },'icon cal-inbox-delete');
    del.innerHTML=icon('trash');del.setAttribute('aria-label','Delete '+task.text);
    row.append(label,dateBtn,del);
    list.append(row);
@@ -26876,13 +26885,23 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
  $('form',panel).onsubmit=e=>{e.preventDefault();const input=$('input',panel),text=input.value.trim();if(!text)return;inboxTasks(w).push({id:uid(),text,done:false});input.value='';changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);input.focus();};draw();$('form input',panel).focus({preventScroll:true});
 }
 function moveTaskToInbox(w,key,task){
+ if(workspace()!==w)return;
  const tasks=calendarTasks(key,w),index=tasks.findIndex(t=>t.id===task.id);if(index<0)return;
- const end=calendarSubtreeEnd(tasks,index);
- const reviewed=JSON.stringify(tasks);
- const commit=()=>{
-  if(workspace()!==w||JSON.stringify(calendarTasks(key,w))!==reviewed){flash('Tasks changed. Reopen the task and try again.');return;}
-  const moving=tasks.splice(index,end-index);for(const t of moving)if(t.text.trim())inboxTasks(w).push({id:t.id,text:t.text,done:t.done,color:t.color});writeCalendarDay(key,tasks,w);changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Moved to Inbox.');};
- if(task.timeBlock||task.reminder||end-index>1)confirmAction('Move to Inbox?','The date, time block and reminder will be removed. Subtasks become individual undated tasks.',commit,'Move');else commit();
+ const end=calendarSubtreeEnd(tasks,index),beforeDay=structuredClone(w.calendar?.days?.[key]);
+ const moving=tasks.splice(index,end-index).filter(t=>t.text.trim());
+ const addedIds=new Set();
+ for(const t of moving){inboxTasks(w).push({id:t.id,text:t.text,done:t.done,color:t.color});addedIds.add(t.id);}
+ writeCalendarDay(key,tasks,w);
+ const afterDay=JSON.stringify(w.calendar?.days?.[key]);
+ changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);
+ flash(moving.length>1?'Moved task and '+(moving.length-1)+' step'+(moving.length>2?'s':'')+' to Inbox.':'Moved to Inbox.',true);
+ $('#toast').append(calButton('Undo',()=>{
+  if(workspace()!==w||JSON.stringify(w.calendar?.days?.[key])!==afterDay||[...addedIds].some(id=>!inboxTasks(w).some(item=>item.id===id))){flash('The affected tasks changed. Move not undone.');return;}
+  if(beforeDay)w.calendar.days[key]=beforeDay;else delete w.calendar.days[key];
+  const inbox=inboxTasks(w);for(let i=inbox.length-1;i>=0;i--)if(addedIds.has(inbox[i].id))inbox.splice(i,1);
+  changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Move undone.');
+ },'cal-move-undo'));
+ if(typeof dismissToast==='function')dismissToast(4000);
 }
 
 // Page bookmarks belong to the PDF asset, not the current split or viewer.
