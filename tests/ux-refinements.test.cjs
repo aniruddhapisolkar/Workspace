@@ -495,13 +495,6 @@ test('custom visual calendar start folds only unused early hours and preserves s
   assert.equal(ctx.calendarTimelineScale({start:480,end:1020},[],false,null).folded.length,0);
 });
 
-test('task splitting preserves duration, color, original reminder and subtasks', () => {
-  const key='2026-11-27',w={calendar:{days:{[key]:[{id:'a',text:'Study',depth:0,done:false,color:'blue',reminder:{at:123},timeBlock:{start:480,end:600}},{id:'child',text:'Review',depth:1},{id:'other',text:'Other',depth:0}]}}};
-  const ctx=vm.createContext({structuredClone,calendarManageSnapshot:w=>structuredClone(w.calendar),calendarTasks:(key,w)=>structuredClone(w.calendar.days[key]),validCalendarTimeBlock:r=>!!r&&r.start>=0&&r.end<=1440&&r.end>r.start,writeCalendarDay:(key,tasks,w)=>w.calendar.days[key]=tasks,calendarSubtreeEnd:(tasks,i)=>i+1+(tasks[i+1]?.depth>tasks[i].depth?1:0)});
-  vm.runInContext(section('function calendarSplitPlan(', 'function calendarSplitDialog('),ctx);
-  const plan=ctx.calendarSplitPlan(w,key,'a',540,'second'),rows=plan.after.days[key];assert.deepEqual(rows.map(row=>row.id),['a','child','second','other']);assert.deepEqual(plain(rows[0].timeBlock),{start:480,end:540});assert.deepEqual(plain(rows[2].timeBlock),{start:540,end:600});assert.equal(rows[2].color,'blue');assert.equal(rows[2].reminder,undefined);assert.equal(rows[0].reminder.at,123);assert.equal(w.calendar.days[key][0].timeBlock.end,600);assert.equal(ctx.calendarSplitPlan(w,key,'a',600,'second'),null);
-});
-
 test('subtask steps stay collapsed under their parent until expanded and report progress', () => {
   const ctx=vm.createContext({});
   vm.runInContext(section('function calendarSubtreeEnd(','function moveUnfinishedCalendarTasks('),ctx);
@@ -568,12 +561,6 @@ test('deleting a parent task takes its steps with it and undo restores both', ()
   assert.deepEqual(w.calendar.days[key].map(t=>t.id),['n']);
   toast.buttons.at(-1).run();
   assert.deepEqual(w.calendar.days[key].map(t=>t.id),['p','c1','c2','n']);
-});
-
-test('splitting a recurring block changes only its chosen occurrence', () => {
-  const key='2026-11-27',task={id:'r',text:'Repeat',depth:0,rule:{id:'r'},timeBlock:{start:480,end:600}},w={calendar:{repeats:[{id:'r',schedule:{start:480,end:600}}],days:{}}};
-  const ctx=vm.createContext({structuredClone,calendarManageSnapshot:w=>structuredClone(w.calendar),calendarTasks:()=>[],calendarTaskFor:()=>structuredClone(task),validCalendarTimeBlock:r=>!!r&&r.end>r.start,writeCalendarDay:(key,tasks,w)=>w.calendar.days[key]={tasks}});vm.runInContext(section('function calendarSplitPlan(', 'function calendarSplitDialog('),ctx);
-  const plan=ctx.calendarSplitPlan(w,key,'repeat:r',540,'new');assert.deepEqual(plain(plan.after.days[key].blocks['repeat:r']),{start:480,end:540});assert.deepEqual(plain(plan.after.days[key].tasks[0].timeBlock),{start:540,end:600});assert.deepEqual(plan.after.repeats,w.calendar.repeats);assert.deepEqual(w.calendar.days,{});
 });
 
 test('Canvas culls distant connections but keeps edges that cross the current viewport', () => {
