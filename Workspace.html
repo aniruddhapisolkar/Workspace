@@ -23627,10 +23627,60 @@ fileTreeSurface.addEventListener('dragleave',e=>{
 document.addEventListener('dragover',e=>{
  if(treeDragPointer&&!treeDragInside(e.clientX,e.clientY))stopTreeDragScroll();
 },true);
+function readDroppedEntry(entry,prefix=''){
+ if(!entry)return Promise.resolve([]);
+ const path=(prefix?prefix+'/':'')+entry.name;
+ if(entry.isFile)return new Promise(resolve=>{
+  entry.file(file=>{
+   try{Object.defineProperty(file,'relativePath',{value:path,configurable:true});}catch{}
+   resolve([file]);
+  },()=>resolve([]));
+ });
+ if(entry.isDirectory){
+  const reader=entry.createReader();
+  return new Promise(resolve=>{
+   const all=[];
+   const next=()=>{
+    reader.readEntries(async entries=>{
+     if(!entries.length){resolve(all);return;}
+     try{for(const child of entries)all.push(...await readDroppedEntry(child,path));}catch{}
+     next();
+    },()=>resolve(all));
+   };
+   next();
+  });
+ }
+ return Promise.resolve([]);
+}
+function readDroppedFiles(dataTransfer){
+ if(!dataTransfer)return null;
+ const fallback=[...(dataTransfer.files||[])];
+ const fileItems=[...(dataTransfer.items||[])].filter(item=>item.kind==='file');
+ const entries=fileItems.map(item=>{try{return {entry:item.webkitGetAsEntry?.()||null,item};}catch{return {entry:null,item};}});
+ const hasDirectory=entries.some(item=>item.entry?.isDirectory);
+ if(!fallback.length&&!entries.length)return null;
+ if(!hasDirectory&&fallback.length)return Promise.resolve(fallback);
+ const captured=entries.map(({entry,item})=>{
+  if(entry)return ()=>readDroppedEntry(entry);
+  let file=null;try{file=item.getAsFile?.()||null;}catch{}
+  return ()=>Promise.resolve(file?[file]:[]);
+ });
+ return (async()=>{
+  const files=[];
+  for(const load of captured)files.push(...await load());
+  return files.length||hasDirectory?files:fallback;
+ })();
+}
 fileTreeSurface.addEventListener('drop',async e=>{
  if(!treeAcceptsDrag(e))return;e.preventDefault();const folder=treeDropFolder(e.clientY);stopTreeDragScroll(folder,!trashMode&&!treeDragInvalid.has(folder));
- if(trashMode){flash(e.dataTransfer.files.length?'Restore folders before moving files into them.':'Drop on Files or Archive to restore there.');return;}
- if(e.dataTransfer.files.length){activeFolder=folder;if(folder)workspace().folders.find(f=>f.id===folder).closed=false;await importFiles([...e.dataTransfer.files],folder);return;}
+ const hasFiles=(e.dataTransfer?.files?.length||0)>0||[...(e.dataTransfer?.items||[])].some(item=>item.kind==='file');
+ if(trashMode){flash(hasFiles?'Restore folders before moving files into them.':'Drop on Files or Archive to restore there.');return;}
+ const dropped=readDroppedFiles(e.dataTransfer);
+ if(dropped){
+  const files=await dropped;
+  if(files.length){activeFolder=folder;if(folder)workspace().folders.find(f=>f.id===folder).closed=false;await importFiles(files,folder);}
+  return;
+ }
  let payload;try{payload=JSON.parse(e.dataTransfer.getData(treeDragType));}catch{return;}
  if(payload.folder&&folder&&descendants(payload.folder).has(folder))return;
  dragFolder=null;dragIds=[];treeDragInvalid=new Set();
