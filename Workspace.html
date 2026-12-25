@@ -891,10 +891,17 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .file-toolbar .file-page-count{padding:2px 4px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:inherit;cursor:pointer;min-height:0}
 .file-toolbar .file-page-count:hover:not(:disabled){background:var(--hover);color:var(--text)}
 .vault-health-dot{width:6px;height:6px;border-radius:999px;background:var(--danger);flex:none;margin-right:2px;opacity:.85}
-.vault-health-filter{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:4px 8px;margin-top:2px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:12px;text-align:left;cursor:pointer}
-.vault-health-filter:hover,.vault-health-filter.current{background:var(--hover);color:var(--text)}
+.vault-health-row{display:flex;align-items:center;gap:2px;margin-top:2px;border-radius:var(--radius-sm)}
+.vault-health-row:hover,.vault-health-row:has(.vault-health-filter.current){background:var(--hover)}
+.vault-health-filter{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:28px;padding:4px 8px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:12px;text-align:left;cursor:pointer}
+.vault-health-filter:hover,.vault-health-filter.current{background:transparent;color:var(--text)}
 .vault-health-filter .vault-health-count{margin-left:auto;color:var(--faint);font-variant-numeric:tabular-nums}
+.vault-health-dismiss{flex:none;height:24px;min-height:0;padding:0 7px;margin-right:2px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--faint);font-size:12px;opacity:0;transition:opacity var(--motion-fast) ease,color var(--motion-fast) ease,background-color var(--motion-fast) ease}
+.vault-health-row:hover .vault-health-dismiss,.vault-health-row:focus-within .vault-health-dismiss,.vault-health-row:has(.vault-health-filter.current) .vault-health-dismiss{opacity:1}
+.vault-health-dismiss:hover{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text)}
 .vault-health-note{font-size:12px;color:var(--danger);opacity:.9;white-space:nowrap}
+.vault-health-inline-dismiss{flex:none;height:24px;min-height:0;padding:0 8px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--faint);font-size:12px}
+.vault-health-inline-dismiss:hover{background:var(--hover);color:var(--text)}
 .cal-settings-dialog .dialog-header{gap:6px;margin-bottom:14px}
 .cal-settings-dialog .dialog-back{float:none;margin:0 0 0 -8px;width:28px;height:28px;display:grid;place-content:center;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--faint);flex:none;box-shadow:none;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 .cal-settings-dialog .dialog-back>svg{width:var(--compact-icon);height:var(--compact-icon)}
@@ -16110,13 +16117,35 @@ function passwordHealth(entries,now=Date.now()){
   return {entry,weak,reused:counts.get(p)>1,stale,unknown:!known,since,ageDays:known?Math.max(0,Math.floor((now-since)/dayMs)):null};
  });
 }
+function passwordIssueSignature(entry,reasons){
+ const input=String(entry.password||'');let hash=2166136261;
+ for(let i=0;i<input.length;i++){hash^=input.charCodeAt(i);hash=Math.imul(hash,16777619);}
+ return (hash>>>0).toString(36)+':'+[...reasons].sort().join(',');
+}
 function passwordIssueMap(entries,now=Date.now()){
  const map=new Map();
  for(const item of passwordHealth(entries,now)){
   const reasons=[item.weak&&'Weak',item.reused&&'Reused',item.stale&&'Stale'].filter(Boolean);
-  if(reasons.length)map.set(item.entry.id,reasons);
+  if(reasons.length&&item.entry.healthDismissed!==passwordIssueSignature(item.entry,reasons))map.set(item.entry.id,reasons);
  }
  return map;
+}
+function dismissPasswordIssues(w,entriesToDismiss,onDone){
+ const current=passwordIssueMap(passwordData(w).entries),prior=[];
+ for(const entry of entriesToDismiss){
+  const reasons=current.get(entry.id);if(!reasons?.length)continue;
+  prior.push([entry,entry.healthDismissed]);
+  entry.healthDismissed=passwordIssueSignature(entry,reasons);
+ }
+ if(!prior.length)return;
+ changed(null,false);persistSoon();onDone?.();
+ flash(prior.length===1?'Alert dismissed.':'Alerts dismissed.',true);
+ $('#toast').append(calButton('Undo',()=>{
+  if(workspace()!==w)return;
+  for(const [entry,prev] of prior){if(prev===undefined)delete entry.healthDismissed;else entry.healthDismissed=prev;}
+  changed(null,false);persistSoon();onDone?.();flash('Alerts restored.');
+ },'cal-move-undo'));
+ if(typeof dismissToast==='function')dismissToast(4000);
 }
 function mountPasswordManager(paneEl){
  const w=workspace(),data=passwordData(w),state=passwordView(w),shell=document.createElement('section');shell.className='vault-shell';shell.setAttribute('aria-label','Password manager');
@@ -16145,10 +16174,13 @@ function mountPasswordManager(paneEl){
   const root=document.createElement('div');root.className='vault-root'+(!state.trash&&!state.folder&&!state.healthOnly?' current':'');root.dataset.passwordRoot='';root.tabIndex=0;root.role='treeitem';root.innerHTML=icon('folderOpen')+'<span>All passwords</span>';root.onclick=()=>{state.trash=false;state.healthOnly=false;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;if(!activeEntries.some(e=>e.id===state.entry))state.entry=null;renderPasswordTree();renderPasswordDetail();};root.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();root.click();}};tree.append(root);
   const q=state.query.trim().toLocaleLowerCase(),sorted=items=>items.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));let shown=0;
   if(!state.trash&&issueMap.size){
+   const healthRow=document.createElement('div');healthRow.className='vault-health-row';
    const filterBtn=document.createElement('button');filterBtn.type='button';filterBtn.className='vault-health-filter'+(state.healthOnly?' current':'');filterBtn.setAttribute('aria-pressed',String(!!state.healthOnly));
    filterBtn.innerHTML='<span class="vault-health-dot" aria-hidden="true"></span><span>Needs attention</span><span class="vault-health-count">'+issueMap.size+'</span>';
    filterBtn.onclick=()=>{state.healthOnly=!state.healthOnly;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;renderPasswordTree();};
-   tree.append(filterBtn);
+   const dismissAll=document.createElement('button');dismissAll.type='button';dismissAll.className='vault-health-dismiss';dismissAll.textContent='Dismiss';dismissAll.setAttribute('aria-label','Dismiss all password alerts');
+   dismissAll.onclick=e=>{e.stopPropagation();dismissPasswordIssues(w,activeEntries.filter(entry=>issueMap.has(entry.id)),()=>{state.healthOnly=false;renderPasswordTree();renderPasswordDetail();});};
+   healthRow.append(filterBtn,dismissAll);tree.append(healthRow);
   }
   if(state.trash){
    if(trashedEntries.length){
@@ -16197,9 +16229,10 @@ function mountPasswordManager(paneEl){
    $('[data-vault-trash-action=delete]',top).onclick=()=>deletePasswordForever(entry,w);
   }else{
    const issues=passwordIssueMap(data.entries).get(entry.id);
-   top.innerHTML='<span class="vault-detail-path"></span>'+(issues?.length?'<span class="vault-health-note">'+esc(issues.join(' · '))+'</span>':'')+'<button type="button" class="icon" aria-label="Entry options" title="Entry options">'+icon('more')+'</button>';
+   top.innerHTML='<span class="vault-detail-path"></span>'+(issues?.length?'<span class="vault-health-note">'+esc(issues.join(' · '))+'</span><button type="button" class="vault-health-inline-dismiss">Dismiss</button>':'')+'<button type="button" class="icon" aria-label="Entry options" title="Entry options">'+icon('more')+'</button>';
    $('.vault-detail-path',top).textContent=passwordFolderPath(entry.folder,data)||'All passwords';
-   $('button',top).onclick=e=>passwordEntryMenu(entry,e);
+   $('.vault-health-inline-dismiss',top)?.addEventListener('click',()=>dismissPasswordIssues(w,[entry],()=>{renderPasswordTree();renderPasswordDetail();}));
+   $('button.icon',top).onclick=e=>passwordEntryMenu(entry,e);
   }
   detail.append(top);
   for(const [key,label]of passwordFields){
