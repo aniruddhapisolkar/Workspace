@@ -16410,6 +16410,7 @@ function refreshCalendarViews(w,key,except=null){
  refreshTodayAgenda();
 }
 function addCalendarRepeat(w,key,task=null,scope='series',onSaved=null){
+ key=validCalendarKey(key)?key:calendarState(w).date;
  const prior=task?.rule||null;
  const presets=Object.entries(repeatLabels).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
  const weekdays=repeatDayNames.map((day,index)=>`<label><input type="checkbox" name="weekday" value="${index}" aria-label="${day}"><span aria-hidden="true">${day.slice(0,3)}</span></label>`).join('');
@@ -26733,8 +26734,8 @@ function repeatTimeBlock(w,key,rule){
 function repeatScheduleFields(schedule,priorBlock){
  schedule=cleanRepeatSchedule(schedule)||(validCalendarTimeBlock(priorBlock)?{mode:'same',range:priorBlock}:null);
  const mode=schedule?.mode||'flexible',range=schedule?.range||{start:workingHours().start,end:Math.min(1440,workingHours().start+60)};
- const time=(prefix,r)=>'<input type="time" name="'+prefix+'-time" aria-label="Start time" step="60" value="'+(r?calendarTimeLabel(r.start):'')+'"><input type="number" name="'+prefix+'-duration" aria-label="Duration in minutes" min="1" max="1440" step="1" value="'+(r?r.end-r.start:60)+'">';
- return '<details class="quiet-details repeat-time-details" '+(schedule?'open':'')+'><summary>Time of day'+(schedule?' · Scheduled':' (optional)')+'</summary><label for="repeat-time-mode">Schedule occurrences</label><select id="repeat-time-mode" name="time-mode"><option value="flexible" '+(mode==='flexible'?'selected':'')+'>Flexible · no fixed time</option><option value="same" '+(mode==='same'?'selected':'')+'>Same time every occurrence</option><option value="weekday" '+(mode==='weekday'?'selected':'')+'>Different times by weekday</option></select><div class="quiet-repeat-times"><div class="time-row" data-repeat-time-row="same"><span>Start / min</span>'+time('same',range)+'</div>'+repeatDayNames.map((name,i)=>'<div class="time-row" data-repeat-time-row="'+i+'"><span>'+name.slice(0,3)+'</span>'+time('day-'+i,schedule?.days?.[i]||null)+'</div>').join('')+'</div><p class="quiet-context">Leave a weekday time blank for flexibility. Changing one calendar block never changes the series.</p></details>';
+ const time=(prefix,r,cleared=false)=>'<input type="time" name="'+prefix+'-time" aria-label="Start time" step="60" value="'+(r?calendarTimeLabel(r.start):'')+'"'+(cleared?' data-user-cleared="1"':'')+'><input type="number" name="'+prefix+'-duration" aria-label="Duration in minutes" min="1" max="1440" step="1" value="'+(r?r.end-r.start:60)+'">';
+ return '<div class="repeat-time-details"><label for="repeat-time-mode">Time of day</label><select id="repeat-time-mode" name="time-mode"><option value="flexible" '+(mode==='flexible'?'selected':'')+'>Flexible · no fixed time</option><option value="same" '+(mode==='same'?'selected':'')+'>Same time every occurrence</option><option value="weekday" '+(mode==='weekday'?'selected':'')+'>Different times by weekday</option></select><div class="quiet-repeat-times"><div class="time-row" data-repeat-time-row="same"><span>Start / min</span>'+time('same',range)+'</div>'+repeatDayNames.map((name,i)=>'<div class="time-row" data-repeat-time-row="'+i+'"><span>'+name.slice(0,3)+'</span>'+time('day-'+i,schedule?.days?.[i]||null,mode==='weekday'&&!schedule?.days?.[i])+'</div>').join('')+'</div></div>';
 }
 function repeatWeekdays(rule){
  if(!rule)return [0,1,2,3,4,5,6];
@@ -26745,14 +26746,21 @@ function repeatWeekdays(rule){
 }
 function updateRepeatScheduleFields(form,rule){
  const mode=$('#repeat-time-mode',form)?.value;if(!mode)return;
- const days=repeatWeekdays(rule);
+ const days=repeatWeekdays(rule),sameTime=$('[name="same-time"]',form)?.value||'',sameDur=$('[name="same-duration"]',form)?.value||'60';
  for(const row of $$('[data-repeat-time-row]',form)){
   const key=row.dataset.repeatTimeRow,show=key==='same'?mode==='same':mode==='weekday'&&days.includes(+key);
   row.hidden=!show;for(const input of $$('input',row))input.disabled=!show;
+  if(show&&key!=='same'&&sameTime){
+   const t=$('[name="day-'+key+'-time"]',row),d=$('[name="day-'+key+'-duration"]',row);
+   if(t&&!t.value&&!t.dataset.userCleared){t.value=sameTime;if(d)d.value=sameDur;}
+  }
  }
 }
 function wireRepeatScheduleFields(form){
  const mode=$('#repeat-time-mode',form);mode?.addEventListener('change',()=>form.dispatchEvent(new Event('input',{bubbles:true})));
+ for(const input of $$('[data-repeat-time-row] input[type=time]',form)){
+  if(input.name!=='same-time')input.addEventListener('input',()=>{if(!input.value)input.dataset.userCleared='1';else delete input.dataset.userCleared;});
+ }
 }
 function readRepeatSchedule(data){
  const mode=data.get('time-mode');
