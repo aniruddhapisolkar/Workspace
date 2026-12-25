@@ -16387,7 +16387,7 @@ function calendarAgendaDay(key,w,isToday=false){
  return {key,tasks,rows};
 }
 function canDeleteAllTodayTasks(key,tasks){
- return key===calendarKey()&&tasks.length>0&&tasks.every(task=>task.done);
+ return Array.isArray(tasks)&&key===calendarKey()&&tasks.length>0&&tasks.every(task=>task?.done===true);
 }
 function calendarDeleteAllButton(run){
  const button=calButton('',run,'icon danger cal-delete-all');
