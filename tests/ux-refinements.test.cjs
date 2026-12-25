@@ -1784,12 +1784,12 @@ test('routine imports skip review, while conflicts, encrypted files and backups 
   const dupPlan=await review([dupA,dupB]).promise;
   assert.equal(dialogs.length,0,'duplicate names within one import should auto-rename without a modal');
   assert.equal(dupPlan.get(dupB).action,'rename');
-  // Encrypted files and workspace backups always keep review.
+  // Encrypted files and workspace backups also proceed immediately without a review dialog.
   for(const [name,format] of [['Secret.notespace','workspace-encrypted'],['Backup.notespace','workspace-notes']]){
     existing=[];dialogs=[];
-    const special={name,text:JSON.stringify({format})},specialReview=review([special]);await specialReview.opened;
-    assert.equal(dialogs.length,1,format+' should be reviewed');
-    dialogs[0].submit();const specialPlan=await specialReview.promise;
+    const special={name,text:JSON.stringify({format})},specialPlan=await review([special]).promise;
+    assert.equal(dialogs.length,0,format+' should not open a review dialog');
+    assert.equal(specialPlan.get(special).action,'keep');
     assert.equal(specialPlan.get(special).separate,true);
   }
 });

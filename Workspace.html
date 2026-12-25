@@ -26987,7 +26987,7 @@ function pdfBookmarksDialog(asset,page,count,goTo,labels,labelStart){
  }draw();
 }
 
-// Routine imports skip review. Review is kept only for name conflicts, encrypted files and separately-handled backups/data.
+// Skip import review dialogs entirely; name conflicts auto-rename and backups/encrypted files proceed directly.
 async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaultCreationFolder(w)){
  const plan=new Map();plan.replacements=[];
  const names=new Map(),ambiguous=new Set();
@@ -26996,7 +26996,7 @@ async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaul
   if(names.has(key))ambiguous.add(key);
   names.set(key,n);
  }
- const rows=[],claimed=new Set();
+ const claimed=new Set();
  for(const f of files){
   const path=pathOf(f),ext=f.name.split('.').pop().toLowerCase(),folder=importDestinationPath(path,w,folderBase);
   let title=f.name.replace(/\.[^.]+$/,''),separate=false,opaque=false;
@@ -27007,30 +27007,12 @@ async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaul
     const data=JSON.parse(await readImportText(f));if(['workspace-note','workspace-canvas'].includes(data.format))title=data.note?.title||title;else{separate=true;opaque=data.format==='workspace-encrypted';}
    }
   }catch{}
- const key=(folder+'\0'+title).toLowerCase(),existing=separate?null:names.get(key),duplicate=claimed.has(key)&&!separate;
- const item={action:(existing||duplicate)?'rename':'keep',title,folder,existing,duplicate,separate,opaque};
- if(existing||duplicate)plan.autoRenamed=(plan.autoRenamed||0)+1;
- if(existing){item.reviewedUpdate=existing.updated;item.ambiguous=ambiguous.has(key);}plan.set(f,item);rows.push([f,item]);if(!separate)claimed.add(key);
+  const key=(folder+'\0'+title).toLowerCase(),existing=separate?null:names.get(key),duplicate=claimed.has(key)&&!separate;
+  const item={action:(existing||duplicate)?'rename':'keep',title,folder,existing,duplicate,separate,opaque};
+  if(existing||duplicate)plan.autoRenamed=(plan.autoRenamed||0)+1;
+  if(existing){item.reviewedUpdate=existing.updated;item.ambiguous=ambiguous.has(key);}plan.set(f,item);if(!separate)claimed.add(key);
  }
- const needsReview=rows.filter(([,item])=>item.separate);
- if(!needsReview.length)return plan;
- return new Promise(resolve=>{
-  const d=showDialog('Review import','<p class="quiet-context">'+needsReview.length+' of '+files.length+' file'+(files.length===1?'':'s')+' need review · '+(files.length-needsReview.length)+' will import as-is.</p><div class="quiet-import-list"></div><p class="quiet-context">Rename is the default for conflicts. Replace keeps the existing file identity and places a recoverable copy in Trash. Workspace backups open separately; encrypted files are kept separately by default.</p>',()=>{
-   finished=true;d.close();resolve(plan);
-  },'Import','quiet-action-dialog');
-  let finished=false;const closed=()=>{if(d.open)return;d.removeEventListener('close',closed);if(!finished)resolve(null);};d.addEventListener('close',closed);
-  const list=$('.quiet-import-list',d);
-  for(const [f,item]of needsReview){
-   const row=calElement('div','quiet-import-row'),label=calElement('div','',item.title);
-   label.append(calElement('small','',item.separate?(item.opaque?'Encrypted file · review after unlock':'Workspace / portable data'):item.folder||'Workspace root'));
-   if(item.existing||item.duplicate)label.append(calElement('small','','Name already exists'+(item.duplicate?' in this selection':'')));
-   const choice=calElement('select');choice.setAttribute('aria-label','Import action for '+f.name);
-   if(item.existing||item.duplicate){choice.append(new Option('Rename','rename'),new Option('Keep both','keep'));item.action='rename';}else choice.append(new Option('Import','keep'));choice.append(new Option('Skip','skip'));
-   if(item.existing&&!item.duplicate&&!item.ambiguous)choice.append(new Option('Replace','replace'));
-   choice.onchange=()=>{item.action=choice.value;item.replace=choice.value==='replace'?item.existing:null;};
-   row.append(label,choice);list.append(row);
-  }
- });
+ return plan;
 }
 async function commitReviewedImport(w,n,file,plan){
  const item=plan.get(file),old=item?.replace;
