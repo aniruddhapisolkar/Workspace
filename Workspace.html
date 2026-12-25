@@ -25298,9 +25298,7 @@ function calendarOverdueDisclosure(w,key,openDate){
 }
 function mountCalendarDay(w,key,body,paneEl,openDate){
  const day=calElement('section','cal-day'),bar=calElement('div','cal-day-caption'),counter=calElement('span','cal-task-count'),tools=calElement('div','cal-day-actions'),list=calElement('div','cal-task-list'),repeating=calElement('div','cal-repeat-list');
- const details=calButton('Details…',()=>calendarTaskEditor(w,key),'cal-add-task');
- details.title='New task with time, steps or a reminder';
- details.setAttribute('aria-label',details.title);
+ const details=calButton('Details',()=>calendarTaskEditor(w,key),'cal-add-task');
  const move=calButton('Move unfinished…',()=>calendarMoveDialog(w,key),'cal-add-task');
  const deleteAll=calendarDeleteAllButton(()=>{
   if(deleteAllTodayTasks(w,key))select(tasks.length-1,0);

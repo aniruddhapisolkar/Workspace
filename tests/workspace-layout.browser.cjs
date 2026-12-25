@@ -223,7 +223,7 @@ async function checkCalendarTaskEditor(browser) {
     await page.waitForFunction(() => typeof workspace === 'function' && !!workspace());
     await page.evaluate(() => openCalendar());
     const dialog = page.locator('#dialog');
-    const openNew = () => page.locator('.cal-day-actions').getByRole('button', { name: 'New task with time, steps or a reminder',exact:true }).click();
+    const openNew = () => page.locator('.cal-day-actions').getByRole('button', { name: 'Details',exact:true }).click();
     const save = () => dialog.locator('button[type=submit]').click();
     const rows = () => page.evaluate(() => calendarTasks(calendarState().date, workspace()));
 

@@ -603,7 +603,7 @@ test('day checklist creates tasks without a dialog and retains the detailed form
   assert.equal(await input.getAttribute('placeholder'),'Type another task…');
   assert.equal(await page.evaluate(()=>calendarTasks('2028-09-12')[0].text),'Buy paper');
   assert.equal(await page.locator('#dialog[open]').count(),0);
-  await page.locator('.cal-day-actions').getByRole('button',{name:'New task with time, steps or a reminder',exact:true}).click();
+  await page.locator('.cal-day-actions').getByRole('button',{name:'Details',exact:true}).click();
   assert.ok(await page.locator('#task-editor-name').isVisible());
 });
 
