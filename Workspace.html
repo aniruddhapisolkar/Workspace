@@ -21347,8 +21347,14 @@ function documentMenu(anchor,index,options){
  menuAt([{label:'Document'},...tools,...(tools.length?['-',{label:'Files'}]:[]),...fileActionItems(n,[n.id],'editor')],anchor,null,options);
 }
 const hoverWidgetOpenDelay=350,hoverWidgetCloseDelay=200;
-let paneHoverCloseTimer=0;
+let paneHoverOpenTimer=0,paneHoverPendingButton=null,paneHoverCloseTimer=0;
 let outgoingPaneMenu=null;
+function cancelPaneToolbarOpen(){
+ if(!paneHoverOpenTimer&&!paneHoverPendingButton)return;
+ clearTimeout(paneHoverOpenTimer);
+ paneHoverOpenTimer=0;
+ paneHoverPendingButton=null;
+}
 function cancelPaneToolbarClose(){
  if(!paneHoverCloseTimer)return;
  clearTimeout(paneHoverCloseTimer);
@@ -21357,12 +21363,14 @@ function cancelPaneToolbarClose(){
  currentMenuButton?.removeAttribute('data-pane-menu-closing');
 }
 function resetPaneToolbarHover(){
+ cancelPaneToolbarOpen();
  cancelPaneToolbarClose();
  if(!currentMenuButton?.matches('[data-pane-hover-menu]'))return;
  currentMenuButton.removeAttribute('data-pane-menu-closing');
  currentMenuButton.setAttribute('aria-expanded','false');
 }
 function showPaneToolbarMenu(button,{hover=false,focus=true,enterOpacity}={}){
+ cancelPaneToolbarOpen();
  if(button.id==='files-menu-btn'){filesMenu(button,{hover,focus,enterOpacity});return;}
  const index=Number(button.dataset.pane);
  const options={hover,focus,enterOpacity,activatePane:()=>{if(currentPane!==index)focusPane(index);}};
@@ -21456,20 +21464,30 @@ document.addEventListener('pointerover',event=>{
  if(type==='touch'||event.buttons||$('#dialog').open)return;
  const button=event.target.closest('[data-pane-hover-menu]');
  if(!button||button.contains(event.relatedTarget))return;
- if(currentMenuButton===button){cancelPaneToolbarClose();return;}
- switchPaneToolbarMenu(button);
+ if(currentMenuButton===button){cancelPaneToolbarOpen();cancelPaneToolbarClose();return;}
+ if(isPaneToolbarHoverOpen()&&currentMenuButton.parentElement===button.parentElement){cancelPaneToolbarOpen();switchPaneToolbarMenu(button);return;}
+ cancelPaneToolbarOpen();
+ paneHoverPendingButton=button;
+ paneHoverOpenTimer=setTimeout(()=>{
+  paneHoverOpenTimer=0;
+  paneHoverPendingButton=null;
+  if($('#dialog').open||!button.isConnected||!button.matches(':hover'))return;
+  switchPaneToolbarMenu(button);
+ },hoverWidgetOpenDelay);
 });
 document.addEventListener('pointerout',event=>{
- if(event.pointerType==='touch'||!isPaneToolbarHoverOpen())return;
+ if(event.pointerType==='touch')return;
+ if(paneHoverPendingButton?.contains(event.target)&&!paneHoverPendingButton.contains(event.relatedTarget))cancelPaneToolbarOpen();
+ if(!isPaneToolbarHoverOpen())return;
  const button=currentMenuButton,menu=$('#menu');
  if(!button.contains(event.target)&&!menu.contains(event.target))return;
  if(button.contains(event.relatedTarget)||menu.contains(event.relatedTarget))return;
  closePaneToolbarHoverSoon();
 });
 $('#menu').addEventListener('pointerenter',event=>{
- if(event.pointerType!=='touch'&&isPaneToolbarHoverOpen())cancelPaneToolbarClose();
+ if(event.pointerType!=='touch'&&isPaneToolbarHoverOpen()){cancelPaneToolbarOpen();cancelPaneToolbarClose();}
 });
-window.addEventListener('blur',()=>{if(isPaneToolbarHoverOpen())closeMenu();});
+window.addEventListener('blur',()=>{cancelPaneToolbarOpen();if(isPaneToolbarHoverOpen())closeMenu();});
 document.addEventListener('keydown',event=>{
  const button=event.target.closest('[data-pane-hover-menu]');
  if(!button||!['ArrowDown','ArrowUp'].includes(event.key)||event.isComposing)return;
