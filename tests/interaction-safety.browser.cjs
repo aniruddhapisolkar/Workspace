@@ -582,7 +582,7 @@ test('day checklist creates tasks without a dialog and retains the detailed form
   const page=await open(t);
   await page.evaluate(()=>{
     const host=document.createElement('div');
-    host.style.cssText='position:fixed;inset:0;z-index:60;background:white';document.body.append(host);
+    host.style.cssText='position:fixed;inset:0;z-index:40;background:white';document.body.append(host);
     mountCalendarDay(workspace(),'2028-09-12',host,document.querySelector('.pane'),()=>{});
   });
   const input=page.getByRole('textbox',{name:'New task',exact:true});
@@ -611,14 +611,15 @@ test('step completion refreshes its parent and reminder bell opens the correct e
   const page=await open(t);
   await page.evaluate(()=>{
     const w=workspace(),key='2029-07-10',host=document.createElement('div');
-    host.style.cssText='position:fixed;inset:0;z-index:60;background:white';document.body.append(host);
+    host.style.cssText='position:fixed;inset:0;z-index:40;background:white';document.body.append(host);
     writeCalendarDay(key,[{id:'p',depth:0,text:'Work',reminder:{at:Date.now()+3600000}},{id:'c',depth:1,text:'Step'}],w);
     mountCalendarDay(w,key,host,document.querySelector('.pane'),()=>{});
   });
   const steps=page.locator('.cal-step-toggle').first();
   await steps.click();await page.locator('.cal-task-step input[type=checkbox]').click();
   assert.equal(await steps.textContent(),'1/1');
-  await page.locator('.cal-direct-reminder').first().click();
+  await page.locator('.cal-task-options.has-reminder').first().click();
+  await page.getByRole('menuitem',{name:'Edit reminder…',exact:true}).click();
   assert.ok(await page.locator('#reminder-at').isVisible());
 });
 
