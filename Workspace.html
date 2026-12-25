@@ -937,8 +937,8 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-setting-error,.cal-move-error{font-size:12px;color:var(--danger);margin:0}.cal-setting-error:empty,.cal-move-error:empty{display:none}
 .cal-form-options{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.cal-form-options button{font-size:12px;color:var(--muted)}
 .cal-task-editor .cal-task-field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;color:var(--muted);font-size:12px;flex-wrap:wrap}
-.cal-task-editor .cal-task-field button,.cal-task-editor .cal-task-advanced button{font-size:12px;color:var(--text);padding:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm)}
-.cal-task-editor .cal-task-field button:hover,.cal-task-editor .cal-task-advanced button:hover{background:var(--hover)}
+.cal-task-editor .cal-task-field button:not(.tab-group-color),.cal-task-editor .cal-task-advanced button{font-size:12px;color:var(--text);padding:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.cal-task-editor .cal-task-field button:not(.tab-group-color):hover,.cal-task-editor .cal-task-advanced button:hover{background:var(--hover)}
 .cal-task-editor .cal-task-advanced{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .cal-task-editor .cal-task-advanced button.danger{color:var(--danger)}
 .cal-task-editor .cal-editor-steps label{display:flex;align-items:baseline;gap:8px;margin:4px 0;overflow-wrap:anywhere}
@@ -24741,7 +24741,7 @@ function calendarTaskEditor(w,key,task=null,{focusTime=false,creationStart=null,
  const initialSteps=current&&!rule?(()=>{const rows=calendarTasks(key,w);return calendarStepChildren(rows,rows.findIndex(t=>t.id===current.id)).rows.filter(t=>t.text.trim());})():[];
  let selectedColor=initialColor;
  const checked=b=>b?' checked':'',option=(value,label)=>'<option value="'+value+'">'+label+'</option>';
- const pickSelect=existing.length?'<label for="task-editor-existing">Task</label><select id="task-editor-existing" name="existing"><option value="">New task</option>'+existing.map(t=>'<option value="'+esc(calendarBlockId(t))+'">'+esc(t.text)+'</option>').join('')+'</select>':'';
+ const pickSelect=existing.length?'<label for="task-editor-existing">Existing task</label><select id="task-editor-existing" name="existing"><option value="">New task</option>'+existing.map(t=>'<option value="'+esc(calendarBlockId(t))+'">'+esc(t.text)+'</option>').join('')+'</select>':'';
  const d=showDialog(current?'Edit task':pickExisting?'Schedule task':'New task',
   pickSelect+
   '<label for="task-editor-name">Task</label><input name="text" id="task-editor-name" maxlength="2000" value="'+esc(current?.text||'')+'" placeholder="'+esc(current?'Task name':quickTaskPlaceholder)+'" required>'+
