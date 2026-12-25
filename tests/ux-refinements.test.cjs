@@ -1075,8 +1075,8 @@ test('superscript/subscript render and preserve normal nested inline formatting'
   assert.equal(ctx.paintNoteHighlightPieces(existing,6,8,'',true).source,'H23O');
 });
 
-test('batch time shift is atomic, respects locked blocks, and preserves recurrence and spacing', () => {
-  const w={calendar:{days:{'2026-11-27':{tasks:[{id:'a',text:'A',timeBlock:{start:540,end:600}},{id:'b',text:'B',timeBlock:{start:660,end:690}},{id:'c',text:'C',timeBlock:{start:720,end:780,locked:true}}],blocks:{},reminders:{a:{at:123}}}},repeats:[{id:'r',schedule:'unchanged'}]}};
+test('batch time shift is atomic and preserves recurrence and spacing', () => {
+  const w={calendar:{days:{'2026-11-27':{tasks:[{id:'a',text:'A',timeBlock:{start:540,end:600}},{id:'b',text:'B',timeBlock:{start:660,end:690}},{id:'c',text:'C',timeBlock:{start:720,end:780}}],blocks:{},reminders:{a:{at:123}}}},repeats:[{id:'r',schedule:'unchanged'}]}};
   const date='2026-11-27',copy=structuredClone(w);
   const ctx=vm.createContext({structuredClone,calendarManageSnapshot:w=>structuredClone(w.calendar),calendarManageRowId:(key,t)=>JSON.stringify([key,t.id]),calendarBlockId:t=>t.rule?'repeat:'+t.id:t.id,validCalendarTimeBlock:r=>!!r&&Number.isInteger(r.start)&&Number.isInteger(r.end)&&r.start>=0&&r.end<=1440&&r.end>r.start,calendarTasks:(key,w)=>structuredClone(w.calendar.days[key]?.tasks||[]),writeCalendarDay:(key,tasks,w)=>{w.calendar.days[key].tasks=tasks;},calendarTimeTasks:(key,w)=>[...(w.calendar.days[key]?.tasks||[]),{id:'r',text:'Repeat',rule:{id:'r'},timeBlock:w.calendar.days[key]?.blocks['repeat:r']||{start:900,end:930}}],calendarTaskFor:(keyW,key,id)=>[...(keyW.calendar.days[key]?.tasks||[]),{id:'r',text:'Repeat',rule:{id:'r'},timeBlock:keyW.calendar.days[key]?.blocks['repeat:r']||{start:900,end:930}}].find(t=>(t.rule?'repeat:'+t.id:t.id)===id)});
   vm.runInContext(section('function calendarShiftPlan(', 'function calendarShiftDialog('),ctx);
@@ -1088,7 +1088,6 @@ test('batch time shift is atomic, respects locked blocks, and preserves recurren
   assert.equal(plan.after.days[date].blocks['repeat:r'].start,960);
   assert.equal(plan.after.repeats[0].schedule,'unchanged');assert.equal(plan.after.days[date].reminders.a.at,123);
   assert.ok(plan.conflicts>0);assert.deepEqual(w,copy);
-  assert.ok(ctx.calendarShiftPlan(w,[{key:date,id:'c'}],60).error);
   assert.ok(ctx.calendarShiftPlan(w,selected,-600).error);
   assert.equal(ctx.calendarShiftPlan(w,selected,60,true).rows.length,3);assert.deepEqual(w,copy);
 });
@@ -1225,7 +1224,7 @@ test('the shared calendar editor preserves saved metadata, nested steps, and rec
     section('function calendarEditorTimeMode(', 'function calendarTaskEditor(')
   ].join('\n'),ctx);
   const oldReminder={at:1800000000000,firedAt:1800000000001};
-  const block={start:480,end:540,locked:true};
+  const block={start:480,end:540};
   ctx.writeCalendarDay(key,[{id:'p',text:'Study',depth:0,done:false,timeBlock:block,reminder:oldReminder,color:'#B4D3F7'},{id:'c',text:'Read',depth:1,done:false},{id:'g',text:'Proof',depth:2,done:false},{id:'s',text:'Sibling',depth:0,done:false}],w);
   const task=id=>ctx.calendarTaskFor(w,key,id);
   const original=plain(w.calendar);ctx.calendarApplyTaskEditor(w,key,task('p'),{});

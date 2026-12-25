@@ -248,14 +248,11 @@ async function checkCalendarTaskEditor(browser) {
     assert.ok(parent.color && parent.reminder.at > Date.now());
     assert.deepEqual([step.text, step.depth], ['Solve problems', 1]);
 
-    await page.getByRole('button', { name: 'Task actions for Study physics' }).click();
-    await page.getByRole('menuitem', { name: 'More actions…' }).click();
-    await page.getByRole('menuitem', { name: 'Lock against dragging' }).click();
     await page.getByRole('button', { name: 'Edit time block for Study physics' }).click();
     await dialog.locator('[name=duration]').fill('60');
     await save();
     [parent] = await rows();
-    assert.deepEqual(parent.timeBlock, { start: 480, end: 540, locked: true });
+    assert.deepEqual(parent.timeBlock, { start: 480, end: 540 });
     assert.ok(parent.reminder && parent.color);
 
     await page.getByRole('button', { name: 'Edit time block for Study physics' }).click();
