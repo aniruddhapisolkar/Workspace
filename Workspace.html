@@ -24702,30 +24702,43 @@ function calendarApplyTaskEditor(w,key,live,patch){
  if(has('reminder')||activeTaskReminder)checkTaskReminders();
  return saved&&calendarTaskFor(w,key,targetId);
 }
-function calendarTaskEditor(w,key,task=null,{focusTime=false,creationStart=null}={}){
- const id=task&&calendarBlockId(task),current=id&&calendarTaskFor(w,key,id);
+function calendarTaskEditor(w,key,task=null,{focusTime=false,creationStart=null,pickExisting=false}={}){
+ let id=task&&calendarBlockId(task),current=id&&calendarTaskFor(w,key,id);
  if(id&&!current||workspace()!==w)return;
  if(current?.depth>0)return;
+ const existing=!current&&pickExisting?calendarTimeTasks(key,w).filter(item=>!(item.depth>0)&&!validCalendarTimeBlock(item.timeBlock)):[];
  const rule=current?.rule,block=current?.timeBlock,initialMode=calendarEditorTimeMode(w,key,current),initialReminder=current&&taskReminder(w,key,current);
  const initialColor=current?.color||'',start=block?.start??creationStart??workingHours().start,duration=block?block.end-block.start:Math.min(60,1440-start);
  const initialSteps=current&&!rule?(()=>{const rows=calendarTasks(key,w);return calendarStepChildren(rows,rows.findIndex(t=>t.id===current.id)).rows.filter(t=>t.text.trim());})():[];
  let selectedColor=initialColor;
  const checked=b=>b?' checked':'',option=(value,label)=>'<option value="'+value+'">'+label+'</option>';
- const d=showDialog(current?'Edit task':'New task',
+ const pickSelect=existing.length?'<label for="task-editor-existing">Task</label><select id="task-editor-existing" name="existing"><option value="">New task</option>'+existing.map(t=>'<option value="'+esc(calendarBlockId(t))+'">'+esc(t.text)+'</option>').join('')+'</select>':'';
+ const d=showDialog(current?'Edit task':pickExisting?'Schedule task':'New task',
+  pickSelect+
   '<label for="task-editor-name">Task</label><input name="text" id="task-editor-name" maxlength="2000" value="'+esc(current?.text||'')+'" placeholder="'+esc(current?'Task name':quickTaskPlaceholder)+'" required>'+
-  (current?'<div class="cal-task-field"><span>'+esc(calendarDate(key).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))+'</span><button type="button" data-task-move>Save, then move…</button></div>':'<label for="task-editor-date">Date</label><input type="date" name="date" id="task-editor-date" value="'+esc(key)+'" min="1000-01-01" max="9999-12-31" required>')+
-  (rule?'<p class="quiet-context">This date only · Name, time, completion and reminder. Color affects the whole series.</p>':'')+
+  (current?'<div class="cal-task-field"><span>'+esc(calendarDate(key).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))+'</span><button type="button" data-task-move>Move…</button></div>':'<label for="task-editor-date">Date</label><input type="date" name="date" id="task-editor-date" value="'+esc(key)+'" min="1000-01-01" max="9999-12-31" required>')+
+  (rule?'<p class="quiet-context">This date only · Color applies to the whole series.</p>':'')+
   '<label for="task-editor-time">Time</label><select name="timeMode" id="task-editor-time">'+(rule?option('inherit','Use series schedule'):'')+option('flexible','Any time')+option('scheduled','Scheduled time')+'</select><fieldset class="cal-form-pair cal-editor-time" style="border:0;padding:8px 0;margin:0;min-width:0"><label>Start<input type="time" name="start" step="60" value="'+calendarTimeLabel(start)+'" required></label><label>Minutes<input type="number" name="duration" min="1" max="1440" step="1" value="'+duration+'" required></label></fieldset><p class="cal-time-dialog-summary" aria-live="polite"></p>'+
   (block?'<div class="cal-form-options"><button type="button" data-editor-clear-time>Remove time block</button></div>':'')+
-  '<details class="quiet-details cal-task-details"'+(current&&!focusTime&&(rule||initialSteps.length||current.reminder||current.color)?' open':'')+'><summary>Task details'+(rule?' · Repeats':initialSteps.length?' · '+initialSteps.length+' steps':'')+'</summary>'+
-  '<div class="cal-form-options"><label><input type="checkbox" name="done"'+checked(current?.done)+'> Done</label></div>'+
-  '<div class="cal-task-field"><span>Repeat'+(rule?' · '+esc(calendarRepeatLabel(rule)):'')+'</span><button type="button" data-task-repeat>'+(current?'Save &amp; edit repeat…':'Add &amp; set repeat…')+'</button></div>'+
-  (!rule?'<details class="quiet-details"><summary>Steps'+(initialSteps.length?' · '+initialSteps.filter(t=>t.done).length+'/'+initialSteps.length:'')+'</summary><div class="cal-editor-steps"></div><button type="button" class="cal-add-task" data-add-editor-step>+ Add step</button></details>':'')+
-  '<details class="quiet-details"'+(initialReminder?' open':'')+'><summary>Reminder'+(initialReminder?' · '+esc(reminderLabel(initialReminder)):' (optional)')+'</summary><div class="cal-form-options"><label><input type="checkbox" name="remind"'+checked(initialReminder)+'> Remind me</label></div><fieldset class="cal-editor-reminder" style="border:0;padding:0;margin:0;min-width:0"><label>When<input type="datetime-local" name="reminderAt" required></label><div class="reminder-presets"><button type="button" data-editor-reminder="10">In 10 min</button><button type="button" data-editor-reminder="60">In 1 hour</button><button type="button" data-editor-reminder="tomorrow">Tomorrow</button></div><p class="reminder-hint">A quiet toast while Workspace is open. Missed reminders appear when you return.</p></fieldset></details>'+
-  '<details class="quiet-details"><summary>Color'+(rule?' · entire series':'')+'</summary><div class="calendar-color-field" aria-label="Task and time block color"></div></details></details>'+
-  (current?'<details class="quiet-details"><summary>More actions</summary><div class="cal-task-advanced"></div><p class="quiet-context">Actions save any edits before continuing.</p></details>':'')+
+  '<div class="cal-task-field"><span>Color'+(rule?' · series':'')+'</span><div class="calendar-color-field" aria-label="Task and time block color"></div></div>'+
+  '<div class="cal-form-options"><label><input type="checkbox" name="remind"'+checked(initialReminder)+'> Remind me</label>'+
+  '<label><input type="checkbox" name="done"'+checked(current?.done)+'> Done</label></div>'+
+  '<fieldset class="cal-editor-reminder" style="border:0;padding:0;margin:0;min-width:0"><label>When<input type="datetime-local" name="reminderAt" required></label><div class="reminder-presets"><button type="button" data-editor-reminder="10">In 10 min</button><button type="button" data-editor-reminder="60">In 1 hour</button><button type="button" data-editor-reminder="tomorrow">Tomorrow</button></div></fieldset>'+
+  (!rule?'<div class="cal-editor-steps-wrap"><div class="cal-editor-steps"></div><button type="button" class="cal-add-task" data-add-editor-step>+ Add step</button></div>':'')+
+  '<div class="cal-task-field"><span>Repeat'+(rule?' · '+esc(calendarRepeatLabel(rule)):'')+'</span><button type="button" data-task-repeat>'+(current?'Edit repeat…':'Repeat…')+'</button></div>'+
+  (current?'<details class="quiet-details"><summary>More actions</summary><div class="cal-task-advanced"></div></details>':'')+
   '<p class="cal-setting-error" role="status"></p>',()=>commit(),current?'Save':'Add task','cal-edit-dialog cal-task-editor');
  const form=$('form',d),mode=$('[name=timeMode]',form),timeFields=$('.cal-editor-time',form),remind=$('[name=remind]',form),reminderFields=$('.cal-editor-reminder',form),reminderInput=$('[name=reminderAt]',form),error=$('.cal-setting-error',form);
+ const existingSelect=$('#task-editor-existing',form),nameInput=$('#task-editor-name',form);
+ if(existingSelect)existingSelect.onchange=()=>{
+  const picked=existing.find(t=>calendarBlockId(t)===existingSelect.value);
+  id=picked?calendarBlockId(picked):null;
+  current=picked||null;
+  nameInput.value=picked?.text||'';nameInput.readOnly=!!picked?.rule;
+  selectedColor=picked?.color||'';
+  for(const b of $$('.calendar-color-field button',form))b.setAttribute('aria-pressed',String(b.dataset.color===selectedColor));
+  preview();
+ };
  form.addEventListener('invalid',()=>{error.textContent=!$('[name=text]',form).value.trim()?'Enter a task name and a date.':'Choose a valid date and time.';},true);
  const focusedInherited=focusTime&&initialMode==='inherit'&&!!block;
  mode.value=focusTime||creationStart!==null?'scheduled':initialMode;
@@ -24864,40 +24877,6 @@ function calendarSwapDialog(w,key,task){
  choice.onchange=preview;preview();
 }
 function calendarParseClock(text,allowMidnight=false){const parts=/^(\d{2}):(\d{2})$/.exec(String(text));if(!parts||+parts[1]>23||+parts[2]>59)return NaN;const value=+parts[1]*60+ +parts[2];return value===0&&allowMidnight?1440:value;}
-function calendarScheduleDialog(w,key,task=null,at=workingHours().start){
- const current=task&&calendarTaskFor(w,key,calendarBlockId(task));if(task&&!current){flash('This task has changed.');return;}
- const start=Math.max(0,Math.min(1425,Math.round(at/15)*15)),range=current?.timeBlock||{start,end:Math.min(1440,start+60)};
- const existing=!current?calendarTimeTasks(key,w).filter(item=>!(item.depth>0)&&!validCalendarTimeBlock(item.timeBlock)):[];
- const select=existing.length?'<label for="block-task-choice">Task</label><select id="block-task-choice" name="existing"><option value="">New task</option>'+existing.map(t=>'<option value="'+esc(calendarBlockId(t))+'">'+esc(t.text)+'</option>').join('')+'</select>':'';
- const scheduled=validCalendarTimeBlock(current?.timeBlock);let selectedColor=current?.color||'';
- const d=showDialog(scheduled?'Edit time block':current?'Schedule task':'Add time block','<p class="cal-context-date">'+esc(calendarDate(key).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(current?.rule?' · This occurrence only':'')+'</p>'+select+
-  '<label for="block-task-name">Task name</label><input id="block-task-name" name="text" maxlength="2000" value="'+esc(current?.text||'')+'" '+(current?.rule?'readonly':'required')+'><div class="cal-form-pair"><label for="block-start">Start<input type="time" id="block-start" name="start" step="60" value="'+calendarTimeLabel(range.start)+'" required></label><label for="block-duration">Minutes<input type="number" id="block-duration" name="duration" min="1" max="1440" step="1" value="'+(range.end-range.start)+'" required></label></div><p class="cal-time-dialog-summary" aria-live="polite"></p><div class="calendar-color-field" aria-label="Task and time block color"><span>Color</span></div>'+(current?'<div class="cal-form-options"><label><input type="checkbox" name="done" '+(current.done?'checked':'')+'> Done</label>'+(scheduled?'<button type="button" data-remove-block>Remove time block</button>':'')+'</div>':''),data=>{
-   if(workspace()!==w)return;const from=calendarParseClock(data.get('start')),duration=Number(data.get('duration')),next={start:from,end:from+duration};
-   if(!validCalendarTimeBlock(next)){$('.cal-time-dialog-summary',d).textContent='Choose a valid time and duration within this day.';return;}
-   const id=current?calendarBlockId(current):data.get('existing'),target=id&&calendarTaskFor(w,key,id);if(id&&!target){flash('This task has changed.');return;}
-   const text=String(data.get('text')||'').trim();if(!target?.rule&&!text)return;
-   if(target?.timeBlock?.locked===true)next.locked=true;
-   if(target?.rule){const day=calendarData(w).days[key]??={markdown:'',taskIds:[]};(day.blocks??={})[id]=next;setCalendarRepeatColor(w,target.rule,selectedColor);day.updated=Date.now();if(current)setCalendarRepeatDone(target,key,data.has('done'));}
-   else{const rows=calendarTasks(key,w),row=target?rows.find(t=>t.id===target.id):{id:uid(),done:false,depth:0,text};if(!row)return;row.text=text;row.timeBlock=next;if(selectedColor)row.color=selectedColor;else delete row.color;if(current)row.done=data.has('done');if(!target)rows.push(row);writeCalendarDay(key,rows,w);}
-   d.close();changed(null,false);refreshCalendarViews(w,target?.rule?null:key);
-  },'Save','cal-edit-dialog');
- function preview(){
-  const from=calendarParseClock($('#block-start',d).value),duration=+$('#block-duration',d).value,range={start:from,end:from+duration};
-  let text=validCalendarTimeBlock(range)?calendarTimeSpan(range):'The time block must fit within this day.';
-  if(validCalendarTimeBlock(range)){
-   const value=calendarWorkload(w,key);
-   if(value.applicable){
-    const delta=(range.end-range.start)-(validCalendarTimeBlock(current?.timeBlock)?current.timeBlock.end-current.timeBlock.start:0),remaining=value.remaining-delta;
-    if(remaining<0)text+=' · '+planningMinutes(-remaining)+' over capacity';
-   }
-  }
-  $('.cal-time-dialog-summary',d).textContent=text;
- }
- $('#block-start',d).oninput=preview;$('#block-duration',d).oninput=preview;preview();
- const field=$('.calendar-color-field',d);colorSwatches(field,selectedColor,color=>selectedColor=color,true);const choice=$('#block-task-choice',d),name=$('#block-task-name',d);if(choice)choice.onchange=()=>{const selected=existing.find(t=>calendarBlockId(t)===choice.value);name.value=selected?.text||'';name.readOnly=!!selected?.rule;selectedColor=selected?.color||'';for(const b of field.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.color===selectedColor));};
- $('[data-remove-block]',d)?.addEventListener('click',()=>{const live=calendarTaskFor(w,key,calendarBlockId(current));if(live&&storeCalendarTimeBlock(w,key,live,key,null)){d.close();refreshCalendarViews(w,key);}});
- if(current)requestAnimationFrame(()=>{$('#block-start',d)?.focus();});
-}
 function calendarMoveSnapshot(w,dates,repeats,key){return {days:dates.map(date=>[date,structuredClone(w.calendar?.days?.[date])]),repeats:repeats.map(rule=>[rule.id,rule.states[key]])};}
 function calendarMoveTasks(w,from,to,ids,range=null){
  if(w!==workspace()||from===to||!validCalendarKey(to)||!ids.size||(range&&!validCalendarTimeBlock(range)))return false;
@@ -25731,7 +25710,7 @@ function mountCalendar(paneEl){
   const modeButton=e.target.closest('[data-cal-mode]'),nav=e.target.closest('[data-cal-nav]')?.dataset.calNav;
   if(e.target.closest('.cal-planning-options')){
    const mode=state.split?views[state.split.focus??0].state.mode:state.mode;
-   menuAt([{text:'Calendar settings',icon:'settings',run:calendarSettingsDialog},...(mode==='week'&&workingHours().start>0?[{text:state.showEarlyHours?'Fold earlier hours':'Show earlier hours',run:()=>{state.showEarlyHours=!state.showEarlyHours;paintAll(true);}}]:[]),...(['day','week'].includes(mode)?[{text:'Schedule existing task…',icon:'calendar',disabled:!calendarTimeTasks(state.date,w).some(t=>!t.depth&&!validCalendarTimeBlock(t.timeBlock)),run:()=>calendarScheduleDialog(w,state.date)},{text:'Shift time blocks…',run:()=>calendarShiftDialog(w,state.date,mode==='week')}]:[]),{text:'Manage calendar…',icon:'calendar',run:()=>calendarManagementDialog(w)}],e.target.closest('.cal-planning-options'));
+   menuAt([{text:'Calendar settings',icon:'settings',run:calendarSettingsDialog},...(mode==='week'&&workingHours().start>0?[{text:state.showEarlyHours?'Fold earlier hours':'Show earlier hours',run:()=>{state.showEarlyHours=!state.showEarlyHours;paintAll(true);}}]:[]),...(['day','week'].includes(mode)?[{text:'Schedule existing task…',icon:'calendar',disabled:!calendarTimeTasks(state.date,w).some(t=>!t.depth&&!validCalendarTimeBlock(t.timeBlock)),run:()=>calendarTaskEditor(w,state.date,null,{focusTime:true,pickExisting:true})},{text:'Shift time blocks…',run:()=>calendarShiftDialog(w,state.date,mode==='week')}]:[]),{text:'Manage calendar…',icon:'calendar',run:()=>calendarManagementDialog(w)}],e.target.closest('.cal-planning-options'));
   }else if(modeButton){
    const mode=modeButton.dataset.calMode,side=+(modeButton.dataset.calSide||0),v=views[side];if(!mode)return;
    if(state.split){state.split.focus=side;v.state.mode=mode;if(mode==='day')state.date=calendarKey();syncSplitFocus();paintAll(true);}

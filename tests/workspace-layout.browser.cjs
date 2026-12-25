@@ -235,14 +235,10 @@ async function checkCalendarTaskEditor(browser) {
     assert.equal(await dialog.locator('.cal-editor-time > .duration-presets').isVisible(), true);
     await dialog.locator('[name=start]').fill('08:00');
     await dialog.locator('[name=duration]').fill('90');
-    await dialog.locator('summary').filter({ hasText: /^Task details$/ }).click();
-    await dialog.locator('summary').filter({ hasText: /^Steps/ }).click();
     await dialog.getByRole('button', { name: '+ Add step' }).click();
     await dialog.getByLabel('New step').fill('Solve problems');
-    await dialog.locator('summary').filter({ hasText: /^Reminder/ }).click();
     await dialog.getByLabel('Remind me').check();
     await dialog.getByRole('button', { name: 'In 1 hour' }).click();
-    await dialog.locator('summary').filter({ hasText: /^Color/ }).click();
     await dialog.locator('.calendar-color-field button[data-color]:not([data-color=""])').first().click();
     await save();
     assert.equal(await dialog.isVisible(), false);
