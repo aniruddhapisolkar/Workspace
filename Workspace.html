@@ -24289,7 +24289,7 @@ function appendCalendarCapacity(heading,w,key){
  load.textContent=planningMinutes(value.planned)+' / '+planningMinutes(value.available);remaining.textContent=planningMinutes(Math.abs(value.remaining))+(value.remaining<0?' over':' free');
  track.className='cal-capacity-track';fill.style.width=Math.min(100,value.available?value.planned/value.available*100:value.planned?100:0)+'%';track.append(fill);summary.append(load,remaining,track);
  const explanation=planningMinutes(value.planned)+' planned / '+planningMinutes(value.available)+' available. '+remaining.textContent+'. Working hours '+planningMinutes(value.working)+', breaks '+planningMinutes(value.breaks)+', buffers '+planningMinutes(value.buffers)+'. All time blocks count, including completed and overlapping tasks. Unscheduled tasks are not counted.';
- summary.title=explanation;summary.setAttribute('aria-label',explanation);heading.append(summary);
+ summary.setAttribute('aria-label',explanation);heading.append(summary);
 }
 function calendarWorkload(w,key){
  const base=calendarCapacity(w,key),options=capacitySettings(),hours=workingHours();
