@@ -73,10 +73,7 @@ test('number controls work in image and calendar dialogs, including dynamic rows
   assert.equal(await radius.inputValue(),'26');
   assert.equal(await page.locator('.image-radius-fields input[type=range]').inputValue(),'26');
   await page.evaluate(()=>calendarSettingsDialog());
-  const breaks=page.locator('input[name=breaks]');
-  const before=Number(await breaks.inputValue());
-  await breaks.locator('..').locator('[data-cal-step="1"]').click();
-  assert.equal(Number(await breaks.inputValue()),before+1);
+  assert.equal(await page.locator('input[name=breaks],input[name=buffer]').count(),0);
   await page.evaluate(()=>{
     const w=workspace(),key='2027-01-04';
     storeCalendarTasks(key,[{id:'stepper-task',depth:0,text:'Review',done:false,timeBlock:{start:600,end:660}}],w);

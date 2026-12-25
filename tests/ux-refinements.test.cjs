@@ -517,7 +517,7 @@ test('subtask steps stay collapsed under their parent until expanded and report 
 test('workload warning compares planned blocks with the hours set aside for work', () => {
   const key='2026-11-27',weekend='2026-11-28';
   const ctx=vm.createContext({
-    settings:()=>({capacity:{enabled:false,breakMinutes:30,bufferMinutes:5}}),
+    settings:()=>({}),
     workingHours:()=>({enabled:true,start:540,end:1020,days:[1,2,3,4,5]}),
     calendarDate:value=>new Date(value+'T12:00:00'),
     validCalendarTimeBlock:r=>!!r&&r.end>r.start,
