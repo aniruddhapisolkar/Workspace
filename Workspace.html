@@ -1578,6 +1578,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tab-list .tab-close svg{width:12px;height:12px;transform:translateX(4px)}
 .tab-list .tab-pin-icon svg{width:14px;height:14px}
 .tab-list .tab-group-label{max-width:100px;height:21px;padding:2px 6px;margin:0 2px;font-size:12px}
+.tab-list .tab.tab-group-anim{overflow:hidden!important;pointer-events:none!important;flex:0 0 auto!important;white-space:nowrap;will-change:width,opacity,transform}
 .tabs>.icon{flex:0 0 25px;width:25px;height:25px;margin:0}
 .pane-menu-controls{display:flex;align-items:center;align-self:stretch;flex:none;gap:3px;padding-inline:26px 8px;margin-inline:-4px -8px}
 .pane-menu-controls>.pane-view-trigger{height:28px;margin:0;padding:2px 6px;flex:none}
@@ -23923,10 +23924,16 @@ function createTabGroup(index,id){
  const groupId=uid();p.tabGroups.push({id:groupId,name:'',color,collapsed:false,tabs:[id]});normalizePaneTabs(p);updateTabGroups();
  const label=$('.tab-group-label[data-group="'+CSS.escape(groupId)+'"]',paneViews.get(p).el);tabGroupMenu(index,groupId,label,true);
 }
+const tabGroupAnimations=new Map();
+function cancelTabGroupAnimation(groupId){
+ const active=tabGroupAnimations.get(groupId);if(!active)return;
+ tabGroupAnimations.delete(groupId);
+ for(const anim of active.anims)anim.cancel();
+ for(const tab of active.tabs)tab.classList.remove('tab-group-anim');
+}
 function toggleTabGroup(index,groupId){
- const p=workspace().panes[index],group=tabGroupById(p,groupId);if(!group)return;
- if(group.collapsed)group.collapsed=false;
- else{
+ const w=workspace(),p=w.panes[index],group=tabGroupById(p,groupId);if(!group)return;
+ const commitCollapse=()=>{
   if(group.tabs.includes(p.active)){
    flushPendingNoteHTML();
    const visible=id=>!group.tabs.includes(id)&&!tabGroupFor(p,id)?.collapsed;
@@ -23935,8 +23942,51 @@ function toggleTabGroup(index,groupId){
    if(!p.active){p.active='workspace:new-tab:'+uid();p.tabs.push(p.active);}
   }
   group.collapsed=true;
+  render(true);changed(null,false);
+ };
+ const prior=tabGroupAnimations.get(groupId);
+ if(prior){
+  const wasCollapsing=prior.direction==='collapse';
+  cancelTabGroupAnimation(groupId);
+  if(wasCollapsing){
+   const label=paneViews.get(p)?.el?.querySelector('.tab-group-label[data-group="'+CSS.escape(groupId)+'"]');
+   if(label)label.setAttribute('aria-expanded','true');
+   return;
+  }
  }
- render(true);changed(null,false);
+ const reduced=!workspaceMotion.matches||typeof Element.prototype.animate!=='function';
+ const frame=(el,wPx,cs)=>({width:wPx+'px',minWidth:'0px',maxWidth:wPx+'px',paddingLeft:cs.paddingLeft,paddingRight:cs.paddingRight,marginLeft:cs.marginLeft,marginRight:cs.marginRight,borderLeftWidth:cs.borderLeftWidth,borderRightWidth:cs.borderRightWidth,opacity:1,transform:'translateX(0)'});
+ const zeroFrame={width:'0px',minWidth:'0px',maxWidth:'0px',paddingLeft:'0px',paddingRight:'0px',marginLeft:'0px',marginRight:'0px',borderLeftWidth:'0px',borderRightWidth:'0px',opacity:0,transform:'translateX(-6px)'};
+ const timing={duration:260,easing:'cubic-bezier(.22,.7,.24,1)',fill:'forwards'};
+ if(group.collapsed){
+  group.collapsed=false;render(true);changed(null,false);
+  if(reduced)return;
+  const viewEl=paneViews.get(p)?.el;if(!viewEl)return;
+  const tabs=group.tabs.map(id=>viewEl.querySelector('.tab[data-note="'+CSS.escape(id)+'"]')).filter(Boolean);
+  if(!tabs.length)return;
+  const specs=tabs.map(tab=>{const cs=getComputedStyle(tab),wPx=tab.getBoundingClientRect().width;return {tab,open:frame(tab,wPx,cs)};});
+  for(const {tab} of specs)tab.classList.add('tab-group-anim');
+  const anims=specs.map(({tab,open})=>tab.animate([zeroFrame,open],timing));
+  const record={direction:'expand',anims,tabs};tabGroupAnimations.set(groupId,record);
+  Promise.allSettled(anims.map(a=>a.finished)).then(()=>{if(tabGroupAnimations.get(groupId)===record){tabGroupAnimations.delete(groupId);for(const tab of tabs)tab.classList.remove('tab-group-anim');}});
+ }else{
+  const viewEl=paneViews.get(p)?.el;
+  const tabs=viewEl&&!reduced?group.tabs.map(id=>viewEl.querySelector('.tab[data-note="'+CSS.escape(id)+'"]')).filter(Boolean):[];
+  if(!tabs.length){commitCollapse();return;}
+  const label=viewEl.querySelector('.tab-group-label[data-group="'+CSS.escape(groupId)+'"]');
+  if(label)label.setAttribute('aria-expanded','false');
+  const specs=tabs.map(tab=>{const cs=getComputedStyle(tab),wPx=tab.getBoundingClientRect().width;return {tab,open:frame(tab,wPx,cs)};});
+  for(const {tab} of specs)tab.classList.add('tab-group-anim');
+  const anims=specs.map(({tab,open})=>tab.animate([open,zeroFrame],timing));
+  const record={direction:'collapse',anims,tabs};tabGroupAnimations.set(groupId,record);
+  Promise.allSettled(anims.map(a=>a.finished)).then(()=>{
+   if(tabGroupAnimations.get(groupId)!==record)return;
+   tabGroupAnimations.delete(groupId);
+   for(const tab of tabs)tab.classList.remove('tab-group-anim');
+   if(workspace()!==w||tabGroupById(p,groupId)!==group)return;
+   commitCollapse();
+  });
+ }
 }
 function savedGroups(w=workspace()){return Array.isArray(w.savedTabGroups)?w.savedTabGroups:[];}
 function saveClosedTabGroup(index,groupId){
