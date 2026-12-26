@@ -66,7 +66,7 @@ const path = require('node:path');
     await page.waitForFunction(() => activeNote().canvas.items.length === 3);
     assert.equal(await page.evaluate(() => saveNow()), true);
     await page.reload();
-    await page.waitForFunction(() => activeNote()?.canvas?.items?.length === 3);
+    await page.waitForFunction(() => typeof storeState !== 'undefined' && storeState?.workspaces?.length && activeNote()?.canvas?.items?.length === 3);
     assert.equal(await surface.locator('.canvas-note-title').first().textContent(), 'A preserved title');
     const saved = await page.evaluate(async () => {
       const item = activeNote().canvas.items[0], asset = workspace().assets[[...canvasItemAssetIds(item)][0]];

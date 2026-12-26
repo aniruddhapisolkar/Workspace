@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '../Workspace.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../src/Workspace.html'), 'utf8');
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 const section = (from, to) => {
   const start = html.indexOf(from), end = html.indexOf(to, start + from.length);

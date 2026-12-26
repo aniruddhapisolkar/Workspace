@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const html = fs.readFileSync(require('node:path').join(__dirname, '../Workspace.html'),'utf8');
+const html = fs.readFileSync(require('node:path').join(__dirname, '../src/Workspace.html'),'utf8');
 const section = (a,b) => html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 
 test('trashing folders permanently removes only subtrees with no files', async () => {
