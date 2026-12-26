@@ -483,9 +483,9 @@ body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[da
 @media print{.vault-shell{display:none!important}}
 
 /* Quiet planning and password health surfaces. */
-.cal-month-day[data-load="1"],.cal-month-day.weekend[data-load="1"]{background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.cal-month-day[data-load="2"],.cal-month-day.weekend[data-load="2"]{background:color-mix(in srgb,var(--accent) 17%,transparent)}
-.cal-month-day[data-load="3"],.cal-month-day.weekend[data-load="3"]{background:color-mix(in srgb,var(--warning) 22%,transparent)}
+
+
+
 .cal-month-day[data-load]:hover{filter:brightness(.96)}
 .cal-feature-list{display:flex;flex-direction:column;gap:4px;max-height:45vh;overflow:auto}
 .cal-feature-list button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:9px;border-radius:var(--radius-sm);overflow-wrap:anywhere}
@@ -785,8 +785,8 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-time-axis span{position:absolute;right:8px;transform:translateY(-50%)}
 .cal-timeline[data-collapsed=true] .cal-time-column{background:none}
 .cal-folded-hours,.cal-time-tick{position:absolute;left:0;right:0;pointer-events:none}
-.cal-folded-hours{border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);background:color-mix(in srgb,var(--side) 65%,transparent)}
-.cal-time-tick{border-top:1px solid color-mix(in srgb,var(--line) 40%,transparent)}
+.cal-folded-hours{background:color-mix(in srgb,var(--muted) 4%,transparent)}
+.cal-time-tick{border-top:1px solid transparent}
 .cal-time-tick.full-hour{border-color:var(--line)}
 .cal-time-axis .cal-unfold-hours{position:absolute;right:4px;transform:translateY(-50%);padding:0 8px;line-height:16px;color:var(--muted);font-size:12px}
 .cal-time-column{position:relative;height:calc(24*var(--hour-height));border-left:1px solid var(--line);background-image:linear-gradient(to bottom,var(--line) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--line) 38%,transparent) 1px,transparent 1px);background-size:100% var(--hour-height),100% calc(var(--hour-height)/2)}
@@ -873,10 +873,10 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 
 /* Calendar preferences and everyday task actions. */
 .cal-toolbar .cal-planning-options{margin-left:0;flex:none}
-.cal-day .cal-day-caption{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.cal-day .cal-day-caption{margin-bottom:var(--space-2)}
 .cal-day-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cal-day-actions .cal-add-task{margin:0;padding:4px 8px;white-space:nowrap}
-.cal-day-actions .cal-add-task:first-child{background:var(--hover);color:var(--text)}
+
 .cal-day-empty,.cal-context-date,.cal-time-dialog-summary,.cal-schedule-summary{color:var(--muted);font-size:12px;line-height:1.5}
 .cal-day-empty{margin:12px 0 16px}
 .cal-task-time{align-self:flex-start;flex:none;margin-top:4px;padding:4px 8px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm)}
@@ -1149,7 +1149,7 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .quick-task-preview{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.4;padding:0 0 var(--space-1)}
 .quick-task-preview.invalid{color:var(--muted)}
 .today-task-add input::placeholder,.cal-task-text::placeholder{color:var(--muted);font-size:.86em;opacity:.78}
-.cal-task-time.quick-preview{border-style:dashed;opacity:.85;color:var(--muted)}
+.cal-task-time.quick-preview{opacity:.85;color:var(--muted)}
 .pw-generate-button{align-self:center;flex:none;color:var(--muted);font-size:12px;padding:4px 8px;white-space:nowrap}.pw-generate-button:hover,.pw-generate-button:focus-visible{color:var(--text)}
 .pw-generator-dialog{width:min(420px,calc(100vw - 32px))}.pw-generator{display:grid;gap:var(--space-4)}
 .pw-length{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}.pw-length label{margin:0;color:var(--muted)}.pw-length output{font-size:12px;font-variant-numeric:tabular-nums}
@@ -1410,19 +1410,52 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .canvas-surface:is(.canvas-dragging,.canvas-resizing) :is(.canvas-card,.canvas-group,.canvas-edge-line,.canvas-edge-label){transition:none}
 .cal-month-day{padding:12px;gap:8px}.cal-month-day>span:first-child,.cal-today>span:first-child{display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0}
 .cal-mini-day>span:first-child,.cal-mini-day.cal-today>span:first-child{width:20px;height:20px;margin:0}.cal-mini-day{height:28px}
-.cal-month-day.weekend,.cal-month-blank.weekend,.cal-time-column.weekend,.cal-time-heading.weekend{background-color:color-mix(in srgb,var(--panel) 48%,transparent)}
+
 .cal-month-day.weekend:hover{background-color:var(--hover)}
-.calendar-shell{--cal-grid:color-mix(in srgb,var(--line) 58%,var(--bg))}
-.cal-time-heading,.cal-unscheduled-day,.cal-time-column{border-color:var(--cal-grid)}
-.cal-time-column{background-image:linear-gradient(to bottom,var(--cal-grid) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--cal-grid) 60%,var(--bg)) 1px,transparent 1px)}
-.cal-time-tick.full-hour{border-color:var(--cal-grid)}
+.calendar-shell{
+ --cal-grid:color-mix(in srgb,var(--muted) 8%,transparent);
+ --ws-control-well:transparent;
+ --ws-control-raised:color-mix(in srgb,var(--muted) 12%,transparent);
+}
+.calendar-shell :is(.cal-toolbar,.cal-split-head,.cal-weekdays,.cal-year-grid,.cal-week-day,.cal-time-headings,.cal-time-heading,.cal-time-column,.cal-unscheduled,.cal-unscheduled-day,.cal-time-toggle,.cal-inbox-panel){border-color:transparent}
+.cal-month-grid>*{border:0}
+.cal-month-grid{gap:var(--space-1);padding:0 var(--space-2) var(--space-2)}
+.cal-weekdays{padding-inline:var(--space-2);gap:var(--space-1)}
+.cal-month-day,.cal-week-day{border-radius:var(--radius-lg)}
+.cal-month-day.weekend,.cal-month-blank.weekend,.cal-time-column.weekend,.cal-time-heading.weekend{background-color:transparent}
+.cal-month-day.weekend:not(.cal-today)>span:first-child{color:var(--muted)}
+.cal-month-day[data-load="1"],.cal-month-day.weekend[data-load="1"]{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.cal-month-day[data-load="2"],.cal-month-day.weekend[data-load="2"]{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.cal-month-day[data-load="3"],.cal-month-day.weekend[data-load="3"]{background:color-mix(in srgb,var(--warning) 14%,transparent)}
+.cal-time-heading.today .cal-week-open-day,.cal-today>span:first-child{outline:0;border-radius:var(--radius-pill)}
+.cal-time-heading.today .cal-week-open-day{color:var(--accent)}
+.cal-unscheduled::before{background:none}
+.cal-time-block:not(.conflict){border-color:transparent;background:color-mix(in srgb,var(--task-color) 13%,transparent)}
+.cal-time-block:not(.conflict):is(:hover,:focus-visible){background:color-mix(in srgb,var(--task-color) 21%,transparent);box-shadow:none}
+.cal-off-hours{background:color-mix(in srgb,var(--muted) 4%,transparent)}
+.cal-day :is(.cal-task-row,.cal-repeat-row):focus-within{background-color:color-mix(in srgb,var(--muted) 7%,transparent);border-radius:var(--radius-md)}
+.cal-task-row:has(.cal-task-draft){position:relative;cursor:text}
+.cal-task-row:has(.cal-task-draft)::before{content:'+';position:absolute;left:8px;top:6px;width:13px;text-align:center;color:var(--muted);pointer-events:none}
+.cal-task-row:has(.cal-task-draft):hover .cal-task-draft::placeholder{color:var(--text)}
+.cal-task-row:has(.cal-task-draft):focus-within .cal-task-draft::placeholder{color:var(--muted)}
+.cal-day .cal-task-time,.cal-day .cal-task-row[data-colored=true] .cal-task-time,.cal-day .cal-repeat-row[data-colored=true] .cal-task-time{border-color:transparent;background:transparent}
+.cal-day .cal-task-time:hover{background:var(--hover)}
+.cal-day .cal-task-step{background-image:none}
+.cal-day .cal-task-text{border-bottom:0}
+.today-agenda .today-progress-track{border:0;width:6px}
+.today-agenda .today-task-add input{border:0;background:transparent}
+#dialog.cal-edit-dialog :is(input:not([type=checkbox],[type=radio]),select,.ws-time-trigger){border-color:transparent;background:color-mix(in srgb,var(--muted) 7%,transparent)}
+#dialog.cal-edit-dialog :is(input,select,.ws-time-trigger):focus-visible{border-color:var(--muted)}
+
+.cal-time-column{background-image:linear-gradient(to bottom,var(--cal-grid) 1px,transparent 1px)}
+.cal-time-tick.full-hour{border-color:transparent}
 .cal-time-axis,.cal-weekdays,.cal-mini-weekdays{color:var(--muted)}
-.cal-time-heading.today .cal-week-open-day,.cal-today>span:first-child{outline:1px solid var(--muted);outline-offset:1px;border-radius:var(--radius-sm)}
+
 .cal-now-line{height:0;background:none;border-top:1px dashed var(--accent);opacity:1;z-index:5}
 .cal-now-line::before{content:'';position:absolute;width:7px;height:7px;left:0;top:-4px;background:var(--accent);border-radius:50%}
 .cal-now-line span{position:absolute;left:8px;top:-8px;padding:0 3px;background:var(--bg);color:var(--accent);font-size:12px;line-height:16px}
-.cal-day :is(.cal-task-row,.cal-repeat-row):focus-within{border-radius:var(--radius-sm)}
-.cal-time-block{--task-color:var(--muted);background:color-mix(in srgb,var(--task-color) 15%,var(--side));border:1px solid color-mix(in srgb,var(--task-color) 45%,var(--line));border-radius:var(--radius-md);padding:4px 8px}
+
+.cal-time-block{--task-color:var(--muted);border-radius:var(--radius-md);padding:4px 8px}
 .cal-time-block:is(:hover,:focus-visible){border-color:var(--task-color);box-shadow:var(--shadow-small);z-index:4}
 .cal-time-block[data-selected=true]:not(.dragging){z-index:6;outline:2px solid var(--accent);outline-offset:-2px;opacity:1}
 
@@ -1878,13 +1911,13 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .tree-row[aria-selected=true],.tab.active{box-shadow:inset 0 -2px 0 var(--accent)}
 .vault-tree .tree-row[aria-selected=true],.vault-tree .tree-row.current{box-shadow:none}
 .tree-row,.tab{scroll-margin:var(--space-1)}
-.cal-task-time.quick-preview:disabled{color:var(--accent);opacity:1;background:transparent;border:1px dashed currentColor;cursor:default}
+.cal-task-time.quick-preview:disabled{color:var(--accent);opacity:1;background:transparent;border-color:transparent;cursor:default}
 .cal-task-time,.cal-block-time,.cal-task-count,.cal-schedule-summary{font-variant-numeric:tabular-nums}
-.cal-task-row:focus-within,.cal-repeat-row:focus-within{background:var(--hover);border-radius:var(--radius-sm)}
-.cal-task-step{background-image:linear-gradient(var(--line),var(--line));background-position:calc(var(--task-depth)*22px - 9px) center;background-size:1px 100%;background-repeat:no-repeat}
+
+
 .cal-step-toggle{font-variant-numeric:tabular-nums}
-.cal-time-column:focus-within{box-shadow:inset 0 0 0 1px var(--line)}
-.cal-off-hours{background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--muted) 10%,transparent) 5px 6px);pointer-events:none}
+
+.cal-off-hours{pointer-events:none}
 .cal-time-block:not(.compact) .cal-block-handle{height:7px}
 .cal-time-block .cal-block-handle:hover::after,.cal-time-block[data-selected=true] .cal-block-handle::after{opacity:1;background:var(--accent);height:2px}
 @media(hover:none){.cal-block-handle::after{opacity:.8}}
@@ -25525,7 +25558,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
  const deleteAll=calendarDeleteAllButton(()=>{
   if(deleteAllTodayTasks(w,key))select(tasks.length-1,0);
  });
- tools.append(deleteAll,details,move);bar.append(counter,tools);
+ tools.append(details,move,deleteAll);bar.append(counter,tools);
  list.setAttribute('role','group');list.setAttribute('aria-label','Daily checklist');day.append(bar,list,repeating);const overdue=key===calendarKey()?calendarOverdueDisclosure(w,key,openDate):null;if(overdue)day.append(overdue.section);body.append(day);
  let tasks=calendarTasks(key,w),repeats=[];const entries=new Map(),repeatEntries=new Map();
  function fitBatch(inputs){
@@ -25552,6 +25585,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   const row=calElement('div','cal-task-row'),check=calElement('input'),input=calElement('textarea','cal-task-text'),steps=calButton('',null,'cal-step-toggle'),time=timeBadge(),options=calButton('⋯',null,'icon cal-task-options');
   input.classList.toggle('cal-task-entry',!task.depth&&!task.text.trim()&&task===tasks.at(-1));
   check.type='checkbox';input.rows=1;input.autocomplete='off';input.setAttribute('aria-label','Task');input.dataset.calTaskText='';row.dataset.calendarTaskId=task.id;steps.hidden=true;row.append(check,input,steps,time,options);
+  row.onclick=event=>{if(event.target===row&&input.classList.contains('cal-task-draft'))input.focus();};
   steps.onclick=()=>{const current=tasks.find(item=>item.id===task.id);if(!current)return;if(calendarStepExpanded(w,current.id))calendarStepState(w).delete(current.id);else calendarStepState(w).add(current.id);sync();};
   check.onchange=()=>{task.done=check.checked;if(task.done)delete task.reminder;row.classList.toggle('done',task.done);save();
    if(task.depth>0)sync();
@@ -25560,7 +25594,9 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   function updatePlaceholder(){
    const draft=!task.depth&&!task.text.trim()&&task===tasks.at(-1);
    input.classList.toggle('cal-task-draft',draft);
-   input.placeholder=draft?(tasks.some(item=>item.text.trim())||repeats.length?'Type another task…':'Type your first task…'):'';
+   input.placeholder=draft?'Add a task…':'';
+   if(draft)input.setAttribute('aria-description',quickTaskHelp);
+   else input.removeAttribute('aria-description');
    input.setAttribute('aria-label',draft?'New task':'Task');
   }
   function commitQuick(plan){if(task.depth>0||!plan.range)return;applyQuickCalendarTask(w,task,plan);entries.get(task.id).signature=null;if(plan.nextKey)flash('Continues on '+plan.nextKey+' as a separate time block.');}
