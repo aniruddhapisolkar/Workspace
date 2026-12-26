@@ -14355,11 +14355,13 @@ function importContentEdits(source,target){
 /* Optional offline content tools. Bundles are inert until first use. */
 const offlineLoads=new Map(),workspaceFileTimelines=new WeakMap(),inlineContentDisposals=new WeakMap();
 function offlineBundle(name){
- if(!offlineLoads.has(name))offlineLoads.set(name,new Promise((resolve,reject)=>{
-  const data=document.getElementById('offline-'+name);if(!data){reject(Error('Bundled viewer unavailable.'));return;}
-  const url=URL.createObjectURL(new Blob([base64Bytes(data.textContent.trim())],{type:'text/javascript'})),script=document.createElement('script');script.src=url;
-  script.onload=()=>{URL.revokeObjectURL(url);script.remove();resolve();};script.onerror=()=>{URL.revokeObjectURL(url);script.remove();offlineLoads.delete(name);reject(Error('Could not load the offline viewer.'));};document.head.append(script);
- }));return offlineLoads.get(name);
+ if(!offlineLoads.has(name))offlineLoads.set(name,(async()=>{
+  const data=document.getElementById('offline-'+name);if(!data)throw Error('Bundled viewer unavailable.');
+  let bytes=base64Bytes(data.textContent.trim());
+  if(bytes[0]===0x1f&&bytes[1]===0x8b)bytes=new Uint8Array(await (await attachmentStreamBlob(new Blob([bytes]),'gzip',true)).arrayBuffer());
+  const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'})),script=document.createElement('script');script.src=url;
+  await new Promise((resolve,reject)=>{script.onload=()=>{URL.revokeObjectURL(url);script.remove();resolve();};script.onerror=()=>{URL.revokeObjectURL(url);script.remove();reject(Error('Could not load the offline viewer.'));};document.head.append(script);});
+ })().catch(error=>{offlineLoads.delete(name);throw error;}));return offlineLoads.get(name);
 }
 let fileHistoryOrder=0;
 function recordFileHistory(w,history,frame,limit){
