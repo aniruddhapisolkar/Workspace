@@ -7,6 +7,7 @@ on:
       - tests/canvas-navigation.browser.cjs
       - tests/canvas-note-upload.browser.cjs
       - tests/selection-highlights.browser.cjs
+      - tests/pdf-toolbar.browser.cjs
       - tests/checklist-menu.browser.cjs
       - tests/code-block-scroll.browser.cjs
       - .github/workflows/browser-layout.yml
@@ -29,6 +30,7 @@ jobs:
       - run: node tests/canvas-navigation.browser.cjs
       - run: node tests/canvas-note-upload.browser.cjs
       - run: node tests/selection-highlights.browser.cjs
+      - run: node tests/pdf-toolbar.browser.cjs
       - run: node tests/checklist-menu.browser.cjs
       - run: node --test tests/*.test.cjs
       - run: node tests/workspace-layout.browser.cjs
