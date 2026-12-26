@@ -1442,7 +1442,20 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .cal-day .cal-task-time:hover{background:var(--hover)}
 .cal-day .cal-task-step{background-image:none}
 .cal-day .cal-task-text{border-bottom:0}
-.today-agenda .today-progress-track{border:0;width:12px}
+.today-agenda .today-progress-track{border:0;width:16px}
+.cal-jump-head{justify-content:center}
+@media(prefers-reduced-motion:no-preference){
+ .cal-date-jump-menu .cal-mini-grid.month-changing{animation:jump-month-in 160ms ease-out}
+ @keyframes jump-month-in{from{opacity:.55;transform:translateX(var(--jump-motion,8px))}to{opacity:1;transform:translateX(0)}}
+}
+.cal-date-jump-menu{overscroll-behavior:contain;touch-action:pan-y}
+.cal-date-jump-menu .cal-jump-title{flex:1;text-align:center}
+*:not(#tree):not(.document-scroll){scrollbar-color:var(--muted) transparent}
+*:not(#tree):not(.document-scroll)::-webkit-scrollbar{width:6px;height:6px}
+*:not(#tree):not(.document-scroll)::-webkit-scrollbar-track{background:transparent}
+*:not(#tree):not(.document-scroll)::-webkit-scrollbar-thumb{background:var(--muted);border-radius:var(--radius-pill)}
+*:not(#tree):not(.document-scroll)::-webkit-scrollbar-corner{background:transparent}
+@supports not selector(::-webkit-scrollbar){*:not(#tree):not(.document-scroll){scrollbar-width:thin;scrollbar-color:var(--muted) transparent}}
 .today-agenda .today-task-add input{border:0;background:transparent}
 #dialog.cal-edit-dialog :is(input:not([type=checkbox],[type=radio]),select,.ws-time-trigger){border-color:transparent;background:color-mix(in srgb,var(--muted) 7%,transparent)}
 #dialog.cal-edit-dialog :is(input,select,.ws-time-trigger):focus-visible{border-color:var(--muted)}
@@ -1865,11 +1878,12 @@ dialog.workspaces-dialog{width:min(440px,calc(100vw - 32px))}
 .workspaces-dialog .workspace-row{padding:4px 0 12px}
 .workspaces-dialog .workspace-row .workspace-open{display:flex;align-items:center;gap:12px;padding:8px 12px;text-align:left}
 .workspaces-dialog .workspace-name{display:block;min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.workspaces-dialog .workspace-name-text{display:inline-block;min-width:100%;white-space:nowrap}
+.workspaces-dialog .workspace-name-text{display:inline-flex;min-width:100%;white-space:nowrap}
+.workspaces-dialog .workspace-name-copy{padding-left:32px}
 .workspaces-dialog .workspace-open small{flex:none;color:var(--muted);white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){
- .workspaces-dialog .workspace-name.is-overflowing:hover .workspace-name-text,.workspaces-dialog .workspace-open:focus-visible .workspace-name.is-overflowing .workspace-name-text{animation:workspace-name-scroll var(--scroll-duration,4s) ease-in-out infinite alternate}
- @keyframes workspace-name-scroll{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(calc(-1 * var(--scroll-distance,0px)))}}
+ .workspaces-dialog .workspace-name.is-overflowing:hover .workspace-name-text,.workspaces-dialog .workspace-open:focus-visible .workspace-name.is-overflowing .workspace-name-text{animation:workspace-name-scroll var(--scroll-duration,4s) linear infinite}
+ @keyframes workspace-name-scroll{to{transform:translateX(calc(-1 * var(--scroll-distance,0px)))}}
 }
 .workspaces-dialog .buttons button,.workspaces-dialog .workspace-actions button{flex:1 1 150px;min-width:0}
 .workspaces-dialog .workspace-actions{margin-top:8px}
@@ -2054,6 +2068,9 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
 .cal-form-pair .number-stepper,.crop-fields .number-stepper{margin-top:4px}
 .cal-form-pair .number-stepper input,.crop-fields .number-stepper input{margin-top:0}
 .image-radius-fields .number-stepper{width:76px;flex:none}
+@supports not selector(::-webkit-scrollbar){
+ :is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu,.diagram-viewport),:is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu):is(.is-scrolling,:hover){scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
+}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -22263,7 +22280,16 @@ function deleteForever(ids,folderIds=[]){
   purgeFilesForever(w,removed,removedFolders);focusAfterTrash(nextFocus);
  },'Delete permanently');
 }
-function workspaceDialog(){if(workspaceBatchDepth){flash('Wait for the import to finish before switching workspaces.');return;}const d=showDialog('Workspaces','<div class="workspace-list" id="workspace-list"></div><div class="buttons"><button type="button" id="import-workspace">Import…</button><button type="button" class="primary" id="new-workspace">New workspace</button></div><div class="workspace-actions"><button type="button" id="rename-workspace">Rename workspace</button><button type="button" id="export-workspace">Export workspace</button></div>',null,'','workspaces-dialog');for(const w of storeState.workspaces){const row=document.createElement('div');row.className='workspace-row';const b=document.createElement('button');b.type='button';b.className='workspace-open'+(w.id===workspace().id?' current':'');b.innerHTML='<span class="workspace-name"><span class="workspace-name-text">'+esc(w.name)+'</span></span><small>'+w.notes.filter(n=>!n.deleted).length+' files</small>';const name=$('.workspace-name',b),nameText=$('.workspace-name-text',name);const measureName=()=>{const distance=Math.max(0,nameText.scrollWidth-name.clientWidth);name.classList.toggle('is-overflowing',distance>1);name.style.setProperty('--scroll-distance',distance+'px');name.style.setProperty('--scroll-duration',Math.max(3,distance/30+1.5)+'s');};name.addEventListener('pointerenter',measureName);b.addEventListener('focus',measureName);b.onclick=()=>{flushPendingNoteHTML();storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;query='';searchMode=false;trashMode=false;d.close();changed();render();};const remove=document.createElement('button');remove.type='button';remove.className='workspace-delete icon';remove.setAttribute('aria-label','Delete workspace '+w.name);remove.innerHTML=icon('trash');remove.onclick=()=>deleteWorkspaceDialog(w);row.append(b,remove);$('#workspace-list').append(row);}$('.workspace-open.current',d)?.focus({preventScroll:true});$('#export-workspace').onclick=()=>void exportWorkspace();$('#rename-workspace').onclick=()=>askName('Rename workspace',workspace().name,name=>{workspace().name=name;changed();render();});$('#import-workspace').onclick=()=>{d.close();$('#import-input').click();};$('#new-workspace').onclick=()=>askName('New workspace','Untitled Workspace',name=>{flushPendingNoteHTML();const w=newWorkspace(name);storeState.workspaces.push(w);storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;changed();render();});}
+function workspaceDialog(){if(workspaceBatchDepth){flash('Wait for the import to finish before switching workspaces.');return;}const d=showDialog('Workspaces','<div class="workspace-list" id="workspace-list"></div><div class="buttons"><button type="button" id="import-workspace">Import…</button><button type="button" class="primary" id="new-workspace">New workspace</button></div><div class="workspace-actions"><button type="button" id="rename-workspace">Rename workspace</button><button type="button" id="export-workspace">Export workspace</button></div>',null,'','workspaces-dialog');for(const w of storeState.workspaces){const row=document.createElement('div');row.className='workspace-row';const b=document.createElement('button');b.type='button';b.className='workspace-open'+(w.id===workspace().id?' current':'');b.innerHTML='<span class="workspace-name"><span class="workspace-name-text"><span>'+esc(w.name)+'</span></span></span><small>'+w.notes.filter(n=>!n.deleted).length+' files</small>';const name=$('.workspace-name',b),nameText=$('.workspace-name-text',name);const measureName=()=>{
+ const original=nameText.firstElementChild,overflow=original.scrollWidth>name.clientWidth+1;
+ name.classList.toggle('is-overflowing',overflow);
+ let copy=nameText.querySelector('.workspace-name-copy');
+ if(overflow&&!copy){copy=original.cloneNode(true);copy.className='workspace-name-copy';copy.setAttribute('aria-hidden','true');nameText.append(copy);}
+ if(!overflow&&copy)copy.remove();
+ const distance=overflow?original.getBoundingClientRect().width+32:0;
+ name.style.setProperty('--scroll-distance',distance+'px');
+ name.style.setProperty('--scroll-duration',Math.max(3,distance/35)+'s');
+ };name.addEventListener('pointerenter',measureName);b.addEventListener('focus',measureName);b.onclick=()=>{flushPendingNoteHTML();storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;query='';searchMode=false;trashMode=false;d.close();changed();render();};const remove=document.createElement('button');remove.type='button';remove.className='workspace-delete icon';remove.setAttribute('aria-label','Delete workspace '+w.name);remove.innerHTML=icon('trash');remove.onclick=()=>deleteWorkspaceDialog(w);row.append(b,remove);$('#workspace-list').append(row);}$('.workspace-open.current',d)?.focus({preventScroll:true});$('#export-workspace').onclick=()=>void exportWorkspace();$('#rename-workspace').onclick=()=>askName('Rename workspace',workspace().name,name=>{workspace().name=name;changed();render();});$('#import-workspace').onclick=()=>{d.close();$('#import-input').click();};$('#new-workspace').onclick=()=>askName('New workspace','Untitled Workspace',name=>{flushPendingNoteHTML();const w=newWorkspace(name);storeState.workspaces.push(w);storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;changed();render();});}
 
 // Reset session navigation and view preferences without touching saved content or layouts.
 function resetRememberedPane(w,focused){
@@ -25694,14 +25720,12 @@ function mountCalendar(paneEl){
  jumpButton.setAttribute('aria-haspopup','dialog');jumpButton.setAttribute('aria-expanded','false');
  $('.cal-toolbar .cal-modes',shell).before(jumpButton);
  const jumpPanel=calElement('div','cal-date-jump-menu');jumpPanel.hidden=true;jumpPanel.setAttribute('role','dialog');jumpPanel.setAttribute('aria-label','Go to date');
- const jumpInput=document.createElement('input');jumpInput.type='date';jumpInput.min='1000-01-01';jumpInput.max='9999-12-31';jumpInput.setAttribute('aria-label','Date');
- const jumpHead=calElement('div','cal-jump-head'),jumpPrev=calButton('',null,'icon'),jumpTitle=calElement('span','cal-jump-title'),jumpNext=calButton('',null,'icon');
- jumpPrev.setAttribute('aria-label','Previous month');jumpPrev.innerHTML=icon('left');
- jumpNext.setAttribute('aria-label','Next month');jumpNext.innerHTML=icon('right');
- jumpHead.append(jumpPrev,jumpTitle,jumpNext);
+ const jumpHead=calElement('div','cal-jump-head'),jumpTitle=calElement('span','cal-jump-title');
+ jumpHead.append(jumpTitle);
+ jumpPanel.tabIndex=0;
  const jumpDays=calElement('div','cal-mini-grid');
  const jumpWeek=calElement('div','cal-mini-weekdays');for(const name of ['S','M','T','W','T','F','S'])jumpWeek.append(calElement('span','',name));
- jumpPanel.append(jumpInput,jumpHead,jumpWeek,jumpDays);
+ jumpPanel.append(jumpHead,jumpWeek,jumpDays);
  document.body.append(jumpPanel);
  let jumpMonth=null,jumpCloseTimer=0;
  const cancelJumpClose=()=>{if(!jumpCloseTimer)return;clearTimeout(jumpCloseTimer);jumpCloseTimer=0;jumpPanel.classList.remove('is-closing');};
@@ -25712,7 +25736,7 @@ function mountCalendar(paneEl){
   const top=r.bottom+6+h>innerHeight-6&&r.top-6-h>=6?r.top-h-6:Math.max(6,Math.min(r.bottom+6,innerHeight-h-6));
   jumpPanel.style.left=left+'px';jumpPanel.style.top=top+'px';
  };
- const applyJumpDate=key=>{if(!validCalendarKey(key))return;state.date=key;paintAll(true);jumpInput.value=key;jumpMonth=calendarDate(key);jumpMonth.setDate(1);renderJumpMonth();};
+ const applyJumpDate=key=>{if(!validCalendarKey(key))return;openDate(key);jumpMonth=calendarDate(key);jumpMonth.setDate(1);renderJumpMonth();};
  const renderJumpMonth=()=>{
   if(!jumpMonth){jumpMonth=calendarDate(state.date);jumpMonth.setDate(1);}
   const y=jumpMonth.getFullYear(),m=jumpMonth.getMonth();
@@ -25732,7 +25756,7 @@ function mountCalendar(paneEl){
  const openJumpHover=()=>{
   cancelJumpClose();
   if(!jumpPanel.hidden){positionJump();return;}
-  jumpInput.value=state.date;jumpMonth=calendarDate(state.date);jumpMonth.setDate(1);renderJumpMonth();
+  jumpMonth=calendarDate(views[state.split?.focus??0].state.date);jumpMonth.setDate(1);renderJumpMonth();
   jumpButton.setAttribute('aria-expanded','true');
   jumpPanel.hidden=false;
   positionJump();
@@ -25749,10 +25773,25 @@ function mountCalendar(paneEl){
    jumpCloseTimer=setTimeout(()=>{jumpCloseTimer=0;hideJumpNow();},dur);
   },hoverWidgetCloseDelay);
  };
- jumpPrev.onclick=()=>{if(!jumpMonth){jumpMonth=calendarDate(state.date);jumpMonth.setDate(1);}jumpMonth.setMonth(jumpMonth.getMonth()-1);renderJumpMonth();};
- jumpNext.onclick=()=>{if(!jumpMonth){jumpMonth=calendarDate(state.date);jumpMonth.setDate(1);}jumpMonth.setMonth(jumpMonth.getMonth()+1);renderJumpMonth();};
- jumpInput.onchange=()=>{if(validCalendarKey(jumpInput.value))applyJumpDate(jumpInput.value);};
- jumpInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(validCalendarKey(jumpInput.value))applyJumpDate(jumpInput.value);}});
+ let jumpWheel=0,jumpWheelTimer=0;
+ const changeJumpMonth=direction=>{
+  const next=new Date(jumpMonth);next.setMonth(next.getMonth()+direction);
+  if(next.getFullYear()<1000||next.getFullYear()>9999)return;
+  jumpMonth=next;renderJumpMonth();
+  jumpDays.style.setProperty('--jump-motion',direction*8+'px');jumpDays.classList.remove('month-changing');void jumpDays.offsetWidth;jumpDays.classList.add('month-changing');
+ };
+ jumpPanel.addEventListener('wheel',e=>{
+  if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+  e.preventDefault();jumpWheel+=e.deltaX;
+  clearTimeout(jumpWheelTimer);
+  jumpWheelTimer=setTimeout(()=>{jumpWheel=0;},180);
+  if(Math.abs(jumpWheel)>=70){changeJumpMonth(Math.sign(jumpWheel));jumpWheel=0;}
+ },{passive:false});
+ let jumpTouchX=null;
+ jumpPanel.addEventListener('touchstart',e=>{jumpTouchX=e.touches[0]?.clientX??null;},{passive:true});
+ jumpPanel.addEventListener('touchend',e=>{if(jumpTouchX===null)return;const delta=jumpTouchX-(e.changedTouches[0]?.clientX??jumpTouchX);jumpTouchX=null;if(Math.abs(delta)>45)changeJumpMonth(Math.sign(delta));},{passive:true});
+ jumpPanel.addEventListener('keydown',e=>{if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();changeJumpMonth(e.key==='PageUp'?-1:1);}});
+ jumpButton.onclick=()=>{openJumpHover();jumpPanel.focus({preventScroll:true});};
  jumpButton.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||e.buttons||$('#dialog').open)return;if(e.target.closest('.cal-date-jump')&&!jumpButton.contains(e.relatedTarget))openJumpHover();});
  jumpButton.addEventListener('pointerout',e=>{if(e.pointerType==='touch')return;if(jumpButton.contains(e.relatedTarget)||jumpPanel.contains(e.relatedTarget))return;closeJumpSoon();});
  jumpPanel.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')cancelJumpClose();});
@@ -25760,7 +25799,7 @@ function mountCalendar(paneEl){
  jumpPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();hideJumpNow();}});
  const onJumpBlur=()=>{if(!jumpPanel.hidden)hideJumpNow();};
  window.addEventListener('blur',onJumpBlur);
- owner?.cleanups.push(()=>{cancelJumpClose();window.removeEventListener('blur',onJumpBlur);jumpPanel.remove();});
+ owner?.cleanups.push(()=>{cancelJumpClose();clearTimeout(jumpWheelTimer);window.removeEventListener('blur',onJumpBlur);jumpPanel.remove();});
  const searchButton=calButton('',()=>calendarSearchDialog(w,openDate,()=>{if(!$('.cal-inbox-panel',shell))calendarInboxDialog(w,state.date,shell);}), 'icon');searchButton.dataset.tooltip='off';searchButton.setAttribute('aria-label','Search calendar tasks');searchButton.innerHTML=icon('search');$('.cal-planning-options',shell).before(searchButton);
  const inboxButton=calButton('Inbox',()=>calendarInboxDialog(w,views[state.split?.focus??0].state?.date||state.date,shell),'cal-inbox-button');inboxButton.title='Undated tasks';$('.cal-planning-options',shell).before(inboxButton);
  shell.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes(INBOX_DRAG)&&e.target.closest('[data-cal-date],[data-time-date],.cal-day')){e.preventDefault();e.dataTransfer.dropEffect='move';}});shell.addEventListener('drop',e=>{const id=e.dataTransfer.getData(INBOX_DRAG),target=e.target.closest('[data-cal-date],[data-time-date],.cal-day');if(id&&target){e.preventDefault();placeInboxTask(w,id,target.dataset.calDate||target.dataset.timeDate||state.date);}});
