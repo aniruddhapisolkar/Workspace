@@ -21316,7 +21316,7 @@ function canvasSelectionMenuItem(n){
 }
 function fileActionItems(n,ids=[n.id],context,owner){
  const archived=inArchive(n.folder),canvas=isCanvasFile(n),image=n.type==='image',pdf=n.type==='pdf',media=isMediaFile(n),otherMedia=media&&!image&&!pdf,editor=context==='editor';
- const showFavorite=!(editor&&pdf),showArchive=!archived&&media,showCrop=editor&&ids.length===1&&image&&workspace().assets[n.asset],showRename=editor?(pdf||otherMedia):true,showMove=otherMedia,showDuplicate=!editor||otherMedia,showChangeIcon=editor?otherMedia:(!canvas&&!pdf&&!image);
+ const showFavorite=!(editor&&pdf),showArchive=!archived&&media&&!(editor&&pdf),showCrop=editor&&ids.length===1&&image&&workspace().assets[n.asset],showRename=editor?(pdf||otherMedia):true,showMove=otherMedia,showDuplicate=!editor||otherMedia,showChangeIcon=editor?otherMedia:(!canvas&&!pdf&&!image);
  return [...(showFavorite?[favoriteAction('note',n)]:[]),
   ...(showArchive?[{text:'Archive',run:()=>moveArchiveItems(ids,[],true)}]:[]),
   ...(showCrop?[{text:'Crop image…',run:()=>cropImageDialog(workspace(),workspace().assets[n.asset])}]:[]),
