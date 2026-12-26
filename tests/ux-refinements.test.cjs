@@ -677,7 +677,7 @@ test('polish pass: 12px text floor, readable faint text, grouped settings, singl
     .filter(m => !html.slice(html.lastIndexOf('}', m.index), m.index).includes('.katex'))
     .map(m => parseFloat(m[1] ?? m[2])).filter(size => size < 12);
   assert.deepEqual(smallFonts, []);
-  assert.match(html, /--muted:#AAA8A0;--faint:#929089/);
+  assert.match(html, /--muted:#a6a9af;--faint:#90949c/);
   assert.doesNotMatch(html, /<h3 class="settings-group">Appearance<\/h3>/);
   assert.match(html, /\.section-toggle\{opacity:0\}/);
   assert.match(html, /\.section-anchor:hover \.section-toggle/);
@@ -2108,7 +2108,7 @@ test('file tree hover and selection highlights are darkened, scoped to the tree'
     'body #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:color-mix(in srgb,var(--file-row-multiselection) 78%,#000)!important}'
   ];
   for(const rule of quiet)assert.ok(html.includes(rule), 'tree highlight should use the darkened mix: '+rule);
-  assert.ok(html.includes('--hover:#292927') && html.includes('--select:#34332F') && html.includes('--file-row-selection:#35332e'), 'the global hover and selection colours are unchanged outside the tree');
+  assert.ok(html.includes('--hover:#282a2d') && html.includes('--select:#30343a') && html.includes('--file-row-selection:#31353c'), 'the global hover and selection colours are unchanged outside the tree');
   assert.ok(html.includes('.tree-row:hover{background:var(--hover);color:var(--text)}'), 'the shared tree-row hover rule is unchanged; only the #tree-scoped rules darken it');
 });
 
