@@ -2131,8 +2131,8 @@ test('the storage bar ends match: sub-visible segments are not rendered after th
   const mount=section('function mountStorageBreakdown(', 'async function showStorageHealth(');
   assert.ok(mount.includes('const minVisibleBytes=total*2/Math.max(bar.clientWidth||450,100);'), 'segments under about 2px wide at the bar width are skipped');
   assert.ok(mount.includes('if(!row.bytes||row.bytes<minVisibleBytes)continue;'), 'a zero-width trailing segment cannot leave the visible end square');
-  assert.ok(html.includes('.storage-bar{display:flex;width:100%;height:7px;gap:2px;border:0;border-radius:999px;'), 'the slim storage track uses rounded pill ends with gaps instead of hard dividers');
-  assert.ok(html.includes('.storage-segment{min-width:0;padding:0;border:0;border-radius:999px;'), 'every visible segment shares the same rounded pill ends');
+  assert.ok(html.includes('.storage-bar{display:flex;width:100%;height:7px;gap:2px;border:0;border-radius:var(--radius-pill);'), 'the slim storage track uses rounded pill ends with gaps instead of hard dividers');
+  assert.ok(html.includes('.storage-segment{min-width:0;padding:0;border:0;border-radius:var(--radius-pill);'), 'every visible segment shares the same rounded pill ends');
   assert.ok(!/\.title\s*=/.test(mount), 'storage segments carry no native tooltip');
   assert.ok(html.includes(".storage-bar,#tree .tree-row"), 'the storage bar is excluded from the shared hover tooltip');
 });
@@ -2214,7 +2214,7 @@ test('PDF toolbar icons show their action instead of cryptic glyphs', () => {
   assert.ok(controls.includes("icon('bookmark')"), 'bookmarking uses a bookmark ribbon');
   assert.ok(controls.includes("pdfControl('bookmarks','Open saved bookmarks',icon('down')"), 'saved bookmarks is a lone down chevron attached to the bookmark button');
   assert.ok(!controls.includes("icon('bookmark')+icon('down')"), 'the chevron button carries no second ribbon');
-  assert.ok(html.includes('.pdf-reader .file-toolbar [data-viewer=bookmark]{border-radius:4px 0 0 4px}'), 'the bookmark button is squared off where the chevron attaches');
+  assert.ok(html.includes('.pdf-reader .file-toolbar [data-viewer=bookmark]{border-radius:var(--radius-sm) 0 0 4px}'), 'the bookmark button is squared off where the chevron attaches');
   assert.ok(html.includes('.pdf-reader .file-toolbar [data-viewer=bookmarks]{border-radius:0 4px 4px 0;margin-left:-2px;padding:4px 4px;min-width:20px}'), 'the chevron button sits directly against the bookmark button with no gap');
   assert.ok(!controls.includes("icon('star')"), 'the star is no longer used for PDF bookmarks');
   assert.ok(controls.includes('data-viewer="numbering"'), 'clicking the page count opens numbering override');
@@ -2643,7 +2643,7 @@ test('Canvas selection and connector actions float near the selection and edges 
 
 test('Canvas navigation chrome stays translucent, hides Fit selection when empty, and streamlines locations', () => {
   assert.match(html,/\.canvas-nav,\.canvas-minimap\{[^}]*opacity:\.86/);
-  assert.match(html,/\.canvas-nav\{[^}]*border-radius:999px/);
+  assert.match(html,/\.canvas-nav\{[^}]*border-radius:var\(--radius-pill\)/);
   assert.ok(html.includes('fitSelection.disabled=!hasSelection;fitSelection.hidden=!hasSelection;'),'Fit selection is hidden until cards are selected');
   assert.ok(html.includes('canvas-map-groups') && html.includes('.canvas-locations-count'),'minimap renders group outlines and Locations shows saved count badge');
   const ctx=vm.createContext({});
