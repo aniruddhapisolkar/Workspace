@@ -1580,37 +1580,45 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 
 /* Calendar management: a small, self-contained settings dialog. */
 .calendar-management-dialog{width:min(640px,calc(100vw - 32px));max-height:88vh}
-.manage-calendar-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.manage-calendar-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:12px}
 .manage-calendar-tabs button{font-size:12px;padding:8px 12px;color:var(--muted);border-radius:var(--radius-md)}
 .manage-calendar-tabs button[aria-pressed=true]{background:var(--select);color:var(--text)}
-.manage-calendar-tabs .manage-undo{font-size:12px;color:var(--accent);padding-inline:8px}
-.manage-calendar-panel,.manage-review{display:flex;flex-direction:column;gap:12px}
-.calendar-management-dialog .manage-intro{margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
+
+.manage-calendar-panel,.manage-review{display:flex;flex-direction:column;gap:10px}
+.calendar-management-dialog .manage-selection label{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:12px;cursor:pointer;padding-inline:8px}
+.calendar-management-dialog .manage-selection input{margin:0}
+.calendar-management-dialog .manage-row:hover{background:var(--hover)}
+.calendar-management-dialog .manage-row:has(:checked){background:var(--select)}
+.calendar-management-dialog .manage-action{flex:1 1 150px;min-width:0;font-size:13px}
+.calendar-management-dialog .manage-actions .manage-preview{min-height:36px}
+.calendar-management-dialog .manage-filters input,.calendar-management-dialog .manage-filters select{min-width:0}
+@media(max-width:480px){.calendar-management-dialog .manage-actions .manage-destination{flex-basis:100%}}
+.calendar-management-dialog .manage-intro{margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
 .manage-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
 .manage-series-filters{grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .calendar-management-dialog .manage-filters label,.calendar-management-dialog .manage-actions label{margin:0;min-width:0}
 .calendar-management-dialog .manage-filters input,.calendar-management-dialog .manage-filters select,.calendar-management-dialog .manage-actions input,.calendar-management-dialog .manage-actions select{margin-top:4px;font-size:12px}.calendar-management-dialog select{appearance:none;-webkit-appearance:none;padding-right:34px;line-height:1.4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px}
 .calendar-management-dialog .manage-check{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:12px;line-height:1.6}
-.manage-all-dates{align-self:flex-start;padding:4px 0;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px}.manage-selection{display:flex;align-items:center;gap:4px;flex-wrap:wrap;color:var(--muted);font-size:12px}
-.manage-selection button{font-size:12px;padding:4px 8px;color:var(--muted)}
-.manage-list,.manage-review-list{max-height:min(34vh,320px);min-height:64px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);overscroll-behavior:contain}
-.manage-row{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--soft-line)}
-.manage-row:last-child,.manage-review-row:last-child{border:0}
+.manage-selection{display:flex;align-items:center;gap:4px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+
+.manage-list,.manage-review-list{max-height:min(34vh,320px);overflow:auto;overscroll-behavior:contain}
+.manage-row,.manage-review-row{display:flex;gap:8px;padding:8px;border-radius:var(--radius-sm)}
+.manage-row{align-items:center}
 .calendar-management-dialog .manage-row>label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;margin:0;cursor:pointer}
-.manage-row-info{display:grid;gap:4px;min-width:0}
+.manage-row-info{display:grid;gap:2px;min-width:0}
 .manage-row-title{font-size:13px;overflow-wrap:anywhere;color:var(--text)}
 .manage-row small,.manage-review-row small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .manage-row .secondary{min-height:28px;padding:4px 8px;font-size:12px}
 .manage-color-dot{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--manage-color);vertical-align:1px}
-.manage-empty{padding:12px;text-align:center;color:var(--muted);font-size:12px}
+.manage-empty{margin:0;padding:12px;text-align:center;color:var(--muted);font-size:12px}
 .manage-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
-.manage-actions label:first-child{flex:1;min-width:200px}
+
 .manage-destination{flex:1;min-width:140px}.manage-preview{white-space:nowrap}
 .manage-more{align-self:center;color:var(--muted);font-size:12px}
 .manage-error{margin:0!important;font-size:12px!important;color:var(--danger)!important}.manage-error:empty{display:none}
-.manage-review h3{font-size:14px;margin:12px 0 0}.manage-review-row{display:flex;flex-direction:column;gap:4px;padding:8px 12px;border-bottom:1px solid var(--soft-line);font-size:12px;overflow-wrap:anywhere}
+.manage-review h3{font-size:14px;margin:0}.manage-review-row{flex-direction:column;gap:4px;font-size:12px;overflow-wrap:anywhere}
 .manage-review-actions{display:flex;justify-content:flex-end;gap:8px}
-@media(max-width:560px){.manage-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.manage-filters label:last-child:not(.manage-check){grid-column:1/-1}.manage-series-filters{grid-template-columns:1fr}.manage-actions{align-items:stretch}.manage-actions label:first-child{min-width:100%}.manage-actions .manage-preview{flex:1}.manage-calendar-tabs .flex{display:none}}
+@media(max-width:560px){.manage-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.manage-filters label:last-child:not(.manage-check){grid-column:1/-1}.manage-series-filters{grid-template-columns:1fr}.manage-actions .manage-preview{flex:1}}
 
 /* Small contextual controls; none add permanent editor chrome. */
 .favorite-row.favorite-dragging{opacity:.45}
@@ -16245,12 +16253,14 @@ function passwordData(w=workspace()){return w.passwordManager??={version:1,entri
 function passwordView(w=workspace()){
  let state=passwordUI.get(w);if(!state){state={entry:null,folder:null,query:'',trash:false,selectedFolders:new Set(),folderAnchor:null};passwordUI.set(w,state);}return state;
 }
-function persistentPane(p,w=null){
- const keep=id=>!isSpecialTab(id)||isNewTab(id);
+function persistentPane(p,w=null,{portable=false}={}){
+ const keep=id=>!portable||!isSpecialTab(id)||isNewTab(id);
  const tabs=p.tabs.filter(keep),history=(p.history||[]).filter(keep);
  const previous=(p.history||[]).slice(0,(p.pos||0)+1).filter(keep).length-1;
- const pdfIds=w&&w.panes.length>1?new Set(w.notes.filter(n=>n.type==='pdf').map(n=>n.id)):null,fileViews=pdfIds?Object.fromEntries(Object.entries(p.fileViews||{}).filter(([id])=>!pdfIds.has(id)&&!id.startsWith('canvas-pdf:'))):p.fileViews;
- return {...p,tabs,tabGroups:readTabGroups(p.tabGroups,tabs.filter(id=>!p.pinned?.includes(id))),active:!keep(p.active)?(tabs.includes(history[previous])?history[previous]:tabs.at(-1)||null):p.active,history,pos:Math.max(0,previous),fileViews};
+ const pdfIds=w&&w.panes.length>1?new Set(w.notes.filter(n=>n.type==='pdf').map(n=>n.id)):null;
+ const fileViews=pdfIds?Object.fromEntries(Object.entries(p.fileViews||{}).filter(([id])=>!pdfIds.has(id)&&!id.startsWith('canvas-pdf:'))):p.fileViews;
+ const active=keep(p.active)?p.active:tabs.includes(history[previous])?history[previous]:tabs.at(-1)||null;
+ return {...p,tabs,tabGroups:readTabGroups(p.tabGroups,tabs.filter(id=>!p.pinned?.includes(id))),active,history,pos:Math.max(0,previous),fileViews};
 }
 function openPasswordManager(target){
  flushPendingNoteHTML();clearSelections();hideFloating();closeMenu();
@@ -22826,7 +22836,7 @@ async function exportCanvasSelectionZip(snapshot){
  }
  return zipFiles(files);
 }
-async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}});w.panes=w.panes.map(p=>persistentPane(p,w));const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace');}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
+async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}});w.panes=w.panes.map(p=>persistentPane(p,w,{portable:true}));const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace');}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
 function exportDialog(ids){const notes=ids.map(noteBy).filter(Boolean);if(!notes.length){flash('No files to export.');return;}if(notes.length===1&&isMediaFile(notes[0])){const a=workspace().assets[notes[0].asset];if(a)void downloadAttachment(a);return;}if(notes.every(isCanvasFile)){void exportNotes(notes,'cnvs').catch(error=>flash(error.message||'Could not export the canvas.'));return;}showDialog('Export '+(notes.length===1?'note':notes.length+' files'),'<label for="export-format">Format</label><select id="export-format" name="format"><option value="note">Note file (.note)</option><option value="md">Markdown (.md)</option><option value="html">HTML (.html)</option><option value="txt">Plain text (.txt)</option></select><p>'+(notes.length>1?'Notes download together in one ZIP, preserving their folder paths. Markdown attachments are included in an assets folder.':'Note files keep editing details. Note and HTML files include attachments. Plain text drops formatting.')+'</p>',async data=>{$('#dialog').close();await exportNotes(notes,data.get('format'));},'Export');}
 // Exports leave out the attributes Workspace uses to track notes, attachments
 // and editor blocks; the class equivalents keep margin notes and untitled
@@ -25434,7 +25444,7 @@ function calendarManageRows(w,start,end,filter,includeRepeats){
  if(!validCalendarKey(start)||!validCalendarKey(end)||start>end)return {error:'Choose a valid date range.',rows:[]};
  const first=calendarDate(start),last=calendarDate(end);
  const span=Math.round((Date.UTC(last.getFullYear(),last.getMonth(),last.getDate())-Date.UTC(first.getFullYear(),first.getMonth(),first.getDate()))/86400000)+1;
- if(includeRepeats&&span>366)return {error:'Use a range of at most one year to include repeating occurrences.',rows:[]};
+ if(includeRepeats&&span>366)return {error:'For repeats, choose up to one year.',rows:[]};
  const dates=new Set(Object.keys(w.calendar?.days||{}).filter(k=>validCalendarKey(k)&&k>=start&&k<=end));
  if(includeRepeats){for(let i=0,key=start;i<span;i++,key=moveCalendarDate(key,'day',1))dates.add(key);}
  const rows=[];
@@ -25478,13 +25488,13 @@ function calendarManageCleanupPlan(w,selection,action,target){
  if(action==='move'&&!validCalendarKey(target))return {error:'Choose a destination date.'};
  for(const item of selection){
   const live=calendarTaskFor(draft,item.key,calendarBlockId(item.task));
-  if(!live)return {error:'A selected task changed. Refresh the selection and try again.'};
+  if(!live)return {error:'Task changed. Select it again.'};
   if(action==='move'&&item.key===target||action==='unschedule'&&!validCalendarTimeBlock(live.timeBlock))continue;
   const row={key:item.key,task:live,id:calendarManageRowId(item.key,live)};
   if(!groups.has(item.key))groups.set(item.key,[]);
   if(!seen.has(row.id)){seen.add(row.id);groups.get(item.key).push(row);rows.push(row);}
  }
- if(!rows.length)return {error:'No selected tasks need this change.'};
+ if(!rows.length)return {error:'No tasks to update.'};
  const transfers=[];
  for(const [key,group] of groups){
   const regular=new Set(group.filter(r=>!r.task.rule).map(r=>r.task.id));
@@ -25532,7 +25542,7 @@ function calendarManageSeriesPlan(w,ids,action,today=calendarKey()){
   else for(const [key,day]of Object.entries(draft.calendar.days)){calendarManageDropOverrides(day,'repeat:'+rule.id);calendarManagePruneDay(draft,key);}
  }
  if(action==='delete')draft.calendar.repeats=series.filter(r=>!selected.has(r.id));
- if(!rows.length)return {error:'No selected series need this change.'};
+ if(!rows.length)return {error:'No series to update.'};
  return {before,after:draft.calendar,rows,action,series:true,effective:today};
 }
 function calendarManageRefresh(w){changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);if(activeTaskReminder)checkTaskReminders();}
@@ -25552,11 +25562,11 @@ function calendarManageCommit(w,plan){
 function calendarManageTimeLabel(rule){
  const s=rule.schedule;
  if(s?.mode==='same'&&validCalendarTimeBlock(s.range))return calendarTimeSpan(s.range);
- if(s?.mode==='weekday')return 'Times vary by weekday';
+ if(s?.mode==='weekday')return 'Varies by day';
  return 'Flexible time';
 }
 function calendarManagementDialog(w=workspace(),initial='cleanup'){
- const d=showDialog('Manage calendar','<div class="manage-calendar-tabs" role="group" aria-label="Management view"><button type="button" data-manage-tab="cleanup">Cleanup</button><button type="button" data-manage-tab="series">Recurring tasks</button></div><div class="manage-calendar-content"></div>',null,'','calendar-management-dialog');
+ const d=showDialog('Manage calendar','<div class="manage-calendar-tabs" role="group" aria-label="Management view"><button type="button" data-manage-tab="cleanup">Tasks</button><button type="button" data-manage-tab="series">Recurring</button></div><div class="manage-calendar-content"></div>',null,'','calendar-management-dialog');
  const content=$('.manage-calendar-content',d),tabs=$$('[data-manage-tab]',d);
  let view=initial==='series'?'series':'cleanup',selection=new Map(),rows=[],limit=100;
  const selectedDate=calendarState(w).date,week=calendarKey(calendarWeekStart(selectedDate)),fromDate=validCalendarKey(week)?week:selectedDate;
@@ -25569,15 +25579,24 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
  }
  for(const tab of tabs)tab.onclick=()=>{if(tab.dataset.manageTab!==view){view=tab.dataset.manageTab;render();}};
  function listUI(container,actionOptions,onPreview){
-  container.insertAdjacentHTML('beforeend','<div class="manage-selection"><button type="button" data-manage-all>Select all matching</button><button type="button" data-manage-clear>Clear selection</button><span class="flex"></span><span class="manage-count" role="status"></span></div><div class="manage-list" role="group" aria-label="Items to manage"></div><button type="button" class="manage-more" hidden>Show more</button><div class="manage-actions"><label>Action<select class="manage-action"></select></label><label class="manage-destination" hidden>Move to<input type="date" min="1000-01-01" max="9999-12-31"></label><button type="button" class="primary manage-preview" disabled>Review changes</button></div><p class="manage-error" role="status"></p>');
+  container.insertAdjacentHTML('beforeend','<div class="manage-selection"><label><input type="checkbox" data-manage-all> Select all</label><span class="flex"></span><span class="manage-count" role="status"></span></div><div class="manage-list" role="group" aria-label="Items to manage"></div><button type="button" class="manage-more" hidden>Show more</button><div class="manage-actions"><select class="manage-action" aria-label="Action"></select><label class="manage-destination" hidden>Move to<input type="date" min="1000-01-01" max="9999-12-31"></label><button type="button" class="primary manage-preview" disabled>Review</button></div><p class="manage-error" role="status"></p>');
   const list=$('.manage-list',container),count=$('.manage-count',container),action=$('.manage-action',container),destination=$('.manage-destination',container),date=$('input',destination),preview=$('.manage-preview',container),more=$('.manage-more',container),error=$('.manage-error',container);
-  for(const [value,label]of [['','Choose an action…'],...actionOptions]){const option=document.createElement('option');option.value=value;option.textContent=label;action.append(option);}
+  for(const [value,label]of [['','Choose action…'],...actionOptions]){const option=document.createElement('option');option.value=value;option.textContent=label;action.append(option);}
   wireCalendarDatePicker(date,w);date.value=moveCalendarDate(calendarState(w).date,'day',1);
-  function updateCount(){count.textContent=selection.size+' selected · '+rows.length+' matching';preview.disabled=!selection.size||!action.value;destination.hidden=action.value!=='move';error.textContent='';}
+  const selectAll=$('[data-manage-all]',container),actions=$('.manage-actions',container);
+  function updateCount(){
+   selectAll.checked=rows.length>0&&selection.size===rows.length;
+   selectAll.indeterminate=selection.size>0&&!selectAll.checked;
+   count.textContent=selection.size?selection.size+' of '+rows.length+' selected':rows.length+' '+(view==='series'?'series':rows.length===1?'task':'tasks');
+   actions.hidden=!selection.size;
+   preview.disabled=!selection.size||!action.value;
+   destination.hidden=action.value!=='move';
+   error.textContent='';
+  }
   function draw(){
    list.replaceChildren();
-   for(const el of $$('.manage-actions,.manage-selection',container))el.hidden=!rows.length;
-   if(!rows.length)list.append(calElement('p','manage-empty',view==='series'&&!w.calendar?.repeats?.length?'No recurring tasks yet.':'Nothing matches these filters.'));
+   $('.manage-selection',container).hidden=!rows.length;
+   if(!rows.length)list.append(calElement('p','manage-empty',view==='series'&&!w.calendar?.repeats?.length?'No recurring tasks.':'No matches.'));
    for(const row of rows.slice(0,limit)){
     const item=calElement('div','manage-row'),label=calElement('label'),check=calElement('input'),info=calElement('span','manage-row-info');
     check.type='checkbox';check.checked=selection.has(row.id);check.setAttribute('aria-label','Select '+row.task.text);
@@ -25589,30 +25608,34 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
    }
    more.hidden=limit>=rows.length;updateCount();
   }
-  $('[data-manage-all]',container).onclick=()=>{for(const row of rows)selection.set(row.id,row);draw();};
-  $('[data-manage-clear]',container).onclick=()=>{selection.clear();draw();};
+  selectAll.onchange=()=>{
+   selection.clear();
+   if(selectAll.checked)for(const row of rows)selection.set(row.id,row);
+   for(const check of $$('input[type=checkbox]',list))check.checked=selectAll.checked;
+   updateCount();
+  };
   more.onclick=()=>{limit+=100;draw();};action.onchange=updateCount;date.oninput=updateCount;
   preview.onclick=()=>{const plan=onPreview([...selection.values()],action.value,date.value);if(plan.error){error.textContent=plan.error;return;}review(plan,container);};
   return {draw,error};
  }
  function cleanup(){
   const panel=calElement('section','manage-calendar-panel');
-  panel.innerHTML='<div class="manage-filters"><label>From<input type="date" data-from min="1000-01-01" max="9999-12-31"></label><label>Through<input type="date" data-to min="1000-01-01" max="9999-12-31"></label><label>Show<select data-filter><option value="all">All tasks</option><option value="completed">Completed</option><option value="unfinished">Unfinished</option><option value="unscheduled">Unscheduled</option><option value="scheduled">Scheduled</option></select></label></div><label class="manage-check"><input type="checkbox" data-repeat> Include repeating occurrences (not entire series)</label>';
+  panel.innerHTML='<div class="manage-filters"><label>From<input type="date" data-from min="1000-01-01" max="9999-12-31"></label><label>To<input type="date" data-to min="1000-01-01" max="9999-12-31"></label><label>Filter<select data-filter><option value="all">All tasks</option><option value="completed">Completed</option><option value="unfinished">Unfinished</option><option value="unscheduled">Unscheduled</option><option value="scheduled">Scheduled</option></select></label></div><label class="manage-check"><input type="checkbox" data-repeat> Include repeats</label>';
   content.append(panel);for(const field of panel.querySelectorAll('input[type=date]'))wireCalendarDatePicker(field,w);
   const from=$('[data-from]',panel),to=$('[data-to]',panel),filter=$('[data-filter]',panel),repeat=$('[data-repeat]',panel);
   from.value=filters.from;to.value=filters.to;filter.value=filters.filter;repeat.checked=filters.repeat;
-  const ui=listUI(panel,[['delete','Delete selected tasks'],['unschedule','Clear time blocks'],['move','Move to date (keep times)'],['inbox','Move to Inbox (remove times)']],(selected,action,date)=>calendarManageCleanupPlan(w,selected,action,date));
+  const ui=listUI(panel,[['move','Move to date'],['inbox','Move to Inbox'],['unschedule','Clear times'],['delete','Delete tasks']],(selected,action,date)=>calendarManageCleanupPlan(w,selected,action,date));
   function rebuild(){
-   Object.assign(filters,{from:from.value,to:to.value,filter:filter.value,repeat:repeat.checked});selection.clear();limit=100;const result=calendarManageRows(w,from.value,to.value,filter.value,repeat.checked);rows=result.rows.map(row=>({...row,meta:row.key+' · '+(row.task.done?'Completed':'Unfinished')+(row.task.rule?' · Repeats':'')+(validCalendarTimeBlock(row.task.timeBlock)?' · '+calendarTimeSpan(row.task.timeBlock):' · Unscheduled')}));
+   Object.assign(filters,{from:from.value,to:to.value,filter:filter.value,repeat:repeat.checked});selection.clear();limit=100;const result=calendarManageRows(w,from.value,to.value,filter.value,repeat.checked);rows=result.rows.map(row=>({...row,meta:row.key+(validCalendarTimeBlock(row.task.timeBlock)?' · '+calendarTimeLabel(row.task.timeBlock.start)+'–'+calendarTimeLabel(row.task.timeBlock.end):'')+(row.task.done?' · Done':'')+(row.task.rule?' · Repeats':'')}));
    ui.draw();if(result.error)ui.error.textContent=result.error;
   }
   for(const field of [from,to,filter,repeat])field.addEventListener('change',rebuild);rebuild();
  }
  function series(){
   const panel=calElement('section','manage-calendar-panel');
-  panel.innerHTML='<div class="manage-filters manage-series-filters"><label>Find a series<input type="search" placeholder="Search recurring tasks…" data-series-search></label><label class="manage-check"><input type="checkbox" data-ended> Include ended series</label></div>';
+  panel.innerHTML='<div class="manage-filters manage-series-filters"><label>Search<input type="search" placeholder="Task name" data-series-search></label><label class="manage-check"><input type="checkbox" data-ended> Include ended</label></div>';
   content.append(panel);const search=$('[data-series-search]',panel),ended=$('[data-ended]',panel);search.value=filters.search;ended.checked=filters.ended;
-  const ui=listUI(panel,[['pause','Pause from today'],['resume','Resume from today'],['delete','Delete entire series']],(selected,action)=>calendarManageSeriesPlan(w,selected.map(r=>r.id),action));
+  const ui=listUI(panel,[['pause','Pause'],['resume','Resume'],['delete','Delete series']],(selected,action)=>calendarManageSeriesPlan(w,selected.map(r=>r.id),action));
   function rebuild(){
    filters.search=search.value;filters.ended=ended.checked;selection.clear();limit=100;const today=calendarKey(),q=search.value.trim().toLowerCase();
    rows=(w.calendar?.repeats||[]).filter(rule=>(ended.checked||!rule.end||rule.end>today)&&rule.text.toLowerCase().includes(q)).map(rule=>{
@@ -25624,14 +25647,21 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
  }
  function review(plan,panel){
   panel.hidden=true;const box=calElement('section','manage-review');content.append(box);
-  const names={delete:plan.series?'Delete entire repeating series':'Delete selected tasks',pause:'Pause selected series',resume:'Resume selected series',unschedule:'Clear selected time blocks',move:'Move selected tasks',inbox:'Move selected tasks to Inbox'};
-  const count=plan.rows.length;box.append(calElement('h3','',names[plan.action]),calElement('p','manage-intro',count+' '+(plan.series?'series':count===1?'task':'tasks')+' will change. '+(plan.action==='move'?'Destination: '+plan.target+'. Existing times are kept and may overlap.':plan.action==='inbox'?'Dates, time blocks and reminders will be removed.':plan.series&&plan.action==='delete'?'All past and future occurrences will be removed.':plan.series?'Effective '+plan.effective+'. Earlier dates are preserved.':'Unselected tasks and repeating series are preserved.')));
-  if(!plan.series&&plan.rows.some(r=>r.task.rule)&&plan.action!=='unschedule')box.append(calElement('p','manage-intro','Selected repeating occurrences are skipped; their series continue normally.'));
+  const count=plan.rows.length;
+  const subject=count+' '+(plan.series?'series':count===1?'task':'tasks');
+  const names={delete:'Delete',pause:'Pause',resume:'Resume',unschedule:'Clear times for',move:'Move',inbox:'Send to Inbox'};
+  box.append(calElement('h3','',names[plan.action]+' '+subject));
+  const notes=[];
+  if(plan.action==='move')notes.push('To '+plan.target+' · Times may overlap.');
+  if(plan.action==='inbox')notes.push('Dates, times and reminders will be cleared.');
+  if(plan.series)notes.push(plan.action==='delete'?'All past and future occurrences will be deleted.':'From today.');
+  if(!plan.series&&plan.rows.some(r=>r.task.rule)&&plan.action!=='unschedule')notes.push('The series continues.');
+  if(notes.length)box.append(calElement('p','manage-intro',notes.join(' ')));
   const list=calElement('div','manage-review-list');let shown=0;
   const more=calButton('Show more',()=>drawMore(),'manage-more');
   function drawMore(){for(const row of plan.rows.slice(shown,shown+100)){const item=calElement('div','manage-review-row');item.append(calElement('span','',row.task.text),calElement('small','',plan.series?calendarRepeatLabel(row.rule)+' · '+calendarManageTimeLabel(row.rule):row.key+(validCalendarTimeBlock(row.task.timeBlock)?' · '+calendarTimeSpan(row.task.timeBlock):'')));list.append(item);}shown=Math.min(shown+100,plan.rows.length);more.hidden=shown>=plan.rows.length;}
   box.append(list,more);drawMore();
-  const actions=calElement('div','manage-review-actions'),back=calButton('Back',()=>{box.remove();panel.hidden=false;},'secondary'),confirm=calButton(plan.action==='delete'?'Delete '+count+' '+(plan.series?'series':count===1?'task':'tasks'):'Apply changes',()=>{if(calendarManageCommit(w,plan)){render();return;}message.textContent='Calendar changed while reviewing. Refresh the selection before applying changes.';confirm.disabled=true;back.textContent='Refresh selection';back.onclick=render;},plan.action==='delete'?'destructive':'primary'),message=calElement('p','manage-error');
+  const actions=calElement('div','manage-review-actions'),back=calButton('Back',()=>{box.remove();panel.hidden=false;},'secondary'),confirm=calButton(plan.action==='delete'?'Delete '+count+' '+(plan.series?'series':count===1?'task':'tasks'):'Apply',()=>{if(calendarManageCommit(w,plan)){render();return;}message.textContent='Calendar changed. Review again.';confirm.disabled=true;back.textContent='Refresh';back.onclick=render;},plan.action==='delete'?'destructive':'primary'),message=calElement('p','manage-error');
   message.setAttribute('role','status');actions.append(back,confirm);box.append(message,actions);back.focus();
  }
  render();
