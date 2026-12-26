@@ -30,7 +30,7 @@ function samplePdf(){
   await button.click();await panel.waitFor();await button.click();await page.waitForFunction(()=>document.querySelector('.pane.focused [data-viewer=numbering]').getAttribute('aria-expanded')==='false');
   await button.click();await panel.waitFor();await page.locator('.pane.focused .file-stage').click({position:{x:20,y:20}});await page.waitForFunction(()=>document.querySelector('.pane.focused [data-viewer=numbering]').getAttribute('aria-expanded')==='false');
   await viewer.locator('.file-page-input').fill('2');await viewer.locator('.file-page-input').press('Enter');
-  for(const action of ['prev','next']){
+  for(const action of ['prev','next','out','in']){
    const control=viewer.locator(`[data-viewer=${action}]`);assert.ok(await control.getAttribute('aria-label'),`${action} keeps its accessible name`);
    assert.equal(await control.getAttribute('title'),null,`${action} has no native tooltip`);await control.hover();await page.waitForTimeout(150);
    assert.equal(await page.locator('.workspace-tooltip').evaluate(el=>el.hidden),true,`${action} has no custom tooltip`);
