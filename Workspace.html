@@ -21273,7 +21273,7 @@ function showDialog(title,body,submit=null,label='Save',className=''){const acti
  if(form.getAttribute('aria-busy')==='true')return;
  const values=new FormData(form);form.setAttribute('aria-busy','true');
  try{await submit(values);}catch(err){flash(err.message||'That could not be completed.');}
- finally{form.removeAttribute('aria-busy');}}};wireDurationPresets(d);wireCustomTimePickers(d);wireNumberSteppers(d);d.showModal();
+ finally{form.removeAttribute('aria-busy');}}};wireDurationPresets(d);wireCustomTimePickers(d);wireNumberSteppers(d);d.showModal();for(const field of d.querySelectorAll('input[type=date]'))wireCalendarDatePicker(field,workspace());
  const first=[...d.querySelectorAll('input:not([type=checkbox]):not(.ws-time-value),textarea,select,button.primary')].find(field=>!field.matches(':disabled,[readonly],[inert]')&&!field.closest('[inert]')&&field.getClientRects().length);
  const heading=$('#dialog-title',d);heading.tabIndex=-1;
  (first||heading).focus({preventScroll:true});return d;}
@@ -25034,6 +25034,41 @@ function calendarApplyTaskEditor(w,key,live,patch){
  if(has('reminder')||activeTaskReminder)checkTaskReminders();
  return saved&&calendarTaskFor(w,key,targetId);
 }
+function wireCalendarDatePicker(input,w){
+ if(!input||input.dataset.calendarPicker)return;
+ input.dataset.calendarPicker='true';
+ const min=input.getAttribute('min')||'1000-01-01',max=input.getAttribute('max')||'9999-12-31';
+ input.type='text';input.readOnly=true;input.setAttribute('aria-haspopup','dialog');input.setAttribute('aria-expanded','false');
+ let panel=null,month=null,wheel=0,wheelTimer=0;
+ const close=()=>{if(!panel)return;panel.remove();panel=null;input.setAttribute('aria-expanded','false');clearTimeout(wheelTimer);document.removeEventListener('pointerdown',outside,true);};
+ const outside=e=>{if(panel&&!panel.contains(e.target)&&e.target!==input)close();};
+ const draw=()=>{
+  const title=$('.cal-jump-title',panel),grid=$('.cal-mini-grid',panel),y=month.getFullYear(),m=month.getMonth();
+  title.textContent=month.toLocaleDateString(undefined,{month:'long',year:'numeric'});grid.replaceChildren();
+  const first=new Date(y,m,1,12).getDay(),days=new Date(y,m+1,0,12).getDate(),total=Math.ceil((first+days)/7)*7;
+  for(let i=0;i<total;i++){
+   const date=new Date(y,m,i-first+1,12),key=calendarKey(date),outsideMonth=date.getMonth()!==m;
+   const button=calButton('',()=>{input.value=key;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));close();input.focus({preventScroll:true});},'cal-mini-day'+(outsideMonth?' is-outside':'')+(key===calendarKey()?' cal-today':'')+(key===input.value?' is-selected':''));
+   button.disabled=key<min||key>max;button.setAttribute('aria-label',date.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}));button.dataset.calDate=key;
+   const dot=calElement('span','cal-dot');dot.setAttribute('aria-hidden','true');dot.hidden=!calendarTaskCount(key,w);button.append(calElement('span','',String(date.getDate())),dot);grid.append(button);
+  }
+ };
+ const move=step=>{const next=new Date(month);next.setMonth(next.getMonth()+step);if(next.getFullYear()<1000||next.getFullYear()>9999)return;month=next;draw();};
+ const open=()=>{
+  if(panel){close();return;}
+  month=calendarDate(validCalendarKey(input.value)?input.value:calendarKey());month.setDate(1);
+  panel=calElement('div','cal-date-jump-menu task-date-picker');panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Choose date');panel.tabIndex=-1;
+  const head=calElement('div','cal-jump-head');head.append(calElement('span','cal-jump-title'));const week=calElement('div','cal-mini-weekdays');for(const day of ['S','M','T','W','T','F','S'])week.append(calElement('span','',day));panel.append(head,week,calElement('div','cal-mini-grid'));(input.closest('dialog')||document.body).append(panel);draw();
+  const r=input.getBoundingClientRect(),width=panel.offsetWidth,height=panel.offsetHeight;panel.style.left=Math.max(6,Math.min(r.left,innerWidth-width-6))+'px';panel.style.top=Math.max(6,Math.min(r.bottom+4,innerHeight-height-6))+'px';
+  input.setAttribute('aria-expanded','true');document.addEventListener('pointerdown',outside,true);
+  panel.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();wheel+=e.deltaX;clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>wheel=0,180);if(Math.abs(wheel)>=70){move(Math.sign(wheel));wheel=0;}},{passive:false});
+  let touchX=null;panel.addEventListener('touchstart',e=>{touchX=e.touches[0]?.clientX??null;},{passive:true});panel.addEventListener('touchend',e=>{if(touchX===null)return;const delta=touchX-(e.changedTouches[0]?.clientX??touchX);touchX=null;if(Math.abs(delta)>45)move(Math.sign(delta));},{passive:true});
+  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();input.focus({preventScroll:true});}else if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();move(e.key==='PageUp'?-1:1);}});
+  panel.focus({preventScroll:true});
+ };
+ input.addEventListener('click',open);input.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+ input.closest('dialog')?.addEventListener('close',close,{once:true});
+}
 function calendarTaskEditor(w,key,task=null,{focusTime=false,creationStart=null,pickExisting=false}={}){
  let id=task&&calendarBlockId(task),current=id&&calendarTaskFor(w,key,id);
  if(id&&!current||workspace()!==w)return;
@@ -25400,7 +25435,7 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
   container.insertAdjacentHTML('beforeend','<div class="manage-selection"><button type="button" data-manage-all>Select all matching</button><button type="button" data-manage-clear>Clear selection</button><span class="flex"></span><span class="manage-count" role="status"></span></div><div class="manage-list" role="group" aria-label="Items to manage"></div><button type="button" class="manage-more" hidden>Show more</button><div class="manage-actions"><label>Action<select class="manage-action"></select></label><label class="manage-destination" hidden>Move to<input type="date" min="1000-01-01" max="9999-12-31"></label><button type="button" class="primary manage-preview" disabled>Review changes</button></div><p class="manage-error" role="status"></p>');
   const list=$('.manage-list',container),count=$('.manage-count',container),action=$('.manage-action',container),destination=$('.manage-destination',container),date=$('input',destination),preview=$('.manage-preview',container),more=$('.manage-more',container),error=$('.manage-error',container);
   for(const [value,label]of [['','Choose an action…'],...actionOptions]){const option=document.createElement('option');option.value=value;option.textContent=label;action.append(option);}
-  date.value=moveCalendarDate(calendarState(w).date,'day',1);
+  wireCalendarDatePicker(date,w);date.value=moveCalendarDate(calendarState(w).date,'day',1);
   function updateCount(){count.textContent=selection.size+' selected · '+rows.length+' matching';preview.disabled=!selection.size||!action.value;destination.hidden=action.value!=='move';error.textContent='';}
   function draw(){
    list.replaceChildren();
@@ -25426,7 +25461,7 @@ function calendarManagementDialog(w=workspace(),initial='cleanup'){
  function cleanup(){
   const panel=calElement('section','manage-calendar-panel');
   panel.innerHTML='<div class="manage-filters"><label>From<input type="date" data-from min="1000-01-01" max="9999-12-31"></label><label>Through<input type="date" data-to min="1000-01-01" max="9999-12-31"></label><label>Show<select data-filter><option value="all">All tasks</option><option value="completed">Completed</option><option value="unfinished">Unfinished</option><option value="unscheduled">Unscheduled</option><option value="scheduled">Scheduled</option></select></label></div><label class="manage-check"><input type="checkbox" data-repeat> Include repeating occurrences (not entire series)</label>';
-  content.append(panel);
+  content.append(panel);for(const field of panel.querySelectorAll('input[type=date]'))wireCalendarDatePicker(field,w);
   const from=$('[data-from]',panel),to=$('[data-to]',panel),filter=$('[data-filter]',panel),repeat=$('[data-repeat]',panel);
   from.value=filters.from;to.value=filters.to;filter.value=filters.filter;repeat.checked=filters.repeat;
   const ui=listUI(panel,[['delete','Delete selected tasks'],['unschedule','Clear time blocks'],['move','Move to date (keep times)'],['inbox','Move to Inbox (remove times)']],(selected,action,date)=>calendarManageCleanupPlan(w,selected,action,date));
@@ -27136,11 +27171,11 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
     const r=dateBtn.getBoundingClientRect();
     picker.style.left=Math.max(8,Math.min(r.right-156,innerWidth-164))+'px';
     picker.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-40))+'px';
-    const outside=e=>{if(e.target!==picker&&e.target!==dateBtn)closeActivePicker?.();};
+    const outside=e=>{if(e.target!==picker&&e.target!==dateBtn&&!e.target.closest('.task-date-picker'))closeActivePicker?.();};
     closeActivePicker=()=>{picker.remove();document.removeEventListener('pointerdown',outside,true);closeActivePicker=null;};
     picker.onchange=()=>{if(validCalendarKey(picker.value)&&placeInboxTask(w,task.id,picker.value)){closeActivePicker?.();$('form input',panel)?.focus({preventScroll:true});}};
     picker.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closeActivePicker?.();dateBtn.focus({preventScroll:true});}else if(e.key==='Enter'&&validCalendarKey(picker.value)){e.preventDefault();if(placeInboxTask(w,task.id,picker.value))closeActivePicker?.();}};
-    row.append(picker);document.addEventListener('pointerdown',outside,true);picker.focus();
+    row.append(picker);wireCalendarDatePicker(picker,w);document.addEventListener('pointerdown',outside,true);picker.click();
    };
    const del=calButton('',()=>{
     const listRef=inboxTasks(w),at=listRef.indexOf(task);if(at<0)return;
