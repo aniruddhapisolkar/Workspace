@@ -2199,7 +2199,7 @@ test('PDF toolbar icon buttons are icon-only; Fit and Export keep their text', (
   assert.ok(!html.includes('pdf-control-label'), 'the toolbar label styling is gone');
   assert.ok(controls.includes('aria-label="Bookmarks and page options"'), 'the bookmark controls are grouped under their own heading');
   assert.ok(controls.includes("pdfControl('compare','Compare PDF in split',icon('compare'))"), 'the full tooltip and screen-reader labels are unchanged');
-  assert.ok(html.includes('data-viewer="fit" title="Fit to pane" aria-label="Fit to pane">Fit</button>'), 'the Fit button keeps its text');
+  assert.ok(html.includes('data-viewer="fit" data-tooltip="off" aria-label="Fit to pane">Fit</button>'), 'the Fit button keeps its text');
   assert.ok(html.includes('data-viewer="export-pages" data-tooltip="off" aria-label="Export selected pages as PDF" disabled>Export…</button>'), 'the Export button keeps its text');
 });
 
