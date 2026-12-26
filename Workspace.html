@@ -1332,7 +1332,7 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 #toast,#reminder-toast{border-radius:var(--radius-md);padding:12px 16px;bottom:32px;animation:toast-in 160ms var(--motion-ease)}
 #toast{overflow:hidden}
 #toast::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in srgb,var(--text) 38%,transparent);transform-origin:left center;transform:scaleX(1);pointer-events:none}
-#toast.has-countdown::after{animation:toast-countdown var(--toast-duration,4000ms) linear forwards}
+#toast.has-countdown::after{animation:toast-countdown var(--toast-duration,3500ms) linear forwards}
 #toast.is-leaving,#reminder-toast.is-leaving{animation:toast-out 160ms var(--motion-ease) forwards;pointer-events:none}
 #reminder-toast{right:16px}
 @keyframes toast-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
@@ -15401,7 +15401,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
   if(onPage.length>1){bookmarkMenu(button);return;}
   if(onPage.length){
    const removed=onPage[0];savePdfBookmarks(w,asset,bookmarks.filter(b=>b!==removed));flash('Bookmark removed.',true);
-   $('#toast').append(calButton('Undo',()=>{if(workspace()===w&&w.assets[asset.id]===asset){const live=validPdfBookmarks(asset,pageCount);if(!live.some(b=>b.id===removed.id))savePdfBookmarks(w,asset,[...live,removed]);flash('Bookmark restored.');}},'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,4000);}
+   $('#toast').append(calButton('Undo',()=>{if(workspace()===w&&w.assets[asset.id]===asset){const live=validPdfBookmarks(asset,pageCount);if(!live.some(b=>b.id===removed.id))savePdfBookmarks(w,asset,[...live,removed]);flash('Bookmark restored.');}},'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,3500);}
   }else{
    savePdfBookmarks(w,asset,[...bookmarks,{id:uid(),page:state.page,label:'Page '+pdfDisplayedPage(state.page,printedLabels,state.labelStart)}]);flash('Page bookmarked.');
   }
@@ -16333,7 +16333,7 @@ function dismissPasswordIssues(w,entriesToDismiss,onDone){
   for(const [entry,prev] of prior){if(prev===undefined)delete entry.healthDismissed;else entry.healthDismissed=prev;}
   changed(null,false);persistSoon();onDone?.();flash('Alerts restored.');
  },'cal-move-undo'));
- if(typeof dismissToast==='function')dismissToast(4000);
+ if(typeof dismissToast==='function')dismissToast(3500);
 }
 function mountPasswordManager(paneEl){
  const w=workspace(),data=passwordData(w),state=passwordView(w),shell=document.createElement('section');shell.className='vault-shell';shell.setAttribute('aria-label','Password manager');
@@ -16943,7 +16943,7 @@ function offerTrashRestoreUndo(w,summary,notesBefore,foldersBefore=[]){
   w.trashLinks=[...trashLinkRows(w),...restoredRows];
   clearSelections();changed();render();flash('Restoration undone. The file(s) are back in Trash and their links removed again.');
  },'cal-move-undo'));
- if(typeof toastTimer!=='undefined'){if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}}
+ if(typeof toastTimer!=='undefined'){if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}}
 }
 // Restoring is one action: load the linked notes, restore the links that still fit safely, and report the rest for review.
 function confirmTrashRestore(w,ids,commit){
@@ -17019,7 +17019,7 @@ function seedStartHereNote(w){
  w.notes.push(note);setSourceNote(note,startHereNoteSource);invalidateWorkspaceIndex(w);
  return note;
 }
-function dismissToast(delay=4000){
+function dismissToast(delay=3500){
  const toast=$('#toast');
  if(!toast)return;
  clearTimeout(toastTimer);clearTimeout(toastExitTimer);
@@ -17057,7 +17057,7 @@ function flash(message,sticky=false,withDownload=false){
  toast.innerHTML=keyHintHTML(message);first=toast.firstChild;if(pendingDownload&&withDownload){const a=document.createElement('a');a.href=pendingDownload.url;a.download=pendingDownload.name;a.textContent=' Download';a.style.marginLeft='10px';toast.append(a);}
  toast.hidden=false;
  if(wasVisible){toast.style.animation='none';void toast.offsetWidth;toast.style.animation='';}
- dismissToast(4000);
+ dismissToast(3500);
 }
 function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function init(){
@@ -21917,7 +21917,7 @@ function openCreatedFile(n){
    const at=treeEntries.findIndex(entry=>entry.item.id===n.id);if(at>=0)focusTreeIndex(at);
    $('#toast').hidden=true;$('#toast').classList?.remove('is-leaving');if(typeof clearTimeout==='function')clearTimeout(toastTimer);if(typeof toastExitTimer!=='undefined'&&typeof clearTimeout==='function')clearTimeout(toastExitTimer);
   },'creation-reveal'));
-  if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}
+  if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}
  }
 }
 function revealCreatedFile(n){
@@ -22063,7 +22063,7 @@ async function moveFilesWithConflicts(w,files,destination){
     let owners;try{flushPendingNoteHTML();owners=await prepareTrashLinkOwners(w,new Set([single.existing.id]));}catch(error){flash(error.message,true);return;}
     const repRefs=captureWikiReferences();trashNotes([single.existing.id],true,owners);renameConflictFile(w,single.note,single.fromTitle);updateTitles(single.note);maintainWikiReferences(repRefs);changed();renderTree();flash('Replaced “'+single.fromTitle+'”. Old copy moved to Trash.');
    },'cal-move-undo'));
-   if(typeof dismissToast==='function')dismissToast(4000);
+   if(typeof dismissToast==='function')dismissToast(3500);
   }
  }
  return true;
@@ -22147,7 +22147,7 @@ function flashTrashUndo(message,frame){
  $('#toast').append(calButton('Undo',()=>{
   if(workspace()===w&&deletionHistories.get(w.id)?.undo.at(-1)===frame)undoNoteDeletion();
  },'trash-restore-undo'));
- if(typeof dismissToast==='function')dismissToast(4000);else{clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}
+ if(typeof dismissToast==='function')dismissToast(3500);else{clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}
 }
 function trashNotes(ids,reviewed=false,owners=[]){const w=workspace(),notes=[...new Set(ids)].map(noteBy).filter(n=>n&&!n.deleted);if(!notes.length)return;if(!reviewed)return moveToTrash(w,notes,(ids,owners)=>trashNotes(ids,true,owners));
  let history=deletionHistories.get(w.id);if(!history){history={undo:[],redo:[]};deletionHistories.set(w.id,history);}const frame={paneRefs:w.panes.slice(),notes:notes.map(n=>({id:n.id,deleted:n.deleted||0,trashBatch:n.trashBatch})),panes:structuredClone(w.panes),folders:structuredClone(w.folders),currentPane};const targets=new Set(notes.map(n=>n.id)),nextFocus=trashFocusTarget(targets);detachTrashLinks(w,targets,owners);notes.forEach(n=>{n.deleted=Date.now();delete n.trashBatch;});clearSelections();w.panes.forEach(p=>{p.tabs=p.tabs.filter(id=>!targets.has(id));if(targets.has(p.active))p.active=p.tabs[0]||null;});collapseEmptyPanes();frame.afterActive=new Map(w.panes.map(p=>[p,p.active]));recordFileHistory(w,history,frame,50);changed();render();focusAfterTrash(nextFocus);flashTrashUndo(notes.length===1?'File moved to Trash.':notes.length+' files moved to Trash.',frame);}
@@ -24929,7 +24929,7 @@ function deleteAllTodayTasks(w,key){
   if(activeTaskReminder)checkTaskReminders();
   flash('Tasks restored.');
  },'cal-move-undo'));
- if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}
+ if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}
  return true;
 }
 function deleteCalendarTask(w,key,task){
@@ -24944,7 +24944,7 @@ function deleteCalendarTask(w,key,task){
  $('#toast').append(calButton('Undo',()=>{
   if(workspace()!==w||JSON.stringify(w.calendar.days[key])!==after){flash('The affected tasks changed. Deletion not undone.');return;}
   w.calendar.days[key]=before;changed(null,false);refreshCalendarViews(w,key);flash('Task restored.');
- },'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}return true;
+ },'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}return true;
 }
 function addCalendarStep(w,key,task){
  if(w!==workspace())return false;
@@ -25137,7 +25137,7 @@ function calendarMoveTasks(w,from,to,ids,range=null){
   for(const [key,day]of before.days){if(day)w.calendar.days[key]=day;else delete w.calendar.days[key];}
   for(const [id,value]of before.repeats){const rule=repeatRules.find(r=>r.id===id);if(value===undefined)delete rule.states[from];else rule.states[from]=value;}
   changed(null,false);refreshCalendarViews(w,[from,to]);flash('Move undone.');
- },'cal-move-undo');$('#toast').append(undo);if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}return true;
+ },'cal-move-undo');$('#toast').append(undo);if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}return true;
 }
 function calendarMoveDialog(w,key,task=null){
  const all=calendarTimeTasks(key,w).filter(t=>task?calendarBlockId(t)===calendarBlockId(task):!t.done&&!(t.depth>0));if(!all.length)return;
@@ -25293,7 +25293,7 @@ function calendarManageCommit(w,plan){
  calendarManagementUndo.set(w,{before:plan.before,after:calendarManageFingerprint(calendarManageSnapshot(w))});
  const count=plan.rows.length;flash(count+' '+(plan.series?'series':count===1?'task':'tasks')+' updated.',true);
  $('#toast').append(calButton('Undo',()=>calendarManageUndoLast(w),'cal-move-undo'));
- if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}return true;
+ if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}return true;
 }
 function calendarShiftPlan(w,selection,delta,previewOnly=false){
  if(!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>=1440)return {error:'Enter a nonzero shift in minutes (less than one day).'};
@@ -27008,7 +27008,7 @@ function editRepeatOccurrence(w,key,task){
 }
 function skipRepeatOccurrence(w,key,task){
  const rule=task.rule,old=rule.states[key];rule.states[key]='skipped';changed(null,false);refreshCalendarViews(w,key);flash('Occurrence deleted. Repeating series unchanged.',true);
- $('#toast').append(calButton('Undo',()=>{if(workspace()!==w||!w.calendar?.repeats?.includes(rule)||rule.states[key]!=='skipped')return;if(old===undefined)delete rule.states[key];else rule.states[key]=old;changed(null,false);refreshCalendarViews(w,key);flash('Occurrence restored.');},'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(4000);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},4000);}
+ $('#toast').append(calButton('Undo',()=>{if(workspace()!==w||!w.calendar?.repeats?.includes(rule)||rule.states[key]!=='skipped')return;if(old===undefined)delete rule.states[key];else rule.states[key]=old;changed(null,false);refreshCalendarViews(w,key);flash('Occurrence restored.');},'cal-move-undo'));if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}
 }
 function saveFutureRepeat(w,key,task,rule,text){
  const old=task.rule,series=w.calendar?.repeats;if(workspace()!==w||!series?.includes(old)||rule.start<key||!firstCalendarRepeatDate(rule))return false;
@@ -27099,7 +27099,7 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
      if(workspace()!==w||inboxTasks(w).some(item=>item.id===removed.id)){flash('Task already restored or workspace changed.');return;}
      inboxTasks(w).splice(Math.min(at,inboxTasks(w).length),0,removed);changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);flash('Task restored.');
     },'cal-move-undo'));
-    if(typeof dismissToast==='function')dismissToast(4000);
+    if(typeof dismissToast==='function')dismissToast(3500);
    },'icon cal-inbox-delete');
    del.innerHTML=icon('trash');del.setAttribute('aria-label','Delete '+task.text);
    row.append(label,dateBtn,del);
@@ -27131,7 +27131,7 @@ function moveTaskToInbox(w,key,task){
   const inbox=inboxTasks(w);for(let i=inbox.length-1;i>=0;i--)if(addedIds.has(inbox[i].id))inbox.splice(i,1);
   changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Move undone.');
  },'cal-move-undo'));
- if(typeof dismissToast==='function')dismissToast(4000);
+ if(typeof dismissToast==='function')dismissToast(3500);
 }
 
 // Page bookmarks belong to the PDF asset, not the current split or viewer.
