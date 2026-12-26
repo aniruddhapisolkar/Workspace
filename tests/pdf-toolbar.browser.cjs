@@ -29,6 +29,12 @@ function samplePdf(){
   await button.click();await panel.waitFor();await input.press('Escape');await page.waitForFunction(()=>document.querySelector('.pane.focused [data-viewer=numbering]').getAttribute('aria-expanded')==='false');assert.equal(await button.evaluate(el=>el===document.activeElement),true);
   await button.click();await panel.waitFor();await button.click();await page.waitForFunction(()=>document.querySelector('.pane.focused [data-viewer=numbering]').getAttribute('aria-expanded')==='false');
   await button.click();await panel.waitFor();await page.locator('.pane.focused .file-stage').click({position:{x:20,y:20}});await page.waitForFunction(()=>document.querySelector('.pane.focused [data-viewer=numbering]').getAttribute('aria-expanded')==='false');
+  await viewer.locator('.file-page-input').fill('2');await viewer.locator('.file-page-input').press('Enter');
+  for(const action of ['prev','next']){
+   const control=viewer.locator(`[data-viewer=${action}]`);assert.ok(await control.getAttribute('aria-label'),`${action} keeps its accessible name`);
+   assert.equal(await control.getAttribute('title'),null,`${action} has no native tooltip`);await control.hover();await page.waitForTimeout(150);
+   assert.equal(await page.locator('.workspace-tooltip').evaluate(el=>el.hidden),true,`${action} has no custom tooltip`);
+  }
   await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'reduce'});await button.click();await panel.waitFor();
   assert.equal(await panel.evaluate(el=>getComputedStyle(el).transitionDuration),'0s','reduced motion disables the dropdown animation');
   await input.fill('5');await panel.getByRole('button',{name:'Save'}).click();assert.equal(await panel.isVisible(),true,'out-of-range numbering is not saved');
