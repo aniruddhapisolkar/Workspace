@@ -1043,7 +1043,7 @@ dialog.clean-workspace-dialog{width:min(680px,calc(100vw - 32px));max-width:none
 .clean-integrity-title>span:first-child{min-width:0;overflow-wrap:anywhere}
 .clean-integrity-row>.clean-relink-btn{justify-self:start}
 .clean-integrity-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--text)}
-.clean-integrity-status{font-size:12px;font-weight:500;padding:1px 7px;border-radius:var(--radius-pill);border:1px solid var(--line);color:var(--warning)}
+.clean-integrity-status{font-size:12px;font-weight:500;padding:1px 7px;border-radius:var(--radius-pill);border:1px solid var(--line);color:var(--danger)}
 .clean-integrity-reason{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .clean-integrity-refs{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
 .clean-ref-chip{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--muted);background:var(--bg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1442,7 +1442,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .cal-day .cal-task-time:hover{background:var(--hover)}
 .cal-day .cal-task-step{background-image:none}
 .cal-day .cal-task-text{border-bottom:0}
-.today-agenda .today-progress-track{border:0;width:6px}
+.today-agenda .today-progress-track{border:0;width:12px}
 .today-agenda .today-task-add input{border:0;background:transparent}
 #dialog.cal-edit-dialog :is(input:not([type=checkbox],[type=radio]),select,.ws-time-trigger){border-color:transparent;background:color-mix(in srgb,var(--muted) 7%,transparent)}
 #dialog.cal-edit-dialog :is(input,select,.ws-time-trigger):focus-visible{border-color:var(--muted)}
@@ -1860,7 +1860,19 @@ dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[ty
   animation:none!important;transition:none!important;scroll-behavior:auto!important
  }
 }
-dialog.workspaces-dialog{width:min(560px,calc(100vw - 32px))}
+dialog.workspaces-dialog{width:min(440px,calc(100vw - 32px))}
+.workspaces-dialog .workspace-list{display:flex;flex-direction:column;gap:8px}
+.workspaces-dialog .workspace-row{padding:4px 0 12px}
+.workspaces-dialog .workspace-row .workspace-open{display:flex;align-items:center;gap:12px;padding:8px 12px;text-align:left}
+.workspaces-dialog .workspace-name{display:block;min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.workspaces-dialog .workspace-name-text{display:inline-block;min-width:100%;white-space:nowrap}
+.workspaces-dialog .workspace-open small{flex:none;color:var(--muted);white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ .workspaces-dialog .workspace-name.is-overflowing:hover .workspace-name-text,.workspaces-dialog .workspace-open:focus-visible .workspace-name.is-overflowing .workspace-name-text{animation:workspace-name-scroll var(--scroll-duration,4s) ease-in-out infinite alternate}
+ @keyframes workspace-name-scroll{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(calc(-1 * var(--scroll-distance,0px)))}}
+}
+.workspaces-dialog .buttons button,.workspaces-dialog .workspace-actions button{flex:1 1 150px;min-width:0}
+.workspaces-dialog .workspace-actions{margin-top:8px}
 dialog.workspaces-dialog .buttons{flex-wrap:wrap;justify-content:center;margin-top:16px;padding-top:0;border-top:0}
 dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .workspace-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
@@ -22251,7 +22263,7 @@ function deleteForever(ids,folderIds=[]){
   purgeFilesForever(w,removed,removedFolders);focusAfterTrash(nextFocus);
  },'Delete permanently');
 }
-function workspaceDialog(){if(workspaceBatchDepth){flash('Wait for the import to finish before switching workspaces.');return;}const d=showDialog('Workspaces','<div class="workspace-list" id="workspace-list"></div><div class="buttons"><button type="button" id="import-workspace">Import…</button><button type="button" class="primary" id="new-workspace">New workspace</button></div><div class="workspace-actions"><button type="button" id="rename-workspace">Rename workspace</button><button type="button" id="export-workspace">Export workspace</button></div>',null,'','workspaces-dialog');for(const w of storeState.workspaces){const row=document.createElement('div');row.className='workspace-row';const b=document.createElement('button');b.type='button';b.className='workspace-open'+(w.id===workspace().id?' current':'');b.innerHTML='<span>'+esc(w.name)+'</span><small>'+w.notes.filter(n=>!n.deleted).length+' files</small>';b.onclick=()=>{flushPendingNoteHTML();storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;query='';searchMode=false;trashMode=false;d.close();changed();render();};const remove=document.createElement('button');remove.type='button';remove.className='workspace-delete icon';remove.setAttribute('aria-label','Delete workspace '+w.name);remove.innerHTML=icon('trash');remove.onclick=()=>deleteWorkspaceDialog(w);row.append(b,remove);$('#workspace-list').append(row);}$('.workspace-open.current',d)?.focus({preventScroll:true});$('#export-workspace').onclick=()=>void exportWorkspace();$('#rename-workspace').onclick=()=>askName('Rename workspace',workspace().name,name=>{workspace().name=name;changed();render();});$('#import-workspace').onclick=()=>{d.close();$('#import-input').click();};$('#new-workspace').onclick=()=>askName('New workspace','Untitled Workspace',name=>{flushPendingNoteHTML();const w=newWorkspace(name);storeState.workspaces.push(w);storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;changed();render();});}
+function workspaceDialog(){if(workspaceBatchDepth){flash('Wait for the import to finish before switching workspaces.');return;}const d=showDialog('Workspaces','<div class="workspace-list" id="workspace-list"></div><div class="buttons"><button type="button" id="import-workspace">Import…</button><button type="button" class="primary" id="new-workspace">New workspace</button></div><div class="workspace-actions"><button type="button" id="rename-workspace">Rename workspace</button><button type="button" id="export-workspace">Export workspace</button></div>',null,'','workspaces-dialog');for(const w of storeState.workspaces){const row=document.createElement('div');row.className='workspace-row';const b=document.createElement('button');b.type='button';b.className='workspace-open'+(w.id===workspace().id?' current':'');b.innerHTML='<span class="workspace-name"><span class="workspace-name-text">'+esc(w.name)+'</span></span><small>'+w.notes.filter(n=>!n.deleted).length+' files</small>';const name=$('.workspace-name',b),nameText=$('.workspace-name-text',name);const measureName=()=>{const distance=Math.max(0,nameText.scrollWidth-name.clientWidth);name.classList.toggle('is-overflowing',distance>1);name.style.setProperty('--scroll-distance',distance+'px');name.style.setProperty('--scroll-duration',Math.max(3,distance/30+1.5)+'s');};name.addEventListener('pointerenter',measureName);b.addEventListener('focus',measureName);b.onclick=()=>{flushPendingNoteHTML();storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;query='';searchMode=false;trashMode=false;d.close();changed();render();};const remove=document.createElement('button');remove.type='button';remove.className='workspace-delete icon';remove.setAttribute('aria-label','Delete workspace '+w.name);remove.innerHTML=icon('trash');remove.onclick=()=>deleteWorkspaceDialog(w);row.append(b,remove);$('#workspace-list').append(row);}$('.workspace-open.current',d)?.focus({preventScroll:true});$('#export-workspace').onclick=()=>void exportWorkspace();$('#rename-workspace').onclick=()=>askName('Rename workspace',workspace().name,name=>{workspace().name=name;changed();render();});$('#import-workspace').onclick=()=>{d.close();$('#import-input').click();};$('#new-workspace').onclick=()=>askName('New workspace','Untitled Workspace',name=>{flushPendingNoteHTML();const w=newWorkspace(name);storeState.workspaces.push(w);storeState.active=w.id;currentPane=0;clearSelections();activeFolder=null;changed();render();});}
 
 // Reset session navigation and view preferences without touching saved content or layouts.
 function resetRememberedPane(w,focused){
