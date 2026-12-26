@@ -2537,14 +2537,29 @@ function createWorkspacePdfAdapter({readBytes, readBlob, decode, unpack, escapeH
       try {
         const lib = await import(mainUrl);
         lib.GlobalWorkerOptions.workerSrc = workerUrl;
+        function parseResourceBundle(buffer) {
+          const all = new Uint8Array(buffer);
+          if (all[0] === 0x7b) return JSON.parse(new TextDecoder().decode(all));
+          const len = new DataView(buffer).getUint32(0, true);
+          const manifest = JSON.parse(new TextDecoder().decode(all.subarray(4, 4 + len)));
+          const map = Object.create(null);
+          let offset = 4 + len;
+          for (const [key, size] of manifest) {
+            map[key] = all.subarray(offset, offset + size);
+            offset += size;
+          }
+          return map;
+        }
         class EmbeddedPdfBinaryDataFactory {
           async fetch({kind, filename}) {
-            const files = await (resourceFilesPromise ||= unpack('workspace-pdfjs-resources').then(JSON.parse).catch(error => {resourceFilesPromise = null; throw error;}));
+            const files = await (resourceFilesPromise ||= unpack('workspace-pdfjs-resources', false).then(parseResourceBundle).catch(error => {resourceFilesPromise = null; throw error;}));
             const key = kind + '/' + filename;
-            if (!files[key]) throw Error('Missing bundled PDF resource: ' + filename);
+            const entry = files[key];
+            if (!entry) throw Error('Missing bundled PDF resource: ' + filename);
+            if (entry instanceof Uint8Array) return entry.slice();
             let bytes = resources.get(key);
             if (bytes) resources.delete(key);
-            else { bytes = decode(files[key]); resourceBytes += bytes.byteLength; }
+            else { bytes = decode(entry); resourceBytes += bytes.byteLength; }
             resources.set(key, bytes);
             while (resourceBytes > policy.resourceBytes && resources.size > 1) {
               const [oldKey, oldBytes] = resources.entries().next().value;
