@@ -77,12 +77,12 @@ test('number controls work in image and calendar dialogs, including dynamic rows
   await page.evaluate(()=>{
     const w=workspace(),key='2027-01-04';
     storeCalendarTasks(key,[{id:'stepper-task',depth:0,text:'Review',done:false,timeBlock:{start:600,end:660}}],w);
-    calendarShiftDialog(w,key);
+    calendarTaskEditor(w,key,calendarTasks(key,w)[0]);
   });
-  const shift=page.locator('#cal-shift-minutes');
-  assert.equal(await shift.inputValue(),'15');
-  await shift.fill('30');
-  assert.equal(await shift.inputValue(),'30');
+  const duration=page.locator('#dialog input[name=duration]');
+  assert.equal(await duration.inputValue(),'60');
+  await duration.fill('30');
+  assert.equal(await duration.inputValue(),'30');
 });
 
 test('conflict reload offers Cancel first and retains unsaved text',async t=>{

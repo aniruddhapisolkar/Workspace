@@ -1655,13 +1655,6 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 #selection-toolbar :is(.format-toolbar-row,.format-menu-panel) button[aria-pressed=true]{background:var(--select);box-shadow:inset 0 0 0 1px var(--border-elevated)}
 #selection-toolbar :is(.format-toolbar-row,.format-menu-panel) button[aria-pressed=mixed]{background:var(--hover);box-shadow:inset 0 -2px var(--muted)}
 #selection-toolbar .highlight-trigger[data-active-color]{color:var(--active-highlight)}
-.cal-shift-dialog{width:min(570px,calc(100vw - 32px))}
-.cal-shift-list{display:grid;gap:2px;max-height:42vh;overflow:auto;margin:8px 0}
-.cal-shift-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 8px;border-radius:var(--radius-sm);margin:0!important}
-.cal-shift-row:hover{background:var(--hover)}
-.cal-shift-row span{overflow-wrap:anywhere}.cal-shift-row small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.cal-shift-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
-.cal-shift-controls button{border:1px solid var(--line)}.cal-shift-summary{font-size:12px;color:var(--muted);min-height:1.5em}
 @media print{.checklist-filter-toggle{display:none!important}.editor>.checklist-task-hidden{display:block!important}.editor>.checklist-task-hidden.checklist-filter-anchor>.md-task-line{display:inline!important}.editor mark[data-highlight]{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 
 /* Shared keycaps, grouped controls and navigation highlights. All follow the
@@ -2021,8 +2014,8 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .cal-period,.cal-split-period,.cal-time-heading{font-variant-numeric:tabular-nums}
 .cal-split.has-split .cal-split-view:focus-within .cal-split-head{box-shadow:inset 0 -1px var(--accent)}
 .cal-split .cal-split-divider:is(:hover,:active)::after{opacity:1;background:var(--accent);transition-delay:0s}
-#dialog :is(.cal-move-list label,.cal-rehearsal-row,.cal-shift-row){padding-block:var(--space-1);border-radius:var(--radius-sm)}
-#dialog :is(.cal-move-list label,.cal-rehearsal-row,.cal-shift-row):focus-within{background:var(--hover)}
+#dialog :is(.cal-move-list label,.cal-rehearsal-row){padding-block:var(--space-1);border-radius:var(--radius-sm)}
+#dialog :is(.cal-move-list label,.cal-rehearsal-row):focus-within{background:var(--hover)}
 .cal-rehearsal-preview,.cal-time-dialog-summary,.cal-schedule-summary{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .canvas-surface[data-empty=true]:not(.canvas-file-drop):not(.canvas-dragging)::after{content:"Drop an image, PDF or note. Double-click or press Enter to write.";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;color:var(--muted);font-size:13px}
 @media(hover:hover){.canvas-surface:not(.canvas-navigating) .canvas-minimap:not(:hover):not(:focus-within){opacity:.58}}
@@ -2103,15 +2096,15 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .source-editor>.editor-block.md-code.code-folded{display:block;min-height:40px;padding:40px 32px 0;background:var(--code-surface)}
 @media print{.source-editor .code-toolbar,.source-editor .md-code>.code-collapse,.source-editor .md-code.workspace-diagram>.diagram-resize,.diagram-output button,.editor-block .diagram-output:empty{display:none!important}.editor-block .diagram-output,.diagram-output{display:block!important;color:#333}.workspace-diagram,.source-editor .md-code.workspace-diagram:not(.code-folded){background:#fff;border:1px solid #ddd;break-inside:avoid}.source-editor .md-code.workspace-diagram[data-diagram-width]{width:auto;margin-left:0}.diagram-viewport{max-height:none;overflow:visible}.diagram-viewport>svg{max-width:100%!important;height:auto!important;--pele-bg:#fff;--pele-fg:#1f1f1f;--pele-muted:#555;--pele-line:#333;--pele-surface:#f5f5f5;--pele-surface-alt:#eaeaea;--pele-border:#666}}
 
-#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) :is(.cal-shift-summary,.cal-rehearsal-preview,.quiet-preview,.cal-time-dialog-summary):not(:empty){padding:var(--space-2) var(--space-3);background:var(--hover);overflow-wrap:anywhere}
-#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:var(--space-2)}
-#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog){scroll-padding-bottom:72px}
-@media(max-height:380px){#dialog:is(.cal-edit-dialog,.cal-shift-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:static}}
+#dialog:is(.cal-edit-dialog,.quiet-action-dialog,.calendar-management-dialog) :is(.cal-rehearsal-preview,.quiet-preview,.cal-time-dialog-summary):not(:empty){padding:var(--space-2) var(--space-3);background:var(--hover);overflow-wrap:anywhere}
+#dialog:is(.cal-edit-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--panel);padding-block:var(--space-2)}
+#dialog:is(.cal-edit-dialog,.quiet-action-dialog,.calendar-management-dialog){scroll-padding-bottom:72px}
+@media(max-height:380px){#dialog:is(.cal-edit-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons{position:static}}
 .md-table-preview table:not([data-table-sized]) .table-cell-content{overflow-wrap:break-word;padding-inline:10px}
 .cal-unscheduled-day button:is(:focus,:hover){white-space:normal;overflow-wrap:anywhere}.cal-unscheduled-label{position:sticky;left:0;width:max-content}
 #dialog.cal-edit-dialog{scroll-padding-block:48px 96px}#dialog.cal-edit-dialog form{padding-bottom:6px}#dialog.cal-edit-dialog :is(input,select,button){scroll-margin-block:6px}
 .rehearsal-duration{display:flex;align-items:center;gap:4px;font-size:12px}.rehearsal-duration input{padding-inline:3px}
-#dialog :is(.cal-rehearsal-name,.cal-shift-row span,.quiet-task-name){white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#dialog :is(.cal-rehearsal-row,.cal-shift-row):is(:hover,:focus-within) span,#dialog .quiet-task-name:hover{display:block}
+#dialog :is(.cal-rehearsal-name,.quiet-task-name){white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#dialog :is(.cal-rehearsal-row):is(:hover,:focus-within) span,#dialog .quiet-task-name:hover{display:block}
 .today-agenda-task label>span:first-of-type{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.today-agenda-task:focus-within label>span:first-of-type{display:block}
 #dialog:has(#font-setting){scroll-padding-bottom:80px}#dialog:has(#font-setting) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--side);padding-block:10px}
 .clean-sections{display:flex;flex-direction:column}.clean-section.empty-review{order:2}.empty-review.clean-section>:not(.clean-section-head),.empty-review .clean-section-action{display:none}
@@ -25144,10 +25137,8 @@ function addCalendarStep(w,key,task){
 // The same editor is used for a dated task, a time block, or an occurrence.
 // Keep the existing recurrence, move, and bulk-operation engines as the source of truth.
 function calendarTaskMoreItems(w,key,live,open){
- const scheduled=validCalendarTimeBlock(live.timeBlock);
  const rows=live.rule?null:calendarTasks(key,w),steps=rows?calendarStepStats(rows,rows.findIndex(t=>t.id===live.id)).total:0;
  return [
-  ...(scheduled?[{text:'Shift time blocks…',run:open(t=>calendarShiftDialog(w,key,false,calendarBlockId(t)))}]:[]),
   ...(!live.rule?[{text:'Move to Inbox',run:open(t=>moveTaskToInbox(w,key,t))}]:[]),
   ...(live.rule?[{text:'Stop repeating from this date…',run:open(t=>stopCalendarRepeat(w,t,key))},{text:'Delete entire series…',danger:true,run:open(t=>{const plan=calendarManageSeriesPlan(w,[t.rule.id],'delete');if(plan.error){flash(plan.error);return;}confirmAction('Delete entire series?','“'+t.rule.text+'” and all its past and future occurrences will be removed.',()=>{if(!calendarManageCommit(w,plan))flash('Calendar changed. Review the series again.');},'Delete');})}]:[]),
   {key:'delete-task',text:live.rule?'Delete this occurrence':steps?'Delete task and '+steps+' step'+(steps===1?'':'s'):'Delete task',icon:'trash',danger:true,run:open(t=>t.rule?skipRepeatOccurrence(w,key,t):deleteCalendarTask(w,key,t))}
@@ -25515,50 +25506,6 @@ function calendarManageCommit(w,plan){
  const count=plan.rows.length;flash(count+' '+(plan.series?'series':count===1?'task':'tasks')+' updated.',true);
  $('#toast').append(calButton('Undo',()=>calendarManageUndoLast(w),'cal-move-undo'));
  if(typeof dismissToast==='function')dismissToast(3500);else{if(typeof clearTimeout==='function'&&typeof toastTimer!=='undefined')clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').hidden=true;},3500);}return true;
-}
-function calendarShiftPlan(w,selection,delta,previewOnly=false){
- if(!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>=1440)return {error:'Enter a nonzero shift in minutes (less than one day).'};
- const before=previewOnly?null:calendarManageSnapshot(w),draft=previewOnly?w:{...w,calendar:structuredClone(before)},groups=new Map(),rows=[],seen=new Set();
- for(const selected of selection){
-  const task=calendarTaskFor(draft,selected.key,selected.id),range=task?.timeBlock;
-  if(!validCalendarTimeBlock(range)||selected.range&&(range.start!==selected.range.start||range.end!==selected.range.end))return {error:'A selected time block changed. Reopen the planner.'};
-  const id=calendarManageRowId(selected.key,task);if(seen.has(id))continue;seen.add(id);
-  const next={...range,start:range.start+delta,end:range.end+delta};
-  if(!validCalendarTimeBlock(next))return {error:'“'+task.text+'” would extend outside its day. Choose a smaller shift.'};
-  const row={key:selected.key,task,id,next};rows.push(row);if(!groups.has(row.key))groups.set(row.key,[]);groups.get(row.key).push(row);
- }
- if(!rows.length)return {error:'Select at least one unlocked time block.'};
- let conflicts=0;
- for(const [key,group] of groups){
-  const tasks=previewOnly?[]:calendarTasks(key,draft),all=calendarTimeTasks(key,draft),selectedIds=new Set(group.map(row=>calendarBlockId(row.task)));
-  for(const row of group){
-   const id=calendarBlockId(row.task);for(const other of all){if(!selectedIds.has(calendarBlockId(other))&&validCalendarTimeBlock(other.timeBlock)&&row.next.start<other.timeBlock.end&&other.timeBlock.start<row.next.end)conflicts++;}
-   if(!previewOnly&&!row.task.rule){const target=tasks.find(task=>task.id===row.task.id);if(!target)return {error:'A task no longer exists.'};target.timeBlock={...row.next};}
-  }
-  if(previewOnly)continue;
-  if(group.some(row=>!row.task.rule))writeCalendarDay(key,tasks,draft);
-  for(const row of group.filter(row=>row.task.rule)){const day=draft.calendar.days[key]??={markdown:'',taskIds:[]};(day.blocks??={})[calendarBlockId(row.task)]={...row.next};day.updated=Date.now();}
- }
- return {before,after:draft.calendar,rows,action:'shift',conflicts};
-}
-function calendarShiftDialog(w,date,week=false,initialId=null){
- if(w!==workspace())return;
- const initial=calendarDate(date),start=week?calendarWeekStart(date):initial,dates=[];
- for(let i=0;i<(week?7:1);i++){const day=new Date(start);day.setDate(day.getDate()+i);dates.push(calendarKey(day));}
- const rows=dates.flatMap(key=>calendarTimeTasks(key,w).filter(task=>validCalendarTimeBlock(task.timeBlock)).sort((a,b)=>a.timeBlock.start-b.timeBlock.start).map(task=>({key,id:calendarBlockId(task),range:{...task.timeBlock},task}))),picked=new Set(initialId?rows.filter(row=>row.key===date&&row.id===initialId):[]);
- const d=showDialog('Shift time blocks','<p class="quiet-context">Select blocks to move together. Their durations, dates and relative spacing stay unchanged.</p><div class="dialog-row"><label for="cal-shift-minutes">Shift by minutes</label><input type="number" id="cal-shift-minutes" name="delta" value="15" min="-1439" max="1439" step="1" required></div><div class="cal-shift-controls"><span class="cal-shift-count"></span><button type="button" data-shift-all>Select all</button><button type="button" data-shift-none>Clear</button></div><div class="cal-shift-list"></div><p class="cal-shift-summary" role="status" aria-live="polite"></p>',data=>{
-  if(w!==workspace())return;const plan=calendarShiftPlan(w,[...picked],Number(data.get('delta')));
-  if(plan.error){$('.cal-shift-summary',d).textContent=plan.error;return;}
-  if(!calendarManageCommit(w,plan)){flash('The calendar changed. Try again.');return;}d.close();
- },'Shift blocks','cal-shift-dialog');
- const list=$('.cal-shift-list',d),delta=$('#cal-shift-minutes',d),summary=$('.cal-shift-summary',d),submit=$('button[type=submit]',d),entries=new Map();
- function preview(){
-  const amount=Number(delta.value),plan=calendarShiftPlan(w,[...picked],amount,true);$('.cal-shift-count',d).textContent=picked.size+' selected';summary.textContent=plan.error||((plan.conflicts?plan.conflicts+' overlap'+(plan.conflicts===1?'':'s')+' with unselected blocks. ':'')+'Shift '+(amount>0?'+':'')+amount+' min · '+plan.rows.length+' blocks.');submit.disabled=!!plan.error;
-  for(const [row,entry] of entries){entry.check.checked=picked.has(row);const next={start:row.range.start+amount,end:row.range.end+amount};entry.detail.textContent=(week?calendarDate(row.key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · ':'')+calendarTimeSpan(row.range)+(picked.has(row)&&validCalendarTimeBlock(next)?' → '+calendarTimeLabel(next.start)+'–'+calendarTimeLabel(next.end):'');}
- }
- for(const row of rows){const label=calElement('label','cal-shift-row'),check=document.createElement('input'),title=calElement('span','',row.task.text),detail=calElement('small');check.type='checkbox';title.append(detail);label.append(check,title);list.append(label);entries.set(row,{check,detail});check.onchange=()=>{if(check.checked)picked.add(row);else picked.delete(row);preview();};}
- if(!rows.length)list.append(calElement('p','quiet-context','No scheduled blocks for this period.'));
- $('[data-shift-all]',d).onclick=()=>{for(const row of rows)picked.add(row);preview();};$('[data-shift-none]',d).onclick=()=>{picked.clear();preview();};delta.oninput=preview;preview();
 }
 function calendarManageTimeLabel(rule){
  const s=rule.schedule;
@@ -25992,7 +25939,7 @@ function mountCalendar(paneEl){
     text:'Schedule existing task…',icon:'calendar',
     disabled:!calendarTimeTasks(state.date,w).some(t=>!t.depth&&!validCalendarTimeBlock(t.timeBlock)),
     run:()=>calendarTaskEditor(w,state.date,null,{focusTime:true,pickExisting:true})
-   },{text:'Shift time blocks…',run:()=>calendarShiftDialog(w,state.date,mode==='week')});
+   });
   }
   items.push({text:'Manage calendar…',icon:'calendar',run:()=>calendarManagementDialog(w)});
   menuAt(items,optionsButton,null,options);
@@ -27831,7 +27778,7 @@ installQuietInterface();
 
 // Shared control presentation. Do not replace/reparent real controls: their
 // focus, event handlers, native semantics and drag targets remain intact.
-const wsSegmentScopes='.file-actions,.sidebar-footer,.search-tree-actions,.batch-bar,.pane-top,.tabs,.media-tools,.pdf-toolbar,.canvas-selection-tools,.canvas-connector-tools,.canvas-card-tools,.canvas-nav,.file-toolbar,.pdf-toolbar-group,.vault-actions,.vault-input-row,.vault-trash-controls,.vault-trash-actions,.vault-detail-top,.cal-toolbar,.cal-navigation,.cal-modes,.cal-repeat-actions,.cal-day-actions,.reminder-presets,.reminder-toast-actions,.image-row-tools,.content-tools,.note-find-row,.canvas-find,.home-wallpaper-tools,.bulk-preview-nav,.duration-presets,.manage-calendar-tabs,.manage-selection,.manage-actions,.manage-review-actions,.cal-shift-controls,#selection-toolbar,.format-toolbar-row,.format-menu-panel,.document-outline-title,.buttons,.dialog-row,.cal-form-options,.today-agenda-footer,.scratchpad-header,.canvas-heading,.canvas-group-header,.canvas-location-row,.dialog-header';
+const wsSegmentScopes='.file-actions,.sidebar-footer,.search-tree-actions,.batch-bar,.pane-top,.tabs,.media-tools,.pdf-toolbar,.canvas-selection-tools,.canvas-connector-tools,.canvas-card-tools,.canvas-nav,.file-toolbar,.pdf-toolbar-group,.vault-actions,.vault-input-row,.vault-trash-controls,.vault-trash-actions,.vault-detail-top,.cal-toolbar,.cal-navigation,.cal-modes,.cal-repeat-actions,.cal-day-actions,.reminder-presets,.reminder-toast-actions,.image-row-tools,.content-tools,.note-find-row,.canvas-find,.home-wallpaper-tools,.bulk-preview-nav,.duration-presets,.manage-calendar-tabs,.manage-selection,.manage-actions,.manage-review-actions,#selection-toolbar,.format-toolbar-row,.format-menu-panel,.document-outline-title,.buttons,.dialog-row,.cal-form-options,.today-agenda-footer,.scratchpad-header,.canvas-heading,.canvas-group-header,.canvas-location-row,.dialog-header';
 const wsExclusiveScopes='.search-tree-actions,.cal-modes,.duration-presets,.manage-calendar-tabs';
 const wsNavScopes=[
  ['#menu,#slash-menu',':scope > button',true],
