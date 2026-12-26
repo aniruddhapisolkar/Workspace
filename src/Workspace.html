@@ -2550,12 +2550,37 @@ function createWorkspacePdfAdapter({readBytes, readBlob, decode, unpack, escapeH
           }
           return map;
         }
+        const PDFJS_CMAP_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.6.205/cmaps/';
         class EmbeddedPdfBinaryDataFactory {
           async fetch({kind, filename}) {
             const files = await (resourceFilesPromise ||= unpack('workspace-pdfjs-resources', false).then(parseResourceBundle).catch(error => {resourceFilesPromise = null; throw error;}));
             const key = kind + '/' + filename;
             const entry = files[key];
-            if (!entry) throw Error('Missing bundled PDF resource: ' + filename);
+            if (!entry) {
+              if (kind === 'cMapUrl') {
+                let cached = resources.get(key);
+                if (cached) { resources.delete(key); resources.set(key, cached); return cached.slice(); }
+                if (/^[A-Za-z0-9._-]+\.bcmap$/.test(filename) && navigator.onLine !== false) {
+                  try {
+                    const signal = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(8000) : undefined;
+                    const response = await fetch(PDFJS_CMAP_CDN + encodeURIComponent(filename), signal ? {signal} : undefined);
+                    if (response.ok) {
+                      cached = new Uint8Array(await response.arrayBuffer());
+                      resourceBytes += cached.byteLength;
+                      resources.set(key, cached);
+                      while (resourceBytes > policy.resourceBytes && resources.size > 1) {
+                        const [oldKey, oldBytes] = resources.entries().next().value;
+                        resources.delete(oldKey); resourceBytes -= oldBytes.byteLength;
+                      }
+                      return cached.slice();
+                    }
+                  } catch {}
+                }
+                // Return a valid minimal empty binary CMap so missing CMaps never throw offline.
+                return new Uint8Array([/-V\.bcmap$/i.test(filename) ? 1 : 0]);
+              }
+              throw Error('Missing bundled PDF resource: ' + filename);
+            }
             if (entry instanceof Uint8Array) return entry.slice();
             let bytes = resources.get(key);
             if (bytes) resources.delete(key);
