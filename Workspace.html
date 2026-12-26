@@ -21316,10 +21316,9 @@ function canvasSelectionMenuItem(n){
 }
 function fileActionItems(n,ids=[n.id],context,owner){
  const archived=inArchive(n.folder),canvas=isCanvasFile(n),image=n.type==='image',pdf=n.type==='pdf',media=isMediaFile(n),otherMedia=media&&!image&&!pdf,editor=context==='editor';
- const showFavorite=!(editor&&pdf),showArchive=!archived&&media&&!(editor&&pdf),showCrop=editor&&ids.length===1&&image&&workspace().assets[n.asset],showRename=editor?(pdf||otherMedia):true,showMove=otherMedia,showDuplicate=!editor||otherMedia,showChangeIcon=editor?otherMedia:(!canvas&&!pdf&&!image);
+ const showFavorite=!(editor&&pdf),showArchive=!archived&&media&&!(editor&&(pdf||image)),showRename=editor?(pdf||otherMedia):true,showMove=otherMedia,showDuplicate=!editor||otherMedia,showChangeIcon=editor?otherMedia:(!canvas&&!pdf&&!image);
  return [...(showFavorite?[favoriteAction('note',n)]:[]),
   ...(showArchive?[{text:'Archive',run:()=>moveArchiveItems(ids,[],true)}]:[]),
-  ...(showCrop?[{text:'Crop image…',run:()=>cropImageDialog(workspace(),workspace().assets[n.asset])}]:[]),
   ...(showRename?[{text:ids.length>1?'Rename selected…':'Rename…',icon:'edit',run:()=>ids.length>1?bulkRenameDialog(ids):renameNote(n,owner)}]:[]),
   ...(showMove?[{text:ids.length>1?'Move selected…':'Move to folder…',icon:'folder',run:()=>moveDialog(ids)}]:[]),
   ...(showDuplicate?[{text:'Duplicate',icon:'copy',run:()=>{const w=workspace(),created=[];for(const id of ids){const src=noteBy(id);if(!src)continue;const title=duplicateFolderName(src.title,w.notes.filter(other=>!other.deleted&&(other.folder||null)===(src.folder||null)).map(other=>other.title));const copy={...structuredClone(src),id:uid(),title,created:Date.now(),updated:Date.now()};w.notes.push(copy);created.push(copy);}
@@ -21330,7 +21329,7 @@ function fileActionItems(n,ids=[n.id],context,owner){
   if(created.length)flash(created.length===1?'Duplicated as '+created[0].title+'.':'Duplicated '+created.length+' files: '+created.map(note=>note.title).join(', ')+'.');}}]:[]),
   ...(showChangeIcon?[{text:'Change icon…',icon:'image',run:()=>fileIconDialog(ids.map(noteBy).filter(Boolean))}]:[]),'-',
   {text:'Export '+(ids.length>1?'selected files…':isCanvasFile(n)?'canvas…':n.type==='image'?'image…':isMediaFile(n)?'file…':'note…'),icon:'download',run:()=>exportDialog(ids)},
-  ...(!isCanvasFile(n)?[{text:'Print / Save as PDF',icon:'pdf',run:()=>{openNote(n.id);setTimeout(()=>{flushPendingNoteHTML();window.print();},100);}}]:[]),'-',
+  ...(!canvas&&!(editor&&image)?[{text:'Print / Save as PDF',icon:'pdf',run:()=>{openNote(n.id);setTimeout(()=>{flushPendingNoteHTML();window.print();},100);}}]:[]),'-',
   {text:'Move to trash',icon:'trash',danger:true,run:()=>trashNotes(ids)}];
 }
 function noteMenu(n,e){

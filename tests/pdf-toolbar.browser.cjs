@@ -50,7 +50,7 @@ function samplePdf(){
   await viewer.locator('[data-viewer=facing]').click();assert.equal(await viewer.locator('[data-viewer=facing]').getAttribute('aria-pressed'),'true');
   const controlsMenu=page.locator('.pane.focused [data-action=note-menu]');await controlsMenu.click();
   const menu=page.locator('#menu');await menu.waitFor();assert.equal(await menu.getByRole('menuitem',{name:'Archive',exact:true}).count(),0,'PDF viewer menu omits Archive');
-  const archiveElsewhere=await page.evaluate(()=>{const n=activeNote();return {sidebar:fileActionItems(n,[n.id],'sidebar').some(item=>item.text==='Archive'),image:fileActionItems({id:'image-test',type:'image',asset:'image-asset',folder:null},['image-test'],'editor').some(item=>item.text==='Archive')};});
+  const archiveElsewhere=await page.evaluate(()=>{const n=activeNote();return {sidebar:fileActionItems(n,[n.id],'sidebar').some(item=>item.text==='Archive'),image:fileActionItems({id:'image-test',type:'image',asset:'image-asset',folder:null},['image-test'],'sidebar').some(item=>item.text==='Archive')};});
   assert.deepEqual(archiveElsewhere,{sidebar:true,image:true},'other file menus retain Archive');
   await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'reduce'});await button.click();await panel.waitFor();
   assert.equal(await panel.evaluate(el=>getComputedStyle(el).transitionDuration),'0s','reduced motion disables the dropdown animation');
