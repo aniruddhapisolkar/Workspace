@@ -23113,33 +23113,57 @@ function mirroredSelectionRects(el){
  mirror.remove();
  return rects;
 }
+// Range.getClientRects() includes selected block boxes as well as text. Measure
+// text nodes instead, and clip each piece to the same scrollports as the text.
+function clipSelectionRect(rect,element,cache){
+ let left=rect.left,top=rect.top,right=rect.right,bottom=rect.bottom;
+ for(let parent=element;parent&&parent!==document.documentElement;parent=parent.parentElement){
+  let clip=cache.get(parent);
+  if(!clip){
+   const style=getComputedStyle(parent),clipX=/(auto|scroll|hidden|clip)/.test(style.overflowX),clipY=/(auto|scroll|hidden|clip)/.test(style.overflowY);
+   clip={clipX,clipY};
+   if(clipX||clipY){
+    const box=parent.getBoundingClientRect(),sx=parent.offsetWidth?box.width/parent.offsetWidth:1,sy=parent.offsetHeight?box.height/parent.offsetHeight:1;
+    clip.left=box.left+parent.clientLeft*sx;clip.top=box.top+parent.clientTop*sy;
+    clip.right=clip.left+parent.clientWidth*sx;clip.bottom=clip.top+parent.clientHeight*sy;
+   }
+   cache.set(parent,clip);
+  }
+  if(clip.clipX){left=Math.max(left,clip.left);right=Math.min(right,clip.right);}
+  if(clip.clipY){top=Math.max(top,clip.top);bottom=Math.min(bottom,clip.bottom);}
+  if(right-left<1||bottom-top<1)return null;
+ }
+ return {left,top,right,bottom,width:right-left,height:bottom-top};
+}
 function updateSelectionMarks(){
- const active=document.activeElement;
+ const active=document.activeElement,clipCache=new Map();
  if(active&&(active.tagName==='TEXTAREA'||active.tagName==='INPUT')){
   let start=null,end=null;
   try{start=active.selectionStart;end=active.selectionEnd;}catch{}
-  if(typeof end==='number'&&end>start)drawSelectionMarks(mirroredSelectionRects(active),active.closest('dialog[open]')||document.body);
-  else clearSelectionMarks();
+  if(typeof end==='number'&&end>start){
+   const rects=mirroredSelectionRects(active).map(rect=>clipSelectionRect(rect,active.parentElement,clipCache)).filter(Boolean);
+   drawSelectionMarks(rects,active.closest('dialog[open]')||document.body);
+  }else clearSelectionMarks();
   return;
  }
  const sel=window.getSelection();
  if(!sel||!sel.rangeCount||sel.isCollapsed){clearSelectionMarks();return;}
  const range=sel.getRangeAt(0),node=range.startContainer,anchor=node.nodeType===1?node:node.parentElement;
  if(!anchor){clearSelectionMarks();return;}
- const root=range.commonAncestorContainer,container=root.nodeType===1?root:root.parentElement;
+ const root=range.commonAncestorContainer,walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),rects=[];
  const codeSelector='.md-code,pre,[data-callout],.workspace-callout';
- const containsCode=container?.closest(codeSelector)||[...container.querySelectorAll(codeSelector)].some(block=>range.intersectsNode(block));
- if(!containsCode){drawSelectionMarks(range.getClientRects(),anchor.closest('dialog[open]')||document.body);return;}
- // Keep mixed selections separate so only the portions inside code blocks change color.
- const walker=document.createTreeWalker(container,NodeFilter.SHOW_TEXT),rects=[];
- let textNode;
- while((textNode=walker.nextNode())){
-  if(!range.intersectsNode(textNode))continue;
-  const part=document.createRange();part.selectNodeContents(textNode);
-  if(textNode===range.startContainer)part.setStart(textNode,range.startOffset);
-  if(textNode===range.endContainer)part.setEnd(textNode,range.endOffset);
-  const code=!!textNode.parentElement?.closest(codeSelector);
-  for(const r of part.getClientRects())rects.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,code});
+ let textNode=root.nodeType===Node.TEXT_NODE?root:walker.nextNode();
+ while(textNode){
+  if(range.intersectsNode(textNode)){
+   const part=document.createRange();part.selectNodeContents(textNode);
+   if(textNode===range.startContainer)part.setStart(textNode,range.startOffset);
+   if(textNode===range.endContainer)part.setEnd(textNode,range.endOffset);
+   const parent=textNode.parentElement,code=!!parent?.closest(codeSelector);
+   if(parent)for(const rect of part.getClientRects()){
+    const clipped=clipSelectionRect(rect,parent,clipCache);if(clipped)rects.push({...clipped,code});
+   }
+  }
+  textNode=walker.nextNode();
  }
  drawSelectionMarks(rects,anchor.closest('dialog[open]')||document.body);
 }
