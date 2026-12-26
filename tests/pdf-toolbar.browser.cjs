@@ -30,7 +30,7 @@ function samplePdf(){
   await button.click();await panel.waitFor();await button.click();await page.waitForFunction(()=>document.querySelector('.pane.focused [data-viewer=numbering]').getAttribute('aria-expanded')==='false');
   await button.click();await panel.waitFor();await page.locator('.pane.focused .file-stage').click({position:{x:20,y:20}});await page.waitForFunction(()=>document.querySelector('.pane.focused [data-viewer=numbering]').getAttribute('aria-expanded')==='false');
   await viewer.locator('.file-page-input').fill('2');await viewer.locator('.file-page-input').press('Enter');
-  for(const action of ['prev','next','out','in','export-pages']){
+  for(const action of ['prev','next','out','in','export-pages','bookmarks']){
    const control=viewer.locator(`[data-viewer=${action}]`);assert.ok(await control.getAttribute('aria-label'),`${action} keeps its accessible name`);
    assert.equal(await control.getAttribute('title'),null,`${action} has no native tooltip`);await control.hover();await page.waitForTimeout(150);
    assert.equal(await page.locator('.workspace-tooltip').evaluate(el=>el.hidden),true,`${action} has no custom tooltip`);
@@ -39,6 +39,10 @@ function samplePdf(){
   const exportButton=viewer.locator('[data-viewer=export-pages]');assert.match(await exportButton.getAttribute('aria-label'),/^Export pages/);
   assert.equal(await exportButton.getAttribute('title'),null,'selection changes do not restore the Export tooltip');await exportButton.hover();await page.waitForTimeout(150);
   assert.equal(await page.locator('.workspace-tooltip').evaluate(el=>el.hidden),true);
+  await viewer.locator('[data-viewer=bookmark]').click();
+  const bookmarks=viewer.locator('[data-viewer=bookmarks]');assert.match(await bookmarks.getAttribute('aria-label'),/1/);
+  assert.equal(await bookmarks.getAttribute('title'),null,'bookmark changes do not restore the chevron tooltip');
+  await bookmarks.hover();await page.waitForTimeout(150);assert.equal(await page.locator('.workspace-tooltip').evaluate(el=>el.hidden),true);
   await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'reduce'});await button.click();await panel.waitFor();
   assert.equal(await panel.evaluate(el=>getComputedStyle(el).transitionDuration),'0s','reduced motion disables the dropdown animation');
   await input.fill('5');await panel.getByRole('button',{name:'Save'}).click();assert.equal(await panel.isVisible(),true,'out-of-range numbering is not saved');

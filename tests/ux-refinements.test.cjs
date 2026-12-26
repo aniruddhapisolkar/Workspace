@@ -2193,7 +2193,7 @@ test('Backspace on an empty first line removes that line and moves the rest up',
 
 test('PDF toolbar icon buttons are icon-only; Fit and Export keep their text', () => {
   const controls=section('const pdfControl=', 'const download=asset?');
-  assert.ok(controls.includes("const pdfControl=(action,label,graphic,toggle=false,more='')=>"), 'pdfControl renders its icon with no visible short label');
+  assert.ok(controls.includes("const pdfControl=(action,label,graphic,toggle=false,more='',tooltip=true)=>"), 'pdfControl renders its icon with no visible short label');
   for(const short of ['Facing','Scroll','Thumbnails','Rotate','Bookmark','Bookmarks','Page №','Compare'])
     assert.ok(!controls.includes(",'"+short+"')"), short+' is not shown beside its toolbar icon');
   assert.ok(!html.includes('pdf-control-label'), 'the toolbar label styling is gone');
