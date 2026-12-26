@@ -21684,6 +21684,7 @@ function resetPaneToolbarHover(){
 function showPaneToolbarMenu(button,{hover=false,focus=true,enterOpacity}={}){
  cancelPaneToolbarOpen();
  if(button.id==='files-menu-btn'){filesMenu(button,{hover,focus,enterOpacity});return;}
+ if(button.dataset.action==='calendar-menu'){button.openCalendarMenu({hover,focus,enterOpacity});return;}
  const index=Number(button.dataset.pane);
  const options={hover,focus,enterOpacity,activatePane:()=>{if(currentPane!==index)focusPane(index);}};
  if(button.dataset.action==='pane-menu')paneMenu(button,index,options);
@@ -23327,7 +23328,7 @@ document.addEventListener('click',e=>{const fmt=e.target.closest('[data-format]'
  if(act==='passwords')openPasswordManager();else if(act==='new-tab'){
   if(document.activeElement.matches('.note-title,.canvas-title'))document.activeElement.blur();
   openNewTab();
- }else if(act==='new-note')newNote();else if(act==='new-folder')createFolder();else if(act==='new-canvas')newCanvas();else if(act==='files'){sidebarSearchFolder=null;clearSelections();searchMode=false;trashMode=false;query='';$('#search-input').value='';renderTree();}else if(act==='search'){searchMode=true;setSidebarHidden(false);renderTree();$('#search-input').focus();}else if(act==='trash'){toggleTrashTree();}else if(act==='files-menu'){if(currentMenuButton===b&&isPaneToolbarHoverOpen())focusPaneToolbarMenu({keepHover:e.detail>0});else showPaneToolbarMenu(b);}else if(act==='settings')settingsDialog();else if(act==='workspaces')workspaceDialog();else if(act==='pane-menu'||act==='note-menu'){
+ }else if(act==='new-note')newNote();else if(act==='new-folder')createFolder();else if(act==='new-canvas')newCanvas();else if(act==='files'){sidebarSearchFolder=null;clearSelections();searchMode=false;trashMode=false;query='';$('#search-input').value='';renderTree();}else if(act==='search'){searchMode=true;setSidebarHidden(false);renderTree();$('#search-input').focus();}else if(act==='trash'){toggleTrashTree();}else if(act==='files-menu'||act==='calendar-menu'){if(currentMenuButton===b&&isPaneToolbarHoverOpen())focusPaneToolbarMenu({keepHover:e.detail>0});else showPaneToolbarMenu(b);}else if(act==='settings')settingsDialog();else if(act==='workspaces')workspaceDialog();else if(act==='pane-menu'||act==='note-menu'){
   if(currentMenuButton===b&&isPaneToolbarHoverOpen())focusPaneToolbarMenu({keepHover:e.detail>0});
   else showPaneToolbarMenu(b);
  }else if(act==='insert-content'){rememberSelection();noteInsertMenu(e);}else if(act==='sidebar'){toggleSidebar();}else if(act==='back')travel(-1);else if(act==='forward')travel(1);else if(act==='restore-selection')restoreTrashSelection();else if(act==='delete-selection')deleteWorkspaceSelection();else if(act==='clear-selection'){clearSelections();renderTree();}else if(act==='export-selected')exportDialog([...selected]);else if(act==='move-selected')moveDialog([...selected]);});
@@ -24068,7 +24069,7 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
   const toggle=calButton('',()=>setFullHours(!state.showEarlyHours),'cal-hours-toggle');
   toggle.innerHTML=icon(state.showEarlyHours?'collapse':'expand');
   toggle.setAttribute('aria-pressed',String(!!state.showEarlyHours));
-  toggle.title=state.showEarlyHours?'Fold off-hours':'Show full hours';
+  toggle.title=state.showEarlyHours?'Show working hours':'Show full hours';
   toggle.setAttribute('aria-label',toggle.title);
   corner.append(toggle);
  }
@@ -25886,7 +25887,7 @@ function mountCalendar(paneEl){
  const sidebar=calButton('',null,'icon show-sidebar');sidebar.dataset.action='sidebar';sidebar.setAttribute('aria-label','Toggle sidebar');sidebar.innerHTML=icon('sidebar');$('.tabs',paneEl).prepend(sidebar);
  const modes=side=>'<div class="cal-modes" role="group" aria-label="Calendar view">'+[['day','Today'],['week','Week'],['month','Month'],['year','Year']].map(([mode,text])=>'<button type="button" data-cal-mode="'+mode+'" data-cal-side="'+side+'">'+text+'</button>').join('')+'</div>';
  const splitView=side=>'<div class="cal-split-view" data-cal-side="'+side+'"'+(side?' hidden':'')+'><div class="cal-split-head"><h2 class="cal-split-period"></h2>'+modes(side)+(side?'<button type="button" class="icon cal-split-close" data-cal-split-close aria-label="Close split view">'+icon('close')+'</button>':'')+'</div><div class="cal-body"></div></div>';
- shell.innerHTML='<header class="cal-toolbar"><div class="cal-navigation"><button type="button" class="icon" data-cal-nav="-1" aria-label="Previous period" data-tooltip="off">'+icon('left')+'</button><button type="button" class="icon" data-cal-nav="1" aria-label="Next period" data-tooltip="off">'+icon('right')+'</button></div><h1 class="cal-period"></h1>'+modes(0)+'<button type="button" class="icon cal-split-toggle" data-cal-split-toggle aria-label="Split calendar view" title="Split calendar view" aria-pressed="false">'+icon('split')+'</button><button type="button" class="icon cal-planning-options" aria-label="Calendar options" data-tooltip="off" aria-haspopup="menu">'+icon('settings')+'</button></header><div class="cal-split">'+splitView(0)+'<div class="cal-split-divider" role="separator" aria-label="Resize calendar views" aria-description="Double-click to make the views equal" hidden></div>'+splitView(1)+'</div>';
+ shell.innerHTML='<header class="cal-toolbar"><div class="cal-navigation"><button type="button" class="icon" data-cal-nav="-1" aria-label="Previous period" data-tooltip="off">'+icon('left')+'</button><button type="button" class="icon" data-cal-nav="1" aria-label="Next period" data-tooltip="off">'+icon('right')+'</button></div><h1 class="cal-period"></h1>'+modes(0)+'<button type="button" class="icon cal-split-toggle" data-cal-split-toggle aria-label="Split calendar view" title="Split calendar view" aria-pressed="false">'+icon('split')+'</button><button type="button" class="icon cal-planning-options" data-action="calendar-menu" aria-label="Calendar options" data-tooltip="off" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu>'+icon('settings')+'</button></header><div class="cal-split">'+splitView(0)+'<div class="cal-split-divider" role="separator" aria-label="Resize calendar views" aria-description="Double-click to make the views equal" hidden></div>'+splitView(1)+'</div>';
  const splitEl=$('.cal-split',shell),splitDivider=$('.cal-split-divider',shell),splitToggle=$('.cal-split-toggle',shell);
  paneEl.append(shell);
  const views=[0,1].map(side=>{
@@ -25982,6 +25983,20 @@ function mountCalendar(paneEl){
  const onJumpBlur=()=>{if(!jumpPanel.hidden)hideJumpNow();};
  window.addEventListener('blur',onJumpBlur);
  owner?.cleanups.push(()=>{cancelJumpClose();clearTimeout(jumpWheelTimer);window.removeEventListener('blur',onJumpBlur);jumpPanel.remove();});
+ const optionsButton=$('.cal-planning-options',shell);
+ optionsButton.openCalendarMenu=options=>{
+  const mode=views[state.split?.focus??0].state.mode;
+  const items=[{text:'Calendar settings',icon:'settings',run:calendarSettingsDialog}];
+  if(mode==='day'||mode==='week'){
+   items.push({
+    text:'Schedule existing task…',icon:'calendar',
+    disabled:!calendarTimeTasks(state.date,w).some(t=>!t.depth&&!validCalendarTimeBlock(t.timeBlock)),
+    run:()=>calendarTaskEditor(w,state.date,null,{focusTime:true,pickExisting:true})
+   },{text:'Shift time blocks…',run:()=>calendarShiftDialog(w,state.date,mode==='week')});
+  }
+  items.push({text:'Manage calendar…',icon:'calendar',run:()=>calendarManagementDialog(w)});
+  menuAt(items,optionsButton,null,options);
+ };
  const searchButton=calButton('',()=>calendarSearchDialog(w,openDate,()=>{if(!$('.cal-inbox-panel',shell))calendarInboxDialog(w,state.date,shell);}), 'icon');searchButton.dataset.tooltip='off';searchButton.setAttribute('aria-label','Search calendar tasks');searchButton.innerHTML=icon('search');$('.cal-planning-options',shell).before(searchButton);
  const inboxButton=calButton('Inbox',()=>calendarInboxDialog(w,views[state.split?.focus??0].state?.date||state.date,shell),'cal-inbox-button');inboxButton.title='Undated tasks';$('.cal-planning-options',shell).before(inboxButton);
  shell.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes(INBOX_DRAG)&&e.target.closest('[data-cal-date],[data-time-date],.cal-day')){e.preventDefault();e.dataTransfer.dropEffect='move';}});shell.addEventListener('drop',e=>{const id=e.dataTransfer.getData(INBOX_DRAG),target=e.target.closest('[data-cal-date],[data-time-date],.cal-day');if(id&&target){e.preventDefault();placeInboxTask(w,id,target.dataset.calDate||target.dataset.timeDate||state.date);}});
@@ -26202,10 +26217,7 @@ function mountCalendar(paneEl){
   if(e.target.closest('[data-cal-split-toggle]')){setCalendarSplit(!state.split);return;}
   if(e.target.closest('[data-cal-split-close]')){setCalendarSplit(false);return;}
   const modeButton=e.target.closest('[data-cal-mode]'),nav=e.target.closest('[data-cal-nav]')?.dataset.calNav;
-  if(e.target.closest('.cal-planning-options')){
-   const mode=state.split?views[state.split.focus??0].state.mode:state.mode;
-   menuAt([{text:'Calendar settings',icon:'settings',run:calendarSettingsDialog},...(mode==='week'&&(workingHours().start>0||workingHours().end<1440)?[{text:state.showEarlyHours?'Fold off-hours':'Show full hours',run:()=>{state.showEarlyHours=!state.showEarlyHours;paintAll(true);}}]:[]),...(['day','week'].includes(mode)?[{text:'Schedule existing task…',icon:'calendar',disabled:!calendarTimeTasks(state.date,w).some(t=>!t.depth&&!validCalendarTimeBlock(t.timeBlock)),run:()=>calendarTaskEditor(w,state.date,null,{focusTime:true,pickExisting:true})},{text:'Shift time blocks…',run:()=>calendarShiftDialog(w,state.date,mode==='week')}]:[]),{text:'Manage calendar…',icon:'calendar',run:()=>calendarManagementDialog(w)}],e.target.closest('.cal-planning-options'));
-  }else if(modeButton){
+  if(modeButton){
    const mode=modeButton.dataset.calMode,side=+(modeButton.dataset.calSide||0),v=views[side];if(!mode)return;
    if(state.split){state.split.focus=side;v.state.mode=mode;if(mode==='day')state.date=calendarKey();syncSplitFocus();paintAll(true);}
    else{state.mode=mode;if(mode==='day')state.date=calendarKey();paintAll(true);}
