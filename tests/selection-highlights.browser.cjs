@@ -7,68 +7,58 @@ const path = require('node:path');
 (async () => {
  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
  const page = await browser.newPage({ viewport: { width: 1200, height: 720 } });
- const errors=[]; page.on('pageerror', error=>errors.push(error.message));
- const source = Array.from({length:45}, (_,i)=>`Paragraph ${i+1} with short text.`).join('\n\n');
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const source=Array.from({length:45},(_,i)=>i===20?'```js\nconst answer = 42;\n```':`Paragraph ${i+1} with short text.`).join('\n\n');
  const frames=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
- async function selectAndInspect(editor, scroller, label){
+ async function selectAndScroll(editor,scroller,label){
   await editor.evaluate((root,text)=>{const engine=sourceEditors.get(root);engine.replace(text,{from:0,to:engine.source().length});root.focus();engine.setSelection({from:0,to:text.length});},source);
   await frames();
-  let initial=await page.evaluate(()=>[...document.querySelectorAll('.selection-mark')].map(mark=>({width:mark.getBoundingClientRect().width,code:mark.classList.contains('code-selection')})));
-  assert.ok(initial.length>0, `${label}: selected text is highlighted`);
-  assert.ok(initial.every(mark=>mark.width<320), `${label}: highlights follow text rather than full-width blocks: ${JSON.stringify(initial.slice(0,3))}`);
-  await scroller.evaluate(el=>{el.scrollTop=el.scrollHeight/2;});
-  await frames();
-  const geometry=await page.evaluate(el=>{
-   const b=el.getBoundingClientRect();
-   return {clip:{left:b.left+el.clientLeft,top:b.top+el.clientTop,right:b.left+el.clientLeft+el.clientWidth,bottom:b.top+el.clientTop+el.clientHeight},marks:[...document.querySelectorAll('.selection-mark')].map(mark=>{const r=mark.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,code:mark.classList.contains('code-selection')};})};
-  },await scroller.elementHandle());
-  assert.ok(geometry.marks.length>0, `${label}: highlights follow scrolling`);
-  assert.ok(geometry.marks.every(r=>r.left>=geometry.clip.left-1&&r.right<=geometry.clip.right+1&&r.top>=geometry.clip.top-1&&r.bottom<=geometry.clip.bottom+1), `${label}: highlights stay inside the editor scrollport: ${JSON.stringify(geometry)}`);
-  await editor.evaluate(root=>{const engine=sourceEditors.get(root),text='Before\n\n```js\nconst answer = 42;\n```\n\nAfter';engine.replace(text,{from:0,to:engine.source().length});root.focus();engine.setSelection({from:0,to:text.length});});
-  await scroller.evaluate(el=>{el.scrollTop=0;});await frames();
-  assert.ok(await page.locator('.selection-mark.code-selection').count(), `${label}: code selections keep their distinct color`);
+  let result=await editor.evaluate(root=>({selection:getSelection().toString(),color:getComputedStyle(root,'::selection').backgroundColor,overlays:document.querySelectorAll('.selection-mark').length}));
+  assert.ok(result.selection.includes('Paragraph 1')&&result.selection.includes('Paragraph 45'),`${label}: text is selected`);
+  assert.equal(result.color,'rgb(36, 36, 36)',`${label}: browser paints the selection background`);
+  assert.equal(result.overlays,0,`${label}: no detached highlight overlays can lag behind scrolling`);
+  for(const fraction of [.15,.4,.7,1,.3,0]){
+   await scroller.evaluate((el,f)=>{el.scrollTop=(el.scrollHeight-el.clientHeight)*f;},fraction);await frames();
+   result=await editor.evaluate(root=>({selection:getSelection().toString(),overlays:document.querySelectorAll('.selection-mark').length,code:root.querySelector('.md-code,pre')}));
+   assert.ok(result.selection.includes('Paragraph 1')&&result.selection.includes('Paragraph 45'),`${label}: selection remains intact while scrolling`);
+   assert.equal(result.overlays,0,`${label}: no detached highlights during scrolling`);
+  }
+  const codeColor=await editor.locator('.md-code,pre').first().evaluate(el=>getComputedStyle(el,'::selection').backgroundColor);
+  assert.equal(codeColor,'rgb(128, 128, 128)',`${label}: code keeps its distinct selection color`);
   await editor.evaluate(root=>{
    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
-   while((node=walker.nextNode()))if(node.data.includes('Before'))break;
-   const offset=node.data.indexOf('Before'),range=document.createRange();range.setStart(node,offset);range.setEnd(node,offset+3);
+   while((node=walker.nextNode()))if(node.data.includes('Paragraph'))break;
+   const offset=node.data.indexOf('Paragraph'),range=document.createRange();range.setStart(node,offset);range.setEnd(node,offset+4);
    const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
   });await frames();
-  assert.equal(await page.locator('.selection-mark').count(),1,`${label}: a partial selection inside one text node is highlighted`);
-  await page.evaluate(()=>getSelection().removeAllRanges()); await frames();
-  assert.equal(await page.locator('.selection-mark').count(),0,`${label}: clearing the selection clears highlights`);
+  assert.equal(await page.evaluate(()=>getSelection().toString()),'Para',`${label}: partial text selection works`);
+  await page.evaluate(()=>getSelection().removeAllRanges());
  }
- try {
-  await page.goto(pathToFileURL(process.env.WORKSPACE_FILE || path.resolve(__dirname,'../Workspace.html')).href);
-  await page.locator('#new-note-btn').hover();
-  await page.getByRole('menuitem',{name:'New note'}).click();
-  await selectAndInspect(page.locator('.pane.focused .editor'),page.locator('.pane.focused .document-scroll'),'note editor');
+ try{
+  await page.goto(pathToFileURL(process.env.WORKSPACE_FILE||path.resolve(__dirname,'../Workspace.html')).href);
+  await page.locator('#new-note-btn').hover();await page.getByRole('menuitem',{name:'New note'}).click();
+  await selectAndScroll(page.locator('.pane.focused .editor'),page.locator('.pane.focused .document-scroll'),'note editor');
   await page.evaluate(()=>splitPane(undefined,'right'));
-  await selectAndInspect(page.locator('.pane.focused .editor'),page.locator('.pane.focused .document-scroll'),'split note editor');
+  await selectAndScroll(page.locator('.pane.focused .editor'),page.locator('.pane.focused .document-scroll'),'split note editor');
   await page.evaluate(()=>closeSplit());
-  await page.locator('#new-note-btn').hover();
-  await page.getByRole('menuitem',{name:'New canvas'}).click();
+  await page.locator('#new-note-btn').hover();await page.getByRole('menuitem',{name:'New canvas'}).click();
   const canvas=page.locator('.pane.focused .canvas-surface');await canvas.focus();await page.keyboard.press('Enter');
-  const card=canvas.locator('.canvas-card-note').first();
-  const inline=card.locator('.canvas-inline-editor');
+  const card=canvas.locator('.canvas-card-note').first(),inline=card.locator('.canvas-inline-editor');
   if(!await inline.isVisible()){await card.focus();await page.keyboard.press('Enter');}
-  await inline.waitFor();await inline.press('Escape');
-  await card.getByRole('button',{name:'Open full text editor'}).click();
+  await inline.waitFor();await inline.press('Escape');await card.getByRole('button',{name:'Open full text editor'}).click();
   const full=page.locator('.canvas-text-detail .editor');await full.waitFor();
-  const scroll=page.locator('.canvas-text-detail .document-scroll');
-  await selectAndInspect(full,scroll,'canvas editor');
+  await selectAndScroll(full,page.locator('.canvas-text-detail .document-scroll'),'canvas editor');
   for(const tag of ['input','textarea']){
-   await page.evaluate(tag=>{
-    const clip=document.createElement('div');clip.id='selection-test-clip';clip.style.cssText='position:fixed;top:80px;left:80px;width:120px;height:50px;overflow:hidden;z-index:100';
-    const field=document.createElement(tag);field.style.cssText='width:400px;height:40px;margin-left:-45px';field.value='A long field selection that extends past the clipping container';clip.append(field);document.body.append(clip);
-    field.focus();field.setSelectionRange(0,field.value.length);
+   const field=await page.evaluateHandle(tag=>{
+    const el=document.createElement(tag);el.value='A long field selection that extends past the visible area';el.style.cssText='position:fixed;top:80px;left:80px;width:120px;z-index:100';document.body.append(el);el.focus();el.setSelectionRange(0,el.value.length);el.scrollLeft=el.scrollWidth;return el;
    },tag);await frames();
-   const clip=await page.locator('#selection-test-clip').boundingBox();
-   const marks=await page.locator('.selection-mark').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
-   assert.ok(marks.length,`${tag}: selection is visible`);
-   assert.ok(marks.every(r=>r.left>=clip.x-1&&r.right<=clip.x+clip.width+1&&r.top>=clip.y-1&&r.bottom<=clip.y+clip.height+1),`${tag}: highlight respects ancestor clipping`);
-   await page.locator('#selection-test-clip').evaluate(el=>el.remove());
+   const selected=await field.evaluate(el=>({start:el.selectionStart,end:el.selectionEnd,length:el.value.length,color:getComputedStyle(el,'::selection').backgroundColor,overlays:document.querySelectorAll('.selection-mark').length}));
+   assert.equal(selected.start,0);assert.equal(selected.end,selected.length);
+   assert.equal(selected.color,'rgb(36, 36, 36)',`${tag}: browser paints the selection`);
+   assert.equal(selected.overlays,0,`${tag}: no detached highlights`);
+   await field.evaluate(el=>el.remove());
   }
   assert.deepEqual(errors,[]);
   console.log('Selection highlight checks passed.');
- } finally {await browser.close();}
+ }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -2148,13 +2148,11 @@ test('storage segments use flat neutral grayscale fills with no border ring', ()
   assert.ok(!css.includes('outline:1px solid var(--muted)'), 'segments carry no outline glow');
 });
 
-test('text selection is neutral gray with softly rounded corners', () => {
-  assert.ok(html.includes('::selection{background:transparent;color:#FFFFFF}.selection-mark{position:fixed;left:0;top:0;z-index:31;pointer-events:none;background:#242424;border-radius:4px;mix-blend-mode:lighten}'), 'native selection is transparent and ordinary selections use rounded gray overlays');
-  assert.ok(html.includes('@media(forced-colors:active){::selection{background:Highlight;color:HighlightText}.selection-mark{display:none}}'), 'high contrast mode falls back to the system selection colours');
-  const overlay=section('function clearSelectionMarks(', '\ninit().then(checkTaskReminders)');
-  assert.ok(overlay.includes('function mirroredSelectionRects(el)') && overlay.includes("if(active&&(active.tagName==='TEXTAREA'||active.tagName==='INPUT'))") , 'selections inside inputs and textareas get measured too');
-  assert.ok(overlay.includes("mark.style.transform='translate3d('+r.left+'px,'+r.top+'px,0)';"), 'highlight pieces follow each selected line rect');
-  assert.ok(overlay.includes("document.addEventListener('scroll',scheduleSelectionMarks,true);") && overlay.includes("window.addEventListener('resize',scheduleSelectionMarks);"), 'highlights follow scrolling and window resizing');
+test('text selection uses native rendering and follows scrolling', () => {
+  assert.ok(html.includes('::selection{background:#242424;color:#FFFFFF}'), 'ordinary selections are painted by the browser');
+  assert.ok(html.includes('::selection{background:#808080;color:#FFFFFF}'), 'code and callouts keep their distinct selection color');
+  assert.ok(html.includes('@media(forced-colors:active){::selection,'), 'high contrast mode falls back to system selection colors');
+  assert.ok(!html.includes("mark.className='selection-mark'") && !html.includes('scheduleSelectionMarks'), 'no detached overlay needs to catch up with scrolling');
 });
 
 test('dragging from a divider, equation or preview at the end of a note extends the selection', () => {
