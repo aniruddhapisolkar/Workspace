@@ -244,6 +244,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .canvas-card-pdf{display:flex;flex-direction:column}
 .canvas-card-pdf>.canvas-preview{width:100%}
 .canvas-card-tools .canvas-text-collapse{margin-right:4px;font-size:17px;line-height:1}
+.canvas-note-title{min-width:0;margin:0 0 6px;font-weight:600;overflow-wrap:anywhere}.canvas-card[data-collapsed=true]>.canvas-note-title{display:none}
 .canvas-text-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
 .canvas-card[data-collapsed=true] .canvas-card-tools{margin-bottom:0}
 .canvas-card[data-collapsed=true] .canvas-text-collapse{transform:rotate(180deg)}
@@ -18102,7 +18103,7 @@ function canvasTextModel(canvas,item){
   model={...structuredClone(item.formatting||{}),id:canvas.id+'-text-'+item.id,html:''};
   canvasTextModels.set(item,model);
  }
- model.title=canvas.title;model.folder=canvas.folder;
+ model.title=item.noteTitle||canvas.title;model.folder=canvas.folder;
  if(model.source!==item.text)setSourceNote(model,item.text);
  return model;
 }
@@ -18339,9 +18340,9 @@ const canvasTextPositions=new WeakMap();
 function mountCanvas(view){
  const {workspace:w,note:n,pane:p,el}=view,items=n.canvas.items;
  const shell=document.createElement('section');shell.className='canvas-pane';shell.setAttribute('aria-label','Infinite canvas');
- shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false">'+canvasButton('plus','Add note card','canvas-add-note')+canvasButton('upload','Upload images, PDFs, or Markdown notes','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
+ shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false">'+canvasButton('plus','Add note card','canvas-add-note')+canvasButton('upload','Upload images, PDFs, Markdown, or .note files','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown,.note" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
  const heading=$('.canvas-heading',shell),title=$('.canvas-title',shell),surface=$('.canvas-surface',shell),layer=$('.canvas-layer',shell),input=$('.canvas-input',shell);
- const contextInput=document.createElement('input');contextInput.type='file';contextInput.accept='image/*,application/pdf,.pdf';contextInput.hidden=true;heading.append(contextInput);
+ const contextInput=document.createElement('input');contextInput.type='file';contextInput.accept='image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown,.note';contextInput.hidden=true;heading.append(contextInput);
  const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');const gridGlow=document.createElement('div');gridGlow.className='canvas-grid-glow';gridGlow.setAttribute('aria-hidden','true');surface.prepend(grid,gridGlow);
  const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell);
  const chrome=document.createElement('div');chrome.className='canvas-chrome';
@@ -19286,7 +19287,7 @@ function mountCanvas(view){
  }
  function convertCanvasCards(members){
   closeInlineText();const rows=members.map(item=>({item,original:item.text,formatting:structuredClone(item.formatting||{})}));
-  const markup=rows.map((row,i)=>'<label>Note '+(i+1)+'<input name="name-'+i+'" maxlength="500" required value="'+esc(suggestedNoteTitle(row.original))+'"></label>').join('');
+  const markup=rows.map((row,i)=>'<label>Note '+(i+1)+'<input name="name-'+i+'" maxlength="500" required value="'+esc(row.item.noteTitle||suggestedNoteTitle(row.original))+'"></label>').join('');
   const d=showDialog('Convert cards to notes',markup+'<p class="quiet-context">Each selected note card becomes a link to its new note.</p>',data=>{
    if(workspace()!==w||rows.some(row=>!items.includes(row.item)||row.item.text!==row.original)){flash('The cards changed. Try again.');return;}
    const titles=rows.map((row,i)=>String(data.get('name-'+i)||'').trim());if(titles.some(title=>!title)){flash('Enter a name for each note.');return;}
@@ -19298,7 +19299,7 @@ function mountCanvas(view){
  }
  function convertCanvasCard(item){
   closeInlineText();const original=item.text,formatting=structuredClone(item.formatting||{});
-  askName('Convert card to note',suggestedNoteTitle(original),name=>{
+  askName('Convert card to note',item.noteTitle||suggestedNoteTitle(original),name=>{
    if(workspace()!==w||!items.includes(item)||item.text!==original){flash('The card changed. Try again.');return;}
    const note=createStandaloneSourceNote(w,n.folder,name,original,formatting),before=canvasTextState(w,item),after={text:workspaceNoteLink(note,n,true),formatting:undefined,assets:new Map()};
    recordCanvasChange(n,state=>restoreCanvasText(w,n,item,state),before,after);restoreCanvasText(w,n,item,after);renderTree();surface.focus({preventScroll:true});flash('Note created · Canvas card links to it');
@@ -19938,6 +19939,7 @@ function mountCanvas(view){
   card.setAttribute('aria-label',isText?'Text card':asset?.name||(isImage?'Image card':'PDF card'));
   let header='',tools;
   if(isText){
+   if(item.noteTitle)header='<div class="canvas-note-title"></div>';
    tools=((item.frameless===true||n.canvas.framelessMode===true)?'<button type="button" class="icon canvas-move-grip" title="Drag to move" aria-label="Drag to move">'+icon('grip')+'</button>':'')+'<span class="flex canvas-text-summary"></span><button type="button" class="icon canvas-text-collapse" title="Collapse note card" aria-label="Collapse note card" aria-expanded="true">'+icon('down')+'</button>'+canvasButton('expand','Open full text editor','canvas-text-full');
   }else{
    header='<div class="canvas-card-header"><input type="text" class="canvas-filename" aria-label="Attachment name"></div>';
@@ -19950,6 +19952,7 @@ function mountCanvas(view){
    (isText?'<div class="canvas-text-preview"><div class="canvas-markdown-content"></div></div>':
     '<div class="canvas-preview"></div><textarea class="canvas-field canvas-caption" rows="1" aria-label="Caption" hidden></textarea>')+
    '<button type="button" class="canvas-resize" title="'+(isText?'Drag to resize width and height · Double-click to fit height · Arrow keys':'Drag to resize · Left and right arrows')+'" aria-label="Resize card"></button>';
+   const noteTitle=$('.canvas-note-title',card);if(noteTitle)noteTitle.textContent=item.noteTitle;
   const resize=$('.canvas-resize',card);
   resize.onpointerdown=event=>startDrag(event,null,resize,item);
   if(isText)resize.ondblclick=event=>{
@@ -20176,7 +20179,7 @@ function mountCanvas(view){
    if(card.dataset.collapsed!==String(collapsed))cardSizes.delete(card);
    card.dataset.collapsed=String(collapsed);preview.hidden=collapsed||inlineText?.item===item;
    toggle.title=collapsed?'Expand note card':'Collapse note card';toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-expanded',String(!collapsed));
-   summary.textContent=collapsed?(item.text.match(/\S[^\r\n]*/)?.[0].replace(/^#{1,6}\s+/,'').trim()||'Note'):'';summary.title=summary.textContent;
+   summary.textContent=collapsed?(item.noteTitle||item.text.match(/\S[^\r\n]*/)?.[0].replace(/^#{1,6}\s+/,'').trim()||'Note'):'';summary.title=summary.textContent;
   }
   const {foldedCode,codeNoWrap,diagramWidths,...renderFormatting}=item.formatting||{};
   const formattingStamp=JSON.stringify(renderFormatting);
@@ -20293,7 +20296,22 @@ function mountCanvas(view){
  async function addFiles(files,origin=null,centered=false){
   const point=origin?{...origin}:{x:camera.x-165,y:camera.y-110};
   const read=async file=>{
-   if(!centered&&(/\.(md|markdown)$/i.test(file.name)||/^text\/(?:x-)?markdown$/i.test(file.type)))return {kind:'text',text:await file.text()};
+   if(/\.note$/i.test(file.name)){
+    let data=JSON.parse(await readPortableTextFile(file));
+    if(data.format==='workspace-encrypted'){data=await unlockImport(data,file.name);if(!data)return {kind:'cancelled'};}
+    data=await unpackPortableAttachments(data);
+    if(data.format!=='workspace-note'||!data.note||typeof data.note.html!=='string'||isMediaFile(data.note)||isCanvasFile(data.note))throw Error('Unrecognized note format.');
+    const sourceNote=structuredClone(data.note),assetIds={},assets=new Map();
+    for(const [key,asset]of Object.entries(data.assets||{})){
+     if(!validateAsset(asset))throw Error('Invalid attachment.');
+     const id=uid();assetIds[key]=id;assets.set(id,{...asset,id});
+    }
+    const source=sourceForNote(sourceNote);
+    for(const id of markdownReferencedAssetIds(source))if(!Object.hasOwn(assetIds,id))throw Error('Missing attachment.');
+    const {source:text,...formatting}=remapSourceMetadata({...sourceNote,source},assetIds);
+    return {kind:'text',text,formatting,noteTitle:String(sourceNote.title||file.name.replace(/\.note$/i,'')).slice(0,500),assets};
+   }
+   if(/\.(md|markdown)$/i.test(file.name)||/^text\/(?:x-)?markdown$/i.test(file.type))return {kind:'text',text:await file.text()};
    const mime=file.type.startsWith('image/')||file.type==='application/pdf'?file.type:mimeFor(file.name);
    const supported=assetKind({name:file.name,mime});
    const kind=supported==='image'?'image':supported==='pdf'?'pdf':supported?'file':null;
@@ -20309,10 +20327,13 @@ function mountCanvas(view){
   const start=items.length;
   for(const result of results){
    if(result.status!=='fulfilled')continue;
-   const {asset,kind,text,previewSize}=result.value;
+   const {asset,kind,text,formatting,noteTitle,assets,previewSize}=result.value;
+   if(kind==='cancelled')continue;
+   if(assets)for(const [id,entry]of assets)w.assets[id]=entry;
+   if(asset)w.assets[asset.id]=asset;
+   const item=kind==='text'?{id:uid(),type:'text',...point,text,...(formatting&&Object.keys(formatting).length?{formatting}:{}),...(noteTitle?{noteTitle}:{})}:{id:uid(),type:kind,...point,asset:asset.id,caption:''};
    if(centered){
-    w.assets[asset.id]=asset;
-    const item={id:uid(),type:kind,...point,asset:asset.id,caption:''},card=makeCard(item,previewSize);
+    const card=makeCard(item,previewSize);
     cards.set(item.id,card);syncCard(card,item);
     const rect=card.getBoundingClientRect();
     item.x-=rect.width/(2*camera.zoom);item.y-=rect.height/(2*camera.zoom);
@@ -20322,8 +20343,7 @@ function mountCanvas(view){
     const step=32/camera.zoom;
     while(items.some(item=>item.x===point.x&&item.y===point.y)){point.x+=step;point.y+=step;}
    }else while(items.some(item=>Math.abs(item.x-point.x)<350&&Math.abs(item.y-point.y)<340))point.x+=350;
-   if(kind==='text')items.push({id:uid(),type:'text',...point,text});
-   else{w.assets[asset.id]=asset;items.push({id:uid(),type:kind,...point,asset:asset.id,caption:''});}
+   item.x=point.x;item.y=point.y;items.push(item);
   }
   if(items.length>start){recordCanvasItems(w,n,items.slice(start),start,true);commit();}
   if(results.some(result=>result.status==='rejected')&&workspace()===w)flash('Some files could not be opened.');
@@ -20407,7 +20427,7 @@ function mountCanvas(view){
    if(!canUseCanvasClipboard(event.target))return false;
    event.preventDefault();return pasteSelection();
   }
-  const supported=file=>file.type.startsWith('image/')||file.type==='application/pdf'||/\.(pdf|md|markdown)$/i.test(file.name);
+  const supported=file=>file.type.startsWith('image/')||file.type==='application/pdf'||/\.(pdf|md|markdown|note)$/i.test(file.name);
   const files=[...(clipboard?.files||[])].filter(supported);
   if(!files.length)for(const entry of clipboard?.items||[]){
    if(entry.kind!=='file')continue;
@@ -22614,6 +22634,7 @@ function importCanvasItems(n,assetIds,assets,noteIds={},groupIds=new Map(),itemI
   if(Number.isFinite(item.width))base.width=canvasCardWidth(item.width);
   if(groupIds.has(item.groupId))base.groupId=groupIds.get(item.groupId);
   if(item.type==='text'&&typeof item.text==='string'){
+   if(typeof item.noteTitle==='string')base.noteTitle=item.noteTitle.slice(0,500);
    if(item.collapsed===true)base.collapsed=true;
    if(Number.isFinite(item.height))base.height=canvasNoteHeight(item.height);
    const {source:text,...formatting}=remapSourceMetadata({...item.formatting,source:item.text},assetIds,noteIds);
