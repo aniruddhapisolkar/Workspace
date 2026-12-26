@@ -2204,12 +2204,12 @@ test('PDF toolbar icon buttons are icon-only; Fit and Export keep their text', (
 });
 
 test('PDF toolbar icons show their action instead of cryptic glyphs', () => {
-  for(const name of ['bookmark','numbering','facing','pdfScroll','rotateCw','compare'])
+  for(const name of ['bookmark','numbering','facing','pdfScroll','pdfThumbnails','rotateCw','compare'])
     assert.match(html,new RegExp("paths\\."+name+"='"), name+' has its own contextual icon');
   const controls=section('const pdfControl=', 'const download=asset?');
   assert.ok(controls.includes("icon('facing')"), 'facing pages shows two pages side by side');
   assert.ok(controls.includes("icon('pdfScroll')") && !controls.includes('scrollIcon'), 'continuous scroll shows stacked pages with scroll chevrons');
-  assert.ok(controls.includes("icon('grid')") && !controls.includes("'▦'"), 'thumbnails uses the shared page-grid icon');
+  assert.ok(controls.includes("icon('pdfThumbnails')") && !controls.includes("'▦'"), 'thumbnails uses page-shaped tiles');
   assert.ok(controls.includes("icon('rotateCw')") && !controls.includes("'↻'"), 'rotate uses a clockwise arrow icon');
   assert.ok(controls.includes("icon('bookmark')"), 'bookmarking uses a bookmark ribbon');
   assert.ok(controls.includes("pdfControl('bookmarks','Open saved bookmarks',icon('down')"), 'saved bookmarks is a lone down chevron attached to the bookmark button');

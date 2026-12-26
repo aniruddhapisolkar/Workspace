@@ -43,6 +43,11 @@ function samplePdf(){
   const bookmarks=viewer.locator('[data-viewer=bookmarks]');assert.match(await bookmarks.getAttribute('aria-label'),/1/);
   assert.equal(await bookmarks.getAttribute('title'),null,'bookmark changes do not restore the chevron tooltip');
   await bookmarks.hover();await page.waitForTimeout(150);assert.equal(await page.locator('.workspace-tooltip').evaluate(el=>el.hidden),true);
+  const graphics=await viewer.evaluate(root=>Object.fromEntries(['facing','scroll','thumbnails','compare'].map(action=>[action,root.querySelector(`[data-viewer=${action}] svg`).innerHTML])));
+  assert.equal(new Set(Object.values(graphics)).size,4,'view controls use distinct icons');
+  assert.equal(await viewer.locator('[data-viewer=thumbnails]').getAttribute('aria-pressed'),'true');
+  await viewer.locator('[data-viewer=scroll]').click();assert.equal(await viewer.locator('[data-viewer=scroll]').getAttribute('aria-pressed'),'true');
+  await viewer.locator('[data-viewer=facing]').click();assert.equal(await viewer.locator('[data-viewer=facing]').getAttribute('aria-pressed'),'true');
   await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'reduce'});await button.click();await panel.waitFor();
   assert.equal(await panel.evaluate(el=>getComputedStyle(el).transitionDuration),'0s','reduced motion disables the dropdown animation');
   await input.fill('5');await panel.getByRole('button',{name:'Save'}).click();assert.equal(await panel.isVisible(),true,'out-of-range numbering is not saved');
