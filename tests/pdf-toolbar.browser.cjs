@@ -13,7 +13,6 @@ function samplePdf(){
  const page=await browser.newPage({viewport:{width:1400,height:800},reducedMotion:'no-preference'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto(pathToFileURL(process.env.WORKSPACE_FILE||path.resolve(__dirname,'../Workspace.html')).href);
-  await page.waitForFunction(()=>typeof storeState!=='undefined'&&storeState?.workspaces?.length);
   await page.evaluate(encoded=>{const bytes=Uint8Array.from(atob(encoded),x=>x.charCodeAt(0)),w=workspace(),id=uid(),asset={id,name:'Test.pdf',mime:'application/pdf',data:new Blob([bytes],{type:'application/pdf'}),size:bytes.length};w.assets[id]=asset;const note=createMediaFile(asset,null);openNote(note.id);changed(note);},samplePdf());
   const viewer=page.locator('.pane.focused .pdf-reader'),button=viewer.locator('[data-viewer=numbering]');await button.waitFor();await page.waitForFunction(()=>{const b=document.querySelector('.pane.focused [data-viewer=numbering]');return b&&!b.disabled;});
   await button.click();const panel=page.getByRole('dialog',{name:'PDF page numbering'});await panel.waitFor();

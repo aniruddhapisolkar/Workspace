@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../src/Workspace.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'../Workspace.html'),'utf8');
 function section(a,b){const i=html.indexOf(a),j=html.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return html.slice(i,j);}
 test('password health checks active entries locally and tracks password age separately',()=>{
  const ctx=vm.createContext({});vm.runInContext(section('function passwordHealth(entries','function passwordIssueMap('),ctx);
