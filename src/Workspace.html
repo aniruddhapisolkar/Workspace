@@ -17234,7 +17234,7 @@ async function init(){
   const w=newWorkspace(),start=seedStartHereNote(w);
   w.notes=[start];invalidateWorkspaceIndex(w);
   w.panes[0]={tabs:[start.id],active:start.id,history:[start.id],pos:0};
-  storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560}};
+  storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{fontSize:16,sidebarWidth:256,sidebarHidden:innerWidth<560}};
  }
  try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');for(const entry of journalEntries(journal)){if(journal.revision!=null&&journal.revision!==wsDiskRevision)continue;const w=storeState.workspaces.find(w=>w.id===entry.workspace);
   let n=w?.notes.find(n=>n.id===entry.id);
@@ -17243,8 +17243,8 @@ async function init(){
   }
   if(n&&!n.deleted&&entry.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof entry.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,entry.source);const {workspace:_journalWorkspace,pendingCreation,...journalNote}=entry;Object.assign(n,journalNote);wsTrackNote(w,n);pendingJournalNotes.set(n,w.id);dirty=true;changeGeneration++;}}}catch{}
  resumePendingCalendar();
- storeState.settings={fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560,...storeState.settings};
- delete storeState.settings.theme;
+ storeState.settings={fontSize:16,sidebarWidth:256,sidebarHidden:innerWidth<560,...storeState.settings};
+ delete storeState.settings.theme;delete storeState.settings.narrow;
  if(Object.hasOwn(storeState.settings,'marginalia')){delete storeState.settings.marginalia;dirty=true;}
  if(!storeState.settings.editorialScale){if(storeState.settings.fontSize===18)storeState.settings.fontSize=16;storeState.settings.editorialScale=true;dirty=true;}
  if(storeState.storageVersion!==4)dirty=true;document.execCommand('defaultParagraphSeparator',false,'p');applySettings();initStatic();render();await saveNow();
@@ -19947,7 +19947,7 @@ function mountCanvas(view){
   hideGridPointer();
   closeInlineText();
   const panel=document.createElement('section');panel.className='canvas-text-detail';panel.setAttribute('aria-label','Canvas text editor');
-  panel.innerHTML='<div class="canvas-heading"><button type="button" class="canvas-back">'+icon('left')+' Back to canvas</button></div><div class="document-scroll"><article class="document'+(settings().narrow?' narrow':'')+'"><div class="editor" role="textbox" aria-label="Canvas text" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write anything, or type / for more…"></div></article></div><footer class="statusbar"></footer>';
+  panel.innerHTML='<div class="canvas-heading"><button type="button" class="canvas-back">'+icon('left')+' Back to canvas</button></div><div class="document-scroll"><article class="document'+(settings().reading?' narrow':'')+'"><div class="editor" role="textbox" aria-label="Canvas text" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write anything, or type / for more…"></div></article></div><footer class="statusbar"></footer>';
   heading.hidden=surface.hidden=true;shell.append(panel);
   const root=$('.editor',panel),engine=mountCanvasTextEditor(root,item);
   textView={panel,engine,item,disposeOutline:wireDocumentOutline(el,engine)};
@@ -21012,7 +21012,7 @@ function renderPanes(){
  if(existing){
   if(i){const divider=paneDivider();root.insertBefore(divider,existing.el);}
   const el=existing.el;el.classList.toggle('focused',i===currentPane);el.style.flexBasis=w.panes.length===2?(i?1-w.splitRatio:w.splitRatio)*100+'%':'';
-  renderPaneTabs(el,p,i,existing);$('.document',el)?.classList.toggle('narrow',!!settings().narrow);
+  renderPaneTabs(el,p,i,existing);$('.document',el)?.classList.toggle('narrow',!!settings().reading);
   const title=$('.note-title',el);if(title&&title!==document.activeElement)title.textContent=existing.note.title;
   const engine=sourceEditors.get($('.editor',el));if(engine&&engine.model===existing.note)engine.receive(sourceForNote(existing.note));return;
  }
@@ -21023,7 +21023,7 @@ function renderPanes(){
  const view={workspace:w,index:i,note:noteBy(p.active),active:p.active,pane:p,el,cleanups:[],tabs:null,restoreEditorFocus:restoreEditorFocus.has(p)};paneViews.set(p,view);renderPaneTabs(el,p,i,view);
  // Canvas and Calendar both measure their host during the initial render.
  root.insertBefore(el,$('.pane[data-pane="'+(i+1)+'"]',root));
- wireTabDrop($('.tabs',el),i);const n=noteBy(p.active);if(isNewTab(p.active)){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===CALENDAR_TAB){view.updateCalendarTask=mountCalendar(el);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===PASSWORD_TAB){mountPasswordManager(el);$('[data-action=note-menu]',el).hidden=true;}else if(isCanvasFile(n)){view.cleanups.push(mountCanvas(view));}else if(n&&!isMediaFile(n)){const scroll=document.createElement('div');scroll.className='document-scroll';const doc=document.createElement('article');doc.className='document'+(settings().narrow?' narrow':'');doc.innerHTML='<div class="note-title" role="textbox" aria-label="Note title" contenteditable="plaintext-only" spellcheck="false"></div><div class="editor" role="textbox" aria-label="Note body" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write or type / for commands"></div>';
+ wireTabDrop($('.tabs',el),i);const n=noteBy(p.active);if(isNewTab(p.active)){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===CALENDAR_TAB){view.updateCalendarTask=mountCalendar(el);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===PASSWORD_TAB){mountPasswordManager(el);$('[data-action=note-menu]',el).hidden=true;}else if(isCanvasFile(n)){view.cleanups.push(mountCanvas(view));}else if(n&&!isMediaFile(n)){const scroll=document.createElement('div');scroll.className='document-scroll';const doc=document.createElement('article');doc.className='document'+(settings().reading?' narrow':'');doc.innerHTML='<div class="note-title" role="textbox" aria-label="Note title" contenteditable="plaintext-only" spellcheck="false"></div><div class="editor" role="textbox" aria-label="Note body" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write or type / for commands"></div>';
  $('.note-title',doc).textContent=n.title;scroll.append(doc);el.append(scroll);const status=document.createElement('footer');status.className='statusbar';el.append(status);
  const title=$('.note-title',doc),editor=$('.editor',doc);bindDocumentName(title,n,()=>focusEditor(editor));title.setAttribute('aria-description','Enter starts writing. Escape restores the name.');editor.setAttribute('aria-description','Type / for commands. Select text to format.');editor.ondragover=e=>{if(editor.isContentEditable&&e.dataTransfer.types.includes('Files')){e.preventDefault();editor.classList.add('drag-over');}};editor.ondragleave=()=>editor.classList.remove('drag-over');editor.ondrop=async e=>{editor.classList.remove('drag-over');if(editor.isContentEditable&&e.dataTransfer.files.length){e.preventDefault();focusPane(i);setCaretAtPoint(e.clientX,e.clientY,editor);await insertMedia([...e.dataTransfer.files],editor);}};
 }
@@ -27218,7 +27218,7 @@ function readingValues(){
 function applyReadingSettings(){
  const r=readingValues(),root=document.documentElement.style;
  root.setProperty('--reading-line',r.line);root.setProperty('--reading-gap',r.gap+'em');
- // Preserve the original readable width until a user explicitly chooses a new width.
+ for(const doc of $$('.document'))doc.classList.toggle('narrow',!!settings().reading);
  if(settings().reading)root.setProperty('--reading-width',r.width+'px');else root.removeProperty('--reading-width');
 }
 function mountReadingSettings(){
