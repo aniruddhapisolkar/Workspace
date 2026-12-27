@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A quiet, portable browser notebook. Write, organize, and keep everything in your own files."><meta name="theme-color" content="#141414"><meta name="color-scheme" content="dark"><title>Workspace</title><style>html,body{background:#0f0f0f;color-scheme:dark}</style><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A quiet, portable browser notebook. Write, organize, and keep everything in your own files."><meta name="theme-color" content="#141414"><meta name="color-scheme" content="dark"><title>Workspace</title><style>html,body{background:#111111;color-scheme:dark}html.is-desktop,html.is-desktop body{background:transparent!important}</style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
 Copyright 2026 The Obel Mono Project Authors (https://typographic.systems)
@@ -2143,9 +2143,160 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
 @supports not selector(::-webkit-scrollbar){
  :is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu,.diagram-viewport),:is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu):is(.is-scrolling,:hover){scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
 }
+
+/* Glassy frameless desktop aesthetic (preserves typography, icons, structure, and behavior). */
+:root{
+ --bg-base:#111111;
+ --fg-base:#fcfcfc;
+ --bg-opacity:0.4775;
+ --contrast:0.424;
+}
+:root,body{
+ --bg:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
+ --side:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 7%),transparent);
+ --panel:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 12%),transparent);
+ --hover:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);
+ --select:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 23%),transparent);
+ --line:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 19%),transparent);
+ --text:color-mix(in srgb,var(--fg-base) 93%,transparent);
+ --muted:color-mix(in srgb,var(--fg-base) 68%,transparent);
+ --faint:color-mix(in srgb,var(--fg-base) 48%,transparent);
+ --accent:#e0e0e0;
+ --border-elevated:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 34%),transparent);
+ --surface-solid:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
+ --surface-raised:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
+ --surface-glass:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
+ --code-surface:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 11%),transparent);
+ --media-stage:transparent;
+ --callout-fill:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 11%),transparent);
+ --file-row-selection:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
+ --file-row-multiselection:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);
+ --file-row-selected-text:color-mix(in srgb,var(--fg-base) 95%,transparent);
+ --ws-control-well:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 9%),transparent);
+ --ws-control-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
+ --ws-nav-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
+ --ws-control-edge:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 18%),transparent);
+ --shadow-soft:0 8px 24px rgb(0 0 0 / .24),0 20px 52px rgb(0 0 0 / .28);
+ --shadow-small:0 4px 14px rgb(0 0 0 / .18);
+ --scrim:rgb(0 0 0 / calc(var(--bg-opacity) * 0.34));
+}
+#desktop-drag-bar{display:none}
+@media screen{
+ html{background:var(--bg-base)}
+ html.is-desktop{background:transparent!important}
+ body{background:var(--bg)!important}
+ html.is-desktop body{background:var(--bg)!important}
+ #app,#panes,.pane,.document-scroll,.tree-scroll,.vault-pane,.vault-side,.vault-detail,.cal-body,.file-stage{background:transparent}
+ #sidebar{background:var(--side);border-right:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);box-shadow:none}
+ #sidebar.sidebar-transitioning{background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none;border-right:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent)!important}
+ @media(max-width:560px){#sidebar,#sidebar.sidebar-transitioning{background:var(--surface-glass);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%)}}
+ #sidebar-resizer:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 28%),transparent)}
+ .sidebar-footer{border-top:0;background:transparent}
+ .sidebar-toggle-fixed{background:transparent;border:0;box-shadow:none;opacity:.68;border-radius:var(--radius-md)}
+ .sidebar-toggle-fixed:hover,.sidebar-toggle-fixed:focus-visible{background:var(--hover);opacity:1;color:var(--text)}
+ #search-input{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);border:1px solid transparent;border-radius:9px;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
+ #search-input:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
+ #search-input:focus,#search-input:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent);border-color:transparent;outline:none;box-shadow:none}
+ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not(.inline-name):not(.cal-task-text):not(.canvas-filename):not(.vault-search),select,textarea{background:var(--ws-control-well);border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
+ .today-agenda .today-task-add input,.cal-inbox-add input,.vault-input-row :is(input,textarea),.cal-task-text,input.canvas-filename,.settings-font-stepper input,.vault-search{background:transparent!important;border:0!important;box-shadow:none!important}
+ .today-agenda .today-progress-track{background:var(--ws-control-well);border:0}
+ .vault-field .vault-input-row{background:var(--ws-control-well);border:0.5px solid var(--line)}
+ .vault-field .vault-input-row:is(:hover,:focus-within){border-color:var(--line)}
+ .vault-browser{border-right:0.5px solid var(--line)}
+ .vault-heading{border-bottom:0.5px solid var(--line)}
+ .vault-trash-bar{border-top:0.5px solid var(--line)}
+ .vault-shell,.vault-layout,.vault-browser,.vault-heading,.vault-search-wrap,.vault-tree,.vault-detail,.vault-trash-bar,.cal-time-headings,.cal-unscheduled,.cal-inbox-panel{background:transparent}
+ .pdf-thumbnail-strip{background:var(--side);border-top:0.5px solid var(--line)}
+ .pdf-selection-bar{background:var(--panel);border-top:0.5px solid var(--line)}
+ button.primary,dialog .primary{background:var(--text);color:var(--bg-base)}
+ #panes>.pane{border-right:0.5px solid var(--line)}
+ #panes>.pane:last-child{border-right:0}
+ #panes.split .pane:not(.focused)::after{opacity:.14}
+ .tabs{border-bottom:0!important;background:transparent;padding-inline:10px}
+ .tabs>.tab-list{background:transparent!important;border:0;padding:0;gap:4px}
+ .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){border:1px solid transparent;border-radius:var(--radius-md);background:transparent;box-shadow:none;color:var(--faint)}
+ .tab-list .tab:hover:not(.active){background:var(--hover);color:var(--text)}
+ .tab-list .tab.active,.tab-list .tab.active:not(.pinned),.tab-list .tab.active.pinned{background:var(--ws-control-raised)!important;border-color:transparent!important;box-shadow:none!important;color:var(--text)}
+ .tab-list .tab.grouped,.tab-list .tab.active.grouped{border-bottom:2px solid var(--group-color)!important;box-shadow:none!important}
+ .tabs>.icon,.pane-top button.icon{border-radius:var(--radius-md)}
+ .pane-top{background:transparent;border-bottom:0}
+ .statusbar{background:transparent;border-top:0}
+ .tree-row{border-radius:var(--radius-md)}
+ .tree-row[aria-selected=true]{box-shadow:none}
+ #tree .tree-row:hover{background:var(--hover)}
+ #tree .tree-row.selected,#tree .tree-row.drag-over{background:var(--select)}
+ #tree .tree-row .row-menu:hover{background:var(--hover)}
+ #tree .file-icon-button:hover{background:var(--select)}
+ #tree .ws-nav-pill{background:var(--ws-nav-raised)}
+ body #tree .ws-nav-pill{background:var(--file-row-selection)}
+ #tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--select)!important}
+ body #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--file-row-multiselection)!important}
+ .sidebar-footer .workspace-button,.sidebar-footer button.icon{background:transparent;border:0;box-shadow:none;color:var(--muted)}
+ .sidebar-footer .workspace-button:hover,.sidebar-footer button.icon:hover{background:var(--hover);color:var(--text)}
+ .pane-top button.icon{background:transparent;border:0;box-shadow:none}
+ .pane-top button.icon:hover:not(:disabled){background:var(--hover);color:var(--text)}
+ .ws-control-track{background:var(--ws-control-well)}
+ .ws-control-thumb{background:var(--ws-control-raised)}
+ .tree-sticky-path{background:color-mix(in srgb,var(--bg-base) 56%,transparent);backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%);border-bottom:0.5px solid var(--line)}
+ .home-fullscreen,.home-scratch-trigger,.home-wallpaper-tools,.home-wallpaper-upload{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);border:0.5px solid var(--border-elevated);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+ .home-wallpaper-upload:hover,.home-wallpaper-upload:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
+ :is(.menu,#dialog,.floating-toolbar,.today-agenda,#toast,#reminder-toast,.document-outline,.workspace-tooltip,.media-tools,.cal-date-jump-menu,.ws-time-panel,.scratchpad,#save-warning,.canvas-floating-bar,.canvas-find,.canvas-dimension-tip,.canvas-nav,.canvas-minimap,.note-find-bar,.pdf-numbering-menu,.quiet-paste-choice,.trash-deadline-tooltip,.cal-inbox-date-input){
+  background:var(--surface-glass)!important;
+  backdrop-filter:blur(28px) saturate(145%);
+  -webkit-backdrop-filter:blur(28px) saturate(145%);
+  border:0.5px solid var(--border-elevated)!important;
+  box-shadow:var(--shadow-soft)!important;
+ }
+ .canvas-surface:is(.canvas-navigating,.canvas-dragging,.canvas-resizing) :is(.canvas-floating-bar,.canvas-nav,.canvas-minimap){backdrop-filter:blur(28px) saturate(145%)!important;-webkit-backdrop-filter:blur(28px) saturate(145%)!important}
+ .menu,#dialog,.today-agenda,.cal-date-jump-menu,.scratchpad{border-radius:var(--radius-lg)}
+ #dialog::backdrop{background:var(--scrim);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ #dialog:is(.cal-edit-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons,#dialog:has(#font-setting) form>.buttons{background:transparent;border-top:0.5px solid var(--line);margin-top:12px}
+ .cal-time-axis,.cal-time-headings .cal-time-corner{background:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 65%),transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .tabs.tab-drop-zone::after{background:var(--ws-control-raised);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .tab-list.tab-reordering>:is(.tab,.tab-group-label).tab-sliding{background:var(--hover);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .tab-list.tab-reordering>.tab.active.tab-sliding{background:var(--ws-control-raised)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .tab-list.tab-reordering>.tab-group-label.tab-sliding{background:color-mix(in srgb,var(--group-color) 28%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .canvas-group:not([data-collapsed=true])>.canvas-group-header,.canvas-edge-label,.canvas-edge-label-input{background:var(--surface-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+ .canvas-port::before{background:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent)}
+ .cal-now-line span{background:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 85%),transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
+ ::selection{background:color-mix(in srgb,var(--fg-base) 26%,transparent);color:#fff}
+ .settings-range-control{display:inline-flex;align-items:center;gap:10px;width:184px;flex:none}
+ .settings-range-control input[type=range]{appearance:none;-webkit-appearance:none;display:block;flex:1;min-width:0;height:22px;margin:0;border:0;padding:0;background:transparent!important;cursor:pointer;--range-progress:50%}
+ .settings-range-control input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:var(--radius-pill);background:linear-gradient(to right,var(--text) 0 var(--range-progress),color-mix(in srgb,var(--fg-base) 22%,transparent) var(--range-progress) 100%)}
+ .settings-range-control input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:13px;height:13px;margin-top:-5px;border:1.5px solid color-mix(in srgb,var(--bg-base) 85%,transparent);border-radius:50%;background:var(--text);box-shadow:0 1px 4px rgb(0 0 0 / .45);transition:transform var(--motion-fast) var(--motion-ease)}
+ .settings-range-control input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12)}
+ .settings-range-control input[type=range]::-moz-range-track{height:3px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--fg-base) 22%,transparent)}
+ .settings-range-control input[type=range]::-moz-range-progress{height:3px;border-radius:var(--radius-pill);background:var(--text)}
+ .settings-range-control input[type=range]::-moz-range-thumb{width:13px;height:13px;border:1.5px solid color-mix(in srgb,var(--bg-base) 85%,transparent);border-radius:50%;background:var(--text);box-shadow:0 1px 4px rgb(0 0 0 / .45)}
+ .settings-range-control input[type=range]:focus-visible{outline:none}
+ .settings-range-control input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 1px 4px rgb(0 0 0 / .45)}
+ :not(#tree):not(#tree *):focus,:not(#tree):not(#tree *):focus-visible{outline:none!important}
+ .cal-time-block[data-selected=true]:not(.dragging){outline:none!important}
+ #dialog.cal-edit-dialog :is(input,select,.ws-time-trigger):focus-visible,dialog select:focus-visible:focus,.cal-date-jump-menu input[type=date]:focus,.cal-settings-dialog .working-day-btn:focus-visible{border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
+ .settings-range-value{width:34px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+ html.is-desktop #desktop-drag-bar{display:block;position:absolute;top:0;left:0;right:0;height:42px;z-index:24}
+ html.is-desktop #sidebar{padding-top:44px}
+ html.is-desktop #sidebar.sidebar-transitioning{padding-top:44px}
+ html.is-desktop #sidebar-toggle-fixed{top:8px;right:12px;width:28px;height:28px;z-index:30}
+ html.is-desktop #search-box{padding:6px 12px 12px}
+ html.is-desktop #search-input{width:100%}
+ html.is-desktop .pane>.tabs{height:44px;min-height:44px;padding:0 12px}
+ html.is-desktop #app:has(#sidebar.sidebar-hidden) .pane:first-child>.tabs{padding-left:82px}
+ html.is-desktop .pane-top .show-sidebar{display:none}
+ html.is-desktop #app:has(#sidebar.sidebar-hidden) .pane:first-child .pane-top .show-sidebar{display:inline-flex}
+ html.is-desktop #app:has(#sidebar.sidebar-hidden) .pane:first-child:is(.password-pane,.calendar-pane)>.tabs>.show-sidebar{display:inline-flex}
+ html.is-desktop :is(body,button,.tab,.tree-row,.pane-top,.tabs,.sidebar-footer,#sidebar-clock){-webkit-user-select:none;user-select:none}
+ html.is-desktop :is(input,textarea,[contenteditable=true],.editor,.document,.note-title,.canvas-inline-editor,.vault-detail input,.vault-detail textarea,.md-code,pre){-webkit-user-select:text;user-select:text}
+}
+@media print{
+ html,body{background:white!important;color:black!important}
+ #desktop-drag-bar{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){.settings-range-control input[type=range]::-webkit-slider-thumb{transition:none}}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
+<div id="desktop-drag-bar" data-tauri-drag-region aria-hidden="true"></div>
 <div id="search-box"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
 <div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
@@ -17224,11 +17375,11 @@ async function init(){
   }
   if(n&&!n.deleted&&entry.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof entry.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,entry.source);const {workspace:_journalWorkspace,pendingCreation,...journalNote}=entry;Object.assign(n,journalNote);wsTrackNote(w,n);pendingJournalNotes.set(n,w.id);dirty=true;changeGeneration++;}}}catch{}
  resumePendingCalendar();
- storeState.settings={fontSize:16,sidebarWidth:256,sidebarHidden:innerWidth<560,...storeState.settings};
+ storeState.settings={fontSize:16,sidebarWidth:256,sidebarHidden:innerWidth<560,translucent:55,contrast:28,...storeState.settings};
  delete storeState.settings.theme;delete storeState.settings.narrow;
  if(Object.hasOwn(storeState.settings,'marginalia')){delete storeState.settings.marginalia;dirty=true;}
  if(!storeState.settings.editorialScale){if(storeState.settings.fontSize===18)storeState.settings.fontSize=16;storeState.settings.editorialScale=true;dirty=true;}
- if(storeState.storageVersion!==4)dirty=true;document.execCommand('defaultParagraphSeparator',false,'p');applySettings();initStatic();render();await saveNow();
+ if(storeState.storageVersion!==4)dirty=true;document.execCommand('defaultParagraphSeparator',false,'p');applySettings();initStatic();render();if(window.__TAURI_INTERNALS__){requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__TAURI_INTERNALS__.invoke("show_window").catch(()=>{});}));}await saveNow();
 }
 function initStatic(){
  const tree=$('#tree');
@@ -17239,7 +17390,8 @@ function initStatic(){
  wireHighlightToolbar();
 }
 function syncSidebarReopenButtons(){for(const button of $$('.show-sidebar'))button.classList.toggle('sidebar-reopen',!!settings().sidebarHidden);}
-function applySettings(){const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
+function glassSetting(key,fallback){const raw=settings()[key];const n=raw===undefined||raw===null||raw===''?fallback:+raw;return Math.max(0,Math.min(100,Number.isFinite(n)?Math.round(n):fallback));}
+function applySettings(){const t=glassSetting('translucent',55),c=glassSetting('contrast',28);document.documentElement.style.setProperty('--bg-opacity',String(1-(t/100)*0.95));document.documentElement.style.setProperty('--contrast',String(0.2+(c/100)*0.8));const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
 // Note bodies are stored independently. A normal save rewrites only changed notes.
 const persistedNotes=new Map(),pendingJournalNotes=new Map();
 let changeGeneration=0,savedGeneration=-1,journalTimer=0,statusTimer=0;
@@ -21034,7 +21186,7 @@ function renderPanes(){
  }
  if(i){const divider=paneDivider();root.append(divider);}
  const el=document.createElement('section');el.className='pane'+(i===currentPane?' focused':'');el.dataset.pane=i;el.setAttribute('aria-label','Note pane '+(i+1));if(workspace().panes.length===2)el.style.flexBasis=(i?1-workspace().splitRatio:workspace().splitRatio)*100+'%';
- el.innerHTML='<div class="tabs"><div class="tab-list" role="tablist"></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"',false)+'</div><div class="pane-top">'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"',false)+ib('left','Back · Alt Left','back','data-pane="'+i+'"',false)+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"',false) +'<span class="flex"></span><span class="save-label"></span><div class="pane-menu-controls"><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="View options" data-pane-hover-menu>'+icon('down')+'</button><button type="button" class="icon" data-action="note-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="Document options" data-pane-hover-menu>'+icon('more')+'</button></div></div>';
+ el.innerHTML='<div class="tabs" data-tauri-drag-region><div class="tab-list" role="tablist" data-tauri-drag-region></div>'+ib('plus','Open home in a new tab','new-tab','data-pane="'+i+'"',false)+'</div><div class="pane-top" data-tauri-drag-region>'+ib('sidebar','Toggle sidebar','sidebar','class="show-sidebar"',false)+ib('left','Back · Alt Left','back','data-pane="'+i+'"',false)+ib('right','Forward · Alt Right','forward','data-pane="'+i+'"',false) +'<span class="flex"></span><span class="save-label"></span><div class="pane-menu-controls"><button type="button" class="pane-view-trigger" data-action="pane-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="View options" data-pane-hover-menu>'+icon('down')+'</button><button type="button" class="icon" data-action="note-menu" data-pane="'+i+'" aria-haspopup="menu" aria-expanded="false" aria-label="Document options" data-pane-hover-menu>'+icon('more')+'</button></div></div>';
  $('.pane-top button[data-action=sidebar]',el).classList.add('show-sidebar');
  const view={workspace:w,index:i,note:noteBy(p.active),active:p.active,pane:p,el,cleanups:[],tabs:null,restoreEditorFocus:restoreEditorFocus.has(p)};paneViews.set(p,view);renderPaneTabs(el,p,i,view);
  // Canvas and Calendar both measure their host during the initial render.
@@ -22484,7 +22636,7 @@ async function clearRememberedStates(){
   else flash('Remembered states cleared, but the browser could not forget note positions on reload.',true);
  }else if(!wsConcurrent)flash('Remembered states cleared for this session, but could not be saved. Browser storage may be unavailable.',true);
 }
-function settingsDialog(){const w=workspace(),hasWallpaper=!!workspaceWallpaper(w);const d=showDialog('Settings','<h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><span class="number-stepper settings-font-stepper"><button type="button" data-font-step="-1" aria-label="Decrease text size">−</button><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"><button type="button" data-font-step="1" aria-label="Increase text size">+</button></span></div><h3 class="settings-group">Workspace</h3><div class="settings-actions"><div class="dialog-row wallpaper-setting"'+(hasWallpaper?'':' hidden')+'><button type="button" class="settings-row-action is-destructive" id="remove-wallpaper"'+(hasWallpaper?'':' disabled')+'><span>Remove wallpaper</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action is-destructive" id="clear-remembered-states" title="Only clears your preferences, not your data"><span>Clear remembered states</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action" id="settings-calendar"><span>Calendar settings</span>'+icon('right')+'</button></div></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#dialog-title',d)?.focus({preventScroll:true});const fontInput=$('#font-setting',d);for(const btn of $$('[data-font-step]',d))btn.onclick=()=>{const before=fontInput.value;Number(btn.dataset.fontStep)>0?fontInput.stepUp():fontInput.stepDown();if(fontInput.value!==before){fontInput.dispatchEvent(new Event('input',{bubbles:true}));fontInput.dispatchEvent(new Event('change',{bubbles:true}));}};$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);fontInput.onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
+function settingsDialog(){const w=workspace(),hasWallpaper=!!workspaceWallpaper(w),translucentVal=glassSetting('translucent',55),contrastVal=glassSetting('contrast',28);const d=showDialog('Settings','<h3 class="settings-group">Appearance</h3><div class="dialog-row settings-range-row"><label for="translucent-setting">Translucency</label><span class="settings-range-control"><input id="translucent-setting" type="range" min="0" max="100" step="1" value="'+translucentVal+'" style="--range-progress:'+translucentVal+'%"><span class="settings-range-value" id="translucent-value">'+translucentVal+'%</span></span></div><div class="dialog-row settings-range-row"><label for="contrast-setting">Contrast</label><span class="settings-range-control"><input id="contrast-setting" type="range" min="0" max="100" step="1" value="'+contrastVal+'" style="--range-progress:'+contrastVal+'%"><span class="settings-range-value" id="contrast-value">'+contrastVal+'%</span></span></div><h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><span class="number-stepper settings-font-stepper"><button type="button" data-font-step="-1" aria-label="Decrease text size">−</button><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"><button type="button" data-font-step="1" aria-label="Increase text size">+</button></span></div><h3 class="settings-group">Workspace</h3><div class="settings-actions"><div class="dialog-row wallpaper-setting"'+(hasWallpaper?'':' hidden')+'><button type="button" class="settings-row-action is-destructive" id="remove-wallpaper"'+(hasWallpaper?'':' disabled')+'><span>Remove wallpaper</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action is-destructive" id="clear-remembered-states" title="Only clears your preferences, not your data"><span>Clear remembered states</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action" id="settings-calendar"><span>Calendar settings</span>'+icon('right')+'</button></div></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#dialog-title',d)?.focus({preventScroll:true});const fontInput=$('#font-setting',d);for(const btn of $$('[data-font-step]',d))btn.onclick=()=>{const before=fontInput.value;Number(btn.dataset.fontStep)>0?fontInput.stepUp():fontInput.stepDown();if(fontInput.value!==before){fontInput.dispatchEvent(new Event('input',{bubbles:true}));fontInput.dispatchEvent(new Event('change',{bubbles:true}));}};$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);fontInput.onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};for(const [id,valId,key] of [['translucent-setting','translucent-value','translucent'],['contrast-setting','contrast-value','contrast']]){const input=$('#'+id,d),out=$('#'+valId,d);if(!input)continue;const sync=()=>{const v=Math.max(0,Math.min(100,Math.round(+input.value||0)));input.style.setProperty('--range-progress',v+'%');if(out)out.textContent=v+'%';settings()[key]=v;applySettings();};input.oninput=sync;input.onchange=()=>{sync();changed();};}$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
 const globalShortcuts={
  note:'Ctrl/⌘ N',importFiles:'Ctrl/⌘ O',search:'Ctrl/⌘ K',alternateSearch:'Ctrl/⌘ Shift F',
  sidebar:'Ctrl/⌘ \\',exportFile:'Ctrl/⌘ Shift E',closeTab:'Ctrl/⌘ Shift W'
@@ -27226,7 +27378,7 @@ readingStyle.textContent=`
 .quiet-repeat-times [hidden]{display:none!important}
 .cal-inbox-button{color:var(--muted);font-size:12px;padding:4px 8px}
 .cal-inbox-button[aria-expanded=true]{background:var(--select);color:var(--text)}
-.cal-inbox-panel{border-bottom:1px solid var(--line);background:var(--bg);max-height:38%;overflow:auto;flex-shrink:0;padding:12px 20px 14px}
+.cal-inbox-panel{border-bottom:0.5px solid var(--line);background:transparent;max-height:38%;overflow:auto;flex-shrink:0;padding:12px 20px 14px}
 .cal-inbox-inner{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:4px}
 .cal-inbox-head{display:flex;align-items:center;gap:8px;min-height:24px}
 .cal-inbox-head strong{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.01em}
@@ -27234,7 +27386,7 @@ readingStyle.textContent=`
 .cal-inbox-head [data-close-inbox]:hover{background:var(--hover);color:var(--text)}
 .cal-inbox-add{display:flex;align-items:center;gap:6px;margin:2px 0 4px}
 .cal-inbox-add input{flex:1;min-width:0;height:32px;padding:4px 8px;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;font-size:13px;color:var(--text)}
-.cal-inbox-add input:focus{outline:none;border-bottom-color:var(--line)}
+.cal-inbox-add input:focus{outline:none;border-bottom-color:transparent}
 .cal-inbox-add input::placeholder{color:var(--faint)}
 .cal-inbox-list{display:flex;flex-direction:column;gap:1px}
 .cal-inbox-row{display:flex;align-items:center;gap:8px;min-height:32px;padding:2px 6px;border-radius:var(--radius-sm);font-size:13px}
@@ -27244,7 +27396,7 @@ readingStyle.textContent=`
 .cal-inbox-row:hover .cal-inbox-delete,.cal-inbox-row:focus-within .cal-inbox-delete{opacity:1}
 .cal-inbox-row .cal-inbox-delete:hover{background:var(--hover);color:var(--danger)}
 .cal-inbox-row .cal-inbox-delete svg{width:13px;height:13px}
-.cal-inbox-row .cal-inbox-date-input{position:fixed;z-index:55;width:auto;min-width:140px;height:32px;padding:4px 8px;border:1px solid var(--border-elevated);border-radius:var(--radius-sm);background:var(--surface-solid);box-shadow:var(--shadow-soft);font-size:12px;color:var(--text);color-scheme:dark light}
+.cal-inbox-row .cal-inbox-date-input{position:fixed;z-index:55;width:auto;min-width:140px;height:32px;padding:4px 8px;border:0.5px solid var(--border-elevated);border-radius:var(--radius-sm);background:var(--surface-glass);backdrop-filter:blur(28px) saturate(145%);-webkit-backdrop-filter:blur(28px) saturate(145%);box-shadow:var(--shadow-soft);font-size:12px;color:var(--text);color-scheme:dark light}
 .cal-inbox-panel button{font-size:12px;color:var(--muted);padding:4px 7px}
 .cal-inbox-empty{margin:4px 6px 2px;font-size:12px;color:var(--faint)}
 .quiet-import-list{max-height:45vh;overflow:auto;margin:10px 0}

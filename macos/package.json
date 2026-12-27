@@ -1,0 +1,14 @@
+{
+  "name": "workspace-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "macOS desktop wrapper for the standalone Workspace.html app",
+  "scripts": {
+    "desktop:prepare": "node scripts/prepare-desktop.mjs",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.10.0"
+  }
+}

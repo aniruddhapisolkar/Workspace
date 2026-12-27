@@ -1,0 +1,23 @@
+[package]
+name = "workspace-desktop"
+version = "1.0.0"
+description = "Workspace macOS desktop app"
+edition = "2021"
+
+[lib]
+name = "workspace_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api"] }
+tauri-plugin-window-state = "2"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = "s"
+panic = "abort"
