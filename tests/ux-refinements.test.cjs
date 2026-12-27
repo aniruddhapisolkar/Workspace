@@ -2022,8 +2022,9 @@ test('creation menu shows the actual N, F and C keys, and the + button has no to
   assert.ok(html.includes("named+'|(?<=·\\\\s)[A-Z0-9]'"), 'the tooltip renderer turns the separator key into a key chip like Keyboard shortcuts');
 });
 
-test('menus, buttons and text fields show no shared focus ring or glow', () => {
-  assert.ok(html.includes(':focus-visible{outline:none}'), 'focus outlines are reset app-wide so browser default rings cannot appear');
+test('keyboard focus uses one shared outline without a glow', () => {
+  assert.ok(html.includes(':focus-visible{outline:2px solid var(--accent)!important'));
+  assert.ok(html.includes('.menu button:focus-visible'));
   assert.ok(!html.includes('--focus-glow'), 'the shared focus glow token and every use are gone');
   for (const rule of [
     ':is(button,input,select,textarea,[tabindex]):focus-visible{outline:none;border-color:var(--accent)',
@@ -2043,7 +2044,7 @@ test('menus, buttons and text fields show no shared focus ring or glow', () => {
     '.canvas-floating-bar button:focus-visible{outline:',
     '.canvas-card[data-selected=true]{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px'
   ]) assert.ok(!html.includes(rule), rule.slice(0,72)+' is removed');
-  assert.ok(html.includes('@media(forced-colors:active){:is(#menu,#dialog,#toast,#save-warning,#reminder-toast) :focus-visible{outline:2px solid Highlight}}'), 'forced-colors mode keeps a system focus outline for accessibility');
+  assert.ok(html.includes('@media(forced-colors:active){:focus-visible{outline:2px solid Highlight!important}}'), 'forced-colors mode keeps a system focus outline for accessibility');
 });
 
 test('the View menu no longer offers Hide sidebar', () => {
