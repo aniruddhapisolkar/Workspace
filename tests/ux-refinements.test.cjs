@@ -107,7 +107,7 @@ test('unused attachment review ignores referenced notes, canvases and wallpaper'
   const w={wallpaper:'wall',assets:{wall:{id:'wall'},used:{id:'used'},canvas:{id:'canvas'},orphan:{id:'orphan'}},notes:[{asset:'used'},{canvas:{items:[{type:'image',asset:'canvas'}]}},{html:'<div data-asset="canvas"></div>'}]};
   const noteAssetIds=note=>note.asset?new Set([note.asset]):note.canvas?new Set(note.canvas.items.map(item=>item.asset).filter(Boolean)):new Set([...String(note.html||'').matchAll(/data-asset="([^"]+)"/g)].map(match=>match[1]));
   const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function attachmentIndexNeedsRefresh(', 'function filesMenu('),ctx);
-  assert.deepEqual(plain(ctx.unusedAttachmentAssets(w).map(asset=>asset.id)),['orphan']);
+  assert.deepEqual(plain(Object.keys(w.assets).filter(id=>!ctx.workspaceUsedAssetIds(w).has(id))),['orphan']);
   assert.ok(section('function filesMenu(', 'function emptyFolderCandidates(').includes("{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog}"), 'Clean up Workspace is offered from the sidebar menu');
 });
 
@@ -1722,7 +1722,7 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   assert.ok(quiet.includes('#tree .tree-row') && quiet.includes('.vault-tree .tree-row') && quiet.includes('.favorite-row') && quiet.includes('.tree-sticky-path'), 'file tree rows, their 3-dot menus and folder jump buttons should have no tooltips');
   assert.ok(quiet.includes('#files-menu-btn') && !html.includes('data-action="files-menu" title="File options"'), 'the sidebar main 3-dot File options button should have no tooltip');
   assert.ok(!html.includes('title="New note · N"') && html.includes('aria-label="New note" id="new-note-btn"') && !html.includes('id="new-note-btn" title=') && !html.includes('data-action="new-note" title=') && quiet.includes('#new-note-btn'), 'the + button should have no tooltip (including the aria-label fallback for icon-only buttons), but keeps its screen-reader label');
-  assert.ok(html.includes('N on Home/new tab · Ctrl/⌘ N anywhere'));
+  assert.ok(html.includes("N on Home/new tab · '+globalShortcuts.note+' anywhere"));
   assert.ok(!html.includes('\'" title="Change icon">') && !html.includes("pin.title='Pinned to top'") && !html.includes("button.title='Jump to '"), 'file and folder rows should carry no built-in tooltip titles');
   assert.ok(!html.includes("open.title=name+' · Drag to reorder'") && !html.includes("remove.title='Remove from Favorites'"), 'favorite files should carry no built-in tooltip titles');
   assert.ok(!html.includes('title="Folder options"') && !html.includes('title="Password options"') && !html.includes('title="Copy a field"'), 'password tree rows should carry no built-in tooltip titles');
@@ -2016,7 +2016,7 @@ test('Home has no New note button and Scratchpad takes its place', () => {
   assert.ok(!home.includes('home-new-note') && !home.includes("calButton('New note'"), 'the Home New note button is gone');
   assert.ok(home.includes('scratchRegion.append(scratch);') && home.includes('wallpaperRegion.append(fullscreen,wallpaperButton);'), 'Scratchpad is the first Home action where New note used to be');
   assert.ok(!html.includes('home-new-note'), 'no dead Home New note styles or hooks remain');
-  assert.ok(html.includes("N on Home/new tab · Ctrl/⌘ N anywhere"), 'shortcut help no longer points at the removed button');
+  assert.ok(html.includes("N on Home/new tab · '+globalShortcuts.note+' anywhere"), 'shortcut help no longer points at the removed button');
 });
 
 test('creation menu shows the actual N, F and C keys, and the + button has no tooltip', () => {
