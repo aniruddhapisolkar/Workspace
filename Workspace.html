@@ -21708,7 +21708,7 @@ function paneMenu(anchor,index,options){
  if(note)entries.push(...(editable?[
   {text:'Write',icon:'edit',checked:()=>paneViewMode(p)==='write',run:()=>setPaneViewMode('write',true)},
   {text:'Read',icon:'book',checked:()=>paneViewMode(p)==='read',run:()=>setPaneViewMode('read',true)},
-  {text:readingWidthEnabled()?'Full width':'Readable width',run:()=>{settings().fullWidth=readingWidthEnabled();applyReadingSettings();changed(null,false);}}
+  {text:'Readable width',checked:()=>readingWidthEnabled(),run:()=>{settings().fullWidth=readingWidthEnabled();applyReadingSettings();changed(null,false);}}
  ]:[{text:'Standard',checked:()=>paneViewMode(p)==='standard',run:()=>setPaneViewMode('standard',true)}]),
  {text:'Focus',shortcut:'Ctrl/⌘ Shift Enter',checked:()=>paneViewMode(p)==='focus',run:()=>setPaneViewMode('focus',true)});
  entries.push({label:'Layout'});
