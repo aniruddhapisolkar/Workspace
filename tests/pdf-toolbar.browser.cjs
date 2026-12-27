@@ -56,6 +56,21 @@ function samplePdf(){
   assert.equal(await panel.evaluate(el=>getComputedStyle(el).transitionDuration),'0s','reduced motion disables the dropdown animation');
   await input.fill('5');await panel.getByRole('button',{name:'Save'}).click();assert.equal(await panel.isVisible(),true,'out-of-range numbering is not saved');
   await input.press('Escape');assert.equal(await panel.isHidden(),true,'reduced-motion close is immediate');
+  assert.equal(await viewer.getAttribute('role'),'tabpanel');
+  for(const mode of ['facing','scroll']){
+   const toggle=viewer.locator('[data-viewer='+mode+']');
+   const pressed=await toggle.getAttribute('aria-pressed');
+   await toggle.click();
+   assert.equal(await toggle.getAttribute('aria-pressed'),String(pressed!=='true'),mode);
+   await toggle.click();
+   assert.equal(await toggle.getAttribute('aria-pressed'),pressed,mode);
+  }
+  const rotate=viewer.locator('[data-viewer=rotate]');
+  await rotate.click();
+  assert.match(await rotate.getAttribute('aria-label'),/90°/);
+  await exportButton.click();
+  await page.locator('#pdf-export-range').waitFor();
+  await page.keyboard.press('Escape');
   assert.deepEqual(errors,[]);console.log('PDF toolbar checks passed.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
