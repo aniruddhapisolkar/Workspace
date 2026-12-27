@@ -1788,9 +1788,9 @@ body #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:col
 .search-folder-scope{padding:3px 8px;border:1px solid var(--line);color:var(--muted);font-size:12px}.search-filter-types button[aria-pressed=true]{background:var(--select);color:var(--text)}.search-folder-scope{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal-date-jump{font-size:12px;color:var(--muted);padding:4px 8px;white-space:nowrap}
 /* Sidebar collapse motion. */
 #sidebar{transition:width var(--motion-sidebar) var(--motion-ease),min-width var(--motion-sidebar) var(--motion-ease),max-width var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) ease,transform var(--motion-sidebar) var(--motion-ease),border-color var(--motion-sidebar) ease,visibility 0s;overflow:hidden;contain:layout style}
-#sidebar.sidebar-hidden{display:flex!important;width:0!important;min-width:0!important;max-width:0!important;opacity:0;transform:translateX(-10px);border-right-color:transparent;visibility:hidden;pointer-events:none;transition:width var(--motion-sidebar) var(--motion-ease),min-width var(--motion-sidebar) var(--motion-ease),max-width var(--motion-sidebar) var(--motion-ease),opacity var(--motion-sidebar) ease,transform var(--motion-sidebar) var(--motion-ease),border-color var(--motion-sidebar) ease,visibility 0s linear var(--motion-sidebar)}
+#sidebar.sidebar-hidden{display:flex!important;width:0!important;min-width:0!important;max-width:0!important;opacity:0;transform:translateX(-10px);border-right-width:0;visibility:hidden;pointer-events:none;transition:none}
 /* While collapsing or expanding, the sidebar and panes slide together as composited layers. State lives on the sidebar itself, so the document is never restyled frame by frame. */
-#sidebar.sidebar-transitioning{position:absolute;left:0;top:0;bottom:0;z-index:20;height:100%;width:var(--side-width)!important;min-width:var(--side-width)!important;max-width:var(--side-width)!important;opacity:1!important;visibility:visible!important;transform:none;border-right-color:var(--line)!important;pointer-events:none;transition:none!important;will-change:transform}
+#sidebar.sidebar-transitioning{position:absolute;left:0;top:0;bottom:0;z-index:20;height:100%;width:var(--side-width)!important;min-width:var(--side-width)!important;max-width:var(--side-width)!important;opacity:1!important;visibility:visible!important;transform:none;border-right:1px solid var(--line)!important;pointer-events:none;transition:none!important;will-change:transform}
 #sidebar.sidebar-transitioning:not(.sidebar-hidden){pointer-events:auto}
 @media(max-width:560px){#sidebar.sidebar-transitioning{width:240px!important;min-width:0!important;max-width:80vw!important}}
 #sidebar.sidebar-hidden #sidebar-resizer{display:none}#sidebar-resizer{right:0}
@@ -27869,7 +27869,9 @@ function setSidebarHidden(hidden){
  if(target&&sidebar.contains(currentMenuModel?.opener))closeMenu();
  const interrupted=sidebar.classList.contains('sidebar-transitioning');
  const overlay=innerWidth<=560;
- const side=overlay?Math.min(240,innerWidth*.8):Number(settings().sidebarWidth)||256;
+ // A hidden sidebar has zero width until its animation layout is active.
+ if(!target&&!interrupted)sidebar.classList.add('sidebar-transitioning');
+ const side=sidebar.getBoundingClientRect().width;
  const liveLeft=interrupted?Math.max(-side,Math.min(0,sidebar.getBoundingClientRect().left)):target?0:-side;
  clearTimeout(sidebarMotionTimer);
  for(const animation of sidebarAnimations)animation.cancel();
