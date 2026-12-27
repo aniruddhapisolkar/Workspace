@@ -17833,6 +17833,12 @@ function revealActiveTab(list){
  if(tab.left<bar.left+inset)list.scrollLeft+=tab.left-bar.left-inset;
  else if(tab.right>bar.right-inset)list.scrollLeft+=tab.right-bar.right+inset;
 }
+function labelPaneContent(el,i){
+ const panel=$(':scope > :is(.pane-home,.document-scroll,.vault-shell,.calendar-shell,.canvas-pane,.file-reader,.content-reader)',el);
+ const tab=$('[role=tab][aria-selected=true]',el);
+ if(!panel||!tab)return;
+ panel.role='tabpanel';panel.id='workspace-panel-'+i;panel.setAttribute('aria-labelledby',tab.id);
+}
 function renderPaneTabs(el,p,i,view){
  const plus=$('[data-action=new-tab]',el);
  if(plus){plus.setAttribute('aria-label','Open Home in a new tab');}
@@ -17850,18 +17856,31 @@ function renderPaneTabs(el,p,i,view){
   }
   if(group?.collapsed)continue;
   const blank=isNewTab(id),special=isSpecialTab(id),n=special?{title:blank?'Home':id===CALENDAR_TAB?'Calendar':'Passwords'}:noteBy(id);if(!n)continue;
-  const t=document.createElement('div');t.className='tab'+(special?(blank?' new-tab':id===CALENDAR_TAB?' calendar-tab':' password-tab'):'')+(id===p.active?' active':'');t.classList.toggle('pinned',p.pinned.includes(id));t.setAttribute('aria-label',(n.title||'New Note')+(p.pinned.includes(id)?' · Pinned':''));t.role='tab';t.tabIndex=id===p.active?0:-1;t.setAttribute('aria-selected',id===p.active);t.dataset.note=id;
+  const t=document.createElement('div');t.className='tab'+(special?(blank?' new-tab':id===CALENDAR_TAB?' calendar-tab':' password-tab'):'')+(id===p.active?' active':'');t.classList.toggle('pinned',p.pinned.includes(id));t.setAttribute('aria-label',(n.title||'New Note')+(p.pinned.includes(id)?' · Pinned':''));t.dataset.note=id;
   if(group){t.classList.add('grouped');t.style.setProperty('--group-color',group.color);}
   t.innerHTML='<span class="tab-label">'+esc(n.title||'New Note')+'</span><button class="tab-close" aria-label="Close '+esc(n.title)+'">'+icon('close')+'</button>';
   if(p.pinned.includes(id)){const symbol=document.createElement('span');symbol.className='tab-pin-icon';symbol.setAttribute('aria-hidden','true');symbol.innerHTML=fileTreeIcon(n);t.prepend(symbol);}if(!special||blank)wireTabDrag(t,i,id);
   t.onclick=e=>{if(Date.now()-lastTabDrop<180)return;if(e.target.closest('.tab-close'))closeTab(i,id);else if(id===CALENDAR_TAB)openCalendar(i);else if(id===PASSWORD_TAB)openPasswordManager(i);else{currentPane=i;openNote(id,i,{activate:true});}};
-  t.onkeydown=e=>{if(e.target===t&&['Enter',' '].includes(e.key)){e.preventDefault();t.click();}};
+  const tab=p.pinned.includes(id)?t:$('.tab-label',t);
+  tab.role='tab';tab.id='workspace-tab-'+i+'-'+list.childElementCount;tab.tabIndex=id===p.active?0:-1;
+  tab.setAttribute('aria-selected',id===p.active);tab.setAttribute('aria-controls','workspace-panel-'+i);
+  if(p.pinned.includes(id))tab.setAttribute('aria-description','Pinned');
+  tab.onkeydown=e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+   if(['Enter',' '].includes(e.key)){e.preventDefault();t.click();return;}
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+   e.preventDefault();e.stopPropagation();
+   const tabs=$$('[role=tab]',list),at=tabs.indexOf(tab),count=tabs.length;
+   const next=e.key==='Home'?0:e.key==='End'?count-1:(at+(e.key==='ArrowRight'?1:-1)+count)%count;
+   tabs[next].click();
+   $('[role=tab][aria-selected=true]',paneViews.get(p).el)?.focus({preventScroll:true});
+  };
   t.onauxclick=e=>{if(e.button===1){e.preventDefault();closeTab(i,id);}};
   t.oncontextmenu=e=>{e.preventDefault();currentPane=i;tabMenu(i,id,e);};
   list.append(t);
  }
  list.scrollLeft=left;
- refreshTabSaveDots();installTabOverflow(el,p);requestAnimationFrame(()=>revealActiveTab(list));
+ labelPaneContent(el,i);refreshTabSaveDots();installTabOverflow(el,p);requestAnimationFrame(()=>revealActiveTab(list));
 }
 function installTabOverflow(el,p){
  const bar=$('.tabs',el),list=$('.tab-list',el);let button=$('.tab-overflow',bar);
@@ -21044,7 +21063,7 @@ function renderPanes(){
  const title=$('.note-title',doc),editor=$('.editor',doc);bindDocumentName(title,n,()=>focusEditor(editor));title.setAttribute('aria-description','Enter starts writing. Escape restores the name.');editor.setAttribute('aria-description','Type / for commands. Select text to format.');editor.ondragover=e=>{if(editor.isContentEditable&&e.dataTransfer.types.includes('Files')){e.preventDefault();editor.classList.add('drag-over');}};editor.ondragleave=()=>editor.classList.remove('drag-over');editor.ondrop=async e=>{editor.classList.remove('drag-over');if(editor.isContentEditable&&e.dataTransfer.files.length){e.preventDefault();focusPane(i);setCaretAtPoint(e.clientX,e.clientY,editor);await insertMedia([...e.dataTransfer.files],editor);}};
 }
  else if(!n){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}
- if(isMediaFile(n))view.cleanups.push(['image','pdf'].includes(n.type)?createStandaloneViewer(el,n,p):createContentViewer(view));const body=$('.document>.editor',el);
+ if(isMediaFile(n))view.cleanups.push(['image','pdf'].includes(n.type)?createStandaloneViewer(el,n,p):createContentViewer(view));labelPaneContent(el,i);const body=$('.document>.editor',el);
  if(body){
   view.engine=mountSourceEditor(body,n,i);view.scroll=$('.document-scroll',el);
   view.cleanups.push(wireDocumentOutline(el,view.engine),createScrollRuler(el,view.scroll),wireScrollFade(view.scroll));
@@ -23662,7 +23681,7 @@ $('#dialog').addEventListener('close',()=>{const dialog=$('#dialog');if(dialog.o
  releasePdfs(dialog);$('#dialog-content').replaceChildren();
  if(document.activeElement!==document.body)return;
  if(opener?.isConnected&&opener!==document.body&&!opener.closest('[hidden],[inert]'))opener.focus({preventScroll:true});
- else($('.pane.focused .tab.active')||$('#tree'))?.focus({preventScroll:true});
+ else($('.pane.focused .tab-list [role=tab][aria-selected=true]')||$('#tree'))?.focus({preventScroll:true});
  });$('#dialog').addEventListener('click',e=>{if(e.target===$('#dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
 function closeWorkspaceLayer(event){
  if(!$('#menu').hidden){closeMenu({restore:true,unwind:true});return true;}
