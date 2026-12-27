@@ -21059,7 +21059,7 @@ function renderPanes(){
  const view={workspace:w,index:i,note:noteBy(p.active),active:p.active,pane:p,el,cleanups:[],tabs:null,restoreEditorFocus:restoreEditorFocus.has(p)};paneViews.set(p,view);renderPaneTabs(el,p,i,view);
  // Canvas and Calendar both measure their host during the initial render.
  root.insertBefore(el,$('.pane[data-pane="'+(i+1)+'"]',root));
- wireTabDrop($('.tabs',el),i);const n=noteBy(p.active);if(isNewTab(p.active)){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===CALENDAR_TAB){view.updateCalendarTask=mountCalendar(el);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===PASSWORD_TAB){mountPasswordManager(el);$('[data-action=note-menu]',el).hidden=true;}else if(isCanvasFile(n)){view.cleanups.push(mountCanvas(view));}else if(n&&!isMediaFile(n)){const scroll=document.createElement('div');scroll.className='document-scroll';const doc=document.createElement('article');doc.className='document'+(settings().reading?' narrow':'');doc.innerHTML='<div class="note-title" role="textbox" aria-label="Note title" contenteditable="plaintext-only" spellcheck="false"></div><div class="editor" role="textbox" aria-label="Note body" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write or type / for commands"></div>';
+ wireTabDrop($('.tabs',el),i);const n=noteBy(p.active);if(isNewTab(p.active)){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===CALENDAR_TAB){view.updateCalendarTask=mountCalendar(el);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===PASSWORD_TAB){mountPasswordManager(el);$('[data-action=note-menu]',el).hidden=true;}else if(isCanvasFile(n)){view.cleanups.push(mountCanvas(view));}else if(n&&!isMediaFile(n)){const scroll=document.createElement('div');scroll.className='document-scroll';const doc=document.createElement('article');doc.className='document'+(settings().reading?' narrow':'');doc.innerHTML='<div class="note-title" role="textbox" aria-label="Note title" contenteditable="true" spellcheck="false"></div><div class="editor" role="textbox" aria-label="Note body" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write or type / for commands"></div>';
  $('.note-title',doc).textContent=n.title;scroll.append(doc);el.append(scroll);const status=document.createElement('footer');status.className='statusbar';el.append(status);
  const title=$('.note-title',doc),editor=$('.editor',doc);bindDocumentName(title,n,()=>focusEditor(editor));title.setAttribute('aria-description','Enter starts writing. Escape restores the name.');editor.setAttribute('aria-description','Type / for commands. Select text to format.');editor.ondragover=e=>{if(editor.isContentEditable&&e.dataTransfer.types.includes('Files')){e.preventDefault();editor.classList.add('drag-over');}};editor.ondragleave=()=>editor.classList.remove('drag-over');editor.ondrop=async e=>{editor.classList.remove('drag-over');if(editor.isContentEditable&&e.dataTransfer.files.length){e.preventDefault();focusPane(i);setCaretAtPoint(e.clientX,e.clientY,editor);await insertMedia([...e.dataTransfer.files],editor);}};
 }
@@ -22025,7 +22025,15 @@ function bindDocumentName(field,n,restore){
   if(error)return error;
   end(keyboard);
  },()=>end(true));
+ if(field.matches('.note-title')){
+  field.onpaste=event=>{
+   event.preventDefault();
+   if(field.isContentEditable)document.execCommand('insertText',false,(event.clipboardData?.getData('text/plain')||'').replace(/[\r\n]+/g,' '));
+  };
+  field.ondrop=event=>event.preventDefault();
+ }
  field.addEventListener('beforeinput',event=>{
+  if(event.inputType.startsWith('format'))event.preventDefault();
   if(['insertParagraph','insertLineBreak'].includes(event.inputType)&&!event.isComposing)event.preventDefault();
  });
 }
@@ -22064,7 +22072,7 @@ function renameNote(n,owner){
  if(n.deleted||folderInTrash(n.folder)){flash('Restore this file before renaming it.');return;}
  const label=owner?.matches('.tab')?$('.tab-label',owner):owner?.matches('.note-row')?$('.tree-label',owner):$('.file-viewer-name',owner||$('.pane.focused'));
  if(label){editFileLabel(owner||label.parentElement,label,n,name=>commitInlineFileName(n,name));return;}
- const title=$('.note-title[contenteditable="plaintext-only"],.canvas-title',$('.pane.focused'));
+ const title=$('.note-title[contenteditable="true"],.canvas-title',$('.pane.focused'));
  if(title&&activeNote()===n){title.focus({preventScroll:true});return;}
  const tab=$('.pane.focused .tab.active');
  if(tab?.dataset.note===n.id)editFileLabel(tab,$('.tab-label',tab),n,name=>commitInlineFileName(n,name));
@@ -24005,7 +24013,7 @@ function noteReading(p,id=p?.active){return readingPanes.get(p)?.has(id)??false;
 function applyNoteReading(view,enabled){
  const {el,engine}=view,title=$('.note-title',el);
  if(enabled)title.blur();
- title.contentEditable=enabled?'false':'plaintext-only';
+ title.contentEditable=enabled?'false':'true';
  title.setAttribute('aria-readonly',String(enabled));
  el.classList.toggle('note-reading',enabled);engine.setReadOnly(enabled);
  updatePaneViewButton(el,view.pane);
