@@ -550,7 +550,6 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .cal-split.has-split .cal-split-head{display:flex}
 .cal-split-period{font-size:13px;line-height:1.5;font-weight:500;flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-split-head .cal-modes{margin-left:auto}
-.cal-split-close{width:26px;height:26px;padding:5px;color:var(--muted);flex:none}
 .cal-split-divider{width:5px;cursor:col-resize;flex-shrink:0;margin:0 -2px;z-index:4;position:relative;background:transparent!important}
 .cal-split-divider::after{content:'';position:absolute;inset:0 auto 0 50%;width:2px;transform:translateX(-50%);background:var(--accent);opacity:0;transition:opacity 120ms}
 .cal-split-divider:hover::after{opacity:.65;transition-delay:140ms}
@@ -14928,7 +14927,7 @@ function navigationNote(nav){
  const n=nav.id?noteBy(nav.id):null;return quietNoteAvailable(n)?n:null;
 }
 function closeCalendarSplits(w=workspace()){
- if(typeof calendarSplitShells!=='undefined')for(const shell of [...calendarSplitShells])shell.querySelector('[data-cal-split-close]')?.click();
+ if(typeof calendarSplitShells!=='undefined')for(const shell of [...calendarSplitShells])shell.querySelector('[data-cal-split-toggle][aria-pressed="true"]')?.click();
  if(typeof calendarSplitShells!=='undefined')calendarSplitShells.clear();
  if(typeof calendarState==='function'&&w){calendarState(w).split=null;rememberCalendarSplit(w,null);}
 }
@@ -25958,7 +25957,7 @@ function mountCalendar(paneEl){
  const w=workspace(),state=calendarState(w),shell=calElement('section','calendar-shell');shell.setAttribute('aria-label','Calendar');paneEl.classList.add('calendar-pane');
  const sidebar=calButton('',null,'icon show-sidebar');sidebar.dataset.action='sidebar';sidebar.setAttribute('aria-label','Toggle sidebar');sidebar.innerHTML=icon('sidebar');$('.tabs',paneEl).prepend(sidebar);
  const modes=side=>'<div class="cal-modes" role="group" aria-label="Calendar view">'+[['day','Today'],['week','Week'],['month','Month'],['year','Year']].map(([mode,text])=>'<button type="button" data-cal-mode="'+mode+'" data-cal-side="'+side+'">'+text+'</button>').join('')+'</div>';
- const splitView=side=>'<div class="cal-split-view" data-cal-side="'+side+'"'+(side?' hidden':'')+'><div class="cal-split-head"><h2 class="cal-split-period"></h2>'+modes(side)+(side?'<button type="button" class="icon cal-split-close" data-cal-split-close aria-label="Close split view">'+icon('close')+'</button>':'')+'</div><div class="cal-body"></div></div>';
+ const splitView=side=>'<div class="cal-split-view" data-cal-side="'+side+'"'+(side?' hidden':'')+'><div class="cal-split-head"><h2 class="cal-split-period"></h2>'+modes(side)+'</div><div class="cal-body"></div></div>';
  shell.innerHTML='<header class="cal-toolbar"><div class="cal-navigation"><button type="button" class="icon" data-cal-nav="-1" aria-label="Previous period" data-tooltip="off">'+icon('left')+'</button><button type="button" class="icon" data-cal-nav="1" aria-label="Next period" data-tooltip="off">'+icon('right')+'</button></div><h1 class="cal-period"></h1>'+modes(0)+'<button type="button" class="icon cal-split-toggle" data-cal-split-toggle aria-label="Split calendar view" title="Split calendar view" aria-pressed="false">'+icon('split')+'</button><button type="button" class="icon cal-planning-options" data-action="calendar-menu" aria-label="Calendar options" data-tooltip="off" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu>'+icon('settings')+'</button></header><div class="cal-split">'+splitView(0)+'<div class="cal-split-divider" role="separator" aria-label="Resize calendar views" aria-description="Double-click to make the views equal" hidden></div>'+splitView(1)+'</div>';
  const splitEl=$('.cal-split',shell),splitDivider=$('.cal-split-divider',shell),splitToggle=$('.cal-split-toggle',shell);
  paneEl.append(shell);
@@ -26371,7 +26370,6 @@ function mountCalendar(paneEl){
  }
  shell.onclick=e=>{
   if(e.target.closest('[data-cal-split-toggle]')){setCalendarSplit(!state.split);return;}
-  if(e.target.closest('[data-cal-split-close]')){setCalendarSplit(false);return;}
   const modeButton=e.target.closest('[data-cal-mode]'),nav=e.target.closest('[data-cal-nav]')?.dataset.calNav;
   if(modeButton){
    const mode=modeButton.dataset.calMode,side=+(modeButton.dataset.calSide||0),v=views[side];if(!mode)return;
@@ -27907,7 +27905,7 @@ init=async function(){
  }
  function candidate(node){
   if(node instanceof Element&&node.closest('[data-tooltip=off]'))return null;
-  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label,.sidebar-footer .workspace-button,#settings-btn,.dialog-back,.dialog-close,.tab-close,.scratchpad-header button.icon,.canvas-find button[data-close],button[data-find=close],button[data-reminder-dismiss],.cal-split-close,button[data-close-inbox],button[data-action=clear-selection],.workspace-delete,.code-collapse,.cal-mini-day,.cal-month-day,[data-font-step],[data-action=back],[data-action=forward],#sidebar-toggle-fixed,.show-sidebar,[data-action=new-tab]'))return null;
+  if(!(node instanceof Element)||node.closest('.trash-deadline-warning,.workspace-tooltip,[data-pane-hover-menu],.home-scratch-trigger,.tab,.tab-group-label,.sidebar-footer .workspace-button,#settings-btn,.dialog-back,.dialog-close,.tab-close,.scratchpad-header button.icon,.canvas-find button[data-close],button[data-find=close],button[data-reminder-dismiss],button[data-close-inbox],button[data-action=clear-selection],.workspace-delete,.code-collapse,.cal-mini-day,.cal-month-day,[data-font-step],[data-action=back],[data-action=forward],#sidebar-toggle-fixed,.show-sidebar,[data-action=new-tab]'))return null;
   if(node.closest('.storage-bar,#tree .tree-row,.vault-tree .tree-row,.favorite-row,.tree-sticky-path,#files-menu-btn,#new-note-btn')&&!node.closest('[title]'))return null;
   if(node.closest('.note-reading .editor,.note-reading .note-title'))return null;
   const label=node.closest(labelSelector)||(node.matches('.tree-row,.tab')?node.querySelector(labelSelector):null);if(label&&label.scrollWidth>label.clientWidth+1&&label.clientWidth>0)return {node:label.closest('[title]')||((node.matches('.tree-row,.tab'))?node:label),content:label.textContent.trim()};
