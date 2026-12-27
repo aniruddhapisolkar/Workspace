@@ -1,12 +1,23 @@
 # Workspace
 
-One of my best apps. Just download the HTML file and have fun.
+One of my best apps. Just download the HTML file or the macOS `.dmg` and have fun.
 
 ## Screenshots
 
 ![Notes](images/notes.jpg)
+*Notes — live Markdown and LaTeX math on frosted glass.*
 
-![Passwords](images/passwords.jpg)
+![Home and Today Agenda](images/home.jpg)
+*Home & Today — frameless workspace with the quick-access agenda popover.*
+
+![Canvas](images/canvas.jpg)
+*Canvas — connected visual cards with minimap and floating controls.*
 
 ![Calendar](images/calendar.jpg)
+*Calendar — daily tasks and seamless translucent Inbox.*
 
+![Passwords](images/passwords.jpg)
+*Passwords — local vault with frosted fields and optional encrypted export.*
+
+![Settings](images/settings.jpg)
+*Settings — live Translucency and Contrast sliders.*
