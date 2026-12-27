@@ -16233,13 +16233,12 @@ function passwordData(w=workspace()){return w.passwordManager??={version:1,entri
 function passwordView(w=workspace()){
  let state=passwordUI.get(w);if(!state){state={entry:null,folder:null,query:'',trash:false,selectedFolders:new Set(),folderAnchor:null};passwordUI.set(w,state);}return state;
 }
-function persistentPane(p,w=null,{portable=false}={}){
- const keep=id=>!portable||!isSpecialTab(id)||isNewTab(id);
- const tabs=p.tabs.filter(keep),history=(p.history||[]).filter(keep);
- const previous=(p.history||[]).slice(0,(p.pos||0)+1).filter(keep).length-1;
+function persistentPane(p,w=null){
+ const tabs=p.tabs.slice(),history=(p.history||[]).filter(id=>!isSpecialTab(id));
+ const previous=(p.history||[]).slice(0,(p.pos||0)+1).filter(id=>!isSpecialTab(id)).length-1;
  const pdfIds=w&&w.panes.length>1?new Set(w.notes.filter(n=>n.type==='pdf').map(n=>n.id)):null;
  const fileViews=pdfIds?Object.fromEntries(Object.entries(p.fileViews||{}).filter(([id])=>!pdfIds.has(id)&&!id.startsWith('canvas-pdf:'))):p.fileViews;
- const active=keep(p.active)?p.active:tabs.includes(history[previous])?history[previous]:tabs.at(-1)||null;
+ const active=tabs.includes(p.active)?p.active:tabs.includes(history[previous])?history[previous]:tabs.at(-1)||null;
  return {...p,tabs,tabGroups:readTabGroups(p.tabGroups,tabs.filter(id=>!p.pinned?.includes(id))),active,history,pos:Math.max(0,previous),fileViews};
 }
 function openPasswordManager(target){
@@ -21675,8 +21674,7 @@ function noteMenu(n,e){
 function layoutPane(raw,w,remap=id=>id,allowTrashed=false){
  const index=workspaceIndex(w);
  const resolve=id=>{
-  if(id===CALENDAR_TAB||isNewTab(id))return id;
-  if(id===PASSWORD_TAB)return null;
+  if(isSpecialTab(id))return id;
   const item=index.byId.get(remap(id));
   return item&&(allowTrashed||!item.deleted&&!folderInTrash(item.folder,w))?item.id:null;
  };
@@ -21714,7 +21712,7 @@ function layoutDialog(){
  }
  $('[data-save-layout]',d).onclick=()=>{
   const panes=w.panes.map(p=>layoutPane(p,w));
-  if(!panes.some(p=>p.tabs.length)){flash('Open a note, file, or Calendar before saving a layout.');return;}
+  if(!panes.some(p=>p.tabs.length)){flash('Open a tab before saving a layout.');return;}
   const focused=currentPane,ratio=w.splitRatio;
   askName('Save current layout','',name=>{
    layouts.push({name,panes,focused,ratio});
@@ -22889,7 +22887,7 @@ async function exportCanvasSelectionZip(snapshot){
  }
  return zipFiles(files);
 }
-async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}}),vault=w.passwordManager;delete w.passwordManager;w.panes=w.panes.map(p=>persistentPane(p,w,{portable:true}));const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace',vault);}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
+async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}}),vault=w.passwordManager;delete w.passwordManager;w.panes=w.panes.map(p=>persistentPane(p,w));const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace',vault);}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
 function exportDialog(ids){const notes=ids.map(noteBy).filter(Boolean);if(!notes.length){flash('No files to export.');return;}if(notes.length===1&&isMediaFile(notes[0])){const a=workspace().assets[notes[0].asset];if(a)void downloadAttachment(a);return;}if(notes.every(isCanvasFile)){void exportNotes(notes,'cnvs').catch(error=>flash(error.message||'Could not export the canvas.'));return;}showDialog('Export '+(notes.length===1?'note':notes.length+' files'),'<label for="export-format">Format</label><select id="export-format" name="format"><option value="note">Note file (.note)</option><option value="md">Markdown (.md)</option><option value="html">HTML (.html)</option><option value="txt">Plain text (.txt)</option></select><p>'+(notes.length>1?'Notes download together in one ZIP, preserving their folder paths. Markdown attachments are included in an assets folder.':'Note files keep editing details. Note and HTML files include attachments. Plain text drops formatting.')+'</p>',async data=>{$('#dialog').close();await exportNotes(notes,data.get('format'));},'Export');}
 // Exports leave out the attributes Workspace uses to track notes, attachments
 // and editor blocks; the class equivalents keep margin notes and untitled
@@ -23103,8 +23101,7 @@ function importPortableWorkspace(data){const input=data.workspace;if(!input||!Ar
   const panes=layout.panes.slice(0,2).map(p=>layoutPane(p,w,id=>typeof nm[id]==='string'?nm[id]:null,true));
   return [{name:layout.name.slice(0,500),panes,focused:layout.focused===1&&panes.length===2?1:0,ratio:Number.isFinite(layout.ratio)?Math.max(.2,Math.min(.8,layout.ratio)):.5}];
  });
- const resolveTab=id=>isNewTab(id)?id:nm[id];
- for(const p of (input.panes||[]).slice(0,2)){const tabs=(p.tabs||[]).filter(id=>!isSpecialTab(id)||isNewTab(id)).map(resolveTab).filter(Boolean),pinned=(Array.isArray(p.pinned)?p.pinned:[]).map(id=>nm[id]).filter(id=>tabs.includes(id));w.panes.push({tabs,pinned,tabGroups:readTabGroups(p.tabGroups,tabs.filter(id=>!pinned.includes(id)),resolveTab),active:resolveTab(p.active)||tabs[0]||null,history:tabs.slice(),pos:Math.max(0,tabs.length-1),fileViews:Object.fromEntries(Object.entries(p.fileViews||{}).filter(([id])=>nm[id]).map(([id,value])=>[nm[id],value]))});}
+ for(const p of (input.panes||[]).slice(0,2)){w.panes.push({...layoutPane(p,w,id=>typeof nm[id]==='string'?nm[id]:null,true),fileViews:Object.fromEntries(Object.entries(p.fileViews||{}).filter(([id])=>nm[id]).map(([id,value])=>[nm[id],value]))});}
  if(!w.panes.length){const id=w.notes.find(n=>!n.deleted)?.id;w.panes=[{tabs:id?[id]:[],active:id||null,history:id?[id]:[],pos:0}];}storeState.workspaces.push(w);storeState.active=w.id;currentPane=0;activeFolder=null;return w;}
 function importOldWorkspace(data,name){const canvases=data.canvases||(data.canvas?[data.canvas]:null);if(!Array.isArray(canvases))throw Error('Unsupported Workspace file.');const w={id:uid(),name:name.replace(/\.[^.]+$/,'')||'Imported Workspace',notes:[],folders:[],assets:{},panes:[],splitRatio:.5};const topFolders={};for(const f of data.folders||[]){topFolders[f.id]=uid();w.folders.push({id:topFolders[f.id],name:f.name||'Folder',parent:null,closed:!!f.closed});}for(const f of data.folders||[])w.folders.find(x=>x.id===topFolders[f.id]).parent=topFolders[f.parent]||null;const previous=storeState.active;storeState.workspaces.push(w);storeState.active=w.id;try{const noteMap={};canvases.forEach(c=>(c.notes||[]).forEach(n=>noteMap[n.id]=uid()));for(const c of canvases){let root=topFolders[c.folder]||null;if(canvases.length>1){const f={id:uid(),name:c.name||c.title||'Notes',parent:root,closed:false};w.folders.push(f);root=f.id;}const am={};for(const [key,a]of Object.entries(c.assets||{})){if(!a.data)continue;if(unsupportedAV(a))throw Error('Audio and video attachments are not supported.');const id=uid();am[key]=id;w.assets[id]={id,name:a.name||'Attachment',mime:a.mime||a.type||a.data.match(/^data:([^;,]+)/)?.[1]||'application/octet-stream',data:a.data,size:a.size||0};}
  const fm={};for(const f of c.noteFolders||[]){fm[f.id]=uid();w.folders.push({id:fm[f.id],name:f.name||'Folder',parent:null,closed:!!f.closed});}for(const f of c.noteFolders||[]){const target=w.folders.find(x=>x.id===fm[f.id]);target.parent=fm[f.parent]||root;}
