@@ -21135,7 +21135,10 @@ async function cleanClosedNewNotes(w,ids){
   }catch{/* Keep the note when references cannot be checked. */}
  }
 }
-function newNote(folder=defaultCreationFolder()){if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;const n={id:uid(),title:'New Note',html:'',source:'',sourceHtmlHash:sourceHash(''),folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);untouchedNewNotes.set(n,noteStorageStamp(n));openCreatedFile(n);
+function newNote(folder=defaultCreationFolder()){if(folder&&(!workspace().folders.some(f=>f.id===folder)||folderInTrash(folder)))folder=null;
+ const used=new Set(workspace().notes.filter(note=>!note.deleted&&(note.folder||null)===(folder||null)).map(note=>wikiKey(note.title)));
+ const title=availableFileTitle('New Note',used,index=>' '+index);
+ const n={id:uid(),title,html:'',source:'',sourceHtmlHash:sourceHash(''),folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);untouchedNewNotes.set(n,noteStorageStamp(n));openCreatedFile(n);
  const opened=pane();setTimeout(()=>{
   if(pane()!==opened||activeNote()!==n||$('#dialog').open||!$('#menu').hidden)return;
   const editor=$('.pane.focused .editor');if(editor&&!editor.contains(document.activeElement)&&!document.activeElement.closest('.note-title,input,textarea,.editor'))focusEditor(editor);
