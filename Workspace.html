@@ -7166,7 +7166,6 @@ function growMarkdownTable(block, axis) {
 function rewriteMarkdownDestinations(source,edits,from=0,to=source.length){
  if(!edits.length)return source.slice(from,to);
  // Let the Markdown lexer identify destinations even inside lists and reference links.
- if(!edits.length)return source.slice(from,to);
  const prefix='workspace-link:'+uid()+':',markers=new Map(),probe=[];
  let end=0;
  edits.sort((a,b)=>a.start-b.start||b.length-a.length);
