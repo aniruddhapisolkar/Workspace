@@ -1734,11 +1734,11 @@ test('all tooltips fade in and out quickly with no hover delay', () => {
   assert.ok(quiet.includes("for(const {el,title} of silentTitles)"), 'stripped Read Mode titles are restored when the hover ends');
 });
 
-test('routine imports skip review, while conflicts, encrypted files and backups keep it', async () => {
+test('only conflicts with existing files open import review', async () => {
   let existing=[],dialogs=[];
   const element=()=>({children:[],textContent:'',append(...items){this.children.push(...items);},setAttribute(){}});
   const sandbox={
-    visibleNotes:()=>existing,
+    esc:String,visibleNotes:()=>existing,
     indexedFolderPath:()=>'',
     importDestinationPath:()=>'',
     defaultCreationFolder:()=>'',
@@ -1764,13 +1764,19 @@ test('routine imports skip review, while conflicts, encrypted files and backups 
   assert.equal(dialogs.length,0,'routine import should not open review');
   assert.deepEqual(routine.map(file=>routinePlan.get(file).action),['keep','keep']);
   assert.ok(Array.isArray(routinePlan.replacements));
-  // A name that already exists in the destination auto-renames without blocking review.
-  existing=[{id:'old',title:'One',folder:null}];dialogs=[];
+  existing=[{id:'old',title:'One',folder:null,updated:42}];
   const conflictFile=md('one.md','One');
-  const conflictPlan=await review([conflictFile]).promise;
-  assert.equal(dialogs.length,0,'name conflict should auto-rename without a modal');
-  assert.equal(conflictPlan.get(conflictFile).action,'rename');
-  assert.equal(conflictPlan.autoRenamed,1);
+  for(const action of ['rename','skip','replace']){
+    dialogs=[];
+    const pending=review([conflictFile]);
+    await pending.opened;
+    assert.equal(dialogs.length,1);
+    dialogs[0].submit(new Map([['conflict0',action]]));
+    const item=(await pending.promise).get(conflictFile);
+    assert.equal(item.action,action);
+    assert.equal(item.replace,action==='replace'?existing[0]:undefined);
+    assert.equal(item.reviewedUpdate,42);
+  }
   // Two files fighting for the same new name also auto-rename without blocking.
   existing=[];dialogs=[];
   const dupA=md('a.md','Same'),dupB=md('b.md','Same');
