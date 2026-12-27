@@ -17253,7 +17253,7 @@ async function init(){
   const w=newWorkspace(),start=seedStartHereNote(w);
   w.notes=[start];invalidateWorkspaceIndex(w);
   w.panes[0]={tabs:[start.id],active:start.id,history:[start.id],pos:0};
-  storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{theme:'dark',fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560}};
+  storeState={format:'workspace-notes-app',version:1,active:w.id,workspaces:[w],settings:{fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560}};
  }
  try{const journal=JSON.parse(localStorage.getItem('workspace-notes-journal')||'null');for(const entry of journalEntries(journal)){if(journal.revision!=null&&journal.revision!==wsDiskRevision)continue;const w=storeState.workspaces.find(w=>w.id===entry.workspace);
   let n=w?.notes.find(n=>n.id===entry.id);
@@ -17263,6 +17263,7 @@ async function init(){
   if(n&&!n.deleted&&entry.updated>n.updated&&(!isCanvasFile(n)||[...noteAssetIds(entry)].every(id=>Object.hasOwn(w.assets,id)))){if(typeof entry.source==='string')rebaseTrashLinkPositions(trashLinkRows(w).filter(row=>row.owner===n.id),n.source,entry.source);const {workspace:_journalWorkspace,pendingCreation,...journalNote}=entry;Object.assign(n,journalNote);wsTrackNote(w,n);pendingJournalNotes.set(n,w.id);dirty=true;changeGeneration++;}}}catch{}
  resumePendingCalendar();
  storeState.settings={fontSize:16,narrow:false,sidebarWidth:256,sidebarHidden:innerWidth<560,...storeState.settings};
+ delete storeState.settings.theme;
  if(Object.hasOwn(storeState.settings,'marginalia')){delete storeState.settings.marginalia;dirty=true;}
  if(!storeState.settings.editorialScale){if(storeState.settings.fontSize===18)storeState.settings.fontSize=16;storeState.settings.editorialScale=true;dirty=true;}
  if(storeState.storageVersion!==4)dirty=true;document.execCommand('defaultParagraphSeparator',false,'p');applySettings();initStatic();render();await saveNow();
@@ -17276,7 +17277,7 @@ function initStatic(){
  wireHighlightToolbar();
 }
 function syncSidebarReopenButtons(){for(const button of $$('.show-sidebar'))button.classList.toggle('sidebar-reopen',!!settings().sidebarHidden);}
-function applySettings(){settings().theme='dark';document.body.classList.remove('light','subtle-hierarchy');const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
+function applySettings(){const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
 // Note bodies are stored independently. A normal save rewrites only changed notes.
 const persistedNotes=new Map(),pendingJournalNotes=new Map();
 let changeGeneration=0,savedGeneration=-1,journalTimer=0,statusTimer=0;
