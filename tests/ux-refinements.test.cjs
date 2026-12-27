@@ -2016,7 +2016,7 @@ test('Home has no New note button and Scratchpad takes its place', () => {
   assert.ok(!home.includes('home-new-note') && !home.includes("calButton('New note'"), 'the Home New note button is gone');
   assert.ok(home.includes('scratchRegion.append(scratch);') && home.includes('wallpaperRegion.append(fullscreen,wallpaperButton);'), 'Scratchpad is the first Home action where New note used to be');
   assert.ok(!html.includes('home-new-note'), 'no dead Home New note styles or hooks remain');
-  assert.ok(html.includes("['Create a note from Home','N']"), 'shortcut help no longer points at the removed button');
+  assert.ok(html.includes("N on Home/new tab · Ctrl/⌘ N anywhere"), 'shortcut help no longer points at the removed button');
 });
 
 test('creation menu shows the actual N, F and C keys, and the + button has no tooltip', () => {
