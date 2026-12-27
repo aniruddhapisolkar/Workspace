@@ -25720,11 +25720,20 @@ function calendarSettingsDialog(){
  const back=document.createElement('button');back.type='button';back.className='dialog-back';back.setAttribute('aria-label','Back to Settings');back.innerHTML=icon('left');back.onclick=settingsDialog;$('.dialog-header',d).prepend(back);
  $('#dialog-title',d)?.focus({preventScroll:true});
  const form=$('form',d),dayGroup=$('.working-days',d),selectedDays=new Set(hours.days),errorEl=$('.cal-setting-error',d);
+ const updateSummary=()=>{
+  $('.cal-schedule-summary',d).textContent=calendarScheduleSummary({start:currentStart,end:currentEnd,days:[...selectedDays]});
+  errorEl.textContent=selectedDays.size?'':'No working days selected. Weekly capacity is zero.';
+ };
  const save=()=>{
-  const validRange=currentStart<currentEnd;
-  $('.cal-schedule-summary',d).textContent=validRange?calendarScheduleSummary({start:currentStart,end:currentEnd,days:[...selectedDays]}):'Set a valid range';
-  if(!validRange){errorEl.textContent='End must be after start.';return;}
-  errorEl.textContent='';
+  if(currentStart>=currentEnd){
+   const saved=workingHours();
+   currentStart=saved.start;currentEnd=saved.end;
+   $('#cal-start-time',d).textContent=calendarClock12(currentStart);
+   $('#cal-end-time',d).textContent=calendarClock12(currentEnd);
+   errorEl.textContent='End must be after start. Last valid schedule kept.';
+   return;
+  }
+  updateSummary();
   for(const w of storeState.workspaces){
    const state=calendarState(w);
    state.showEarlyHours=false;
@@ -25789,7 +25798,7 @@ function calendarSettingsDialog(){
  }
  form.addEventListener('input',save);
  form.addEventListener('change',save);
- $('.cal-schedule-summary',d).textContent=calendarScheduleSummary({start:currentStart,end:currentEnd,days:[...selectedDays]});
+ updateSummary();
 }
 
 function calendarUpdateOptions(button,w,key,task){const reminder=taskReminder(w,key,task),label=task.text.trim();button.hidden=!label;button.classList.toggle('has-reminder',!!reminder);
