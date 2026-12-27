@@ -894,9 +894,6 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-capacity-track>span{display:block;height:100%;background:var(--muted);opacity:.65}
 .cal-capacity.over .cal-capacity-track>span{background:var(--warning);opacity:.7}
 .cal-capacity.over>span:nth-child(2){color:var(--warning)}
-.cal-workload-warning{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:2px 8px;border:1px solid color-mix(in srgb,var(--warning) 42%,var(--line));border-radius:var(--radius-sm);font-size:12px;line-height:1.6;color:var(--warning);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal-workload-warning:before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
-.cal-day-caption .cal-workload-warning{margin-right:auto}
 .cal-step-toggle{display:inline-flex;align-items:center;gap:6px;height:24px;margin:6px 0 0;padding:0 6px;flex:none;color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums;border-radius:var(--radius-sm)}
 .cal-step-toggle:before{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.2px 1.2px 0;transform:rotate(-45deg);transition:transform var(--motion-fast) var(--motion-ease)}
 .cal-step-toggle[aria-expanded=true]:before{transform:rotate(45deg)}
@@ -18134,7 +18131,6 @@ function mountHome(paneEl,w){
  paint();paneEl.append(home);if(scratchpads.has(w))openScratchpad(home,w,paneEl,false);
  return paint;
 }
-function canvasGuidesEnabled(){return true;}
 function newCanvas(){
  const w=workspace(),folder=defaultCreationFolder(w);
  const used=new Set(w.notes.filter(note=>!note.deleted&&(note.folder||null)===folder).map(note=>wikiKey(note.title)));
@@ -19740,7 +19736,6 @@ function mountCanvas(view){
  function renderCanvasGuides(){
   guideFrame=0;
   if(!drag){guides.hidden=true;return;}
-  if(!canvasGuidesEnabled(n.canvas)){drag.guideGeometry=null;guides.hidden=true;applyRawCanvasDrag();return;}
   const metrics=surfaceMetrics();
   const resizing=drag.type==='resize',moving=[],references=[];
   const rectOf=card=>{
@@ -24165,7 +24160,7 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
  add.onclick=()=>editBlock(state.date);
  if(week)add.title='Add task for '+calendarDate(state.date).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  function drawHeader(key,index){
-  const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{if(openDay)openDay(key);else{state.mode='day';state.date=key;refreshCalendarViews(w,key);}},'cal-week-open-day');dateButton.title=state.split?'Select day':'Open day';if(key===calendarKey())dateButton.setAttribute('aria-current','date');heading.append(dateButton);appendCalendarCapacity(heading,w,key);if(!capacitySettings().enabled)appendWorkloadWarning(heading,w,key);
+  const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{if(openDay)openDay(key);else{state.mode='day';state.date=key;refreshCalendarViews(w,key);}},'cal-week-open-day');dateButton.title=state.split?'Select day':'Open day';if(key===calendarKey())dateButton.setAttribute('aria-current','date');heading.append(dateButton);appendCalendarCapacity(heading,w,key);
   const capacity=$('.cal-capacity',heading);
   if(week&&capacity)capacity.title=capacity.getAttribute('aria-label');
   if(dayHeads[index])dayHeads[index].replaceWith(heading);else headings.append(heading);dayHeads[index]=heading;
@@ -24796,7 +24791,7 @@ function showTaskReminder(w,key,task,value,pending){
  toast.hidden=false;activeTaskReminder={workspace:w.id,key,id:calendarBlockId(task),at:value.at};
  const acknowledge=()=>{
   const live=taskReminder(w,key,task);
-  if(live?.at===value.at)saveTaskReminder(w,key,task,null);
+  if(live?.at===value.at&&!live.firedAt)saveTaskReminder(w,key,task,{at:value.at,firedAt:Date.now()});
  };
  $('[data-reminder-dismiss]',toast).onclick=()=>{acknowledge();closeTaskReminder();checkTaskReminders();};
  $('[data-reminder-open]',toast).onclick=()=>{
@@ -24826,13 +24821,13 @@ function checkTaskReminders(){
   let cleared=false;
   for(const [id,value]of entries){
    const task=reminderTask(w,key,id);
-   if(!validTaskReminder(value)||value.firedAt||!task||task.done){
+   if(!validTaskReminder(value)||!task||task.done){
     if(!(activeTaskReminder&&w.id===activeTaskReminder.workspace&&activeTaskReminder.key===key&&activeTaskReminder.id===id)){
      delete day.reminders[id];cleared=true;
     }
     continue;
    }
-   if(value.at<=Date.now())due.push({key,task,value});
+   if(!value.firedAt&&value.at<=Date.now())due.push({key,task,value});
   }
   if(cleared){
    if(!Object.keys(day.reminders).length)delete day.reminders;
@@ -24853,9 +24848,6 @@ function checkTaskReminders(){
 document.addEventListener('visibilitychange',checkTaskReminders);
 window.addEventListener('focus',checkTaskReminders);
 
-function capacitySettings(){
- return {enabled:true};
-}
 function planningMinutes(minutes){const hours=Math.floor(minutes/60),rest=minutes%60;return hours?hours+'h'+(rest?' '+rest+'m':''):rest+'m';}
 function calendarCapacity(w,key,tasks=calendarTimeTasks(key,w)){
  const hours=workingHours(),blocks=tasks.filter(task=>validCalendarTimeBlock(task.timeBlock));
@@ -24864,7 +24856,6 @@ function calendarCapacity(w,key,tasks=calendarTimeTasks(key,w)){
  return {planned,working,available,remaining:available-planned,count:blocks.length};
 }
 function appendCalendarCapacity(heading,w,key){
- if(!capacitySettings().enabled)return;
  const value=calendarCapacity(w,key);if(value.working<=0)return;
  const summary=document.createElement('div');summary.className='cal-capacity';summary.classList.toggle('over',value.remaining<0);
  summary.classList.toggle('has-blocks',value.count>0);
@@ -24878,16 +24869,6 @@ function calendarWorkload(w,key){
  const base=calendarCapacity(w,key),hours=workingHours();
  const applicable=hours.days.includes(calendarDate(key).getDay())&&base.working>0;
  return {...base,applicable};
-}
-function workloadWarningLabel(value){
- return 'Over capacity · '+planningMinutes(Math.max(0,-value.remaining))+' over · '+planningMinutes(value.planned)+' planned / '+planningMinutes(value.available)+' available';
-}
-function appendWorkloadWarning(container,w,key){
- if(!container)return null;
- const value=calendarWorkload(w,key);if(!value.applicable||value.remaining>=0||!value.count)return null;
- const warning=document.createElement('span');warning.className='cal-workload-warning';warning.textContent=planningMinutes(-value.remaining)+' over capacity';
- warning.title=workloadWarningLabel(value)+'.';
- container.append(warning);return warning;
 }
 function refreshPlanningViews(){for(const view of paneViews.values())if(view.active===CALENDAR_TAB)view.updateCalendarTask?.(null,null);}
 function applyQuietDesignSettings(){
@@ -25823,7 +25804,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
  }
  const fit=input=>{const top=input.scrollTop;input.style.height='auto';input.style.height=Math.max(32,input.scrollHeight)+'px';if(top)input.scrollTop=top;};
  function updateCounts(){const active=[...tasks.filter(t=>t.text.trim()),...repeats];counter.textContent=active.length?active.filter(t=>t.done).length+' / '+active.length+' done':'Tasks';move.hidden=!active.some(t=>!t.done);deleteAll.hidden=!canDeleteAllTodayTasks(key,active);}
- function updatePlanning(){bar.querySelector('.cal-workload-warning,.cal-capacity')?.remove();if(capacitySettings().enabled)appendCalendarCapacity(bar,w,key);else appendWorkloadWarning(bar,w,key);const summary=bar.querySelector('.cal-workload-warning,.cal-capacity');if(summary)bar.insertBefore(summary,tools);}
+ function updatePlanning(){bar.querySelector('.cal-capacity')?.remove();appendCalendarCapacity(bar,w,key);const summary=bar.querySelector('.cal-capacity');if(summary)bar.insertBefore(summary,tools);}
  function save(){storeCalendarTasks(key,tasks,w,paneEl);updateCounts();updatePlanning();}
  function select(i,pos){const input=entries.get(tasks[i]?.id)?.input;if(input){input.focus({preventScroll:true});input.setSelectionRange(pos,pos);input.scrollIntoView({block:'nearest',inline:'nearest'});}}
  function timeBadge(){return calButton('',null,'cal-task-time');}

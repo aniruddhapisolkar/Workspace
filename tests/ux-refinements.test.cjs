@@ -516,7 +516,7 @@ test('workload warning compares planned blocks with the hours set aside for work
     validCalendarTimeBlock:r=>!!r&&r.end>r.start,
     calendarTimeTasks:()=>[{timeBlock:{start:540,end:1020}}]
   });
-  vm.runInContext(section('function capacitySettings(','function appendWorkloadWarning('),ctx);
+  vm.runInContext(section('function planningMinutes(','function refreshPlanningViews('),ctx);
   const full=ctx.calendarWorkload({},key);assert.equal(full.applicable,true);assert.equal(full.available,480);assert.equal(full.remaining,0);
   ctx.calendarTimeTasks=()=>[{timeBlock:{start:480,end:1020}}];
   const over=ctx.calendarWorkload({},key);assert.equal(over.remaining,-60);assert.equal(over.planned,540);
@@ -2516,7 +2516,7 @@ test('Canvas alignment and spacing guides are enabled by default and toggle clea
    workspace:()=>({id:'w'}),
    commitCanvas:(_w,n)=>commits.push(n.canvas.guides),
   });
-  assert.ok(html.includes('function canvasGuidesEnabled(){return true;}'),'guides are always on');
+  assert.ok(!html.includes('canvasGuidesEnabled('),'guides are always on');
   assert.ok(!html.includes('function canvasGuidesMenuItem('),'guides menu toggle is removed');
   assert.ok(section('function newCanvas(', 'function canvasButton(').includes('guides:true'), 'new canvases default guides to true');
 });
