@@ -16984,11 +16984,11 @@ async function decryptPortable(input,password){
  }catch{throw Error('Incorrect password or damaged file.');}finally{plain?.fill(0);if(decoded!==plain)decoded?.fill(0);}
 }
 async function exportKey(password,salt,iterations){const subtle=exportCrypto(),material=await subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
-function protectedExport(name,payload,kind){
+function protectedExport(name,payload,kind,vault=null){
  const optional=['workspace','passwords'].includes(kind),exportedWorkspace=kind==='workspace'?storeState.workspaces.find(w=>w.id===payload.workspace?.id):null;
  if(!optional){try{exportCrypto();}catch(e){flash(e.message);return null;}}
  clearTimeout(toastTimer);clearTimeout(toastExitTimer);$('#toast').classList.remove('is-leaving');$('#toast').hidden=true;let busy=false;
- const d=showDialog(kind==='workspace'?'Export workspace':'Export passwords','<p>'+(optional?(kind==='workspace'?'A blank password leaves this workspace and any saved passwords unencrypted. You will need the password to import an encrypted workspace.':'A blank password leaves all exported passwords unencrypted. You will need the password to import an encrypted .pass file.'):'Choose a password to protect this file. You will need it to import the file again.')+'</p><label for="export-password">'+(optional?'Password (optional)':'Password')+'</label><input id="export-password" name="password" type="password" autocomplete="new-password"'+(optional?' placeholder="Leave blank for no password"':' required minlength="8"')+'><label for="export-password-confirm">'+(optional?'Confirm password (optional)':'Confirm password')+'</label><input id="export-password-confirm" name="confirm" type="password" autocomplete="new-password"'+(optional?' placeholder="Leave blank for no password"':' required minlength="8"')+'><p class="crypto-error" role="alert"></p>',async values=>{
+ const d=showDialog(kind==='workspace'?'Export workspace':'Export passwords','<p>'+(optional?(kind==='workspace'?'A blank password leaves this workspace unencrypted. You will need the password to import an encrypted workspace.':'A blank password leaves all exported passwords unencrypted. You will need the password to import an encrypted .pass file.'):'Choose a password to protect this file. You will need it to import the file again.')+'</p><label for="export-password">'+(optional?'Password (optional)':'Password')+'</label><input id="export-password" name="password" type="password" autocomplete="new-password"'+(optional?' placeholder="Leave blank for no password"':' required minlength="8"')+'><label for="export-password-confirm">'+(optional?'Confirm password (optional)':'Confirm password')+'</label><input id="export-password-confirm" name="confirm" type="password" autocomplete="new-password"'+(optional?' placeholder="Leave blank for no password"':' required minlength="8"')+'><p class="crypto-error" role="alert"></p>',async values=>{
   if(busy)return;const password=String(values.get('password')||''),confirmation=String(values.get('confirm')||''),error=$('.crypto-error',d);error.textContent='';
   const unencrypted=optional&&!password&&!confirmation;
   if(!unencrypted){
@@ -16998,12 +16998,13 @@ function protectedExport(name,payload,kind){
   const form=$('form',d),button=$('button[type=submit]',d);
   busy=true;button.disabled=true;button.textContent=unencrypted?'Compressing…':'Encrypting…';
   try{
+   const output=vault?.entries?.length&&values.has('includePasswords')?{...payload,workspace:{...payload.workspace,passwordManager:vault}}:payload;
    let blob;
    if(unencrypted){
-    const original=await encodePortableJSON(payload);
+    const original=await encodePortableJSON(output);
     blob=(await gzipWorkspaceBytes(original))??new Blob([original],{type:'application/json'});
    }else{
-    const encrypted=await encryptPortable(payload,password,kind);
+    const encrypted=await encryptPortable(output,password,kind);
     blob=new Blob([await encodePortableJSON(encrypted)],{type:'application/octet-stream'});
    }
    if(!d.open||!form.isConnected)return;
@@ -17011,6 +17012,12 @@ function protectedExport(name,payload,kind){
   }catch(e){if(d.open&&form.isConnected)error.textContent=e.message;else flash(e.message);}
   finally{busy=false;button.disabled=false;button.textContent='Export';}
  },'Export');
+ if(vault?.entries?.length){
+  $('.crypto-error',d).insertAdjacentHTML('beforebegin','<label><input id="include-passwords" type="checkbox" name="includePasswords"> Include passwords (decrypted in this export)</label><p id="password-export-warning" role="alert" hidden>Anyone with this file can read your passwords. Enter an export password to encrypt it.</p>');
+  const include=$('#include-passwords',d),password=$('#export-password',d);
+  const warn=()=>{$('#password-export-warning',d).hidden=!include.checked||!!password.value;};
+  include.onchange=password.oninput=warn;
+ }
  for(const input of $$('input',d))input.addEventListener('input',()=>{$('.crypto-error',d).textContent='';});
  return d;
 }
@@ -22839,7 +22846,7 @@ async function exportCanvasSelectionZip(snapshot){
  }
  return zipFiles(files);
 }
-async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}});w.panes=w.panes.map(p=>persistentPane(p,w,{portable:true}));const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace');}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
+async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}}),vault=w.passwordManager;delete w.passwordManager;w.panes=w.panes.map(p=>persistentPane(p,w,{portable:true}));const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace',vault);}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
 function exportDialog(ids){const notes=ids.map(noteBy).filter(Boolean);if(!notes.length){flash('No files to export.');return;}if(notes.length===1&&isMediaFile(notes[0])){const a=workspace().assets[notes[0].asset];if(a)void downloadAttachment(a);return;}if(notes.every(isCanvasFile)){void exportNotes(notes,'cnvs').catch(error=>flash(error.message||'Could not export the canvas.'));return;}showDialog('Export '+(notes.length===1?'note':notes.length+' files'),'<label for="export-format">Format</label><select id="export-format" name="format"><option value="note">Note file (.note)</option><option value="md">Markdown (.md)</option><option value="html">HTML (.html)</option><option value="txt">Plain text (.txt)</option></select><p>'+(notes.length>1?'Notes download together in one ZIP, preserving their folder paths. Markdown attachments are included in an assets folder.':'Note files keep editing details. Note and HTML files include attachments. Plain text drops formatting.')+'</p>',async data=>{$('#dialog').close();await exportNotes(notes,data.get('format'));},'Export');}
 // Exports leave out the attributes Workspace uses to track notes, attachments
 // and editor blocks; the class equivalents keep margin notes and untitled
