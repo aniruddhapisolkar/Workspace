@@ -1362,6 +1362,7 @@ body{--callout-fill:#333333;--file-row-selection:#353535;--file-row-multiselecti
 button{border-radius:var(--radius-sm);transition:background-color var(--motion-fast),color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast)}
 button:not(:disabled):active{filter:brightness(.92);translate:0 1px}
 :focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
+@media(forced-colors:none){#tree .tree-row:focus-visible{outline-color:color-mix(in srgb,var(--accent) 45%,var(--side))!important}}
 .menu button:focus-visible,#menu button:focus-visible{background:var(--select);color:var(--text)}
 .editor:focus-visible,.note-title:focus-visible,.cal-task-text:focus-visible{box-shadow:none}
 button.primary,button.secondary,button.destructive,dialog .buttons button{min-height:32px;padding:8px 12px;border-radius:var(--radius-md)}
