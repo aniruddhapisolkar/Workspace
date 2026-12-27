@@ -17187,7 +17187,6 @@ function dismissToast(delay=3500){
  if(!toast)return;
  clearTimeout(toastTimer);clearTimeout(toastExitTimer);
  toast.classList.remove('is-leaving');
- if(toast.dataset)toast.dataset.until=String(Date.now()+delay);
  if(toast.style){
   toast.style.setProperty('--toast-duration',Math.max(0,delay)+'ms');
   toast.classList.remove('has-countdown');
@@ -17202,25 +17201,22 @@ function dismissToast(delay=3500){
   toastExitTimer=setTimeout(()=>{toast.hidden=true;toast.classList.remove('is-leaving','has-countdown');},fadeMs);
  },Math.max(0,delay-fadeMs));
 }
+$('#toast').addEventListener('click',event=>{
+ if(event.target.closest('button,a[download]'))event.currentTarget.dataset.actionTaken='true';
+},true);
 function flash(message,sticky=false,withDownload=false){
  const toast=$('#toast');
- if(!sticky&&!withDownload&&!toast.hidden&&toast.querySelector('button,a[download]')){
-  // Let callers attach an action before deciding whether to retain the prior toast.
-  const prior=[...toast.childNodes],deadline=toast.dataset.until;
-  queueMicrotask(()=>{
-   if(toast.hidden||toast.querySelector('button,a[download]')||!toast.contains(first))return;
-   toast.replaceChildren(...prior);
-   dismissToast(Math.max(0,Number(deadline)-Date.now()));
-  });
-  var first;
- }
+ const carry=!sticky&&!withDownload&&!toast.hidden&&!toast.dataset.actionTaken&&!toast.classList.contains('is-leaving');
+ const actions=carry?[...toast.querySelectorAll('button,a[download]')]:[];
+ delete toast.dataset.actionTaken;
  const wasVisible=!toast.hidden;
  clearTimeout(toastTimer);clearTimeout(toastExitTimer);
  toast.classList.remove('is-leaving');
- toast.innerHTML=keyHintHTML(message);first=toast.firstChild;if(pendingDownload&&withDownload){const a=document.createElement('a');a.href=pendingDownload.url;a.download=pendingDownload.name;a.textContent=' Download';a.style.marginLeft='10px';toast.append(a);}
+ toast.innerHTML=keyHintHTML(message);toast.append(...actions);if(pendingDownload&&withDownload){const a=document.createElement('a');a.href=pendingDownload.url;a.download=pendingDownload.name;a.textContent=' Download';a.style.marginLeft='10px';toast.append(a);}
  toast.hidden=false;
  if(wasVisible){toast.style.animation='none';void toast.offsetWidth;toast.style.animation='';}
- dismissToast(3500);
+ if(sticky)toast.classList.remove('has-countdown');
+ else dismissToast(3500);
 }
 function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function init(){
