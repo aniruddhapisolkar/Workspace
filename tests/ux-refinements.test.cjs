@@ -106,7 +106,7 @@ test('pinned folders stay at the top without duplicating their normal tree posit
 test('unused attachment review ignores referenced notes, canvases and wallpaper', () => {
   const w={wallpaper:'wall',assets:{wall:{id:'wall'},used:{id:'used'},canvas:{id:'canvas'},orphan:{id:'orphan'}},notes:[{asset:'used'},{canvas:{items:[{type:'image',asset:'canvas'}]}},{html:'<div data-asset="canvas"></div>'}]};
   const noteAssetIds=note=>note.asset?new Set([note.asset]):note.canvas?new Set(note.canvas.items.map(item=>item.asset).filter(Boolean)):new Set([...String(note.html||'').matchAll(/data-asset="([^"]+)"/g)].map(match=>match[1]));
-  const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function attachmentIndexNeedsRefresh(', 'function attachmentSizeLabel('),ctx);
+  const ctx=vm.createContext({workspace:()=>w,noteAssetIds});vm.runInContext(section('function attachmentIndexNeedsRefresh(', 'function filesMenu('),ctx);
   assert.deepEqual(plain(ctx.unusedAttachmentAssets(w).map(asset=>asset.id)),['orphan']);
   assert.ok(section('function filesMenu(', 'function emptyFolderCandidates(').includes("{text:'Clean up Workspace',icon:'trash',run:cleanUpWorkspaceDialog}"), 'Clean up Workspace is offered from the sidebar menu');
 });
@@ -934,6 +934,14 @@ test('broken link scan finds missing targets, ambiguous names, missing anchors a
   for(const row of rows)assert.equal(owner.source.slice(row.from,row.to),row.raw);
 });
 
+function restoreTokens(ctx,source,rows,ids){
+  const w={notes:[{id:'owner',source}],trashLinks:rows};
+  ctx.sourceForNote=n=>n.source;
+  ctx.writeTrashLinkSource=(_,n,text)=>{n.source=text;};
+  assert.equal(ctx.restoreTrashLinks(w,ids).exceptions.length,0);
+  rows.splice(0,rows.length,...w.trashLinks);
+  return w.notes[0].source;
+}
 function trashLinkHelpers() {
   let id=0;
   const ctx=vm.createContext({uid:()=>String(++id),resolveWikiLink:raw=>({note:{id:raw.split(/[|#]/)[0]}}),wikiDisplay:raw=>raw});
@@ -948,12 +956,12 @@ test('trash removes exact incoming wiki and direct links, not literals or unrela
   assert.deepEqual(plain(spans).map(s=>source.slice(s.start,s.end)),['[[a#Heading|alias]]','[label](note:a)','[old](#note-a)','[ref][x]']);
   const cleaned=ctx.detachTrashLinkTokens(source,rows,spans,'owner');
   assert.equal(cleaned,'See ,  and . [[b]]\n`[[a]] [label](note:a)`\n```\n[[a]]\n```\n\n[x]: note:a');
-  assert.equal(ctx.reattachTrashLinkTokens(cleaned,rows,ids),source);assert.equal(rows.length,0);
+  assert.equal(restoreTokens(ctx,cleaned,rows,ids),source);assert.equal(rows.length,0);
 });
 
 test('a deleted file link alone on a line removes the line, while other content keeps it', () => {
   const ctx=trashLinkHelpers(),ids=new Set(['a']);
-  const run=source=>{const rows=[],spans=ctx.trashLinkSpans(source,{id:'owner'},ids);const cleaned=ctx.detachTrashLinkTokens(source,rows,spans,'owner');return {cleaned,restored:ctx.reattachTrashLinkTokens(cleaned,rows,ids)};};
+  const run=source=>{const rows=[],spans=ctx.trashLinkSpans(source,{id:'owner'},ids);const cleaned=ctx.detachTrashLinkTokens(source,rows,spans,'owner');return {cleaned,restored:restoreTokens(ctx,cleaned,rows,ids)};};
   assert.equal(run('keep [[a]] here\n[[a]]\nnext').cleaned,'keep  here\nnext','only the line holding just the link goes');
   assert.equal(run('before\n  [[a]]  \nafter').cleaned,'before\nafter','surrounding whitespace goes with the line');
   assert.equal(run('[[a]]\nnext').cleaned,'next','a link on the first line takes its newline');
@@ -970,7 +978,7 @@ test('trash links survive serialization, edits and partial restores in either or
     for(const ids of batches)cleaned=ctx.detachTrashLinkTokens(cleaned,rows,ctx.trashLinkSpans(cleaned,owner,ids),'owner');
     rows=JSON.parse(JSON.stringify(rows));assert.equal(cleaned,'one  two  end');
     const edited='New '+cleaned+'!';ctx.rebaseTrashLinkPositions(rows,cleaned,edited);cleaned=edited;
-    for(const order of [[a,b],[b,a]]){const copy=structuredClone(rows);let text=cleaned;for(const ids of order)text=ctx.reattachTrashLinkTokens(text,copy,ids);assert.equal(text,'New '+source+'!');assert.equal(copy.length,0);}
+    for(const order of [[a,b],[b,a]]){const copy=structuredClone(rows);let text=cleaned;for(const ids of order)text=restoreTokens(ctx,text,copy,ids);assert.equal(text,'New '+source+'!');assert.equal(copy.length,0);}
     const w={trashLinks:structuredClone(rows)};ctx.purgeTrashLinks(w,a);assert.ok(w.trashLinks.every(row=>row.target==='b'));
   }
 });
@@ -1403,7 +1411,7 @@ test('Clean up Workspace auto-clean leaves broken links for review, deletes unus
   };
   const ctx=vm.createContext(sandbox);
   const normalizeCode=section('function rewriteMarkdownReferences(', 'function normalizeSourceEmbeds(');
-  const folderCode=section('function attachmentIndexNeedsRefresh(', 'function attachmentSizeLabel(')+section('function emptyFolderCandidates(', 'function createFolder(');
+  const folderCode=section('function attachmentIndexNeedsRefresh(', 'function filesMenu(')+section('function emptyFolderCandidates(', 'function createFolder(');
   const cleanupCode=section('function checkPdfHeaderBytes(', 'function cleanUpWorkspaceDialog(');
   vm.runInContext(
     'function normalizeIndentedMarkdown(s){return s;}' +
@@ -1423,12 +1431,12 @@ test('Clean up Workspace auto-clean leaves broken links for review, deletes unus
   assert.ok(issuesById.get('missing-pic').refs.some(r=>r.kind==='canvas'&&r.itemId==='card-text'&&r.label.includes('Card: See ![pic](cnvx:missing-pic)')));
   assert.ok(issuesById.get('corrupt-wall').refs.some(r=>r.kind==='wallpaper'));
 
-  const cleanResult=await ctx.autoCleanWorkspace(w);
-  assert.equal(cleanResult.brokenLinksFound,2);
-  assert.equal(cleanResult.brokenLinksNeedingReview,2);
-  assert.equal(cleanResult.brokenLinksRemoved,0);
-  assert.equal(cleanResult.unusedAttachmentsRemoved,1);
-  assert.equal(cleanResult.foldersMoved,2);
+  const broken=await ctx.scanBrokenNoteLinks(w,()=>true);
+  assert.equal(broken.rows.length,2);
+  assert.equal(await ctx.pruneUnusedAssets(w,{immediate:true}),1);
+  const empty=ctx.emptyFolderCandidates(w);
+  assert.equal(empty.length,2);
+  ctx.trashWorkspaceFolders(ctx.emptyFolderRoots(w,new Set(empty.map(f=>f.id))),true);
   assert.equal(w.notes[0].source,'Keep [[Target]] and [[Missing]] and [Old](note:dead) and ![](cnvx:missing-pic)','auto-clean must not delete broken links');
   assert.equal(w.assets['unused-img'],undefined);
   assert.ok(forgotten.includes('unused-img'));
@@ -1873,10 +1881,7 @@ test('restoring a trashed file is one action: fitting links return, unsafe links
   clearTimeout(ctx.toastTimer);
 });
 
-test('auto-clean detects broken links without deleting them, and the dialog sends them to review', () => {
-  const auto=section('async function autoCleanWorkspace(', 'function cleanUpWorkspaceDialog(');
-  assert.ok(!auto.includes('deleteBrokenNoteLinks('),'auto-clean should not delete broken links');
-  assert.ok(auto.includes('brokenLinksFound') && auto.includes('brokenLinksNeedingReview'));
+test('cleanup sends broken links to review before deletion', () => {
   const dialog=section('function cleanUpWorkspaceDialog(', 'function sidebarFocusStorageKey(');
   assert.ok(!dialog.includes('clean-auto-btn'),'manual auto-clean button is replaced by automatic pruning');
   assert.ok(!dialog.includes('data-clean-section="unused"'),'manual unused attachments section is removed');
@@ -2069,7 +2074,7 @@ test('.pass export and import treat the password as optional, like workspaces', 
 test('the + button opens its menu on hover, creates nothing itself, and has no chevron', () => {
   assert.ok(!html.includes('id="create-options"') && !html.includes('Creation options'), 'the chevron button is gone');
   assert.ok(html.includes('id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"'), 'the + button carries the menu semantics instead');
-  const creation=section('const creationButton=', 'function canvasOptionMenuItem(');
+  const creation=section('const creationButton=', 'function canvasFramelessMenuItem(');
   assert.ok(creation.includes("creationButton.addEventListener('pointerenter'"), 'hovering + opens the menu');
   assert.ok(creation.includes('showCreationOptions({focusItem:false})'), 'a hover opening does not steal keyboard focus into the menu');
   assert.ok(creation.includes("$('#menu').addEventListener('pointerenter'") && creation.includes('cancelCreationClose()'), 'moving into the dropdown keeps it open');
