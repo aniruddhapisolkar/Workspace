@@ -349,7 +349,7 @@ body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[da
 .source-editor .md-image-inline[data-text-wrap]>.md-marker{max-width:100%;overflow-wrap:anywhere}
 .source-editor .md-image-inline[data-text-wrap] .media{width:100%!important;max-width:100%;clear:none;margin:0!important}
 .editor .media[data-wrap-side]:not(.md-image-inline .media){float:var(--wrap-side);shape-outside:var(--tw-shape,none);shape-margin:var(--tw-gap,24px);width:var(--wrap-width)!important;clear:none;margin:0 var(--wrap-right-gap) .55em var(--wrap-left-gap)}
-.source-editor>.md-paragraph:has(>.md-image-inline[data-text-wrap]){display:block;min-height:1em}
+.source-editor>.md-paragraph:has(>.md-image-inline[data-text-wrap]){display:flow-root;min-height:1em}
 .source-editor>:is(.md-table,.md-code,.md-heading,.md-hr,.image-row){clear:both}
 .source-editor::after{content:'';display:block;clear:both}
 .source-editor .image-wrap-preview{display:block;float:var(--wrap-side);shape-outside:var(--tw-shape,none);shape-margin:var(--tw-gap,24px);width:var(--wrap-width);clear:none;margin:0 var(--wrap-right-gap) 14px var(--wrap-left-gap);pointer-events:none;user-select:none;overflow:hidden}
@@ -1481,6 +1481,11 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .source-editor>.editor-block[data-callout]{padding-inline:32px 16px}
 .source-editor>.editor-block[data-callout=head]>.section-toggle{top:6px;left:4px;width:24px;height:24px}
 .media .resize-handle{right:-4px;top:calc(50% - 16px);bottom:auto;width:6px;height:32px;background:var(--muted);border:0;border-radius:var(--radius-sm);cursor:ew-resize}
+.media[data-kind=image]{display:grid;grid-template-columns:minmax(0,1fr)}
+.media[data-kind=image]>img{grid-area:1/1;width:100%;height:auto}
+.media[data-kind=image]>.resize-handle{grid-area:1/1;position:static;justify-self:end;align-self:center;transform:translateX(4px);margin:0;top:auto;right:auto;bottom:auto;z-index:3}
+.media[data-kind=image]>.image-name{justify-self:start;max-width:100%}
+.media[data-kind=image]>figcaption{min-width:0}
 .media-tools{border-radius:var(--radius-pill);box-shadow:var(--shadow-small);padding:4px;gap:4px}
 .media-tools{width:max-content;max-width:calc(100vw - 12px);flex-wrap:wrap;align-items:center;pointer-events:none;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .media-tools button{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:max-content}
@@ -3279,7 +3284,7 @@ function sourceMediaHTML(ref,alt='',title='',n=sourceRenderNote){
  return html;
 }
 /* text wraparound runtime */
-const TW_GAP=24,TW_ROWS=64,TW_ALPHA=90,TW_MS=60,TW_STEP=16;
+const TW_GAP=24,TW_ROWS=64,TW_ALPHA=90,TW_MS=85,TW_STEP=16,TW_IMAGE_GAP=16;
 const twSilhouetteCache=new Map();
 const twDisc=(n=48)=>Array.from({length:n},(_,i)=>{const h=Math.sqrt(1-((i+.5)/n*2-1)**2)/2;return [.5-h,.5+h];});
 const twSlab=(n=1)=>Array.from({length:n},()=>[0,1]);
@@ -3414,11 +3419,43 @@ function twGlide(now,at,widths,space,k){
   now[i]={x,y:to.y,slot:to.slot,o:now[i]?0:1,joined:true};
  });
  at.forEach((to,i)=>{
-  const c=now[i];c.joined=false;c.x+=(to.x-c.x)*k;c.o+=(1-c.o)*k;c.y=to.y;
-  if(Math.abs(to.x-c.x)>.1||c.o<.99)moving=true;else{c.x=to.x;c.o=1;}
+  const c=now[i];c.joined=false;c.x+=(to.x-c.x)*k;c.o+=(1-c.o)*k;c.y+=(to.y-c.y)*Math.min(1,k*1.4);
+  if(Math.abs(to.x-c.x)>.1||Math.abs(to.y-c.y)>.2||c.o<.99)moving=true;else{c.x=to.x;c.y=to.y;c.o=1;}
   c.show=c.o*Math.max(0,Math.min(1,1.2-Math.max(to.lo-c.x,c.x+widths[i]-to.hi)/40));
  });
  return moving;
+}
+function twShapesOverlap(a,b,gap=TW_IMAGE_GAP){
+ return a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
+}
+function twResolveNoOverlap(moving,allShapes,W,maxY,gap=TW_IMAGE_GAP,allowStack=false){
+ const others=allShapes.filter(o=>o!==moving&&!o.ignored);
+ if(!others.some(o=>twShapesOverlap(moving,o,gap)))return false;
+ const hits=(cx,cy)=>{const t={x:cx,y:cy,w:moving.w,h:moving.h};return others.some(o=>twShapesOverlap(t,o,gap));};
+ const cands=[];
+ const push=(cx,cy,stack=false)=>{
+  if(cx<0||cx+moving.w>W+0.5||cy<0)return;
+  if(!stack&&cy>maxY+0.5)return;
+  const x=Math.max(0,Math.min(Math.max(0,W-moving.w),cx)),y=Math.max(0,cy);
+  if(!hits(x,y))cands.push({x,y,dist:Math.hypot(x-moving.x,y-moving.y)});
+ };
+ for(const o of others){
+  push(o.x-moving.w-gap,moving.y);
+  push(o.x+o.w+gap,moving.y);
+  push(moving.x,o.y-moving.h-gap);
+  push(moving.x,o.y+o.h+gap,allowStack);
+  push(o.x-moving.w-gap,o.y);
+  push(o.x+o.w+gap,o.y);
+ }
+ if(cands.length){
+  cands.sort((a,b)=>a.dist-b.dist);
+  moving.x=cands[0].x;moving.y=cands[0].y;return true;
+ }
+ if(allowStack){
+  let bottom=0;for(const o of others)bottom=Math.max(bottom,o.y+o.h+gap);
+  moving.y=bottom;return true;
+ }
+ return false;
 }
 function twCssShape(info){
  if(info.isCircle)return 'circle(50%)';
@@ -3542,11 +3579,36 @@ function twBuildFlowLayer(block,offsetOf){
 function createTwBlockController(block,options={}){
  const still=matchMedia('(prefers-reduced-motion: reduce)');
  const gap=options.gap??TW_GAP,ms=options.ms??TW_MS,justify=options.justify??true;
- let dead=false,raf=0,last=0,W=0,padL=0,line=24,space=7,rtl=false,widths=[],now=[],words=[],breaks=new Set(),glued=new Set(),layer=null,shapes=[],fontKey='',sig='',seenW=0,attachedImgs=new Set(),baseTextH=0,flowTextH=0;
+ let dead=false,raf=0,last=0,W=0,padL=0,line=24,space=7,rtl=false,widths=[],now=[],words=[],breaks=new Set(),glued=new Set(),layer=null,shapes=[],fontKey='',sig='',seenW=0,attachedImgs=new Set(),baseTextH=0,flowTextH=0,closing=false,closeTimer=0;
  function computeMaxY(s,flowH=flowTextH){
   const effectiveH=Math.max(baseTextH,flowH);
-  if(!widths.length||!(effectiveH>0)||s.h>=effectiveH)return 0;
-  return Math.max(0,Math.min(baseTextH,effectiveH-s.h));
+  const siblings=shapes.filter(o=>o!==s&&!o.ignored);
+  let siblingBottom=0;for(const o of siblings)siblingBottom=Math.max(siblingBottom,o.y+o.h+TW_IMAGE_GAP);
+  if(!widths.length||!(effectiveH>0))return siblingBottom;
+  if(s.h>=effectiveH)return siblings.length?siblingBottom:0;
+  return Math.max(siblings.length?Math.max(0,Math.min(baseTextH,effectiveH-s.h)):0,Math.min(baseTextH,effectiveH-s.h));
+ }
+ function seedUnwrapped(){
+  const base=twLayout(widths,null,{width:W,line,space,gap,justify,breaks,glued});
+  now=base.at.map(to=>({x:to.x,y:to.y,slot:to.slot,o:1,joined:false,show:1}));
+ }
+ function enforceNoOverlap(moved=null,allowStack=false){
+  if(shapes.filter(o=>!o.ignored).length<2)return;
+  if(moved){
+   const prevX=moved.x,prevY=moved.y;
+   twResolveNoOverlap(moved,shapes,W,computeMaxY(moved),TW_IMAGE_GAP,false);
+   // If no free spot fits inside current bounds, revert cleanly so images never overlap.
+   if(shapes.some(o=>o!==moved&&!o.ignored&&twShapesOverlap(moved,o,TW_IMAGE_GAP))){moved.x=prevX;moved.y=prevY;}
+   return;
+  }
+  for(let pass=0;pass<6;pass++){
+   let changed=false;
+   for(let i=1;i<shapes.length;i++){
+    const s=shapes[i];if(s.ignored)continue;
+    if(twResolveNoOverlap(s,shapes.slice(0,i+1),W,computeMaxY(s),TW_IMAGE_GAP,allowStack))changed=true;
+   }
+   if(!changed)break;
+  }
  }
  const ro=new ResizeObserver(()=>{
   if(dead||!block.isConnected)return;
@@ -3565,6 +3627,7 @@ function createTwBlockController(block,options={}){
   return (media&&options.wrapOf?.(media))||(media&&imageTextWrapFromMedia(media))||{side:el.dataset.textWrap||'left',width:parseFloat(el.style.getPropertyValue('--wrap-width'))/100||.38,offset:parseFloat(el.dataset.wrapOffset||el.style.getPropertyValue('--wrap-offset'))||0,y:parseFloat(el.dataset.wrapY||el.style.getPropertyValue('--wrap-y'))||0};
  }
  function ensureLayer(force=false){
+  if(closing){clearTimeout(closeTimer);closeTimer=0;closing=false;}
   const nextSig=options.signature?.()||'';
   if(!force&&layer?.isConnected&&nextSig===sig)return false;
   if(layer?.isConnected&&nextSig===sig)return false;
@@ -3579,6 +3642,7 @@ function createTwBlockController(block,options={}){
  }
  function measure(forceRebuild=false){
   if(dead||!block.isConnected)return;
+  if(closing){clearTimeout(closeTimer);closeTimer=0;closing=false;}
   const shapeEls=collectShapeEls();
   if(!shapeEls.length){destroy();return;}
   const rebuilt=ensureLayer(forceRebuild);
@@ -3609,20 +3673,31 @@ function createTwBlockController(block,options={}){
    const y=el._twOverrideY!=null?el._twOverrideY:Math.max(0,wrap.y||0);
    const ratio=img?.naturalWidth&&img?.naturalHeight?img.naturalHeight/img.naturalWidth:.75;
    const captionH=Math.max(0,h-(img?img.offsetHeight||Math.round(targetW*ratio):h));
-   return {el,x:Math.max(0,Math.min(Math.max(0,W-targetW),x)),y,w:targetW,h,ratio,captionH,rows:info.rows,wrap};
+   return {el,x:Math.max(0,Math.min(Math.max(0,W-targetW),x)),y,w:targetW,h,ratio,captionH,rows:info.rows,wrap,ignored:false};
   });
-  draw(performance.now(),rebuilt||!now.length);
+  enforceNoOverlap(null,true);
+  const adopted=options.adoptState?.();
+  if(adopted?.wordNow?.length===words.length){
+   now=adopted.wordNow.map(c=>({...c}));
+   draw(performance.now(),false);
+  }else if(options.animateEntry&&rebuilt&&!still.matches){
+   seedUnwrapped();
+   draw(performance.now(),false);
+  }else{
+   draw(performance.now(),rebuilt||!now.length);
+  }
  }
  let lastMaxH=0;
  function draw(t,snap){
   raf=0;if(dead||!layer||!block.isConnected)return;
   const dt=Math.min(50,t-last||16);last=t;
-  const layoutShapes=shapes.map(s=>rtl?{...s,x:W-s.x-s.w,rows:s.rows.map(r=>r&&[1-r[1],1-r[0]])}:s);
+  const activeShapes=shapes.filter(s=>!s.ignored);
+  const layoutShapes=activeShapes.map(s=>rtl?{...s,x:W-s.x-s.w,rows:s.rows.map(r=>r&&[1-r[1],1-r[0]])}:s);
   const {at,height}=twLayout(widths,layoutShapes,{width:W,line,space,gap,justify,breaks,glued});
   flowTextH=height;
-  for(const s of shapes){
+  for(const s of activeShapes){
    const my=computeMaxY(s,height);
-   if(s.y>my)s.y=my;
+   if(s.y>my&&activeShapes.length===1)s.y=my;
   }
   const moving=twGlide(now,at,widths,space,snap||still.matches?1:1-Math.exp(-dt/ms));
   for(let i=0;i<words.length;i++){
@@ -3632,7 +3707,7 @@ function createTwBlockController(block,options={}){
    words[i].style.opacity=c.show.toFixed(3);
   }
   let maxH=height;
-  for(const s of shapes){
+  for(const s of activeShapes){
    maxH=Math.max(maxH,s.y+s.h);
    const tx=`translate(${(padL+s.x).toFixed(2)}px,${s.y.toFixed(1)}px)`;
    if(s.el.style.transform!==tx)s.el.style.transform=tx;
@@ -3646,9 +3721,15 @@ function createTwBlockController(block,options={}){
  }
  function moveShape(el,x,y,snap=false){
   const s=shapes.find(item=>item.el===el);if(!s)return false;
+  s.ignored=false;
   const maxY=computeMaxY(s);
+  const oldX=s.x,oldY=s.y;
   s.x=Math.max(0,Math.min(Math.max(0,W-s.w),x));
   s.y=Math.max(0,Math.min(maxY,y));
+  if(shapes.filter(o=>!o.ignored).length>1){
+   twResolveNoOverlap(s,shapes,W,maxY,TW_IMAGE_GAP,false);
+   if(shapes.some(o=>o!==s&&!o.ignored&&twShapesOverlap(s,o,TW_IMAGE_GAP))){s.x=oldX;s.y=oldY;}
+  }
   el._twOverrideX=s.x;el._twOverrideY=s.y;
   el.style.transform=`translate(${(padL+s.x).toFixed(2)}px,${s.y.toFixed(1)}px)`;
   if(snap){cancelAnimationFrame(raf);draw(performance.now(),true);}else raf||=requestAnimationFrame(draw);
@@ -3662,16 +3743,29 @@ function createTwBlockController(block,options={}){
  }
  function resizeShape(el,newWidthFraction,anchorRight=false,snap=false){
   const s=shapes.find(item=>item.el===el);if(!s)return false;
-  const oldRight=s.x+s.w;
+  const oldX=s.x,oldW=s.w,oldH=s.h,oldRight=s.x+s.w;
   const newW=Math.max(40,Math.round(newWidthFraction*W));
-  el.style.setProperty('--wrap-width',newWidthFraction*100+'%');
   s.w=newW;
   s.h=Math.max(24,Math.round(newW*(s.ratio||.75))+(s.captionH||0));
   if(anchorRight)s.x=Math.max(0,Math.min(Math.max(0,W-s.w),oldRight-s.w));
   else s.x=Math.max(0,Math.min(Math.max(0,W-s.w),s.x));
+  if(shapes.some(o=>o!==s&&!o.ignored&&twShapesOverlap(s,o,TW_IMAGE_GAP))){
+   s.x=oldX;s.w=oldW;s.h=oldH;
+   return false;
+  }
+  el.style.setProperty('--wrap-width',newWidthFraction*100+'%');
   el.style.transform=`translate(${(padL+s.x).toFixed(2)}px,${s.y.toFixed(1)}px)`;
   if(snap){cancelAnimationFrame(raf);draw(performance.now(),true);}else raf||=requestAnimationFrame(draw);
   return true;
+ }
+ function snapshotNow(){return now.map(c=>({x:c.x,y:c.y,slot:c.slot,o:c.o}));}
+ function glideOutAndDestroy(el){
+  const s=shapes.find(item=>item.el===el);if(s)s.ignored=true;
+  if(still.matches){destroy();return;}
+  closing=true;
+  raf||=requestAnimationFrame(draw);
+  clearTimeout(closeTimer);
+  closeTimer=setTimeout(()=>{if(closing)destroy();},240);
  }
  function refreshShapeContour(el){
   const s=shapes.find(item=>item.el===el);if(!s)return;
@@ -3687,7 +3781,7 @@ function createTwBlockController(block,options={}){
  }
  function shapeState(el){const s=shapes.find(item=>item.el===el);return s?{x:s.x,y:s.y,w:s.w,h:s.h,W,line,padL,baseTextH,flowTextH,maxY:computeMaxY(s),maxH:Math.max(lastMaxH,s.y+s.h)}:null;}
  function destroy(){
-  if(dead)return;dead=true;cancelAnimationFrame(raf);ro.disconnect();detachImgs();
+  if(dead)return;dead=true;closing=false;clearTimeout(closeTimer);cancelAnimationFrame(raf);ro.disconnect();detachImgs();
   if(layer?.parentNode===block)layer.remove();layer=null;lastMaxH=0;
   block.classList.remove('tw-flow-active');block.style.removeProperty('--tw-height');
   for(const el of block.querySelectorAll(':scope > .md-image-inline[data-text-wrap], :scope > .image-wrap-preview')){
@@ -3698,7 +3792,7 @@ function createTwBlockController(block,options={}){
  ro.observe(block);
  document.fonts?.ready?.then(()=>{if(!dead&&layer){const cs=getComputedStyle(layer);if(cs.font+'|'+cs.lineHeight!==fontKey)refresh();}});
  measure(true);
- return {refresh,moveShape,resizeShape,refreshShapeContour,setWrap,shapeState,destroy,get layer(){return layer;},get width(){return W;},get line(){return line;}};
+ return {refresh,moveShape,resizeShape,refreshShapeContour,setWrap,snapshotNow,glideOutAndDestroy,shapeState,destroy,get layer(){return layer;},get width(){return W;},get line(){return line;}};
 }
 const IMAGE_ROW_LIMIT=6,IMAGE_ROW_GAP=12;
 const imageRowKey=refs=>JSON.stringify(refs);
@@ -3808,7 +3902,7 @@ function wireImageRowInteractions(root,engine){
  let plan=null,overlay=null,activeSpot=-1,disposed=false,textPlan=null,wrapPreview=null,hiddenSource=null,externalPreviewURL=null,previewAnchor=null,dragBoundsCache=null;
  const scroller=root.closest('.document-scroll,.scratchpad-scroll'),surface=scroller||root;
  function detachWrapPreview(){if(wrapPreview?.parentNode){const parent=wrapPreview.parentNode;wrapPreview.remove();parent.normalize();}previewAnchor=null;}
- function clearWrapPreview(){engine.endWrapPreview?.();detachWrapPreview();wrapPreview=null;dragBoundsCache=null;if(hiddenSource){hiddenSource.classList.remove('image-wrap-source-hidden','image-wrap-source-collapsed');hiddenSource=null;}}
+ function clearWrapPreview(immediate=false){engine.endWrapPreview?.(immediate);detachWrapPreview();wrapPreview=null;dragBoundsCache=null;if(hiddenSource){hiddenSource.classList.remove('image-wrap-source-hidden','image-wrap-source-collapsed');hiddenSource=null;}}
  function paintWrapPreview(target,wrap,at,drag,fileItems,targetX=null,targetY=null){
   const sameBlockWrapped=drag?.item.block===target&&drag.item.media?.closest('.md-image-inline')?.hasAttribute?.('data-text-wrap');
   if(sameBlockWrapped){
@@ -3854,8 +3948,8 @@ function wireImageRowInteractions(root,engine){
   const left=Math.max(0,Math.min(space,event.clientX-bounds.left-drag.grabOffset));
   return space?left/space:0;
  }
- const clear=()=>{
-  clearWrapPreview();
+ const clear=(immediate=false)=>{
+  clearWrapPreview(immediate);
   overlay?.remove();overlay=null;activeSpot=-1;
   if(plan?.excluded)plan.excluded.closest('.md-image-inline')?.style.removeProperty('display');
   if(plan?.preview&&plan.block.isConnected)decorateImageRows(root,engine.model);
@@ -3986,16 +4080,18 @@ function wireImageRowInteractions(root,engine){
   if(textPlan){
    const {block,wrap,source,at,sameBlockWrapped}=textPlan;
    const before=internal&&!sameBlockWrapped&&wrapPreview?.getBoundingClientRect?.();
-   clear();imageRowDrag=null;
-   if(source!==engine.source()||!block.isConnected)return;
+   const ctrl=engine.twControllerOf?.(block);
+   if(ctrl&&!sameBlockWrapped)engine.stashTwAdopt?.(block,ctrl.snapshotNow());
+   clear(true);imageRowDrag=null;
+   if(source!==engine.source()||!block.isConnected){engine.stashTwAdopt?.(null,null);return;}
    if(internal){
     if(engine.wrapImage(internal,block,wrap,null,at)&&before){
      animateImageReflow(root,new Map([[internal.item.ref,before]]));
     }
     return;
    }
-   const files=[...event.dataTransfer.files].filter(file=>file.type.startsWith('image/'));if(files.length!==1)return;
-   const owner=workspace();try{const asset=await readAssetForFile(files[0]);if(disposed||source!==engine.source()||owner!==workspace()||!block.isConnected)return;owner.assets[asset.id]=asset;const ref='cnvx:'+asset.id;engine.wrapImage(null,block,wrap,{ref,raw:'![]('+ref+')'},at);}catch{flash('Could not read '+files[0].name);}return;
+   const files=[...event.dataTransfer.files].filter(file=>file.type.startsWith('image/'));if(files.length!==1){engine.stashTwAdopt?.(null,null);return;}
+   const owner=workspace();try{const asset=await readAssetForFile(files[0]);if(disposed||source!==engine.source()||owner!==workspace()||!block.isConnected){engine.stashTwAdopt?.(null,null);return;}owner.assets[asset.id]=asset;const ref='cnvx:'+asset.id;engine.wrapImage(null,block,wrap,{ref,raw:'![]('+ref+')'},at);}catch{engine.stashTwAdopt?.(null,null);flash('Could not read '+files[0].name);}return;
   }
   if(internal){
    const boundary=engine.imageDropBoundary(event.clientX,event.clientY);
@@ -4087,10 +4183,10 @@ function wireImageRowInteractions(root,engine){
     d.ctrl.moveShape(d.wrapper,d.x,d.y);
     return;
    }
-   // Dragged clearly outside the paragraph: hand off cleanly to inter-block drag without bounce-back.
+   // Dragged clearly outside the paragraph: hand off gracefully without snapping image back.
    const {item,rect,source,x,y}=pointer;
    activeWrapDrag=null;
-   d.ctrl.refresh(false);
+   d.ctrl.glideOutAndDestroy?.(d.wrapper);
    imageRowDrag={engine,item,source,occurrence:String(item.from),width:d.shapeW,height:d.shapeH,
     top:rect.top,grabOffset:Math.min(d.shapeW,Math.max(0,x-rect.left)),grabY:Math.min(d.shapeH/2,Math.max(0,y-rect.top)),
     suppressBlock:d.block,suppressRect:{top:d.boundsTop,bottom:d.boundsBottom}};
@@ -6603,8 +6699,9 @@ function growMarkdownTable(block, axis) {
   for(const caption of $$('.image-caption',container))caption.readOnly=readOnly;
   for(const name of $$('.image-name',container))name.disabled=readOnly;
  }
- let twActiveEditBlock=null,twPreviewState=null,twArrowSaveTimer=0;
+ let twActiveEditBlock=null,twPreviewState=null,twArrowSaveTimer=0,twPendingAdopt=null;
  const twControllers=new Map();
+ function stashTwAdopt(block,wordNow){twPendingAdopt=block&&wordNow?.length?{block,wordNow}:null;}
  function twBlockHasProse(block){
   for(const node of block.childNodes){
    if(node.nodeType===3){if(node.nodeValue.trim())return true;}
@@ -6639,6 +6736,8 @@ function growMarkdownTable(block, axis) {
    ctrl=createTwBlockController(block,{
     gap:TW_GAP,
     ms:TW_MS,
+    animateEntry:!twPendingAdopt,
+    adoptState:()=>{if(twPendingAdopt&&twPendingAdopt.wordNow?.length){const a=twPendingAdopt;twPendingAdopt=null;return a;}return null;},
     offsetOf:(node,idx)=>{try{return editorOffset(node,idx);}catch{return null;}},
     signature:()=>twBlockSignature(block),
     wrapOf:media=>model.imageWraps?.[imageRefOf(media)]||imageTextWrapFromMedia(media),
@@ -6704,12 +6803,17 @@ function growMarkdownTable(block, axis) {
   const ctrl=twEnsureController(block,true);
   if(ctrl)ctrl.moveShape(shapeEl,x,y);
  }
- function endWrapPreview(){
+ function endWrapPreview(immediate=false){
   if(!twPreviewState)return;
   const {block,el}=twPreviewState;twPreviewState=null;
   if(el){delete el._twOverrideX;delete el._twOverrideY;}
   if(block?.isConnected){
    for(const s of block.querySelectorAll(':scope > .md-image-inline[data-text-wrap]')){delete s._twOverrideX;delete s._twOverrideY;}
+   const hasCommitted=!!block.querySelector(':scope > .md-image-inline[data-text-wrap]:not(.image-wrap-source-hidden)');
+   if(!immediate&&!hasCommitted){
+    const ctrl=twControllers.get(block);
+    if(ctrl){ctrl.glideOutAndDestroy?.(el);return;}
+   }
    syncTextWraparound([block]);
   }
  }
@@ -7625,7 +7729,7 @@ function growMarkdownTable(block, axis) {
    const maxFrac=wrap.side==='both'?Math.min(imageWrapLimit(width),1-wrap.offset):Math.min(imageWrapLimit(width),1-138/width);
    const nextW=Math.max(.08,Math.min(maxFrac,wrap.width+diff));
    next={...wrap,width:nextW,offset:wrap.side==='both'?Math.max(0,Math.min(1-nextW,wrap.offset)):anchorRight?0:wrap.offset};
-   if(ctrl){ctrl.resizeShape(wrapper,next.width,anchorRight);const st=ctrl.shapeState(wrapper);if(st)next.offset=next.side==='right'?Math.max(0,(st.W-st.w-st.x)/st.W):Math.max(0,st.x/st.W);}
+   if(ctrl){if(!ctrl.resizeShape(wrapper,next.width,anchorRight))return;const st=ctrl.shapeState(wrapper);if(st)next.offset=next.side==='right'?Math.max(0,(st.W-st.w-st.x)/st.W):Math.max(0,st.x/st.W);}
    else applyImageTextWrap(wrapper,next);
   };
   const stop=cancel=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',cancelled);document.removeEventListener('keydown',escape,true);if(cancel||disposed||source!==editorSource){if(wrapper.isConnected){applyImageTextWrap(wrapper,wrap);if(ctrl){ctrl.setWrap(wrapper,wrap);ctrl.refresh(false);}}return;}twActiveEditBlock=null;applyImageTextWrap(wrapper,next);if(ctrl){ctrl.setWrap(wrapper,next);ctrl.refreshShapeContour(wrapper);}commitWrapUpdate(item,next,Math.round(next.width*width));};
@@ -8018,7 +8122,7 @@ function growMarkdownTable(block, axis) {
   }
   root.querySelector(':scope > .code-folded:not(.section-hidden) > .code-toolbar > .code-fold')?.focus({preventScroll:true});
  };
- api.pastePlain=(text,selection)=>{const block=editorBlocks[editorBlockAt(selection.from)];replaceEditorText(block?.token.type==='code'?text:quietMarkdownLiteral(text),selection,'paste');};api.extractionSelection=copiedSourceSelection;api.sectionAction=sectionAction;api.imageWrapTarget=imageWrapTarget;api.imageWrapAnchor=imageWrapAnchor;api.wrapImage=wrapImage;api.wrappedImageMenu=wrappedImageMenu;api.resizeWrappedImage=resizeWrappedImage;api.adjacentWrapParagraph=adjacentWrapParagraph;api.wrapStandaloneImage=wrapStandaloneImage;api.previewTextWrap=previewTextWrap;api.endWrapPreview=endWrapPreview;api.refreshTextWraparound=refreshTextWraparound;api.twControllerOf=block=>twControllers.get(block)||null;api.commitWrapUpdate=commitWrapUpdate;api.highlightSelection=highlightSelection;api.checklistActions=checklistActions;
+ api.pastePlain=(text,selection)=>{const block=editorBlocks[editorBlockAt(selection.from)];replaceEditorText(block?.token.type==='code'?text:quietMarkdownLiteral(text),selection,'paste');};api.extractionSelection=copiedSourceSelection;api.sectionAction=sectionAction;api.imageWrapTarget=imageWrapTarget;api.imageWrapAnchor=imageWrapAnchor;api.wrapImage=wrapImage;api.wrappedImageMenu=wrappedImageMenu;api.resizeWrappedImage=resizeWrappedImage;api.adjacentWrapParagraph=adjacentWrapParagraph;api.wrapStandaloneImage=wrapStandaloneImage;api.previewTextWrap=previewTextWrap;api.endWrapPreview=endWrapPreview;api.refreshTextWraparound=refreshTextWraparound;api.twControllerOf=block=>twControllers.get(block)||null;api.commitWrapUpdate=commitWrapUpdate;api.stashTwAdopt=stashTwAdopt;api.highlightSelection=highlightSelection;api.checklistActions=checklistActions;
  api.toolbarCommand=value=>{
   const scroll=root.closest('.document-scroll,.scratchpad-scroll,.canvas-inline-editor'),top=scroll?.scrollTop,left=scroll?.scrollLeft,previous=suppressCaretReveal;
   cancelAnimationFrame(caretFrame);caretFrame=0;suppressCaretReveal=true;
