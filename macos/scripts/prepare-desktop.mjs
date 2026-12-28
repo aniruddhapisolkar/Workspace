@@ -7,5 +7,5 @@ const repoRoot = resolve(macosDir, '..');
 const outDir = resolve(macosDir, 'dist-desktop');
 
 mkdirSync(outDir, { recursive: true });
-copyFileSync(resolve(repoRoot, 'Workspace.html'), resolve(outDir, 'index.html'));
-console.log('Prepared macos/dist-desktop/index.html from Workspace.html');
+copyFileSync(resolve(macosDir, 'app', 'index.html'), resolve(outDir, 'index.html'));
+console.log('Prepared macos/dist-desktop/index.html from macos/app/index.html');
