@@ -3817,6 +3817,8 @@ function createTwBlockController(block,options={}){
  return {refresh,moveShape,resizeShape,refreshShapeContour,setWrap,snapshotNow,glideOutAndDestroy,shapeState,destroy,get layer(){return layer;},get width(){return W;},get line(){return line;}};
 }
 const IMAGE_ROW_LIMIT=6,IMAGE_ROW_GAP=12;
+// Keep standalone sizes across editor remounts without serializing them into notes.
+const sessionImageWidths=new WeakMap();
 const imageRowKey=refs=>JSON.stringify(refs);
 function imageBlockMembers(block){
  if(!block?.matches('.md-paragraph'))return [];
@@ -6628,6 +6630,7 @@ function recordEditorFrame(e, t = editorFrame(), o = !1) {
   const i = {
       text: n,
       detached:e.detached,
+      standaloneWidths:e.standaloneWidths,
       beforeCursor: e.cursor,
       afterCursor: t.cursor,
       changes: a
@@ -6765,6 +6768,7 @@ function undoEditor(e = !1) {
     i = e ? n.steps : [...n.steps].reverse();
   let s = editorCursor;
   for (const t of i) {
+    if(t.standaloneWidths)applyStandaloneWidths(t.standaloneWidths,e);
     if(!e&&t.detached)for(const asset of t.detached)workspace().assets[asset.id]??=asset;
     const o = t.text,previous=editorSource;
     editorSource = editorSource.slice(0, o.start) + (e ? o.inserted : o.removed) + editorSource.slice(o.start + (e ? o.removed.length : o.inserted.length));
@@ -7791,23 +7795,48 @@ function growMarkdownTable(block, axis) {
   return {positions:media.map(m=>{const b=m.getBoundingClientRect();return {left:Math.max(0,(b.left-r.left)/width),width:Math.min(1,b.width/width)};})};
  }
  function forgetImageRow(block){const media=imageRowMembers(block);if(media.length>1&&model.imageRows)delete model.imageRows[imageRowKey(media.map(m=>m.dataset.imageRef||'cnvx:'+m.dataset.asset))];}
+ function applyStandaloneWidths(changes,forward){
+  let widths=sessionImageWidths.get(model);
+  if(!widths)sessionImageWidths.set(model,widths=new Map());
+  for(const {ref,before,after} of changes){
+   const width=forward?after:before;
+   if(width==null)widths.delete(ref);else widths.set(ref,width);
+  }
+ }
+ function rememberStandaloneWidths(columns,frame){
+  const updates=[];
+  for(const {item} of columns){
+   if(!item.media||imageRowMembers(item.block).length)continue;
+   const width=model.imageWidths?.[item.ref]||+item.media.dataset.width||650;
+   updates.push({ref:item.ref,before:sessionImageWidths.get(model)?.get(item.ref),after:width});
+  }
+  if(updates.length){
+   frame.standaloneWidths=updates;
+   applyStandaloneWidths(updates,true);
+  }
+ }
+ function standaloneWidth(media){
+  const ref=imageRefOf(media);
+  return sessionImageWidths.get(model)?.get(ref)??model.imageWidths?.[ref]??Math.round(media.getBoundingClientRect().width);
+ }
  function preserveRemainingImages(item){
   const all=imageRowMembers(item.block);if(all.length<2)return;
   forgetImageRow(item.block);const rest=all.filter(m=>m!==item.media),width=item.block.getBoundingClientRect().width||700;
   const each=(width-IMAGE_ROW_GAP*(rest.length-1))/rest.length;
   model.imageWidths??={};
-  for(const m of rest)model.imageWidths[imageRefOf(m)]=Math.round(each);
   if(rest.length>=2){
+   for(const m of rest)model.imageWidths[imageRefOf(m)]=Math.round(each);
    model.imageRows??={};
    model.imageRows[imageRowKey(rest.map(imageRefOf))]={positions:rest.map((m,i)=>({left:i*(each+IMAGE_ROW_GAP)/width,width:each/width}))};
   }else if(rest.length===1){
+   model.imageWidths[imageRefOf(rest[0])]=standaloneWidth(rest[0]);
    model.imageAlignments??={};model.imageAlignments[imageRefOf(rest[0])]='center';
   }
  }
  function commitImageEdit(edits,mutate,cursor=editorCursor.from,marginTransform=null){
   if(readOnly)return;
   sourceHistoryPull();const before=editorFrame();
-  mutate();
+  mutate(before);
   for(const edit of [...edits].sort((a,b)=>b.from-a.from)){const previous=editorSource;editorSource=editorSource.slice(0,edit.from)+edit.text+editorSource.slice(edit.to);if(model.marginalia&&!marginTransform)model.marginalia=rebaseMarginNotes(model.marginalia,previous,editorSource);}
   if(model.marginalia&&marginTransform)model.marginalia=marginTransform(before.marginalia);
   editorCursor={from:Math.max(0,Math.min(cursor,editorSource.length)),to:Math.max(0,Math.min(cursor,editorSource.length))};
@@ -7828,7 +7857,8 @@ function growMarkdownTable(block, axis) {
   if(drag&&drag.item.block!==plan.block)edits.push(imageRemovalEdit(drag.item));
   if(drag&&drag.item.block===plan.block&&columns.every((p,i)=>p.item.media===imageRowMembers(plan.block)[i]))return;
   const before=captureImageRects(root);
-  commitImageEdit(edits,()=>{
+  commitImageEdit(edits,frame=>{
+   rememberStandaloneWidths(columns,frame);
    if(drag&&drag.item.block!==plan.block)preserveRemainingImages(drag.item);
    forgetImageRow(plan.block);model.imageRows??={};model.imageWidths??={};
    model.imageRows[imageRowKey(columns.map(p=>p.item.ref))]=layout;
@@ -7945,7 +7975,7 @@ function growMarkdownTable(block, axis) {
   const next=remaining.slice(0,offset)+insert+remaining.slice(offset);
   if(next===editorSource)return;
   commitImageEdit(at===remove.from?[{...remove,text:insert}]:[remove,{from:at,to:at,text:insert}],()=>{
-   preserveRemainingImages(item);model.imageWidths??={};model.imageAlignments??={};model.imageWidths[item.ref]=Math.round(imageRowMembers(item.block).length?item.block.clientWidth:drag.width);model.imageAlignments[item.ref]=nextAlign;if(model.imageWraps)delete model.imageWraps[item.ref];
+   preserveRemainingImages(item);model.imageWidths??={};model.imageAlignments??={};model.imageWidths[item.ref]=imageRowMembers(item.block).length?standaloneWidth(item.media):Math.round(drag.width);model.imageAlignments[item.ref]=nextAlign;if(model.imageWraps)delete model.imageWraps[item.ref];
   },offset+lead.length);
   animateImageReflow(root,before);
  }

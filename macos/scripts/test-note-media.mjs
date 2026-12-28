@@ -96,6 +96,8 @@ async function checkMedia(){
  log('PASS shared image');
  const other={...pic,id:uid(),name:'second.png'};w.assets[other.id]=other;
  const second='![Second](cnvx:'+other.id+')';
+ const ref1='cnvx:'+pic.id,ref2='cnvx:'+other.id;
+ a.model.imageWidths[ref1]=242;a.model.imageWidths[ref2]=318;
  set(image+'\n'+second);
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  await wait(450);
@@ -115,7 +117,15 @@ async function checkMedia(){
  ok(document.querySelector('.image-drop-line')?.offsetHeight===4,'horizontal divider');
  pointer(window,'pointerup',r.left+40,box.bottom-3);await wait(300);
  ok(a.source()===image+'\n'+second,'separate '+a.source());
+ const checkSizes=()=>{
+  const [one,two]=el.querySelectorAll('.media');
+  ok(a.model.imageWidths[ref1]===242&&a.model.imageWidths[ref2]===318,'remember both standalone widths '+JSON.stringify(a.model.imageWidths));
+  ok(Math.abs(one.getBoundingClientRect().width-r1.width)<1&&Math.abs(two.getBoundingClientRect().width-r2.width)<1,'restore rendered widths');
+ };
+ checkSizes();
  a.undo(false);ok(a.source()===second+' '+image,'undo split');
+ a.undo(true);checkSizes();a.undo(false);
+ log('PASS distinct standalone sizes and split redo');
  log('PASS stationary drag, column join, split and undo');
  const layout=JSON.stringify(a.model.imageRows);
  a.removeMedia(el.querySelector('.image-row .media'));
