@@ -15,7 +15,7 @@ const server = createServer((req, res) => {
 server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port + '/'));
 
 async function checkMedia(){
- const output=document.createElement('section');output.style.cssText='position:fixed;bottom:0;left:0;background:black;color:white;z-index:100000;font:14px monospace;padding:12px';document.body.append(output);
+ const output=document.createElement('section');output.style.cssText='position:fixed;pointer-events:none;bottom:0;left:0;background:black;color:white;z-index:100000;font:14px monospace;padding:12px';document.body.append(output);
  const log=text=>{const d=document.createElement('div');d.textContent=text;output.append(d)};
  const ok=(value,msg)=>{if(!value)throw Error(msg)};
  try{
@@ -107,14 +107,14 @@ async function checkMedia(){
  const r1=m1.getBoundingClientRect(),r2=m2.getBoundingClientRect();
  const x=r1.left+8,y=r1.top+r1.height/2;
  pointer(m2,'pointerdown',r2.left+30,r2.top+20);
- pointer(window,'pointermove',x,y);await wait(100);
+ pointer(window,'pointermove',x,y);await new Promise(requestAnimationFrame);
  const bar=document.querySelector('.image-drop-line');
  ok(bar&&bar.offsetWidth===4&&getComputedStyle(bar).boxShadow==='none','divider '+JSON.stringify([x,y,r1.height,r2.top,bar?.offsetWidth]));
  ok(m1.getBoundingClientRect().width===r1.width&&m2.getBoundingClientRect().top===r2.top,'movement before release');
  pointer(window,'pointerup',x,y);await wait(320);
  ok(a.source()===second+' '+image&&el.querySelector('.image-row'),'join '+a.source());
  const row=el.querySelector('.image-row'),box=row.getBoundingClientRect(),first=row.querySelector('.media'),r=first.getBoundingClientRect();
- pointer(first,'pointerdown',r.left+20,r.top+20);pointer(window,'pointermove',r.left+40,box.bottom-3);await wait(80);
+ pointer(first,'pointerdown',r.left+20,r.top+20);pointer(window,'pointermove',r.left+40,box.bottom-3);await new Promise(requestAnimationFrame);
  ok(document.querySelector('.image-drop-line')?.offsetHeight===4,'horizontal divider');
  pointer(window,'pointerup',r.left+40,box.bottom-3);await wait(300);
  ok(a.source()===image+'\n  '+second,'separate '+a.source());
@@ -157,6 +157,7 @@ async function checkMedia(){
  log('PASS deletion from either side, redo and explicit alignment');
  const pdfRef='cnvx:'+pdf.id;
  a.model.imageWidths[pdfRef]=300;a.model.imageAlignments[pdfRef]='right';
+ a.model.pdfEmbeds??={};a.model.pdfEmbeds[pdfRef]={page:1,zoom:1.5,rotation:0};
  const prose='  Indented text',mixed=prose+'\n  '+doc+'\n  '+image+'\nEnd';
  set(mixed);
  const pdfBox=()=>el.querySelector('.media[data-kind=pdf]').getBoundingClientRect().left;
@@ -166,6 +167,66 @@ async function checkMedia(){
  ok(a.model.imageAlignments[ref1]==='right'&&el.querySelector('.media[data-kind=pdf]').dataset.align==='right'&&Math.abs(pdfBox()-left)<1,'text and PDF alignment');
  a.undo(false);ok(a.source()===mixed,'undo across PDF');
  log('PASS move across indented text and PDF');
+ const pdfNode=el.querySelector('.media[data-kind=pdf]'),stage=pdfNode.querySelector('.pdf-stage');
+ const page=stage.querySelector('canvas');
+ for(let i=0;i<100&&stage.querySelector('.pdf-error:not([hidden])');i++)await wait(40);
+ ok(!stage.querySelector('.pdf-error:not([hidden])'),'PDF render '+stage.textContent);
+ stage.scrollLeft=38;
+ ok(stage.scrollLeft>0&&+pdfNode.dataset.zoom===1.5,'zoomed viewport');
+ const view=()=>[pdfNode.dataset.width,pdfNode.dataset.align,pdfNode.dataset.page,pdfNode.dataset.zoom,pdfNode.dataset.rotation,stage.scrollTop,stage.scrollLeft].join('/');
+ const original=view(),pdfRect=pdfNode.getBoundingClientRect(),pageRect=page.getBoundingClientRect();
+ const sx=pdfRect.left+60,sy=pageRect.top+25,top=el.firstElementChild.getBoundingClientRect(),dx=top.left+40,dy=top.top+3;
+ const startDrag=node=>{pointer(node,'pointerdown',sx,sy);pointer(window,'pointermove',dx,dy);};
+ for(const control of [pdfNode.querySelector('.pdf-toolbar button'),pdfNode.querySelector('.resize-handle')]){
+  pointer(control,'pointerdown',sx,sy);
+  pointer(window,'pointermove',dx,dy);await wait(45);
+  ok(!document.querySelector('.pdf-drag-preview'),'control started a drag');
+  pointer(window,'pointercancel',dx,dy);
+ }
+ startDrag(page);await new Promise(requestAnimationFrame);
+ ok(document.querySelector('.pdf-drag-preview canvas')&&document.querySelector('.image-drop-line')?.offsetHeight===4,'PDF preview and divider '+JSON.stringify([sx,sy,dx,dy]));
+ el.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ ok(a.source()===mixed&&!document.querySelector('.pdf-drag-preview'),'cancel PDF move');
+ const idle=[];
+ for(let j=0;j<31;j++)idle.push(await new Promise(requestAnimationFrame));
+ startDrag(page);await new Promise(requestAnimationFrame);
+ const preview=document.querySelector('.pdf-drag-preview');
+ const times=[],costs=[];
+ for(let j=0;j<60;j++){
+  const prior=preview.style.transform,now=performance.now();
+  pointer(window,'pointermove',dx+(j+1)*3,dy);
+  costs.push(performance.now()-now);
+  ok(preview.style.transform!==prior,'pointer preview lagged');
+  times.push(await new Promise(requestAnimationFrame));
+  ok(document.querySelector('.pdf-drag-preview')===preview&&pdfNode.getBoundingClientRect().top===pdfRect.top&&a.source()===mixed,'unstable PDF drag');
+ }
+ pointer(window,'pointerup',dx,dy);await wait(250);
+ const moved='  '+doc+'\n'+prose+'\n  '+image+'\nEnd';
+ ok(a.source()===moved,'PDF drop '+a.source());
+ const checkViewer=()=>{
+  ok(el.querySelector('.media[data-kind=pdf]')===pdfNode&&stage.querySelector('canvas')===page&&view()===original,'viewer was reset '+view()+' versus '+original);
+  const box=pdfNode.getBoundingClientRect();
+  ok(Math.abs(box.left-pdfRect.left)<1&&Math.abs(box.width-pdfRect.width)<1,'PDF dimensions or alignment changed');
+ };
+ checkViewer();
+ a.undo(false);ok(a.source()===mixed,'undo PDF move');checkViewer();
+ a.undo(true);ok(a.source()===moved,'redo PDF move');checkViewer();
+ const scrollArea=el.closest(".document-scroll"),edge=scrollArea.getBoundingClientRect().bottom;
+ pointer(pdfNode.querySelector('figcaption'),'pointerdown',sx,pdfNode.getBoundingClientRect().bottom-3);
+ pointer(window,'pointermove',dx,edge-1);
+ for(let i=0;i<50&&el.lastElementChild.getBoundingClientRect().bottom>edge-4;i++)await new Promise(requestAnimationFrame);
+ const end=el.lastElementChild.getBoundingClientRect();
+ ok(end.bottom<edge,'edge scrolling '+end.bottom+' / '+edge);
+ pointer(window,'pointermove',dx,end.bottom-2);await new Promise(requestAnimationFrame);
+ pointer(window,'pointerup',dx,end.bottom-2);await wait(260);
+ ok(a.source()===prose+'\n  '+image+'\nEnd\n  '+doc,'PDF move to end '+JSON.stringify([end.bottom,document.elementFromPoint(dx,end.bottom-2)?.className,a.source()]));
+ checkViewer();
+ ok(await saveNow(),'save PDF move');
+ const intervals=times.slice(1).map((time,i)=>time-times[i]).sort((a,b)=>a-b);
+ const idleMedian=idle.slice(1).map((time,i)=>time-idle[i]).sort((a,b)=>a-b)[15];
+ log('PASS idle median '+idleMedian.toFixed(1)+' ms, pointer p95 '+costs.sort((a,b)=>a-b)[56].toFixed(2)+' ms');
+ log('PASS 60 drag frames, median '+intervals[29].toFixed(1)+' ms, p95 '+intervals[56].toFixed(1)+' ms');
+ log('PASS PDF drag, preview reuse, controls, cancel, live viewer, alignment and undo/redo');
  log('ALL PASSED');
  }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,160))}
 }
