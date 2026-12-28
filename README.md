@@ -2,6 +2,8 @@
 
 One of my best apps. Just download the HTML file or the macOS `.dmg` and have fun.
 
+> **macOS note:** The `.dmg` is ad-hoc signed (no paid Apple Developer account). On first launch, if macOS blocks it, click **Open Anyway** in **System Settings → Privacy & Security**, or run `xattr -cr /Applications/Workspace.app` after dragging it to Applications.
+
 ## Screenshots
 
 ![Notes](images/notes.jpg)

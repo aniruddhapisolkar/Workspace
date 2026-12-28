@@ -41,7 +41,7 @@
     "active": true,
     "targets": ["app", "dmg"],
     "macOS": {
-      "signingIdentity": null,
+      "signingIdentity": "-",
       "minimumSystemVersion": "10.15"
     },
     "icon": [
