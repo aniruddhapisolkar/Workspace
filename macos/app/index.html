@@ -440,6 +440,7 @@ body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[da
 .editor-block .md-image-inline,.editor-block .md-image-inline>[data-md-preview]{display:block;width:100%}
 .editor-block .md-image-inline>.md-marker{font:.78em/1.5 var(--font);margin-bottom:4px}
 .editor-block .md-image-inline.md-inline-active>.md-marker{display:block}
+.document>.editor .md-image-inline>.md-marker{display:none!important}
 .editor-block .media{white-space:normal}
 .editor-block .md-table-source{display:none;margin:0;padding:12px 12px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);font:.9em/1.65 var(--font);white-space:pre;overflow-x:auto;overflow-wrap:normal;tab-size:4}
 .editor-block.md-table.md-table-editing>.md-table-source{display:block}
@@ -4800,6 +4801,7 @@ function smartUrlMarkdown(selected,candidate){
 }
 function createSourceEditor(root,model,paneIndex,saveModel=changed){
  const arrowEscapeState={};
+ const noteMedia=root.matches('.document>.editor');
  const markdownParser=sourceParser,editing=model.id,bodyEl=()=>root,note=()=>model,clone=structuredClone,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),primaryDocument=()=>true;
  const imageHTML=(ref,alt,title)=>sourceMediaHTML(ref,alt,title,model),mathHTML=sourceMathHTML,wikiAttributes=label=>sourceWikiAttributes(label,model);
  const marker=e=>'<span class="md-marker">'+esc(e)+'</span>',preview=e=>'<span data-md-preview contenteditable="false">'+e+'</span>',codeCopyButton=()=>'<button type="button" class="code-copy" data-code-copy data-md-preview contenteditable="false" aria-label="Copy code" title="Copy code">'+icon('copy')+'</button>';
@@ -5187,7 +5189,12 @@ function inlineSource(e) {
         n = e.close || o;
       return '<span class="md-inline md-math">' + preview(mathHTML(e.text, e.display)) + marker(o) + '<span class="md-math-source" spellcheck="false">' + esc(t.slice(o.length, -n.length)) + "</span>" + marker(n) + "</span>";
     }
-    if ("image" === e.type || "link" === e.type && /^cnvx:[\w-]+$/i.test(e.href) && workspace().assets[e.href.slice(5)]?.mime === "application/pdf") return '<span class="md-inline md-image-inline">' + marker(t) + preview(imageHTML(e.href, e.text, e.title || "", note(editing))) + "</span>";
+    if ("image" === e.type || "link" === e.type && /^cnvx:[\w-]+$/i.test(e.href) && workspace().assets[e.href.slice(5)]?.mime === "application/pdf") {
+      // Keep the Markdown in the source tree for serialization, drag and undo.
+      // Only note attachments behave as indivisible objects in the editing DOM.
+      const attrs=noteMedia?' contenteditable="false"':'';
+      return '<span class="md-inline md-image-inline"'+attrs+'>' + marker(t) + preview(imageHTML(e.href, e.text, e.title || "", note(editing))) + "</span>";
+    }
     if ("link" === e.type) {
       if(t.startsWith('<'))return '<span class="md-inline">'+marker('<')+'<a class="md-link" target="_blank" rel="noopener noreferrer" href="'+esc(e.href)+'">'+esc(t.slice(1,-1))+'</a>'+marker('>')+'</span>';
       if(!t.startsWith('['))return '<a class="md-link" target="_blank" rel="noopener noreferrer" href="'+esc(e.href)+'">'+esc(t)+'</a>';
@@ -5674,6 +5681,11 @@ function editorDOMPoint(e) {
     offset: 0
   };
   const marker = r.node.parentElement?.closest(".md-marker");
+  if(noteMedia&&marker?.parentElement.matches('.md-image-inline')){
+    const wrapper=marker.parentElement,parent=wrapper.parentNode;
+    const before=[...parent.childNodes].indexOf(wrapper);
+    return {node:parent,offset:before+Number(e>editorOffset(wrapper,0))};
+  }
   if (marker && (primaryDocument() || n.dataset.callout==='body') && isEditorMarkerHidden(n, marker)) {
     const t = document.createTreeWalker(n, NodeFilter.SHOW_TEXT),
       o = [];
@@ -6363,7 +6375,7 @@ function editorKey(e, t, o) {
     e.preventDefault();
     return true;
   }
-  if(!t&&!e.shiftKey&&!e.altKey&&n.from===n.to&&['ArrowUp','ArrowDown'].includes(e.key)&&enterImageWithArrow(n.to,a,e.key)){
+  if(!t&&!e.shiftKey&&!e.altKey&&n.from===n.to&&e.key.startsWith('Arrow')&&navigateMedia(n.to,a,e.key)){
     e.preventDefault();
     return true;
   }
@@ -6428,6 +6440,7 @@ function activateEditorBlocks(e) {
       t.classList.toggle("md-table-editing", !justIndented);
     }
     t.querySelectorAll(".md-inline").forEach(t => {
+      if(noteMedia&&t.classList.contains('md-image-inline'))return;
       const o = editorOffset(t, 0),
         n = o + editorTextOf(t).length;
       const active = !justIndented && (t.classList.contains("md-math") ? selectionTouchesMath(e, o, n) : e.to >= o && e.from <= n);
@@ -7412,22 +7425,46 @@ function growMarkdownTable(block, axis) {
   const cells=[...row.cells];
   return focusTableCell(cells.find(cell=>cell.getBoundingClientRect().right>x)||cells.at(x===undefined?0:-1));
  }
- function enterImageWithArrow(position,index,key){
-  const step=key==='ArrowUp'?-1:1,block=editorBlocks[index];
-  if(!block)return false;
-  const targetIndex=index+step,targetBlock=editorBlocks[targetIndex],targetEl=root.children[targetIndex];
-  if(!targetBlock||!targetEl||targetEl.classList.contains('section-hidden'))return false;
-  if(!imageBlockMembers(targetEl).length)return false;
+ function attachmentLine(el){
+  if(!el?.querySelector('.md-image-inline'))return false;
+  // Wrapped images may share their paragraph with real, editable text.
+  return [...el.childNodes].every(node=>node.nodeType===3?!node.data.trim():
+   node.matches('.md-image-inline,.md-indent-prefix,.image-row-tools,[data-md-preview]'));
+ }
+ function navigateMedia(position,index,key){
+  const vertical=key==='ArrowUp'||key==='ArrowDown';
+  const step=key==='ArrowUp'||key==='ArrowLeft'?-1:1,block=editorBlocks[index];
+  if(!block||(!noteMedia&&!vertical))return false;
+  let targetIndex=index+step;
+  if(noteMedia){
+   let skipped=false;
+   for(;editorBlocks[targetIndex];targetIndex+=step){
+    const el=root.children[targetIndex];
+    if(el.matches('.section-hidden,.checklist-task-hidden'))continue;
+    if(!attachmentLine(el))break;
+    skipped=true;
+   }
+   if(!skipped)return false;
+  }else if(!imageBlockMembers(root.children[targetIndex]).length)return false;
+  const targetBlock=editorBlocks[targetIndex];
   const selection=getSelection();
   if(!root.contains(selection.focusNode))return false;
   const boundary=block.start+(step>0?block.source.length:0);
+  if(!vertical&&position!==boundary)return false;
   if(block.source.trim().length&&position!==boundary){
    const caret=tableCaretRect({node:selection.focusNode,offset:selection.focusOffset});
    const edge=tableCaretRect(editorDOMPoint(boundary));
    if(!caret||!edge||Math.abs(caret.top-edge.top)>Math.min(caret.height,edge.height)/2)return false;
   }
   justIndented=false;
-  const dest=step<0?targetBlock.start+targetBlock.source.length:targetBlock.start;
+  if(!targetBlock)return true;
+  let dest=targetBlock.start+(step<0?targetBlock.source.length:0);
+  if(noteMedia&&vertical&&targetBlock.token.type==='paragraph'){
+   const column=Math.min(position-block.start,targetBlock.source.length);
+   const candidate=targetBlock.start+column;
+   const line=tableCaretRect(editorDOMPoint(dest)),point=tableCaretRect(editorDOMPoint(candidate));
+   if(line&&point&&Math.abs(line.top-point.top)<line.height/2)dest=candidate;
+  }
   setEditorSelection({from:dest,to:dest});
   revealCaret();
   return true;
@@ -8049,7 +8086,19 @@ function growMarkdownTable(block, axis) {
   return {from,to};
  }
  function copiedSourceSelection(){return expandFoldedSelection(editorSelection());}
- function deletionSelection(range){return calloutDeletionRange(editorBlocks,headingDeleteSelection(expandFoldedSelection(range,true)));}
+ function deletionSelection(range){
+  const result=calloutDeletionRange(editorBlocks,headingDeleteSelection(expandFoldedSelection(range,true)));
+  if(!noteMedia)return result;
+  // Backspace, word deletion and cut must never leave half a hidden reference.
+  for(const edge of ['from','to']){
+   const block=root.children[editorBlockAt(result[edge])];
+   for(const wrapper of block.querySelectorAll('.md-image-inline')){
+    const start=editorOffset(wrapper,0),end=start+editorTextOf(wrapper).length;
+    if(result[edge]>start&&result[edge]<end)result[edge]=edge==='from'?start:end;
+   }
+  }
+  return result;
+ }
  function copy(event,cut=false){
   if(readOnly||$('#dialog').open)return;
   const selection=copiedSourceSelection();
