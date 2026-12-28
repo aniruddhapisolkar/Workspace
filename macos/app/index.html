@@ -629,9 +629,10 @@ button.cal-delete-all{color:var(--danger);flex:none}
 .media[data-kind=image] button,.media[data-kind=image] textarea{cursor:auto}
 .media [data-image-drag]{cursor:grab;touch-action:none}
 .image-drop-overlay{position:fixed;left:0;top:0;z-index:36;pointer-events:none;overflow:visible;will-change:transform}
+.image-drop-line{position:fixed;left:0;top:0;z-index:37;pointer-events:none;border-radius:2px;background:var(--accent);opacity:.9;will-change:transform}
 .image-row-dragging .image-row-tools{opacity:0;pointer-events:none}
 @media print{.image-row-newline-marker{display:none!important}}
-@media print{.image-row-tools,.image-drop-overlay,[data-image-drag]{display:none!important}.source-editor .image-row{padding-top:0;break-inside:avoid}}
+@media print{.image-row-tools,.image-drop-overlay,.image-drop-line,[data-image-drag]{display:none!important}.source-editor .image-row{padding-top:0;break-inside:avoid}}
 
 .note-find-bar{position:absolute;right:22px;top:72px;z-index:32;width:min(560px,calc(100% - 30px));padding:8px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:0 8px 28px color-mix(in srgb,var(--shadow-ink) 33%,transparent);font-size:12px}
 .note-find-row{display:flex;align-items:center;gap:4px}.note-find-row+.note-find-row{margin-top:8px}.note-find-row input{flex:1;min-width:50px;width:auto!important;margin:0;padding:8px 8px;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm)}.note-find-row button{padding:4px 8px;white-space:nowrap}.note-find-count{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;padding:0 4px;font-size:12px}.note-find-row button[aria-pressed=true]{background:var(--select);color:var(--text)}.note-find-row[hidden]{display:none}
@@ -3601,11 +3602,14 @@ function createTwBlockController(block,options={}){
    if(shapes.some(o=>o!==moved&&!o.ignored&&twShapesOverlap(moved,o,TW_IMAGE_GAP))){moved.x=prevX;moved.y=prevY;}
    return;
   }
+  const ordered=shapes.filter(o=>!o.ignored).map((s,i)=>({s,i}))
+   .sort((a,b)=>(a.s.el.classList.contains('image-wrap-preview')?1:0)-(b.s.el.classList.contains('image-wrap-preview')?1:0)||a.s.y-b.s.y||a.i-b.i)
+   .map(o=>o.s);
   for(let pass=0;pass<6;pass++){
    let changed=false;
-   for(let i=1;i<shapes.length;i++){
-    const s=shapes[i];if(s.ignored)continue;
-    if(twResolveNoOverlap(s,shapes.slice(0,i+1),W,computeMaxY(s),TW_IMAGE_GAP,allowStack))changed=true;
+   for(let i=1;i<ordered.length;i++){
+    const s=ordered[i];
+    if(twResolveNoOverlap(s,ordered.slice(0,i+1),W,computeMaxY(s),TW_IMAGE_GAP,allowStack))changed=true;
    }
    if(!changed)break;
   }
@@ -3697,7 +3701,7 @@ function createTwBlockController(block,options={}){
   flowTextH=height;
   for(const s of activeShapes){
    const my=computeMaxY(s,height);
-   if(s.y>my&&activeShapes.length===1)s.y=my;
+   if(s.y>my&&activeShapes.length===1&&!s.el._twDragging)s.y=my;
   }
   const moving=twGlide(now,at,widths,space,snap||still.matches?1:1-Math.exp(-dt/ms));
   for(let i=0;i<words.length;i++){
@@ -3709,7 +3713,9 @@ function createTwBlockController(block,options={}){
   let maxH=height;
   for(const s of activeShapes){
    maxH=Math.max(maxH,s.y+s.h);
-   const tx=`translate(${(padL+s.x).toFixed(2)}px,${s.y.toFixed(1)}px)`;
+   const vx=s.el._twVisualX!=null?s.el._twVisualX:s.x;
+   const vy=s.el._twVisualY!=null?s.el._twVisualY:s.y;
+   const tx=`translate(${(padL+vx).toFixed(2)}px,${vy.toFixed(1)}px)`;
    if(s.el.style.transform!==tx)s.el.style.transform=tx;
   }
   if(Math.abs(maxH-lastMaxH)>0.5){
@@ -3719,26 +3725,34 @@ function createTwBlockController(block,options={}){
   }
   if(moving)raf=requestAnimationFrame(draw);
  }
- function moveShape(el,x,y,snap=false){
+ function moveShape(el,x,y,snap=false,visualX=null,visualY=null){
   const s=shapes.find(item=>item.el===el);if(!s)return false;
+  if(closing){clearTimeout(closeTimer);closeTimer=0;closing=false;}
   s.ignored=false;
   const maxY=computeMaxY(s);
   const oldX=s.x,oldY=s.y;
   s.x=Math.max(0,Math.min(Math.max(0,W-s.w),x));
   s.y=Math.max(0,Math.min(maxY,y));
-  if(shapes.filter(o=>!o.ignored).length>1){
-   twResolveNoOverlap(s,shapes,W,maxY,TW_IMAGE_GAP,false);
+  const multi=shapes.filter(o=>!o.ignored).length>1;
+  if(multi){
+   const isPreview=el.classList.contains('image-wrap-preview');
+   twResolveNoOverlap(s,shapes,W,maxY,TW_IMAGE_GAP,isPreview);
    if(shapes.some(o=>o!==s&&!o.ignored&&twShapesOverlap(s,o,TW_IMAGE_GAP))){s.x=oldX;s.y=oldY;}
   }
   el._twOverrideX=s.x;el._twOverrideY=s.y;
-  el.style.transform=`translate(${(padL+s.x).toFixed(2)}px,${s.y.toFixed(1)}px)`;
+  const allowVisY=visualY!=null&&(!multi||!shapes.some(o=>o!==s&&!o.ignored&&twShapesOverlap({x:s.x,y:visualY,w:s.w,h:s.h},o,TW_IMAGE_GAP)));
+  const vx=visualX!=null&&!multi?visualX:s.x;
+  const vy=allowVisY?visualY:s.y;
+  if(visualX!=null&&!multi)el._twVisualX=vx;else delete el._twVisualX;
+  if(allowVisY)el._twVisualY=vy;else delete el._twVisualY;
+  el.style.transform=`translate(${(padL+vx).toFixed(2)}px,${vy.toFixed(1)}px)`;
   if(snap){cancelAnimationFrame(raf);draw(performance.now(),true);}else raf||=requestAnimationFrame(draw);
   return true;
  }
  function setWrap(el,wrap){
   const s=shapes.find(item=>item.el===el);if(!s)return;
   s.wrap={...wrap};
-  delete el._twOverrideX;delete el._twOverrideY;
+  delete el._twOverrideX;delete el._twOverrideY;delete el._twVisualX;delete el._twVisualY;delete el._twDragging;
   sig=options.signature?.()||'';
  }
  function resizeShape(el,newWidthFraction,anchorRight=false,snap=false){
@@ -3899,21 +3913,47 @@ function decorateImageRows(root,n,blocks=root.children){
 }
 let imageRowDrag=null;
 function wireImageRowInteractions(root,engine){
- let plan=null,overlay=null,activeSpot=-1,disposed=false,textPlan=null,wrapPreview=null,hiddenSource=null,externalPreviewURL=null,previewAnchor=null,dragBoundsCache=null;
+ let plan=null,overlay=null,dropIndicator=null,activeSpot=-1,disposed=false,textPlan=null,wrapPreview=null,hiddenSource=null,lockedHeightBlock=null,externalPreviewURL=null,previewAnchor=null,dragBoundsCache=null;
  const scroller=root.closest('.document-scroll,.scratchpad-scroll'),surface=scroller||root;
+ function showDropLine(x,y,w,h=2){
+  if(!dropIndicator){dropIndicator=document.createElement('div');dropIndicator.className='image-drop-line';dropIndicator.setAttribute('aria-hidden','true');document.body.append(dropIndicator);}
+  dropIndicator.style.width=Math.max(2,Math.round(w))+'px';
+  dropIndicator.style.height=Math.max(2,Math.round(h))+'px';
+  dropIndicator.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+ }
+ function hideDropLine(){dropIndicator?.remove();dropIndicator=null;}
+ function lockSourceHeight(block){
+  if(!block||lockedHeightBlock===block)return;
+  if(lockedHeightBlock)lockedHeightBlock.style.removeProperty('min-height');
+  lockedHeightBlock=block;
+  const h=block.getBoundingClientRect().height;
+  if(h>0)block.style.minHeight=Math.ceil(h)+'px';
+ }
+ function unlockSourceHeight(){
+  if(!lockedHeightBlock)return;
+  lockedHeightBlock.style.removeProperty('min-height');
+  lockedHeightBlock=null;
+ }
  function detachWrapPreview(){if(wrapPreview?.parentNode){const parent=wrapPreview.parentNode;wrapPreview.remove();parent.normalize();}previewAnchor=null;}
- function clearWrapPreview(immediate=false){engine.endWrapPreview?.(immediate);detachWrapPreview();wrapPreview=null;dragBoundsCache=null;if(hiddenSource){hiddenSource.classList.remove('image-wrap-source-hidden','image-wrap-source-collapsed');hiddenSource=null;}}
- function paintWrapPreview(target,wrap,at,drag,fileItems,targetX=null,targetY=null){
+ function clearWrapPreview(immediate=false){engine.endWrapPreview?.(immediate);detachWrapPreview();wrapPreview=null;dragBoundsCache=null;if(hiddenSource){hiddenSource.classList.remove('image-wrap-source-hidden','image-wrap-source-collapsed');hiddenSource=null;}if(!imageRowDrag)unlockSourceHeight();}
+ function paintWrapPreview(target,wrap,at,drag,fileItems,targetX=null,targetY=null,visualY=null){
+  hideDropLine();
   const sameBlockWrapped=drag?.item.block===target&&drag.item.media?.closest('.md-image-inline')?.hasAttribute?.('data-text-wrap');
   if(sameBlockWrapped){
    const shapeEl=drag.item.media.closest('.md-image-inline');
    if(wrapPreview)detachWrapPreview();
-   engine.previewTextWrap?.(target,shapeEl,wrap,targetX,targetY);
+   shapeEl._twDragging=true;
+   engine.previewTextWrap?.(target,shapeEl,wrap,targetX,targetY,visualY);
    return;
   }
-  const original=drag?.item.media?.closest('.md-image-inline');if(original?.isConnected){hiddenSource=original;original.classList.add('image-wrap-source-hidden');original.classList.toggle('image-wrap-source-collapsed',drag.item.block===target);}
+  const original=drag?.item.media?.closest('.md-image-inline');
+  if(original?.isConnected){
+   if(drag.item.block&&drag.item.block!==target)lockSourceHeight(drag.item.block);
+   hiddenSource=original;original.classList.add('image-wrap-source-hidden');original.classList.toggle('image-wrap-source-collapsed',drag.item.block===target);
+  }
   if(!wrapPreview){
    const figure=document.createElement('figure');figure.className='image-wrap-preview';figure.dataset.mdPreview='';figure.contentEditable='false';figure.setAttribute('aria-hidden','true');
+   figure.style.opacity='0.9';
    const media=drag?.item.media,image=media?.querySelector('img'),url=image?.currentSrc||image?.src;
    if(!url&&!externalPreviewURL){try{const file=fileItems[0]?.getAsFile?.();if(file)externalPreviewURL=URL.createObjectURL(file);}catch{}}
    if(url||externalPreviewURL){const preview=document.createElement('img');preview.alt='';preview.draggable=false;preview.src=url||externalPreviewURL;const ratio=image?.naturalWidth/image?.naturalHeight;if(Number.isFinite(ratio)&&ratio>0)preview.style.aspectRatio=String(ratio);if(media?.dataset?.imageRadius)preview.style.borderRadius=imageRadiusValue(media.dataset.imageRadius)+'px';figure.append(preview);}else figure.style.aspectRatio='4 / 3';
@@ -3921,6 +3961,7 @@ function wireImageRowInteractions(root,engine){
    wrapPreview=figure;
   }
   const figure=wrapPreview;
+  figure._twDragging=true;
   // Set individual properties so we never wipe transform or --tw-shape mid-drag.
   figure.style.setProperty('--wrap-width',wrap.width*100+'%');
   figure.style.setProperty('--tw-gap',TW_GAP+'px');
@@ -3929,7 +3970,7 @@ function wireImageRowInteractions(root,engine){
    target.prepend(figure);
    previewAnchor={target,at};
   }
-  engine.previewTextWrap?.(target,figure,wrap,targetX,targetY);
+  engine.previewTextWrap?.(target,figure,wrap,targetX,targetY,visualY);
  }
  function ghost(x,y,width,media){
   const img=media?.querySelector('img');
@@ -3943,17 +3984,27 @@ function wireImageRowInteractions(root,engine){
   if(overlay.style.width!==wPx)overlay.style.width=wPx;
   overlay.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
  }
+ function ghostAtCursor(event,drag,width=drag?.width){
+  if(!drag)return;
+  const w=Math.max(40,width||drag.width||200);
+  const gx=Math.min(w,Math.max(0,(drag.grabOffset/Math.max(1,drag.width))*w));
+  const gy=drag.grabY??Math.min((drag.height||w*.65)/2,60);
+  ghost(event.clientX-gx,event.clientY-gy,w,drag.item?.media);
+ }
  function freeOffset(event,bounds,drag){
   const space=Math.max(0,bounds.width-drag.width);
   const left=Math.max(0,Math.min(space,event.clientX-bounds.left-drag.grabOffset));
   return space?left/space:0;
  }
  const clear=(immediate=false)=>{
+  hideDropLine();
   clearWrapPreview(immediate);
   overlay?.remove();overlay=null;activeSpot=-1;
   if(plan?.excluded)plan.excluded.closest('.md-image-inline')?.style.removeProperty('display');
   if(plan?.preview&&plan.block.isConnected)decorateImageRows(root,engine.model);
-  plan=null;textPlan=null;root.classList.remove('image-row-dragging','drag-over');
+  plan=null;textPlan=null;
+  if(!imageRowDrag)unlockSourceHeight();
+  root.classList.remove('image-row-dragging','drag-over');
  };
  function geometry(block,excluded=null){
   const bounds=block.getBoundingClientRect(),all=imageBlockMembers(block);
@@ -3968,18 +4019,19 @@ function wireImageRowInteractions(root,engine){
   const sourceMedia=internal?root.querySelector('[data-image-occurrence="'+internal.occurrence+'"]'):null;
   const excluded=sourceMedia?.closest('[data-md-block]')===block?sourceMedia:null;
   const geo=geometry(block,excluded),total=geo.rows.length+count;if(!geo.rows.length||total>IMAGE_ROW_LIMIT)return null;
-  const width=geo.bounds.width,rowTop=geo.rows[0].media.getBoundingClientRect().top;
+  const firstRect=geo.rows[0].media.getBoundingClientRect();
+  const width=geo.bounds.width,rowTop=firstRect.top,rowHeight=Math.max(40,firstRect.height);
   const typical=geo.rows.map(r=>r.width).sort((a,b)=>a-b)[Math.floor(geo.rows.length/2)];
   const each=internal?internal.width:typical;
   const scale=Math.min(1,(width-IMAGE_ROW_GAP*(total-1))/(geo.rows.reduce((sum,p)=>sum+p.width,0)+each*count));
   if(!(scale>0))return null;
   block.classList.add('image-row-preview');
   if(excluded)excluded.closest('.md-image-inline').style.display='none';
-  return {block,rows:geo.rows,excluded,width,boundsLeft:geo.bounds.left,rowTop,count,internal,scale,each,preview:true,source:engine.source()};
+  return {block,rows:geo.rows,excluded,width,boundsLeft:geo.bounds.left,rowTop,rowHeight,count,internal,scale,each,preview:true,source:engine.source()};
  }
  function paint(event){
   if(!plan)return;
-  const {block,rows,scale,width,boundsLeft,rowTop,each,count,internal}=plan;
+  const {block,rows,scale,width,boundsLeft,rowTop,rowHeight,each,count,internal}=plan;
   const x=event.clientX-boundsLeft;
   // Keep thresholds stable with generous hysteresis so column swaps never flicker.
   let index=rows.filter(row=>x>row.left+row.width/2).length;
@@ -4003,7 +4055,9 @@ function wireImageRowInteractions(root,engine){
    const file=[...event.dataTransfer.items].find(i=>i.type.startsWith('image/'))?.getAsFile?.();
    if(file)externalPreviewURL=URL.createObjectURL(file);
   }
-  ghost(boundsLeft+spot.left,rowTop,spot.width,internal?.item.media);
+  showDropLine(boundsLeft+spot.left+(spot.width>20?spot.width/2-1:0),rowTop,2,rowHeight);
+  if(internal)ghostAtCursor(event,internal,spot.width);
+  else ghost(event.clientX-spot.width/2,event.clientY-Math.min(rowHeight/2,60),spot.width,null);
  }
  function over(event){
   if(engine.isReadOnly()||engine.model.ephemeral)return;
@@ -4017,8 +4071,9 @@ function wireImageRowInteractions(root,engine){
   let target=(internal||fileItems.length===1&&images)&&engine.imageWrapTarget(event.clientX,y,textPlan?.block,event.target);
   if(target&&drag?.suppressBlock===target){
    const sr=drag.suppressRect;
-   if(y<sr.top+8||y>sr.bottom-8)target=null;
-   else drag.suppressBlock=null;
+   const returned=drag.suppressDir==='down'?y<drag.suppressY-20:drag.suppressDir==='up'?y>drag.suppressY+20:(y>=sr.top+8&&y<=sr.bottom-8);
+   if(returned)drag.suppressBlock=null;
+   else target=null;
   }
   if(target){
    if(plan||overlay)clear();
@@ -4034,17 +4089,18 @@ function wireImageRowInteractions(root,engine){
     const ratio=drag?.item?.media?.querySelector('img');
     const shapeH=ratio?.naturalWidth&&ratio?.naturalHeight?Math.round(shapeW*(ratio.naturalHeight/ratio.naturalWidth)):Math.round(shapeW*.75);
     const grabX=drag?Math.min(shapeW,Math.max(0,(drag.grabOffset/Math.max(1,drag.width))*shapeW)):shapeW/2;
-    const grabY=drag?.grabY??Math.min(shapeH/2,40);
+    const grabY=drag?Math.min(shapeH,Math.max(0,(drag.grabY/Math.max(1,drag.height||shapeH))*shapeH)):shapeH/2;
     const at=original?drag.item.from:engine.imageWrapAnchor(target,event.clientX,Math.max(r.top+1,Math.min(r.bottom-1,y-grabY)));
     const maxY=Math.max(0,r.height-shapeH);
     dragBoundsCache={target,left:r.left+padL,top:r.top,W,height:r.height,line,shapeW,shapeH,maxY,grabX,grabY,at,original};
    }
    const b=dragBoundsCache;
    const rawX=Math.max(0,Math.min(Math.max(0,b.W-b.shapeW),event.clientX-b.left-b.grabX));
-   const rawY=Math.max(0,Math.min(b.maxY,y-b.top-b.grabY));
+   const unclampedY=y-b.top-b.grabY;
+   const rawY=Math.max(0,Math.min(b.maxY,unclampedY));
    const wrap=imageWrapAt(b.W,b.shapeW,rawX,event.shiftKey,same?textPlan.wrap.side:null,b.line,rawY);
    textPlan={block:target,wrap,at:b.at,source:engine.source(),x:event.clientX,y:event.clientY,anchorY:rawY,snap:event.shiftKey,sameBlockWrapped:b.original};
-   paintWrapPreview(target,wrap,b.at,drag,fileItems,event.shiftKey?imageWrapX(wrap,b.W):rawX,rawY);
+   paintWrapPreview(target,wrap,b.at,drag,fileItems,event.shiftKey?imageWrapX(wrap,b.W):rawX,rawY,unclampedY);
    event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect=internal?'move':'copy';return;
   }
   if(textPlan)clear();
@@ -4052,8 +4108,9 @@ function wireImageRowInteractions(root,engine){
    const boundary=engine.imageDropBoundary(event.clientX,event.clientY);
    if(boundary){
     if(plan||textPlan)clear();
-    const drag=imageRowDrag,width=Math.min(boundary.width,drag.width);
-    ghost(boundary.left+freeOffset(event,boundary,drag)*(boundary.width-width),boundary.top,width,drag.item.media);
+    const drag=imageRowDrag;
+    showDropLine(boundary.left,boundary.top,boundary.width,2);
+    ghostAtCursor(event,drag,Math.min(boundary.width,drag.width));
     event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';return;
    }
   }
@@ -4062,10 +4119,11 @@ function wireImageRowInteractions(root,engine){
   if(internal&&block&&imageBlockMembers(block).length===1&&block.contains(imageRowDrag.item.media)){
    const drag=imageRowDrag,b=block.getBoundingClientRect();
    if(plan)clear();
-   ghost(b.left+freeOffset(event,b,drag)*(b.width-drag.width),drag.item.media.getBoundingClientRect().top,drag.width,drag.item.media);
+   showDropLine(b.left+freeOffset(event,b,drag)*(b.width-drag.width),b.top,drag.width,2);
+   ghostAtCursor(event,drag);
    event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';return;
   }
-  if(!block||!root.contains(block)){clear();if(internal){event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';}return;}
+  if(!block||!root.contains(block)){clear();if(internal){ghostAtCursor(event,imageRowDrag);event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';}return;}
   if(plan?.block!==block||plan?.source!==engine.source()){clear();plan=makePlan(block,event);}
   if(plan){event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect=internal?'move':'copy';root.classList.add('image-row-dragging');paint(event);}
   else if(internal){event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='none';}
@@ -4078,10 +4136,18 @@ function wireImageRowInteractions(root,engine){
   if(textPlan&&(Math.abs(event.clientX-textPlan.x)>2||Math.abs(event.clientY-textPlan.y)>2||textPlan.snap!==event.shiftKey))over(event);
   if(externalPreviewURL){URL.revokeObjectURL(externalPreviewURL);externalPreviewURL=null;}
   if(textPlan){
-   const {block,wrap,source,at,sameBlockWrapped}=textPlan;
+   const {block,source,at,sameBlockWrapped}=textPlan;
+   let {wrap}=textPlan;
    const before=internal&&!sameBlockWrapped&&wrapPreview?.getBoundingClientRect?.();
    const ctrl=engine.twControllerOf?.(block);
-   if(ctrl&&!sameBlockWrapped)engine.stashTwAdopt?.(block,ctrl.snapshotNow());
+   if(ctrl&&!sameBlockWrapped){
+    const resolved=wrapPreview&&ctrl.shapeState(wrapPreview);
+    if(resolved&&resolved.W>0){
+     wrap=imageWrapAt(resolved.W,resolved.w,resolved.x,false,wrap.side,resolved.line,resolved.y);
+     wrap.width=textPlan.wrap.width;
+    }
+    engine.stashTwAdopt?.(block,ctrl.snapshotNow());
+   }
    clear(true);imageRowDrag=null;
    if(source!==engine.source()||!block.isConnected){engine.stashTwAdopt?.(null,null);return;}
    if(internal){
@@ -4162,43 +4228,52 @@ function wireImageRowInteractions(root,engine){
    pointer.active=true;
    root.classList.add('image-row-dragging');
    if(wrapFast){
-    const br=block.getBoundingClientRect();
-    activeWrapDrag={block,wrapper,ctrl,item,source,startX:x,startY:y,startShapeX:state.x,startShapeY:state.y,boundsTop:br.top,boundsBottom:br.bottom,W:state.W,shapeW:state.w,shapeH:state.h,line:state.line,maxY:state.maxY,x:state.x,y:state.y};
-    return;
+    const br=block.getBoundingClientRect(),wr=wrapper.getBoundingClientRect();
+    wrapper._twDragging=true;
+    activeWrapDrag={block,wrapper,ctrl,item,source,startX:x,startY:y,startShapeX:state.x,startShapeY:state.y,boundsTop:br.top,boundsBottom:br.bottom,wrapRect:wr,W:state.W,shapeW:state.w,shapeH:state.h,line:state.line,maxY:state.maxY,x:state.x,y:state.y};
+   }else{
+    imageRowDrag={engine,item,source,occurrence:String(item.from),width:rect.width,height:rect.height,
+     top:rect.top,grabOffset:Math.min(rect.width,Math.max(0,x-rect.left)),grabY:Math.min(rect.height,Math.max(0,y-rect.top))};
+    item.media.dataset.imageOccurrence=String(item.from);
    }
-   imageRowDrag={engine,item,source,occurrence:String(item.from),width:rect.width,height:rect.height,
-    top:rect.top,grabOffset:x-rect.left,grabY:Math.min(y-rect.top,rect.height/2)};
-   item.media.dataset.imageOccurrence=String(item.from);
   }
   if(activeWrapDrag){
    const d=activeWrapDrag;
    if(d.source!==engine.source()||!d.wrapper.isConnected){end();return;}
-   const textBottom=d.boundsTop+Math.max(d.shapeH,d.maxY+d.shapeH);
-   // Stay in zero-layout-read fast path while inside the paragraph's real text bounds.
-   if(event.clientY>=d.boundsTop-24&&event.clientY<=Math.max(d.boundsBottom,textBottom)+16){
-    const rawX=Math.max(0,Math.min(Math.max(0,d.W-d.shapeW),d.startShapeX+(event.clientX-d.startX)));
-    const rawY=Math.max(0,Math.min(d.maxY,d.startShapeY+(event.clientY-d.startY)));
+   const desiredX=d.startShapeX+(event.clientX-d.startX);
+   const desiredY=d.startShapeY+(event.clientY-d.startY);
+   const exitPad=24;
+   // Track 1:1 through paragraph and soft overhang so entry/exit never jumps.
+   if(desiredY>=-exitPad&&desiredY<=d.maxY+exitPad){
+    const rawX=Math.max(0,Math.min(Math.max(0,d.W-d.shapeW),desiredX));
+    const rawY=Math.max(0,Math.min(d.maxY,desiredY));
     d.x=event.shiftKey?imageWrapX(imageWrapAt(d.W,d.shapeW,rawX,true,null,d.line,rawY),d.W):rawX;
     d.y=rawY;
-    d.ctrl.moveShape(d.wrapper,d.x,d.y);
+    d.ctrl.moveShape(d.wrapper,d.x,d.y,false,null,desiredY);
     return;
    }
-   // Dragged clearly outside the paragraph: hand off gracefully without snapping image back.
-   const {item,rect,source,x,y}=pointer;
+   // Dragged past paragraph overhang: hand off to cursor ghost at the exact same pixel.
+   const {item,source,x,y}=pointer,wr=d.wrapRect||pointer.rect;
    activeWrapDrag=null;
+   delete d.wrapper._twDragging;delete d.wrapper._twVisualX;delete d.wrapper._twVisualY;
+   lockSourceHeight(d.block);
    d.ctrl.glideOutAndDestroy?.(d.wrapper);
    imageRowDrag={engine,item,source,occurrence:String(item.from),width:d.shapeW,height:d.shapeH,
-    top:rect.top,grabOffset:Math.min(d.shapeW,Math.max(0,x-rect.left)),grabY:Math.min(d.shapeH/2,Math.max(0,y-rect.top)),
-    suppressBlock:d.block,suppressRect:{top:d.boundsTop,bottom:d.boundsBottom}};
+    top:wr.top,grabOffset:Math.min(d.shapeW,Math.max(0,x-wr.left)),grabY:Math.min(d.shapeH,Math.max(0,y-wr.top)),
+    suppressBlock:d.block,suppressRect:{top:d.boundsTop,bottom:d.boundsBottom},suppressDir:desiredY<0?'up':'down',suppressY:event.clientY};
    item.media.dataset.imageOccurrence=String(item.from);
+   ghostAtCursor(event,imageRowDrag);
   }
   pointer.event=event;
   if(!frame)frame=requestAnimationFrame(updatePointer);
  }
  function pointerDropEvent(event){
-  const target=document.elementFromPoint(event.clientX,event.clientY);
+  const sr=surface.getBoundingClientRect();
+  const cx=Math.max(sr.left+2,Math.min(sr.right-2,event.clientX));
+  const cy=Math.max(sr.top+2,Math.min(sr.bottom-2,event.clientY));
+  const target=document.elementFromPoint(cx,cy);
   if(!target||!surface.contains(target))return null;
-  return {target,clientX:event.clientX,clientY:event.clientY,shiftKey:event.shiftKey,
+  return {target,clientX:cx,clientY:cy,shiftKey:event.shiftKey,
    dataTransfer:{items:[]},preventDefault(){},stopImmediatePropagation(){}};
  }
  function updatePointer(){
@@ -4208,10 +4283,10 @@ function wireImageRowInteractions(root,engine){
   if(!event||pointer.source!==engine.source()){clear();return;}
   if(scroller){
    const rect=scroller.getBoundingClientRect();
-   const speed=Math.min(0,event.clientY-rect.top-36)+Math.max(0,event.clientY-rect.bottom+36);
-   if(speed){
+   const speed=Math.min(0,pointer.event.clientY-rect.top-24)+Math.max(0,pointer.event.clientY-rect.bottom+24);
+   if(speed&&!textPlan){
     const before=scroller.scrollTop;
-    scroller.scrollTop+=speed*.32;
+    scroller.scrollTop+=speed*.2;
     if(before!==scroller.scrollTop)frame=requestAnimationFrame(updatePointer);
    }
   }
@@ -4239,9 +4314,13 @@ function wireImageRowInteractions(root,engine){
   if(frame)cancelAnimationFrame(frame);
   frame=0;
   bindWrapWindowListeners(false);
-  if(activeWrapDrag){const d=activeWrapDrag;activeWrapDrag=null;delete d.wrapper._twOverrideX;delete d.wrapper._twOverrideY;d.ctrl.refresh(false);}
+  if(activeWrapDrag){const d=activeWrapDrag;activeWrapDrag=null;delete d.wrapper._twOverrideX;delete d.wrapper._twOverrideY;delete d.wrapper._twVisualX;delete d.wrapper._twVisualY;delete d.wrapper._twDragging;d.ctrl.refresh(false);}
+  const prevDragBlock=imageRowDrag?.suppressBlock;
+  imageRowDrag=null;
   pointer=null;
-  clear();if(externalPreviewURL){URL.revokeObjectURL(externalPreviewURL);externalPreviewURL=null;}if(imageRowDrag?.engine===engine)imageRowDrag=null;}
+  clear(true);unlockSourceHeight();
+  if(prevDragBlock?.isConnected)engine.refreshTextWraparound?.(prevDragBlock);
+  if(externalPreviewURL){URL.revokeObjectURL(externalPreviewURL);externalPreviewURL=null;}}
  function leave(event){if(!surface.contains(event.relatedTarget)){clear();if(!imageRowDrag&&externalPreviewURL){URL.revokeObjectURL(externalPreviewURL);externalPreviewURL=null;}}}
  function escape(event){if(event.key==='Escape')end();}
  function equal(event){const button=event.target.closest('[data-equal-images]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();clear();engine.equalImages(button.closest('[data-md-block]'));}
@@ -6784,31 +6863,32 @@ function growMarkdownTable(block, axis) {
   }
   syncTextWraparound(root.children);
  }
- function previewTextWrap(block,shapeEl,wrap,targetX,targetY){
+ function previewTextWrap(block,shapeEl,wrap,targetX,targetY,visualY=null){
   const same=twPreviewState?.block===block&&twPreviewState.el===shapeEl;
   const x=targetX??imageWrapX(wrap,block.clientWidth||700);
   const y=targetY??Math.max(0,wrap.y||0);
   if(same){
    twPreviewState.wrap=wrap;
    const ctrl=twControllers.get(block);
-   if(ctrl){ctrl.moveShape(shapeEl,x,y);return;}
+   if(ctrl){ctrl.moveShape(shapeEl,x,y,false,null,visualY);return;}
   }
   if(twPreviewState&&twPreviewState.block!==block){
    const prev=twPreviewState.block;twPreviewState=null;
-   if(prev.isConnected){for(const el of prev.querySelectorAll(':scope > .md-image-inline[data-text-wrap], :scope > .image-wrap-preview')){delete el._twOverrideX;delete el._twOverrideY;}syncTextWraparound([prev]);}
+   if(prev.isConnected){for(const el of prev.querySelectorAll(':scope > .md-image-inline[data-text-wrap], :scope > .image-wrap-preview')){delete el._twOverrideX;delete el._twOverrideY;delete el._twVisualX;delete el._twVisualY;delete el._twDragging;}syncTextWraparound([prev]);}
   }
   if(twActiveEditBlock===block)twActiveEditBlock=null;
   twPreviewState={block,el:shapeEl,wrap};
   shapeEl._twOverrideX=x;shapeEl._twOverrideY=y;
+  if(visualY!=null)shapeEl._twVisualY=visualY;else delete shapeEl._twVisualY;
   const ctrl=twEnsureController(block,true);
-  if(ctrl)ctrl.moveShape(shapeEl,x,y);
+  if(ctrl)ctrl.moveShape(shapeEl,x,y,false,null,visualY);
  }
  function endWrapPreview(immediate=false){
   if(!twPreviewState)return;
   const {block,el}=twPreviewState;twPreviewState=null;
-  if(el){delete el._twOverrideX;delete el._twOverrideY;}
+  if(el){delete el._twOverrideX;delete el._twOverrideY;delete el._twVisualX;delete el._twVisualY;delete el._twDragging;}
   if(block?.isConnected){
-   for(const s of block.querySelectorAll(':scope > .md-image-inline[data-text-wrap]')){delete s._twOverrideX;delete s._twOverrideY;}
+   for(const s of block.querySelectorAll(':scope > .md-image-inline[data-text-wrap]')){delete s._twOverrideX;delete s._twOverrideY;delete s._twVisualX;delete s._twVisualY;delete s._twDragging;}
    const hasCommitted=!!block.querySelector(':scope > .md-image-inline[data-text-wrap]:not(.image-wrap-source-hidden)');
    if(!immediate&&!hasCommitted){
     const ctrl=twControllers.get(block);
