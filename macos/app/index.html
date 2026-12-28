@@ -3278,13 +3278,11 @@ function scheduleHeadingLinkSync(model){
 function renameLinkedNote(n,title){if(title===n.title)return;const refs=captureWikiReferences();n.title=title;n.updated=Date.now();maintainWikiReferences(refs);updateTitles(n);changed(n);}
 function sourceMediaHTML(ref,alt='',title='',n=sourceRenderNote){
  const id=ref.match(/^(?:cnvx|asset):([\w-]+)$/i)?.[1];if(!id||!workspace().assets[id])return '<img src="'+esc(ref)+'" alt="'+esc(alt)+'" title="'+esc(title)+'">';
- const width=Math.max(100,+n?.imageWidths?.[ref]||650),align=n?.imageAlignments?.[ref]||'left',pdf=n?.pdfEmbeds?.[ref]||{};
+ const width=Math.max(100,+n?.imageWidths?.[ref]||650),pdf=n?.pdfEmbeds?.[ref]||{};
+ let align=n?.imageAlignments?.[ref]||'left';
+ if(/^offset:/.test(align)){const ratio=Number(align.slice(7));align=Number.isFinite(ratio)?(ratio<1/3?'left':ratio>2/3?'right':'center'):'left';}
  let html=mediaHTML(id,width,n?.imageCaptions?.[ref]||'').replace('data-align="left"','data-align="'+esc(align)+'"').replace('data-kind=', (imageRadiusValue(n?.imageBorderRadii?.[ref]||0)?' data-image-radius="'+imageRadiusValue(n?.imageBorderRadii?.[ref]||0)+'"':'')+' data-image-ref="'+esc(ref)+'" data-image-alt="'+esc(alt)+'" data-page="'+(+pdf.page||1)+'" data-zoom="'+(+pdf.zoom||1)+'" data-scroll="'+(pdf.continuous?'continuous':'single')+'" data-rotation="'+pdfRotation(pdf.rotation)+'" data-kind=');
  const wrap=n?.imageWraps?.[ref];
- if(/^offset:/.test(align)){
-  const ratio=Number(align.slice(7));
-  if(ratio>=0&&ratio<=1)html=html.replace('style="','style="--image-offset:'+ratio*100+'%;');
- }
  if(workspace().assets[id].mime?.startsWith('image/')&&validImageTextWrap(wrap))html=html.replace('data-kind=',`data-wrap-side="${wrap.side}" data-wrap-width="${wrap.width}" data-wrap-offset="${wrap.offset}"${wrap.y>0?` data-wrap-y="${wrap.y}"`:''} data-kind=`).replace('style="',`style="${imageTextWrapStyle(wrap)};`);
  return html;
 }
@@ -4008,17 +4006,40 @@ function wireImageRowInteractions(root,engine){
   if(overlay.style.width!==wPx)overlay.style.width=wPx;
   overlay.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
  }
- function ghostAtCursor(event,drag,width=drag?.width){
+ function docDragBounds(){
+  const r=root.getBoundingClientRect();
+  let top=r.top,bottom=r.top,seen=false;
+  for(const el of root.children){
+   if(el.classList?.contains('section-hidden'))continue;
+   const er=el.getBoundingClientRect();
+   if(er.bottom>er.top){if(!seen){top=er.top;seen=true;}bottom=Math.max(bottom,er.bottom);}
+  }
+  return {left:r.left,right:r.right,top:top-12,bottom:Math.max(top,bottom)+12};
+ }
+ function ghostAtCursor(event,drag,width=drag?.width,clampBounds=null){
   if(!drag)return;
   const w=Math.max(40,width||drag.width||200);
+  const h=drag.height?Math.round((drag.height/Math.max(1,drag.width))*w):Math.round(w*.65);
   const gx=Math.min(w,Math.max(0,(drag.grabOffset/Math.max(1,drag.width))*w));
-  const gy=drag.grabY??Math.min((drag.height||w*.65)/2,60);
-  ghost(event.clientX-gx,event.clientY-gy,w,drag.item?.media);
+  const gy=drag.grabY??Math.min(h/2,60);
+  let x=event.clientX-gx,y=event.clientY-gy;
+  if(clampBounds){
+   x=Math.max(clampBounds.left,Math.min(Math.max(clampBounds.left,clampBounds.right-w),x));
+   y=Math.max(clampBounds.top,Math.min(Math.max(clampBounds.top,clampBounds.bottom-h),y));
+  }
+  ghost(x,y,w,drag.item?.media);
  }
- function freeOffset(event,bounds,drag){
-  const space=Math.max(0,bounds.width-drag.width);
-  const left=Math.max(0,Math.min(space,event.clientX-bounds.left-drag.grabOffset));
-  return space?left/space:0;
+ function snapAlign(event,bounds,drag){
+  const w=Math.min(bounds.width,drag?.width||0);
+  const gx=drag?.grabOffset??w/2;
+  const center=(event.clientX-bounds.left-gx+w/2)/Math.max(1,bounds.width);
+  return center<1/3?'left':center>2/3?'right':'center';
+ }
+ function alignLineX(bounds,width,align){
+  const w=Math.min(bounds.width,width);
+  if(align==='right')return bounds.left+bounds.width-w;
+  if(align==='center')return bounds.left+(bounds.width-w)/2;
+  return bounds.left;
  }
  const clear=(immediate=false)=>{
   hideDropLine(immediate);
@@ -4132,22 +4153,22 @@ function wireImageRowInteractions(root,engine){
    const boundary=engine.imageDropBoundary(event.clientX,event.clientY);
    if(boundary){
     if(plan||textPlan)clear();
-    const drag=imageRowDrag;
-    showDropLine(boundary.left,boundary.top,boundary.width,2);
-    ghostAtCursor(event,drag,Math.min(boundary.width,drag.width));
+    const drag=imageRowDrag,align=snapAlign(event,boundary,drag),w=Math.min(boundary.width,drag.width);
+    showDropLine(alignLineX(boundary,w,align),boundary.top,w,2);
+    ghostAtCursor(event,drag,w,docDragBounds());
     event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';return;
    }
   }
   let block=event.target.closest('[data-md-block]');
   if(!block||!imageBlockMembers(block).length){block=[...root.children].find(el=>{if(!imageBlockMembers(el).length)return false;const r=el.getBoundingClientRect();return event.clientY>=r.top-14&&event.clientY<=r.bottom+14;});}
   if(internal&&block&&imageBlockMembers(block).length===1&&block.contains(imageRowDrag.item.media)){
-   const drag=imageRowDrag,b=block.getBoundingClientRect();
+   const drag=imageRowDrag,b=block.getBoundingClientRect(),align=snapAlign(event,b,drag),w=Math.min(b.width,drag.width);
    if(plan)clear();
-   showDropLine(b.left+freeOffset(event,b,drag)*(b.width-drag.width),b.top,drag.width,2);
-   ghostAtCursor(event,drag);
+   showDropLine(alignLineX(b,w,align),b.top,w,2);
+   ghostAtCursor(event,drag,w,docDragBounds());
    event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';return;
   }
-  if(!block||!root.contains(block)){clear();if(internal){ghostAtCursor(event,imageRowDrag);event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';}return;}
+  if(!block||!root.contains(block)){clear();if(internal){ghostAtCursor(event,imageRowDrag,imageRowDrag.width,docDragBounds());event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';}return;}
   if(plan?.block!==block||plan?.source!==engine.source()){clear();plan=makePlan(block,event);}
   if(plan){event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect=internal?'move':'copy';root.classList.add('image-row-dragging');paint(event);}
   else if(internal){event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='none';}
@@ -4185,11 +4206,11 @@ function wireImageRowInteractions(root,engine){
   }
   if(internal){
    const boundary=engine.imageDropBoundary(event.clientX,event.clientY);
-   if(boundary){clear();imageRowDrag=null;engine.separateImage(internal,{from:boundary.from,to:boundary.from},null,freeOffset(event,boundary,internal));return;}
+   if(boundary){const align=snapAlign(event,boundary,internal);clear();imageRowDrag=null;engine.separateImage(internal,{from:boundary.from,to:boundary.from},align);return;}
   }
   if(internal&&!plan&&internal.item.block?.isConnected&&imageBlockMembers(internal.item.block).length===1){
-   const block=internal.item.block,offset=freeOffset(event,block.getBoundingClientRect(),internal);
-   clear();imageRowDrag=null;engine.positionImage(internal,offset);return;
+   const block=internal.item.block,align=snapAlign(event,block.getBoundingClientRect(),internal);
+   clear();imageRowDrag=null;engine.positionImage(internal,align);return;
   }
   if(plan){paint(event);}
   const current=plan,slot=activeSpot>=0?current?.spots[activeSpot]:null;
@@ -7764,16 +7785,19 @@ function growMarkdownTable(block, axis) {
   }
   return {...boundary(blocks.at(-1),true),from:editorSource.length};
  }
- function positionImage(drag,offset){
+ function positionImage(drag,align){
   if(disposed||drag.source!==editorSource)return;
-  commitImageEdit([],()=>{model.imageAlignments??={};model.imageAlignments[drag.item.ref]='offset:'+offset;});
+  const next=['left','center','right'].includes(align)?align:'left';
+  if((model.imageAlignments?.[drag.item.ref]||'left')===next)return;
+  commitImageEdit([],()=>{model.imageAlignments??={};model.imageAlignments[drag.item.ref]=next;});
  }
- function separateImage(drag,selection,alignment=null,offset=0){
+ function separateImage(drag,selection,alignment=null){
   const item=drag.item;if(disposed||drag.source!==editorSource)return;
   if(!alignment&&selection.from>item.blockStart&&selection.from<item.blockEnd)return;
-  const at=alignment?item.blockEnd:selection.from,before=captureImageRects(root);
+  const nextAlign=['left','center','right'].includes(alignment)?alignment:'left';
+  const at=Number.isInteger(selection?.from)?selection.from:item.blockEnd,before=captureImageRects(root);
   commitImageEdit([{from:item.from,to:item.to,text:''},{from:at,to:at,text:'\n\n'+item.raw+'\n\n'}],()=>{
-   preserveRemainingImages(item);model.imageWidths??={};model.imageAlignments??={};model.imageWidths[item.ref]=Math.round(drag.width);model.imageAlignments[item.ref]=alignment||(offset?'offset:'+offset:'left');if(model.imageWraps)delete model.imageWraps[item.ref];
+   preserveRemainingImages(item);model.imageWidths??={};model.imageAlignments??={};model.imageWidths[item.ref]=Math.round(drag.width);model.imageAlignments[item.ref]=nextAlign;if(model.imageWraps)delete model.imageWraps[item.ref];
   },Math.max(0,at-(at>item.to?item.raw.length:0))+2);
   animateImageReflow(root,before);
  }
