@@ -553,6 +553,13 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .calendar-pane>.pane-top{display:none}.calendar-pane>.tabs>.show-sidebar{order:-1}
 .calendar-shell{display:flex;flex-direction:column;flex:1;min-height:0;container-type:inline-size}
 .cal-toolbar{display:flex;align-items:center;gap:16px;padding:12px 20px;min-height:58px;border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow:hidden}.cal-navigation{display:flex;align-items:center;gap:4px;flex:none}.cal-navigation>button:not(.icon){font-size:12px;color:var(--muted)}.cal-period{font-size:15px;line-height:1.5;font-weight:500;flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal-modes{display:flex;gap:2px;flex:none;flex-wrap:nowrap}.cal-modes button{font-size:12px;color:var(--muted);padding:8px 8px}.cal-modes [aria-pressed=true]{color:var(--text);background:var(--select)}
+.cal-zoom-preview,.cal-zoom-dates{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.cal-zoom-preview.cal-body{z-index:10;overflow:auto}
+.cal-zoom-dates{z-index:11;font-size:12px}
+.cal-zoom-shared>span{visibility:hidden}
+.cal-zoom-marker{position:absolute;top:0;left:0;width:24px;text-align:center;will-change:transform}
+.cal-zoom-marker>span:first-child{display:grid;place-items:center;width:24px;height:24px;margin:0}
+.cal-zoom-marker .cal-dot{margin:2px auto 0;width:4px;height:4px}
 .cal-body{flex:1;min-height:0;overflow:auto}.cal-body[data-cal-view=month],.cal-body[data-cal-view=year]{overscroll-behavior:contain}.cal-month{height:100%;min-height:390px;display:flex;flex-direction:column}.cal-year-grid+.cal-year-grid{border-top:1px solid var(--line)}.cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}.cal-weekdays span{padding:8px 12px;color:var(--faint);font-size:12px;text-align:right}.cal-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(var(--month-weeks),minmax(50px,1fr));flex:1;min-height:0}
 .cal-month-day{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:12px;padding:12px;border-radius:0;min-width:0;font-size:12px}.cal-month-grid>*{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.cal-month-grid>:nth-child(7n){border-right:0}.cal-month-day:hover{background:var(--panel)}.cal-today>span:first-child{color:var(--bg);background:var(--text);border-radius:50%;width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;margin:-4px -5px -1px 0}.cal-dot{display:block;width:5px;height:5px;border-radius:50%;background:var(--muted);flex-shrink:0;margin-right:4px}
 .cal-year-grid{display:grid;grid-auto-rows:216px;grid-template-columns:repeat(3,minmax(160px,1fr));gap:24px 36px;padding:24px 32px 32px;max-width:1200px;margin:0 auto}.cal-mini-title{display:block;font-size:12px;font-weight:600;padding:0 0 8px;color:var(--text)}.cal-mini-weekdays,.cal-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.cal-mini-weekdays{font-size:12px;color:var(--faint);margin-bottom:4px}.cal-mini-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:12px;min-width:0;height:25px;padding:2px 0 0;gap:2px;position:relative}.cal-mini-day .cal-dot{width:3px;height:3px;margin:0}.cal-mini-day.cal-today>span:first-child{width:17px;height:17px;margin:0}
@@ -25280,10 +25287,10 @@ function calendarTimelineScale(hours,tasks,collapse,dayStart=null,foldHeight=22,
  }
  return {top,minute,folded,height:y};
 }
-function mountCalendarTimeline(w,state,body,paneEl,openDay){
- const start=state.mode==='week'?calendarWeekStart(state.date):calendarDate(state.date),keys=[];
- for(let i=0;i<(state.mode==='week'?7:1);i++){keys.push(calendarKey(start));start.setDate(start.getDate()+1);}
- const hours=workingHours(),dayStart=hours.start>0?hours.start:null,displayStart=state.showEarlyHours?null:dayStart,collapse=state.mode==='week'&&!state.showEarlyHours;
+function mountCalendarTimeline(w,state,body,paneEl,openDay,mode=state.mode,dateKey=state.date){
+ const start=mode==='week'?calendarWeekStart(dateKey):calendarDate(dateKey),keys=[];
+ for(let i=0;i<(mode==='week'?7:1);i++){keys.push(calendarKey(start));start.setDate(start.getDate()+1);}
+ const hours=workingHours(),dayStart=hours.start>0?hours.start:null,displayStart=state.showEarlyHours?null:dayStart,collapse=mode==='week'&&!state.showEarlyHours;
  const tasksByDay=new Map(keys.map(key=>[key,calendarTimeTasks(key,w)]));
  const week=keys.length===7;
  const getScale=()=>{
@@ -25347,7 +25354,7 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay){
  }
  const editBlock=(key,task=null,at=null)=>calendarTaskEditor(w,key,task,task?{focusTime:true}:{creationStart:at});
  add.onclick=()=>editBlock(state.date);
- if(week)add.title='Add task for '+calendarDate(state.date).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ if(week)add.title='Add task for '+calendarDate(dateKey).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  function drawHeader(key,index){
   const heading=calElement('div','cal-time-heading'+(key===calendarKey()?' today':'')),dateButton=calButton(calendarDate(key).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),()=>{if(openDay)openDay(key);else{state.mode='day';state.date=key;refreshCalendarViews(w,key);}},'cal-week-open-day');dateButton.title=state.split?'Select day':'Open day';if(key===calendarKey())dateButton.setAttribute('aria-current','date');heading.append(dateButton);appendCalendarCapacity(heading,w,key);
   const capacity=$('.cal-capacity',heading);
@@ -27094,6 +27101,217 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
  refresh();if(typeof ResizeObserver==='function'){let width=day.clientWidth;const observer=new ResizeObserver(()=>{if(width===day.clientWidth)return;width=day.clientWidth;fitBatch([...entries.values()].map(entry=>entry.input));});observer.observe(day);refresh.cleanup=()=>observer.disconnect();}return refresh;
 }
 
+// Semantic zoom, adapted from batuhankarasakal/Skills (skills/semantic-zoom).
+// Pick once, before any transform. Include partial periods and gaps between dates.
+function calendarZoomKey(body,x,y){
+ function nearest(nodes,horizontal=false){
+  let best=null,distance=Infinity;
+  for(const node of nodes){
+   const r=node.getBoundingClientRect();
+   const d=Math.max(0,r.left-x,x-r.right)**2+(horizontal?0:Math.max(0,r.top-y,y-r.bottom)**2);
+   if(d<distance){best=node;distance=d;}
+   if(!d)break;
+  }
+  return best;
+ }
+ if(body.dataset.calView==='week')return nearest(body.querySelectorAll('.cal-time-column'),true)?.dataset.timeDate;
+ const period=nearest(body.querySelectorAll('.cal-scroll-period'));
+ if(!period)return;
+ const grid=body.dataset.calView==='year'?nearest(period.children):period;
+ return nearest(grid.querySelectorAll('[data-cal-date]'))?.dataset.calDate;
+}
+
+// Match the actual date positions instead of stretching text between unlike grids.
+// All geometry is read once. Only compositor transforms and opacity change on a frame.
+function calendarZoomLayers(view,preview,key,inward){
+ const source=view.body,outer=inward?source:preview,inner=inward?preview:source;
+ const week=inner.dataset.calView==='week',bounds=source.getBoundingClientRect();
+ const overlay=calElement('div','cal-zoom-dates');overlay.inert=true;
+ overlay.style.top=source.offsetTop+'px';
+ const center=el=>{
+  const r=el.getBoundingClientRect();
+  return {x:r.left+r.width/2-bounds.left,y:r.top+r.height/2-bounds.top};
+ };
+ const pairs=[];
+ const month=key.slice(0,7);
+ const targets=week?inner.querySelectorAll('.cal-week-open-day'):inner.querySelectorAll('.cal-month-day[data-cal-date^="'+month+'"]');
+ const start=week?calendarWeekStart(key):null;
+ for(const target of targets){
+  const date=week?calendarKey(start):target.dataset.calDate;
+  if(week)start.setDate(start.getDate()+1);
+  if(date.slice(0,7)!==month)continue;
+  const cell=outer.querySelector('[data-cal-date="'+date+'"]');
+  if(!cell)continue;
+  const from=center(cell.firstElementChild),to=center(week?target:target.firstElementChild);
+  const marker=calElement('div','cal-zoom-marker'+(cell.classList.contains('cal-today')?' cal-today':''));
+  const muted=cell.classList.contains('weekend')&&!cell.classList.contains('cal-today');
+  marker.append(cell.firstElementChild.cloneNode(true),cell.lastElementChild.cloneNode(true));
+  overlay.append(marker);
+  pairs.push({cell,target,from,to,marker,date,muted});
+ }
+ const anchor=pairs.find(pair=>pair.date===key)||pairs[0];
+ if(!anchor)return null;
+ for(const {cell,target} of pairs){
+  cell.classList.add('cal-zoom-shared');
+  if(!week)target.classList.add('cal-zoom-shared');
+ }
+ view.el.append(overlay);
+ const {from,to}=anchor;
+ for(const [layer,point] of [[outer,from],[inner,to]]){
+  layer.style.transformOrigin=point.x+'px '+point.y+'px';
+  layer.style.willChange='transform, opacity';
+ }
+ const smooth=t=>(t=Math.max(0,Math.min(1,t)),t*t*(3-2*t));
+ const translate=(x,y)=>'translate3d('+x+'px,'+y+'px,0)';
+ const nodes=[outer,inner,overlay,...pairs.map(pair=>pair.marker)];
+ function pose(progress){
+  const p=inward?progress:1-progress;
+  const spread=week?p:(3**p-1)/2;
+  const travel=smooth(p),dx=(to.x-from.x)*travel,dy=(to.y-from.y)*travel;
+  const grow=1+spread*(week ? .3 : 1.6),shrink=1-(1-spread)*(week ? .18 : .48);
+  return [
+   {opacity:1-smooth(p/.44),transform:translate(dx,dy)+' scale('+grow+')'},
+   {opacity:smooth((p-.38)/.28),transform:translate(dx+from.x-to.x,dy+from.y-to.y)+' scale('+shrink+')'},
+   {opacity:week?1-smooth((p-.38)/.19):1},
+   ...pairs.map(({muted,from:a,to:b})=>{
+    const x=a.x+dx+(b.x-a.x-to.x+from.x)*spread;
+    const y=a.y+dy+(b.y-a.y-to.y+from.y)*spread;
+    const opacity=muted?1-.36*(week?1:p):1;
+    return {transform:translate(x-12,y-12),opacity};
+   })
+  ];
+ }
+ let animations=[];
+ function stop(){for(const animation of animations)animation.cancel();animations=[];}
+ return {
+  draw(progress){pose(progress).forEach((style,i)=>Object.assign(nodes[i].style,style));},
+  // Once released, WebKit can finish on the compositor even when the page's
+  // animation callbacks are throttled (e.g. Low Power Mode).
+  settle(start,end,done){
+   const samples=Array.from({length:17},(_,i)=>pose(start+(end-start)*i/16));
+   const options={duration:420,easing:'cubic-bezier(.333333,1,.666667,1)',fill:'forwards'};
+   animations=nodes.map((node,i)=>node.animate(samples.map(sample=>sample[i]),options));
+   const lead=animations[0];
+   lead.onfinish=()=>{if(animations[0]===lead)done();};
+   return ()=>{
+    const t=lead.effect.getComputedTiming().progress??0;
+    stop();
+    return start+(end-start)*t;
+   };
+  },
+  clear(){
+   stop();
+   overlay.remove();
+   for(const {cell,target} of pairs){cell.classList.remove('cal-zoom-shared');target.classList.remove('cal-zoom-shared');}
+   for(const layer of [outer,inner]){
+    layer.style.transform=layer.style.transformOrigin=layer.style.opacity=layer.style.willChange='';
+   }
+  }
+ };
+}
+
+function installCalendarZoom(view,prepare,arrive){
+ const levels=['year','month','week'],root=view.el,step=Math.log(2.4);
+ let active=null,frame=0,timer=0,native=null,scale=1;
+ const cancel=()=>{
+  cancelAnimationFrame(frame);clearTimeout(timer);frame=timer=0;
+  active?.layers?.clear();active?.preview?.cleanup?.();active?.preview?.body.remove();
+  active=null;native=null;
+ };
+ function finish(commit){
+  const {key,mode,preview,keyboard,layers}=active;
+  layers?.clear();active=null;
+  if(commit)arrive(mode,key,preview,keyboard);
+  else{preview?.cleanup?.();preview?.body.remove();}
+ }
+ function tick(now){
+  frame=0;
+  const a=active;
+  if(!a)return;
+  const dt=Math.max(1,now-a.lastFrame);
+  a.lastFrame=now;
+  a.shown+=(a.value-a.shown)*(1-Math.exp(-dt/22));
+  if(Math.abs(a.value-a.shown)<.0005)a.shown=a.value;
+  a.layers.draw(a.shown);
+  if(a.shown!==a.value)frame=requestAnimationFrame(tick);
+ }
+ function settle(){
+  clearTimeout(timer);timer=0;
+  const a=active;if(!a||a.resume)return;
+  cancelAnimationFrame(frame);frame=0;
+  const speed=(a.wheel||performance.now()-a.lastMove<85)?a.speed:0;
+  const commit=a.keyboard||a.value>=.34||(a.value>=.1&&a.value+speed*.12>=.34);
+  if(!a.layers||Math.abs(Number(commit)-a.shown)<.0005){finish(commit);return;}
+  a.resume=a.layers.settle(a.shown,Number(commit),()=>finish(commit));
+ }
+ function move(delta,event,keyboard=false){
+  if(!Number.isFinite(delta)||!delta)return;
+  const now=performance.now();
+  if(active?.resume){
+   active.value=active.shown=active.resume();active.resume=null;active.speed=0;active.keyboard=false;
+   active.layers.draw(active.shown);active.lastFrame=now;
+  }
+  if(active&&active.value===0&&delta*active.direction<0&&active.shown<.01)finish(false);
+  if(!active){
+   const direction=Math.sign(delta),base=levels.indexOf(view.state.mode),mode=levels[base+direction];
+   if(base<0||!mode)return;
+   const rect=view.body.getBoundingClientRect();
+   const point=keyboard?event.target.getBoundingClientRect():null;
+   const x=point?point.left+point.width/2:event.clientX;
+   const y=point?point.top+point.height/2:event.clientY;
+   const key=calendarZoomKey(view.body,x>=rect.left&&x<=rect.right?x:rect.left+rect.width/2,
+    y>=rect.top&&y<=rect.bottom?y:rect.top+rect.height/2);
+   if(!validCalendarKey(key))return;
+   const preview=workspaceMotion.matches?prepare(mode,key):null;
+   const layers=preview&&calendarZoomLayers(view,preview.body,key,direction>0);
+   active={mode,key,direction,keyboard,preview,layers,value:0,shown:0,speed:0,lastMove:now,lastFrame:now};
+   layers?.draw(0);
+  }
+  const a=active;
+  a.wheel=event.type==='wheel';
+  const value=Math.max(0,Math.min(1,a.value+delta*a.direction));
+  const elapsed=now-a.lastMove;
+  a.speed=elapsed>0&&elapsed<85 ? .6*a.speed+.4*(value-a.value)*1000/Math.max(8,elapsed) : 0;
+  a.value=value;a.lastMove=now;
+  if(a.layers&&!frame)frame=requestAnimationFrame(tick);
+ }
+ const eligible=e=>view.state.mode!=='day'&&!root.hidden&&(active||view.body.contains(e.target));
+ const options={passive:false};
+ root.addEventListener('wheel',e=>{
+  if(!eligible(e))return;
+  if(!(e.ctrlKey||e.metaKey)){if(active&&!native)cancel();return;}
+  if(!e.deltaY)return;
+  e.preventDefault();
+  if(native)return;
+  const unit=e.deltaMode===1?16:e.deltaMode===2?view.body.clientHeight:1;
+  move(-e.deltaY*unit*.012,e);
+  clearTimeout(timer);timer=setTimeout(settle,120);
+ },options);
+ // macOS WebKit exposes cumulative magnification separately from wheel events.
+ root.addEventListener('gesturestart',e=>{
+  if(!eligible(e))return;
+  e.preventDefault();native=e;scale=e.scale||1;clearTimeout(timer);
+ },options);
+ root.addEventListener('gesturechange',e=>{
+  if(!native||!(e.scale>0))return;
+  e.preventDefault();move(Math.log(e.scale/scale)/step,native);scale=e.scale;
+ },options);
+ root.addEventListener('gestureend',e=>{
+  if(!native)return;
+  e.preventDefault();native=null;settle();
+ },options);
+ root.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&active){e.preventDefault();cancel();return;}
+  if(!eligible(e)||e.metaKey||e.ctrlKey||e.altKey||e.repeat||!['+','=','-'].includes(e.key)||isEditableTarget(e.target))return;
+  e.preventDefault();cancel();move(e.key==='-'?-1:1,e,true);settle();
+ });
+ root.addEventListener('pointerdown',cancel,true);
+ window.addEventListener('blur',cancel);
+ window.addEventListener('resize',cancel);
+ view.cancelZoom=cancel;
+ return ()=>{cancel();window.removeEventListener('blur',cancel);window.removeEventListener('resize',cancel);};
+}
+
 function mountCalendar(paneEl){
  const w=workspace(),state=calendarState(w),shell=calElement('section','calendar-shell');shell.setAttribute('aria-label','Calendar');paneEl.classList.add('calendar-pane');
  const sidebar=calButton('',null,'icon show-sidebar');sidebar.dataset.action='sidebar';sidebar.setAttribute('aria-label','Toggle sidebar');sidebar.innerHTML=icon('sidebar');$('.tabs',paneEl).prepend(sidebar);
@@ -27241,24 +27459,25 @@ function mountCalendar(paneEl){
   button.setAttribute('aria-label',aria+(count?', '+count+' task'+(count===1?'':'s'):''));
   button.lastElementChild.hidden=!count;
  }
- function dateButton(v,key,mini=false){
+ function dateButton(v,key,mini=false,dates=v.dates){
   const date=calendarDate(key);
   const button=calButton('',()=>selectCalendarDate(v,key),mini?'cal-mini-day':'cal-month-day');
   button.dataset.calDate=key;
   button.classList.toggle('weekend',[0,6].includes(date.getDay()));
   const dot=calElement('span','cal-dot');dot.setAttribute('aria-hidden','true');
   button.append(calElement('span','',String(date.getDate())),dot);
-  v.dates.set(key,button);
+  dates.set(key,button);
   updateDate(button,key,date,v.today);
   return button;
  }
  function dayLabels(root,mini=false){const row=calElement('div',mini?'cal-mini-weekdays':'cal-weekdays');for(const name of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])row.append(calElement('span','',mini?name[0]:name));root.append(row);}
  // Keep the scroll range stable, but only build day buttons around the viewport.
- function fillPeriod(v,panel){
-  if(v.rendered.has(panel))return;
+ function fillPeriod(v,panel,windowView=v,onlyMonth=null){
+  if(windowView.rendered.has(panel))return;
   const first=calendarDate(panel.dataset.calPeriod),year=first.getFullYear();
-  if(v.state.mode==='year'){
+  if(panel.classList.contains('cal-year-grid')){
    for(let month=0;month<12;month++){
+    if((onlyMonth!==null&&month!==onlyMonth)||panel.children[month].childElementCount)continue;
     const start=new Date(year,month,1,12),tile=panel.children[month],days=calElement('div','cal-mini-grid');
     tile.append(calButton(monthNames[month],()=>{
      if(state.split){state.split.focus=v.side;v.state.mode='month';syncSplitFocus();}
@@ -27268,7 +27487,7 @@ function mountCalendar(paneEl){
     dayLabels(tile,true);
     for(let i=0;i<start.getDay();i++)days.append(calElement('span'));
     const count=new Date(year,month+1,0).getDate();
-    for(let day=1;day<=count;day++)days.append(dateButton(v,calendarKey(new Date(year,month,day,12)),true));
+    for(let day=1;day<=count;day++)days.append(dateButton(v,calendarKey(new Date(year,month,day,12)),true,windowView.dates));
     tile.append(days);
    }
   }else{
@@ -27278,7 +27497,7 @@ function mountCalendar(paneEl){
    dayLabels(panel);
    for(let cell=0;cell<weeks*7;cell++){
     const day=cell-leading+1;
-    if(day>=1&&day<=count)grid.append(dateButton(v,calendarKey(new Date(year,month,day,12))));
+    if(day>=1&&day<=count)grid.append(dateButton(v,calendarKey(new Date(year,month,day,12)),false,windowView.dates));
     else{
      const blank=calElement('span','cal-month-blank');
      blank.classList.toggle('weekend',cell%7===0||cell%7===6);
@@ -27288,7 +27507,7 @@ function mountCalendar(paneEl){
    }
    panel.append(grid);
   }
-  v.rendered.add(panel);
+  if(onlyMonth===null)windowView.rendered.add(panel);
  }
  function updatePeriodWindow(v){
   const {body,periods,rendered}=v;
@@ -27310,8 +27529,8 @@ function mountCalendar(paneEl){
   }
   for(const panel of keep)fillPeriod(v,panel);
  }
- function mountPeriods(v,centerKey){
-  const center=calendarDate(centerKey),yearly=v.state.mode==='year';
+ function mountPeriods(v,centerKey,mode=v.state.mode){
+  const center=calendarDate(centerKey),yearly=mode==='year';
   const index=yearly?center.getFullYear():center.getFullYear()*12+center.getMonth();
   const radius=yearly?10:24,first=yearly?1000:12000,last=yearly?9999:119999;
   const fragment=document.createDocumentFragment();
@@ -27326,7 +27545,7 @@ function mountCalendar(paneEl){
    v.periods.push(panel);fragment.append(panel);
   }
   v.body.append(fragment);
-  return v.periods.find(panel=>periodKeyFor(v.state.mode,panel.dataset.calPeriod)===periodKeyFor(v.state.mode,centerKey));
+  return v.periods.find(panel=>periodKeyFor(mode,panel.dataset.calPeriod)===periodKeyFor(mode,centerKey));
  }
  function periodKeyFor(mode,key){return mode==='day'?key:mode==='week'?calendarKey(calendarWeekStart(key)):mode==='month'?key.slice(0,7):key.slice(0,4);}
  function panelOffsetAt(panel,v){return panel.offsetTop-v.body.offsetTop;}
@@ -27375,7 +27594,7 @@ function mountCalendar(paneEl){
    calendarSplitShells.add(shell);paintAll(true);animateCalendarSplit();
   }else{
    if(!state.split)return;
-   cancelAnimationFrame(views[1].scrollFrame);views[1].scrollFrame=0;views[1].cleanup?.();views[1].cleanup=null;views[1].updateDay=null;views[1].dates.clear();views[1].body.replaceChildren();
+   views[1].cancelZoom();cancelAnimationFrame(views[1].scrollFrame);views[1].scrollFrame=0;views[1].cleanup?.();views[1].cleanup=null;views[1].updateDay=null;views[1].dates.clear();views[1].body.replaceChildren();
    views[1].periods=null;views[1].rendered=null;views[1].lastMode=null;
    const scrollingPeriod=['month','year'].includes(views[0].state.mode);
    if(scrollingPeriod&&views[0].viewDate)state.date=views[0].viewDate;
@@ -27407,7 +27626,14 @@ function mountCalendar(paneEl){
    v.lastPeriod=periodKeyFor(mode,periodDate);
   }
  }
- function paintView(v,navigate=false,restoredPeriod=null){
+ function paintView(v,navigate=false,restoredPeriod=null,prepared=null){
+  v.cancelZoom?.();
+  if(prepared){
+   cancelAnimationFrame(v.scrollFrame);v.scrollFrame=0;
+   v.cleanup?.();v.body.remove();
+   Object.assign(v,prepared);
+   v.body.classList.remove('cal-zoom-preview');v.body.style.top='';v.body.inert=false;
+  }
   const mode=v.state.mode,dateKey=state.date,body=v.body;
   for(const place of $$('.cal-place-date',shell))place.updateDate?.();
   const visualStart=mode==='week'?(v.state.showEarlyHours?'full':'folded'):mode==='day'?(v.state.showEarlyHours?'full':workingHours().start>0?workingHours().start:null):null;
@@ -27417,8 +27643,8 @@ function mountCalendar(paneEl){
   const windowDate=scrolling&&restoredPeriod?restoredPeriod:dateKey;
   const period=periodKeyFor(mode,windowDate);
   // Reuse the current scroll window for navigation and changes in the other pane.
-  const existing=scrolling&&v.lastMode===mode&&v.periods?.find(panel=>periodKeyFor(mode,panel.dataset.calPeriod)===period);
-  if(!existing){
+  const existing=!prepared&&scrolling&&v.lastMode===mode&&v.periods?.find(panel=>periodKeyFor(mode,panel.dataset.calPeriod)===period);
+  if(!existing&&!prepared){
    v.cleanup?.();v.cleanup=null;v.updateDay=null;v.dates.clear();body.replaceChildren();
    v.periods=null;v.rendered=null;
   }
@@ -27449,35 +27675,88 @@ function mountCalendar(paneEl){
    };
    v.fitHeading();
   }else v.fitHeading=null;
-  let centered=null;
-  if(mode==='day'){v.updateDay=mountCalendarDay(w,dateKey,body,paneEl,key=>selectCalendarDate(v,key));v.cleanup=v.updateDay.cleanup;}
-  else if(mode==='week')v.cleanup=mountCalendarTimeline(w,v.state,body,paneEl,key=>selectCalendarDate(v,key));
-  else centered=existing||mountPeriods(v,windowDate);
-  if(!navigate){body.scrollTop=top;body.scrollLeft=left;if(id)body.querySelector('[data-calendar-task-id="'+CSS.escape(id)+'"] textarea,[data-block-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
-  else if(scrolling){
-   if(!existing||periodKeyFor(mode,v.viewDate||dateKey)!==period){body.scrollTop=panelOffsetAt(centered,v);body.scrollLeft=0;}
-  }
-  else{
-   body.scrollTop=0;
-   if(mode==='week'){
-    v.weekWidth=body.clientWidth;
-    centerWeekDate(v);
+  if(prepared){
+   if(mode==='week')v.weekWidth=body.clientWidth;
+  }else{
+   let centered=null;
+   if(mode==='day'){v.updateDay=mountCalendarDay(w,dateKey,body,paneEl,key=>selectCalendarDate(v,key));v.cleanup=v.updateDay.cleanup;}
+   else if(mode==='week')v.cleanup=mountCalendarTimeline(w,v.state,body,paneEl,key=>selectCalendarDate(v,key));
+   else centered=existing||mountPeriods(v,windowDate);
+   if(!navigate){body.scrollTop=top;body.scrollLeft=left;if(id)body.querySelector('[data-calendar-task-id="'+CSS.escape(id)+'"] textarea,[data-block-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
+   else if(scrolling){
+    if(!existing||periodKeyFor(mode,v.viewDate||dateKey)!==period){body.scrollTop=panelOffsetAt(centered,v);body.scrollLeft=0;}
+   }
+   else{
+    body.scrollTop=0;
+    if(mode==='week'){
+     v.weekWidth=body.clientWidth;
+     centerWeekDate(v);
+    }
    }
   }
   if(scrolling)syncScrollPeriod(v);
   else if(state.split)state.split.periods[v.side]=null;
  }
- function centerWeekDate(v){
+ function centerWeekDate(v,key=state.date){
   const body=v.body;
-  const day=body.querySelector('.cal-time-column[data-time-date="'+state.date+'"]');
+  const day=body.querySelector('.cal-time-column[data-time-date="'+key+'"]');
   if(!day||!body.clientWidth)return;
   const gutter=day.parentElement.firstElementChild.offsetWidth;
   const visible=body.clientWidth-gutter;
   body.scrollLeft=Math.max(0,day.offsetLeft-gutter-(visible-day.offsetWidth)/2);
  }
+ // Stage only the destination period. Its buttons and timeline keep the live
+ // view's handlers, but no navigation or split state changes before release.
+ function prepareZoom(v,mode,key){
+  const body=calElement('div','cal-body cal-zoom-preview');
+  body.inert=true;body.dataset.calView=mode;body.style.top=v.body.offsetTop+'px';
+  const preview={body,dates:new Map(),rendered:null,periods:null,cleanup:null,updateDay:null};
+  if(mode==='week'){
+   v.el.append(body);
+   preview.cleanup=mountCalendarTimeline(w,v.state,body,paneEl,date=>selectCalendarDate(v,date),mode,key);
+   centerWeekDate(preview,key);
+  }else{
+   const panel=mountPeriods(preview,key,mode);
+   // Only the selected month participates initially. Lay out the other
+   // eleven after the first frame, while the overview is still transparent.
+   fillPeriod(v,panel,preview,mode==='year'?calendarDate(key).getMonth():null);
+   v.el.append(body);
+   body.scrollTop=panel.offsetTop;
+   if(mode==='year'){
+    const tile=preview.dates.get(key).closest('.cal-mini-month');
+    let next=0;
+    function fillRow(){
+     if(!body.isConnected||!body.inert)return;
+     for(let n=0;n<3;n++)fillPeriod(v,panel,preview,next++);
+     if(next<12)requestAnimationFrame(fillRow);
+     else preview.rendered.add(panel);
+    }
+    requestAnimationFrame(fillRow);
+    const offset=tile.offsetTop-panel.offsetTop-(body.clientHeight-tile.offsetHeight)/2;
+    body.scrollTop+=Math.max(0,Math.min(offset,panel.offsetHeight-body.clientHeight));
+   }
+  }
+  return preview;
+ }
+ function arriveZoom(v,mode,key,preview,keyboard){
+  const restoreFocus=keyboard||v.body.contains(document.activeElement);
+  focusCalendarView(v);v.state.mode=mode;
+  if(!state.split||mode==='week')state.date=key;
+  paintView(v,true,key,preview||prepareZoom(v,mode,key));
+  if(state.split){
+   const other=views[1-v.side];
+   if(other.lastDate!==state.date)paintView(other,true);
+   rememberCalendarSplit(w,state);
+  }
+  if(restoreFocus){
+   const target=mode==='week'?v.body.querySelectorAll('.cal-week-open-day')[calendarDate(key).getDay()]:v.dates.get(key);
+   target?.focus({preventScroll:true});
+  }
+ }
  const resizeHeadings=new ResizeObserver(()=>{
   for(const v of views){
    if(v.el.hidden)continue;
+   v.cancelZoom();
    v.fitHeading?.();
    if(v.lastMode==='month'||v.lastMode==='year')syncScrollPeriod(v);
    if(v.lastMode==='week'&&v.weekWidth!==v.body.clientWidth){
@@ -27496,7 +27775,7 @@ function mountCalendar(paneEl){
  }
  for(const v of views){
   // Keep keyboard navigation continuous at the edge of the rendered range.
-  v.body.addEventListener('focusin',event=>{
+  v.el.addEventListener('focusin',event=>{
    const panel=event.target.closest('.cal-scroll-period');
    if(!panel||!v.periods)return;
    const index=v.periods.indexOf(panel);
@@ -27507,7 +27786,13 @@ function mountCalendar(paneEl){
     if(event.target===buttons[buttons.length-1])fillPeriod(v,next);
    }
   });
-  v.body.addEventListener('scroll',()=>{if(!['month','year'].includes(v.state.mode)||v.scrollFrame)return;v.scrollFrame=requestAnimationFrame(()=>{v.scrollFrame=0;syncScrollPeriod(v);});},{passive:true});
+  v.el.addEventListener('scroll',e=>{
+   if(e.target!==v.body||!['month','year'].includes(v.state.mode)||v.scrollFrame)return;
+   v.scrollFrame=requestAnimationFrame(()=>{v.scrollFrame=0;syncScrollPeriod(v);});
+  },{passive:true,capture:true});
+  const dispose=installCalendarZoom(v,(mode,key)=>prepareZoom(v,mode,key),
+   (mode,key,preview,keyboard)=>arriveZoom(v,mode,key,preview,keyboard));
+  owner?.cleanups.push(dispose);
  }
  shell.onclick=e=>{
   if(e.target.closest('[data-cal-split-toggle]')){setCalendarSplit(!state.split);return;}
@@ -27533,6 +27818,7 @@ function mountCalendar(paneEl){
  if(state.split){if(!['day','week','month','year'].includes(state.split.mode))state.split.mode=state.mode==='day'?'week':'day';if(!Number.isFinite(state.split.ratio))state.split.ratio=.5;state.split.focus=state.split.focus===1?1:0;calendarSplitShells.add(shell);}
  paintAll(true,true);
  return (key)=>{
+  for(const v of views)v.cancelZoom();
   syncInboxButton(inboxButton,w);const keys=Array.isArray(key)?key:key?[key]:null;
   for(const v of views){
    if(v===views[1]&&!state.split)continue;
