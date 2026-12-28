@@ -113,6 +113,22 @@ async function checkMedia(){
  ok(m1.getBoundingClientRect().width===r1.width&&m2.getBoundingClientRect().top===r2.top,'movement before release');
  pointer(window,'pointerup',x,y);await wait(320);
  ok(a.source()===second+' '+image&&el.querySelector('.image-row'),'join '+a.source());
+ const checkResize=async()=>{
+  const row=el.querySelector('.image-row'),bar=row.querySelector('.column-divider'),rect=bar.getBoundingClientRect();
+  const widths=()=>[...el.querySelectorAll('.media')].map(m=>m.getBoundingClientRect().width);
+  const original=widths(),x=rect.left+6,y=rect.top+15;
+  pointer(bar,'pointerdown',x,y);pointer(bar,'pointermove',x+50,y);
+  const now=widths();
+  ok(Math.abs(now[0]-original[0]-50)<2&&Math.abs(now[1]-original[1]+50)<2,'divider '+original+' -> '+now);
+  pointer(bar,'pointercancel',x+50,y);await wait(200);
+  ok(Math.abs(widths()[0]-original[0])<2,'divider cancel');
+  const handle=el.querySelector('.column-divider');
+  pointer(handle,'pointerdown',x,y);pointer(handle,'pointermove',x-40,y);pointer(handle,'pointerup',x-40,y);await wait(250);
+  ok(Math.abs(widths()[0]-original[0]+40)<2,'divider commit '+widths());
+  a.undo(false);await wait(250);ok(Math.abs(widths()[0]-original[0])<2,'divider undo');
+  log('PASS pair resize '+[...el.querySelectorAll('.media')].map(m=>m.dataset.kind).join('/'));
+ };
+ await checkResize();
  const row=el.querySelector('.image-row'),box=row.getBoundingClientRect(),first=row.querySelector('.media'),r=first.getBoundingClientRect();
  pointer(first,'pointerdown',r.left+20,r.top+20);pointer(window,'pointermove',r.left+40,box.bottom-3);await new Promise(requestAnimationFrame);
  ok(document.querySelector('.image-drop-line')?.offsetHeight===4,'horizontal divider');
@@ -260,14 +276,14 @@ async function checkMedia(){
    const [l,r]=Array.from(cells,m=>m.getBoundingClientRect());
    ok(Math.abs(l.width-r.width)<2&&r.left>l.right&&Math.abs(l.top-r.top)<1,'column geometry '+JSON.stringify([l.left,l.top,l.width,r.left,r.top,r.width]));
   };
-  verifyJoined();
+  verifyJoined();await checkResize();
   ok(await saveNow()&&a.model.html.includes('image-row-export'),'save mixed row '+a.model.html.slice(0,90));
   const row=el.querySelector('.image-row'),bounds=row.getBoundingClientRect();
   ok(await dragTo(row.querySelectorAll('.media')[1],bounds.left+32,bounds.bottom-2)==='x','horizontal PDF divider');
-  verifyStandalone();a.undo(false);verifyJoined();a.undo(true);verifyStandalone();a.undo(false);
+  verifyStandalone();a.undo(false);await wait(350);verifyJoined();a.undo(true);await wait(350);verifyStandalone();a.undo(false);
   a.removeMedia(el.querySelectorAll('.media')[1]);
   ok(a.source()===firstToken&&+el.querySelector('.media').dataset.width===260&&el.querySelector('.media').dataset.align==='center','survivor layout');
-  a.undo(false);verifyJoined();
+  a.undo(false);await wait(350);verifyJoined();
   log('PASS '+[...el.querySelectorAll('.media')].map(m=>m.dataset.kind).join(' + ')+' drag, save, split, delete, undo');
  }
  const hoverCheck=async button=>{
@@ -326,13 +342,13 @@ async function checkMedia(){
  };
  const exportItems=[card,graphic,paper];
  exportCanvasSelectionDialog(w,board,exportItems);
- ok($('#canvas-note-format')?.options.length===4,'format picker');
+ ok($('#canvas-note-format')?.options.length===3,'format picker');
  $('#dialog').close();
- for(const type of ['md','note','txt','html']){
+ for(const type of ['md','note','txt']){
   const files=await unzip(await exportCanvasSelectionZip(snapshotCanvasSelection(w,board,exportItems,{}),type));
   ok(files.length===3&&files.some(f=>f.name.endsWith('.'+type))&&files.some(f=>f.name.endsWith('.png'))&&files.some(f=>f.name.endsWith('.pdf')),'export '+type+' '+files.map(f=>f.name));
  }
- log('PASS four Canvas ZIP formats');
+ log('PASS three Canvas ZIP formats');
  v.el.querySelector('.canvas-text-full').click();
  ok(menuText(paneMenu).includes('Write')&&menuText(documentMenu).includes('Export note'),'card menus');
  setPaneViewMode('read');ok(v.canvasDetail.engine.isReadOnly(),'read');setPaneViewMode('write');
@@ -344,6 +360,22 @@ async function checkMedia(){
  }
  ok(menuText(documentMenu).includes('Export canvas'),'canvas menu restored');
  log('PASS Canvas note, image and PDF menu switching');
+ const beforeCount=w.notes.length;
+ await importFiles([new File(['<h1>Bad</h1>'],'Blocked.html',{type:'text/html'})]);
+ ok(w.notes.length===beforeCount,'HTML blocked');
+ const dropped=new DataTransfer();
+ dropped.items.add(new File(['Imported'],'Dropped.txt',{type:'text/plain'}));
+ dropped.items.add(new File(['# Imported'],'Dropped.md',{type:'text/markdown'}));
+ dropped.items.add(new File([JSON.stringify(await portableNote({...board,title:"Imported Board"}))],'Board.cnvs'));
+ dropped.items.add(new File([JSON.stringify(await portableNote(canvasExportNote(card)))],'Card.note'));
+ dropped.items.add(new File([raw],'Paper.pdf',{type:'application/pdf'}));
+ dropped.items.add(new File([await new Promise(r=>c.toBlob(r))],'Photo.png',{type:'image/png'}));
+ const dropEvent=new Event('drop',{bubbles:true,cancelable:true});
+ Object.assign(dropEvent,{dataTransfer:dropped});
+ document.body.dispatchEvent(dropEvent);
+ for(let i=0;i<120&&w.notes.length<beforeCount+6;i++)await wait(50);
+ ok(w.notes.length===beforeCount+6,'drop count '+(w.notes.length-beforeCount));
+ log('PASS six file drops and HTML blocked');
  log('ALL PASSED');
  }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,160))}
 }

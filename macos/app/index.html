@@ -635,6 +635,11 @@ button.cal-delete-all{color:var(--danger);flex:none}
 .image-row .resize-handle{z-index:3}
 .image-row-tools{position:absolute;right:0;top:0;display:flex;align-items:center;height:23px;opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease);z-index:5;user-select:none}
 .image-row:hover>.image-row-tools,.image-row:focus-within>.image-row-tools{opacity:1;pointer-events:auto}
+.image-row>.column-divider{top:28px;bottom:0;height:auto;width:12px;transform:translateX(-50%);cursor:col-resize;touch-action:none;justify-content:center;z-index:5}
+.image-row>.column-divider::before{content:'';width:3px;height:100%;border-radius:2px;background:var(--muted);opacity:.18}
+.image-row>.column-divider:is(:hover,.dragging)::before{opacity:1}
+.image-row>.column-divider.dragging{opacity:1;pointer-events:auto}
+.source-editor[aria-readonly=true] .column-divider{display:none}
 .image-row-tools button{font-size:12px;line-height:1.4;padding:2px 8px;border:1px solid var(--line);background:var(--side);color:var(--muted)}
 .media[data-kind=image]{cursor:grab}
 .media[data-kind=image]:active{cursor:grabbing}
@@ -3879,6 +3884,16 @@ function resizedImageRowLayout(original,index,delta,width){
  layout.positions=sizes.map(w=>{const position={left,width:w};left+=w+spacing;return position;});
  delete layout.equalRatio;return layout;
 }
+function resizeColumnPair(original,index,delta,width){
+ const layout=structuredClone(original),left=layout.positions[index],right=layout.positions[index+1];
+ if(!left||!right||width<=0)return layout;
+ const minimum=Math.min(80/width,left.width,right.width);
+ const shift=Math.max(minimum-left.width,Math.min(right.width-minimum,delta/width));
+ if(!shift)return layout;
+ left.width+=shift;right.left+=shift;right.width-=shift;
+ delete layout.equalRatio;
+ return layout;
+}
 function applyImageRowLayout(block,media,layout,resizeCaptions=true){
  block.classList.add('image-row');
  let end=0;
@@ -3887,6 +3902,11 @@ function applyImageRowLayout(block,media,layout,resizeCaptions=true){
   wrapper.style.width=(p.width*100)+'%';wrapper.style.marginLeft=(Math.max(0,p.left-end)*100)+'%';
   const img=m.querySelector('img');if(img){img.style.aspectRatio=layout.equalRatio?String(layout.equalRatio):'';img.style.objectFit=layout.equalRatio?'contain':'';}
   if(resizeCaptions){const caption=m.querySelector('.image-caption');if(caption)sizeImageCaption(caption);}
+  const divider=block.querySelector(':scope > [data-divider="'+index+'"]');
+  if(divider){
+   const fraction=(p.left+p.width+layout.positions[index+1].left)/2;
+   divider.style.left='calc('+fraction*100+'% + '+(1-fraction)+' * var(--block-indent,0px))';
+  }
   end=p.left+p.width;
  });
 }
@@ -3918,13 +3938,19 @@ function animateImageReflow(root,before){
 function decorateImageRows(root,n,blocks=root.children){
  for(const block of blocks){
   if(!block.classList.contains('image-row')&&!block.getElementsByClassName('md-image-inline').length&&!block.getElementsByClassName('image-row-tools').length)continue;
-  block.querySelector(':scope > .image-row-tools')?.remove();
+  block.querySelectorAll(':scope > .image-row-tools').forEach(el=>el.remove());
   block.classList.remove('image-row','image-row-preview');
   for(const wrapper of block.querySelectorAll(':scope > .md-image-inline')){wrapper.style.removeProperty('width');wrapper.style.removeProperty('margin-left');const img=wrapper.querySelector('.media>img');if(img){img.style.aspectRatio='';img.style.objectFit='';}const media=wrapper.querySelector('.media[data-kind=image]');applyImageTextWrap(wrapper,media?imageTextWrapFromMedia(media):null);}
   const media=imageRowMembers(block);if(media.length<2)continue;
   if(media.some(imageTextWrapFromMedia))continue;
   const refs=media.map(m=>m.dataset.imageRef||'cnvx:'+m.dataset.asset),stored=n.imageRows?.[imageRowKey(refs)];
   const layout=validImageRowLayout(stored,media.length)?stored:defaultImageRowLayout(refs,n,block.clientWidth||root.clientWidth||700);
+  if(root.matches('.document>.editor'))for(let i=0;i<media.length-1;i++){
+   const divider=document.createElement('span');
+   divider.className='image-row-tools column-divider';divider.dataset.divider=i;
+   divider.contentEditable='false';divider.dataset.mdPreview='';divider.title='Resize adjacent columns';
+   block.append(divider);
+  }
   applyImageRowLayout(block,media,layout);
   const tools=document.createElement('span');tools.className='image-row-tools';tools.dataset.mdPreview='';tools.contentEditable='false';
   tools.innerHTML='<button type="button" data-equal-images title="Give every image in this row the same dimensions">Equal Size</button>';block.append(tools);
@@ -4330,6 +4356,12 @@ function wireImageRowInteractions(root,engine){
  }
  function beginPointer(event){
   if(event.button!==0||!event.isPrimary||engine.isReadOnly()||engine.model.ephemeral)return;
+  const divider=event.target.closest('.column-divider');
+  if(divider){
+   const media=imageRowMembers(divider.parentElement)[+divider.dataset.divider];
+   if(media)engine.resizeImageRow(event,media,divider);
+   return;
+  }
   const media=event.target.closest('.media[data-kind=image],.media[data-kind=pdf]');
   if(!media||event.target.closest('button,textarea,.resize-handle,.media-tools,.image-name'))return;
   if(media.dataset.kind==='pdf'){
@@ -4496,7 +4528,7 @@ function readCallout(source){
  return {raw:source.slice(0,end),title:head[2].trim(),body:body.join('\n')};
 }
 // Highlights are source-based like the other inline formats, so colors survive
-// saving, Markdown/HTML export, and the existing undo/redo history.
+// saving, Markdown export, and the existing undo/redo history.
 function validNoteHighlight(color){return TAB_GROUP_COLORS.some(([,value])=>value===color);}
 function noteHighlightOpen(color){return '<mark data-highlight="'+color+'">';}
 function noteHighlightStyle(color){return 'background-color:'+color+';color:#242424';}
@@ -8238,25 +8270,28 @@ function growMarkdownTable(block, axis) {
   commitImageEdit([],()=>{model.imageRows??={};model.imageWidths??={};model.imageRows[imageRowKey(refs)]=layout;for(const ref of refs)model.imageWidths[ref]=Math.round(each*width);});
   animateImageReflow(root,before);
  }
- function resizeImageRow(event,media){
+ function resizeImageRow(event,media,divider=null){
   const block=media.closest('.image-row');if(!block)return false;
   const members=imageRowMembers(block),index=members.indexOf(media);if(index<0)return false;
   event.preventDefault();
-  const width=block.getBoundingClientRect().width||700,original=rowLayoutFromDOM(block),source=editorSource,start=event.clientX;
+  const width=block.getBoundingClientRect().width-(parseFloat(getComputedStyle(block).paddingLeft)||0),source=editorSource,start=event.clientX;
+  if(width<=0)return false;
+  const original=rowLayoutFromDOM(block);
+  divider?.classList.add('dragging');
   const refs=members.map(m=>m.dataset.imageRef||'cnvx:'+m.dataset.asset),stored=model.imageRows?.[imageRowKey(refs)];
-  if(stored?.equalRatio)original.equalRatio=stored.equalRatio;
+  if(validImageRowLayout(stored,members.length))Object.assign(original,structuredClone(stored));
   let layout=structuredClone(original),updated=false,toolsRaf=0;
   block.classList.add('image-row-resizing');
-  const move=e=>{if(e.pointerId!==event.pointerId)return;layout=resizedImageRowLayout(original,index,e.clientX-start,width);updated=JSON.stringify(layout)!==JSON.stringify(original);applyImageRowLayout(block,members,layout,false);if(!toolsRaf)toolsRaf=requestAnimationFrame(()=>{toolsRaf=0;members.forEach(positionMediaTools);});};
+  const move=e=>{if(e.pointerId!==event.pointerId)return;layout=(divider?resizeColumnPair:resizedImageRowLayout)(original,index,e.clientX-start,width);updated=JSON.stringify(layout)!==JSON.stringify(original);applyImageRowLayout(block,members,layout,false);if(!toolsRaf)toolsRaf=requestAnimationFrame(()=>{toolsRaf=0;members.forEach(positionMediaTools);});};
   const stop=cancel=>{
    if(toolsRaf){cancelAnimationFrame(toolsRaf);toolsRaf=0;}
    document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',cancelled);document.removeEventListener('keydown',escape,true);
-   block.classList.remove('image-row-resizing');
+   window.removeEventListener('blur',cancelled);divider?.classList.remove('dragging');block.classList.remove('image-row-resizing');
    if(cancel||disposed||source!==editorSource||!updated){if(block.isConnected)decorateImageRows(root,model);return;}
    commitImageEdit([],()=>{model.imageRows??={};model.imageWidths??={};model.imageRows[imageRowKey(refs)]=layout;members.forEach((m,i)=>model.imageWidths[refs[i]]=Math.round(layout.positions[i].width*width));});
   };
-  const up=e=>{if(e.pointerId===event.pointerId)stop(false);},cancelled=e=>{if(e.pointerId===event.pointerId)stop(true);},escape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop(true);}};
-  document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cancelled);document.addEventListener('keydown',escape,true);return true;
+  const up=e=>{if(e.pointerId===event.pointerId)stop(false);},cancelled=e=>{if(e.type==='blur'||e.pointerId===event.pointerId)stop(true);},escape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop(true);}};
+  window.addEventListener('blur',cancelled);document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cancelled);document.addEventListener('keydown',escape,true);return true;
  }
 
  function snapshotMedia(){if(readOnly)return;const before=editorFrame();captureSourceMedia(root,model);recordEditorFrame(before);editorLastKind='';syncEditor();}
@@ -16137,7 +16172,8 @@ function unsupportedAV(asset){
  const dataType=typeof asset?.data==='string'?asset.data.match(/^data:([^;,]+)/i)?.[1]:asset?.data?.type;
  return [asset?.mime,asset?.type,dataType].some(type=>typeof type==='string'&&/^(?:audio|video)(?:\/|$)|^application\/(?:ogg|x-mpegurl|vnd\.apple\.mpegurl|dash\+xml)(?:;|$)/i.test(type))||/\.(?:mp[234]|m4[avbp]|mov|avi|mkv|webm|wm[av]|wav|wave|aac|flac|ogg|og[av]|opus|aiff?|aifc|amr|mid|midi|mpeg|mpg|mpe|mpv|m2ts|m3u8?|3g[2p]|flv|f4v|asf|vob|mka|caf|au|ra|rmvb|rm)$/i.test(asset?.name||'');
 }
-function assetKind(asset){if(unsupportedAV(asset))return null;const mime=asset?.mime||(typeof asset?.data==='string'?asset.data.match(/^data:([^;,]+)/)?.[1]:asset?.data?.type)||'';if(typeof mime==='string'&&mime.startsWith('image/'))return 'image';return mime==='application/pdf'||/\.pdf$/i.test(asset?.name||'')?'pdf':/\.(png|apng|jpe?g|jpe|jfif|pjp|pjpeg|gif|webp|svg|svgz|avif|bmp|dib|ico|cur|tiff?|heic|heif)$/i.test(asset?.name||'')?'image':null;}
+function isHtmlFile(file){return /\.html?$/i.test(file?.name||'')||/^text\/html(?:;|$)/i.test(file?.mime||file?.type||'');}
+function assetKind(asset){if(isHtmlFile(asset)||unsupportedAV(asset))return null;const mime=asset?.mime||(typeof asset?.data==='string'?asset.data.match(/^data:([^;,]+)/)?.[1]:asset?.data?.type)||'';if(typeof mime==='string'&&mime.startsWith('image/'))return 'image';return mime==='application/pdf'||/\.pdf$/i.test(asset?.name||'')?'pdf':/\.(png|apng|jpe?g|jpe|jfif|pjp|pjpeg|gif|webp|svg|svgz|avif|bmp|dib|ico|cur|tiff?|heic|heif|jxl)$/i.test(asset?.name||'')?'image':null;}
 function imageInspectionText(asset,image){const format=(asset?.mime?.split('/')[1]||asset?.name?.split('.').at(-1)||'Image').toUpperCase().replace('SVG+XML','SVG'),size=formatStorageBytes(storageAssetBytes(asset));return image.naturalWidth+' × '+image.naturalHeight+' px · '+format+' · '+size;}
 function createMediaFile(asset,folder=defaultCreationFolder()){const n={id:uid(),title:assetKind(asset)==='image'?imageFileTitle(asset):asset.name.replace(/\.[^.]+$/,''),type:assetKind(asset),asset:asset.id,html:'',folder,created:Date.now(),updated:Date.now()};workspace().notes.push(n);return n;}
 function reorderTab(fromPane,id,toPane,index,targetGroup){
@@ -20207,9 +20243,9 @@ const canvasTextPositions=new WeakMap();
 function mountCanvas(view){
  const {workspace:w,note:n,pane:p,el}=view,items=n.canvas.items;
  const shell=document.createElement('section');shell.className='canvas-pane';shell.setAttribute('aria-label','Infinite canvas');
- shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false">'+canvasButton('plus','Add note card','canvas-add-note')+canvasButton('upload','Upload images, PDFs, Markdown, or .note files','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown,.note" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
+ shell.innerHTML='<div class="canvas-heading"><input class="canvas-title" aria-label="Canvas name" maxlength="500" spellcheck="false">'+canvasButton('plus','Add note card','canvas-add-note')+canvasButton('upload','Upload images, PDFs, Markdown, or .note files','canvas-upload')+'<input class="canvas-input" type="file" accept="image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown,.txt,.note" multiple hidden></div><div class="canvas-surface" tabindex="0" aria-label="Canvas. Drag to select. Hold Space and drag to pan. Double-click or press Enter to add text. Control or Command and scroll to zoom."><div class="canvas-layer"><div class="canvas-groups"></div></div><div class="canvas-marquee" aria-hidden="true" hidden></div></div>';
  const heading=$('.canvas-heading',shell),title=$('.canvas-title',shell),surface=$('.canvas-surface',shell),layer=$('.canvas-layer',shell),input=$('.canvas-input',shell);
- const contextInput=document.createElement('input');contextInput.type='file';contextInput.accept='image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown,.note';contextInput.hidden=true;heading.append(contextInput);
+ const contextInput=document.createElement('input');contextInput.type='file';contextInput.accept='image/*,application/pdf,.pdf,text/markdown,text/x-markdown,.md,.markdown,.txt,.note';contextInput.hidden=true;heading.append(contextInput);
  const grid=document.createElement('div');grid.className='canvas-grid';grid.setAttribute('aria-hidden','true');const gridGlow=document.createElement('div');gridGlow.className='canvas-grid-glow';gridGlow.setAttribute('aria-hidden','true');surface.prepend(grid,gridGlow);
  const marquee=$('.canvas-marquee',shell),groupLayer=$('.canvas-groups',shell);
  const chrome=document.createElement('div');chrome.className='canvas-chrome';
@@ -22163,8 +22199,11 @@ function mountCanvas(view){
   }catch{} // Use the attachment's placeholder size if a preview cannot be decoded.
  }
  async function addFiles(files,origin=null,centered=false){
+  if(!files.length)return;
   const point=origin?{...origin}:{x:camera.x-165,y:camera.y-110};
   const read=async file=>{
+   if(isHtmlFile(file))throw Error('Unsupported file');
+   if(/\.txt$/i.test(file.name))return {kind:'text',text:await file.text()};
    if(/\.note$/i.test(file.name)){
     let data=JSON.parse(await readPortableTextFile(file));
     if(data.format==='workspace-encrypted'){data=await unlockImport(data,file.name);if(!data)return {kind:'cancelled'};}
@@ -22280,7 +22319,10 @@ function mountCanvas(view){
   }
   if(canvasDisposed)return;
   if(!files.length){flash('The browser did not provide a file. Drag it from Downloads or use Upload.');return;}
-  focusPane(view.index);surface.focus({preventScroll:true});await addFiles(files,point);
+  focusPane(view.index);surface.focus({preventScroll:true});
+  const boards=files.filter(file=>/\.(cnvs|canvas|cnvx)$/i.test(file.name));
+  await addFiles(files.filter(file=>!boards.includes(file)),point);
+  if(boards.length)await importFiles(boards);
  }
  window.addEventListener('dragenter',overCanvasFiles,true);
  window.addEventListener('dragover',overCanvasFiles,true);
@@ -22543,7 +22585,9 @@ function renderPanes(){
  root.insertBefore(el,$('.pane[data-pane="'+(i+1)+'"]',root));
  wireTabDrop($('.tabs',el),i);const n=noteBy(p.active);if(isNewTab(p.active)){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===CALENDAR_TAB){view.updateCalendarTask=mountCalendar(el);$('[data-action=note-menu]',el).hidden=true;}else if(p.active===PASSWORD_TAB){mountPasswordManager(el);$('[data-action=note-menu]',el).hidden=true;}else if(isCanvasFile(n)){view.cleanups.push(mountCanvas(view));}else if(n&&!isMediaFile(n)){const scroll=document.createElement('div');scroll.className='document-scroll';const doc=document.createElement('article');doc.className='document'+(readingWidthEnabled()?' narrow':'');doc.innerHTML='<div class="note-title" role="textbox" aria-label="Note title" contenteditable="true" spellcheck="false"></div><div class="editor" role="textbox" aria-label="Note body" aria-multiline="true" contenteditable="true" spellcheck="true" data-placeholder="Write or type / for commands"></div>';
  $('.note-title',doc).textContent=n.title;scroll.append(doc);el.append(scroll);const status=document.createElement('footer');status.className='statusbar';el.append(status);
- const title=$('.note-title',doc),editor=$('.editor',doc);bindDocumentName(title,n,()=>focusEditor(editor));title.setAttribute('aria-description','Enter starts writing. Escape restores the name.');editor.setAttribute('aria-description','Type / for commands. Select text to format.');editor.ondragover=e=>{if(editor.isContentEditable&&e.dataTransfer.types.includes('Files')){e.preventDefault();editor.classList.add('drag-over');}};editor.ondragleave=()=>editor.classList.remove('drag-over');editor.ondrop=async e=>{editor.classList.remove('drag-over');if(editor.isContentEditable&&e.dataTransfer.files.length){e.preventDefault();focusPane(i);setCaretAtPoint(e.clientX,e.clientY,editor);await insertMedia([...e.dataTransfer.files],editor);}};
+ const title=$('.note-title',doc),editor=$('.editor',doc);bindDocumentName(title,n,()=>focusEditor(editor));title.setAttribute('aria-description','Enter starts writing. Escape restores the name.');editor.setAttribute('aria-description','Type / for commands. Select text to format.');editor.ondragover=e=>{if(editor.isContentEditable&&e.dataTransfer.types.includes('Files')){e.preventDefault();editor.classList.add('drag-over');}};editor.ondragleave=()=>editor.classList.remove('drag-over');editor.ondrop=async e=>{editor.classList.remove('drag-over');if(editor.isContentEditable&&e.dataTransfer.files.length){e.preventDefault();focusPane(i);setCaretAtPoint(e.clientX,e.clientY,editor);const files=[...e.dataTransfer.files],media=files.filter(f=>assetKind({name:f.name,mime:f.type}));
+ if(media.length)await insertMedia(media,editor);
+ const docs=files.filter(f=>!media.includes(f));if(docs.length)await importFiles(docs);}};
 }
  else if(!n){view.paintWallpaper=mountHome(el,w);$('[data-action=note-menu]',el).hidden=true;}
  if(isMediaFile(n))view.cleanups.push(['image','pdf'].includes(n.type)?createStandaloneViewer(el,n,p):createContentViewer(view));labelPaneContent(el,i);const body=$('.document>.editor',el);
@@ -24348,7 +24392,7 @@ function noteAssets(notes){
  const {assets}=workspace();return Object.fromEntries([...ids].filter(id=>assets[id]).map(id=>[id,assets[id]]));
 }
 async function portableNote(n){return packPortableAttachments({format:isCanvasFile(n)?'workspace-canvas':'workspace-note',version:1,note:structuredClone(n),assets:noteAssets([n])});}
-const noteFormatOptions='<option value="note">Note file (.note)</option><option value="md">Markdown (.md)</option><option value="html">HTML (.html)</option><option value="txt">Plain text (.txt)</option>';
+const noteFormatOptions='<option value="note">Note file (.note)</option><option value="md">Markdown (.md)</option><option value="txt">Plain text (.txt)</option>';
 function canvasExportNote(item){
  const note={...remapSourceMetadata(item.formatting||{}),id:uid(),title:item.noteTitle||suggestedNoteTitle(item.text),html:'',folder:null,created:Date.now(),updated:Date.now()};
  setSourceNote(note,item.text);return note;
@@ -24427,66 +24471,11 @@ async function exportCanvasSelectionZip(snapshot,type='md'){
  return zipFiles(files);
 }
 async function exportWorkspace(){flushPendingNoteHTML();const current=workspace(),w=structuredClone({...current,assets:{}});w.panes=w.panes.map(p=>persistentPane(p,w));const wallpaper=workspaceWallpaper(current);w.assets=noteAssets(w.notes);if(wallpaper)w.assets[w.wallpaper]=wallpaper;else delete w.wallpaper;try{flash('Preparing export…',true);const payload=await packPortableAttachments({format:'workspace-notes',version:1,exportedAt:new Date().toISOString(),workspace:w});return protectedExport(filename(w.name)+'.notespace',payload,'workspace');}catch(error){flash(error.message||'Could not prepare the workspace export.');}}
-function exportDialog(ids){const notes=ids.map(noteBy).filter(Boolean);if(!notes.length){flash('No files to export.');return;}if(notes.length===1&&isMediaFile(notes[0])){const a=workspace().assets[notes[0].asset];if(a)void downloadAttachment(a);return;}if(notes.every(isCanvasFile)){void exportNotes(notes,'cnvs').catch(error=>flash(error.message||'Could not export the canvas.'));return;}showDialog('Export '+(notes.length===1?'note':notes.length+' files'),'<label for="export-format">Format</label><select id="export-format" name="format">'+noteFormatOptions+'</select><p>'+(notes.length>1?'Notes download together in one ZIP, preserving their folder paths. Markdown attachments are included in an assets folder.':'Note files keep editing details. Note and HTML files include attachments. Plain text drops formatting.')+'</p>',async data=>{$('#dialog').close();await exportNotes(notes,data.get('format'));},'Export');}
-// Exports leave out the attributes Workspace uses to track notes, attachments
-// and editor blocks; the class equivalents keep margin notes and untitled
-// callouts rendering the way they do inside the app.
-function stripExportMetadata(root){
- const classes={'data-margin-note':'margin-note','data-callout-untitled':'untitled'};
- for(const node of [root,...$$('*',root)])for(const attribute of [...node.attributes]){
-  if(!attribute.name.startsWith('data-'))continue;
-  const className=classes[attribute.name];
-  if(className)node.classList.add(className);
-  node.removeAttribute(attribute.name);
- }
-}
-async function readableHTML(n){
- const root=document.createElement('div');root.innerHTML=safeHTML(n.html);renderMathWidgets(root);
- for(const obsolete of $$('.diagram-preview-button',root))obsolete.remove();
- if(marginNotes(n.marginalia).length){const aside=document.createElement('aside'),heading=document.createElement('h2');heading.textContent='Margin notes';aside.append(heading);for(const note of marginNotes(n.marginalia)){const section=document.createElement('section'),quote=document.createElement('small'),text=document.createElement('p');quote.textContent=note.quote||'Margin note';text.textContent=note.text;section.append(quote,text);aside.append(section);}root.append(aside);}
- let needsTwExport=false;
- for(const m of $$('.media',root)){
-  const a=workspace().assets[m.dataset.asset];if(!a)continue;const d=document.createElement('div');
-  if(a.mime.startsWith('image/')){
-   d.style.cssText=m.style.cssText;d.style.maxWidth='100%';
-   const wrap=imageTextWrapFromMedia(m),radius=imageRadiusValue(m.dataset.imageRadius||0);
-   const url=await displayAttachmentDataURL(a);
-   const imgStyle='display:block;width:100%;height:auto;'+(radius?'border-radius:'+radius+'px;':'');
-   if(wrap){
-    const eff=imageWrapEffectiveSide(wrap),gaps=imageTextWrapGaps(wrap);
-    d.className='tw-float';
-    d.style.float=eff;d.style.width=wrap.width*100+'%';d.style.marginBottom='14px';d.style.marginLeft=gaps.left;d.style.marginRight=gaps.right;
-    d.style.setProperty('--tw-gap',TW_GAP+'px');d.style.shapeMargin=TW_GAP+'px';
-    const cssShape=radius?`inset(0 round ${radius}px)`:a.mime==='image/png'||a.mime==='image/webp'||a.mime==='image/svg+xml'?`url("${url}")`:'none';
-    d.style.setProperty('--shape',cssShape);d.style.shapeOutside=cssShape;
-    if(wrap.side==='both'||wrap.y>0||a.mime==='image/png'||a.mime==='image/webp'||a.mime==='image/svg+xml'){
-     needsTwExport=true;
-     d.classList.add('tw-export-shape');
-     d.style.setProperty('--wrap-side',wrap.side);d.style.setProperty('--wrap-width',wrap.width*100+'%');
-     d.style.setProperty('--wrap-offset',String(wrap.offset));d.style.setProperty('--wrap-y',(wrap.y||0)+'px');
-     d.style.setProperty('--wrap-radius',radius+'px');
-     m.parentElement?.classList?.add('tw-export-wrap');
-    }
-   }
-   else if(!m.closest('.image-row-export')){d.style.width=Number(m.dataset.width||650)+'px';if(['center','right'].includes(m.dataset.align))d.style.marginLeft='auto';if(m.dataset.align==='center')d.style.marginRight='auto';}
-   const ratio=+m.dataset.rowRatio,frame=Number.isFinite(ratio)&&ratio>0?'aspect-ratio:'+ratio+';object-fit:contain;':'';
-   d.innerHTML='<img style="'+imgStyle+frame+'" src="'+esc(url)+'" alt="'+esc(m.dataset.imageAlt||a.name)+'">'+(m.dataset.imageCaption?'<figcaption>'+esc(m.dataset.imageCaption)+'</figcaption>':'');
-  }else{
-   const name=a.name||attachmentFilename(a);
-   if(m.closest('.image-row-export')){d.style.cssText=m.style.cssText;d.style.overflowWrap='anywhere';}
-   d.innerHTML='<p><a download="'+esc(name)+'" href="'+esc(await attachmentDataURL(a))+'">Download '+esc(name)+'</a></p>';
-  }
-  m.replaceWith(d);
- }
- stripExportMetadata(root);
- const mathStyle=$('#math-style-source').textContent;
- const twExportStyle=needsTwExport?'.tw{position:relative}.tw .tw-w{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}.tw-shape{position:absolute;left:0;top:0;z-index:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-drag:none}.tw-shape:active{cursor:grabbing}.tw-shape:focus-visible{outline:2px solid Highlight;outline-offset:4px}.tw-float{float:inline-start;shape-outside:var(--shape,circle());shape-margin:var(--tw-gap,24px)}@media print{.tw{height:auto!important}.tw .tw-w{position:static;transform:none!important;opacity:1!important}.tw-shape{position:static!important;float:inline-start!important;transform:none!important}}':'';
- const twExportScript=needsTwExport?'<script>(()=>{const gap=24,ms=60,step=16,still=matchMedia("(prefers-reduced-motion: reduce)");function disc(n=48){return Array.from({length:n},(_,i)=>{const h=Math.sqrt(1-((i+.5)/n*2-1)**2)/2;return[.5-h,.5+h]})}function slab(n=1){return Array.from({length:n},()=>[0,1])}function rrect(w,h,r,n=64){const cr=Math.min(r,w/2,h/2);if(cr>=Math.min(w,h)/2-.5&&Math.abs(w-h)<1)return disc(n);return Array.from({length:n},(_,i)=>{const y=(i+.5)/n*h,dy=y<cr?cr-y:y>h-cr?y-(h-cr):0;if(dy<=0)return[0,1];const s=(cr-Math.sqrt(Math.max(0,cr*cr-dy*dy)))/w;return[s,1-s]})}function sil(img,n=64,a=90){try{const c=document.createElement("canvas"),w=c.width=96;c.height=n;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0,w,n);const d=g.getImageData(0,0,w,n).data;return Array.from({length:n},(_,y)=>{let l=-1,r=-1;for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>a){if(l<0)l=x;r=x+1}return l<0?null:[l/w,r/w]})}catch{return slab(n)}}function cov(s,t,b,gp){const n=s.rows.length,a=Math.max(0,Math.floor((t-gp*.6-s.y)/s.h*n)),e=Math.min(n-1,Math.floor((b+gp*.6-s.y)/s.h*n));let l=Infinity,r=-Infinity;for(let i=a;i<=e;i++)if(s.rows[i]){l=Math.min(l,s.rows[i][0]);r=Math.max(r,s.rows[i][1])}return r<l?null:[s.x+l*s.w-gp,s.x+r*s.w+gp]}function layout(ws,s,W,line,sp){const at=[],min=4*line;let i=0,row=0;for(;i<ws.length&&row<2000;row++){const y=row*line,c=s&&cov(s,y+line*.22,y+line*.82,gap),spans=c?[[0,Math.min(W,c[0])],[Math.max(0,c[1]),W]].filter(([a,b])=>b-a>=min):[[0,W]];for(const[a,b]of spans){const f=i;let u=0;while(i<ws.length&&(u+ws[i]<=b-a||(i===f&&spans.length===1&&b-a===W)))u+=ws[i++]+sp;const n=i-f,left=b-a-u+sp,add=n>1&&i<ws.length&&left/(n-1)<sp?left/(n-1):0;for(let k=f,x=a;k<i;k++){at.push({x,y,slot:row*2+(a>0?1:0),lo:a,hi:b});x+=ws[k]+sp+add}}}return{at,height:row*line}}function glide(now,at,ws,sp,k){const fresh=at.map((to,i)=>!now[i]||now[i].slot!==to.slot);let mv=false;at.forEach((to,i)=>{if(!fresh[i])return;let x=to.x,j=i;if(i&&at[i-1].slot===to.slot&&(!fresh[i-1]||now[i-1]?.joined))x=now[i-1].x+ws[i-1]+sp;else{let w=0;while(at[j]?.slot===to.slot&&fresh[j])w+=ws[j++]+sp;if(at[j]?.slot===to.slot)x=now[j].x-w}now[i]={x,y:to.y,slot:to.slot,o:now[i]?0:1,joined:true}});at.forEach((to,i)=>{const c=now[i];c.joined=false;c.x+=(to.x-c.x)*k;c.o+=(1-c.o)*k;c.y=to.y;if(Math.abs(to.x-c.x)>.1||c.o<.99)mv=true;else{c.x=to.x;c.o=1}c.show=c.o*Math.max(0,Math.min(1,1.2-Math.max(to.lo-c.x,c.x+ws[i]-to.hi)/40))});return mv}document.querySelectorAll(".tw-export-wrap").forEach(p=>{const sh=p.querySelector(".tw-export-shape");if(!sh)return;sh.remove();const words=[],nodes=[],wk=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);while(wk.nextNode())nodes.push(wk.currentNode);for(const n of nodes){const f=document.createDocumentFragment();for(const t of n.data.split(/(\\s+)/)){if(!t.trim()){f.append(t);continue}const s=document.createElement("span");s.className="tw-w";s.textContent=t;words.push(s);f.append(s)}n.replaceWith(f)}p.append(sh);p.classList.add("tw");sh.classList.add("tw-shape");sh.tabIndex=0;const img=sh.querySelector("img"),side=sh.style.getPropertyValue("--wrap-side").trim(),wf=parseFloat(sh.style.getPropertyValue("--wrap-width"))/100||.38,off=parseFloat(sh.style.getPropertyValue("--wrap-offset"))||0,iy=parseFloat(sh.style.getPropertyValue("--wrap-y"))||0,rad=parseFloat(sh.style.getPropertyValue("--wrap-radius"))||0;let W=0,line=24,sp=7,ws=[],now=[],raf=0,last=0,drag=null;const s={x:0,y:iy,w:0,h:0,rows:slab()};function meas(){const cs=getComputedStyle(p);W=p.clientWidth;line=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.65;ws=words.map(w=>w.getBoundingClientRect().width);const g=document.createElement("canvas").getContext("2d");g.font=cs.font;sp=g.measureText(" ").width;sh.style.width=wf*100+"%";s.w=sh.offsetWidth;s.h=sh.offsetHeight;const ih=img?img.offsetHeight||s.h:s.h;let rows=img&&img.naturalWidth?sil(img):slab();if(rad>0){const m=rrect(s.w,ih,rad);rows=rows.map((r,i)=>r&&[Math.max(r[0],m[i][0]),Math.min(r[1],m[i][1])])}if(ih<s.h-2){const f=ih/s.h;rows=Array.from({length:64},(_,i)=>((i+.5)/64<=f)?rows[Math.min(rows.length-1,Math.floor((i+.5)/64/f*rows.length))]:[0,1])}s.rows=rows;if(!sh._init){sh._init=1;s.x=side==="right"?Math.max(0,W-s.w-off*W):Math.max(0,Math.min(W-s.w,off*W))}move(s.x,s.y,true)}function draw(t,sn){raf=0;const dt=Math.min(50,t-last||16);last=t;const{at,height}=layout(ws,s,W,line,sp),mv=glide(now,at,ws,sp,sn||still.matches?1:1-Math.exp(-dt/ms));now.forEach((c,i)=>{words[i].style.transform="translate("+c.x.toFixed(2)+"px,"+c.y+"px)";words[i].style.opacity=c.show.toFixed(3)});p.style.height=Math.max(height,s.y+s.h)+"px";sh.style.transform="translate("+s.x+"px,"+s.y+"px)";if(mv)raf=requestAnimationFrame(draw)}function move(x,y,sn){s.x=Math.max(0,Math.min(Math.max(0,W-s.w),x));s.y=Math.max(0,y);if(sn){cancelAnimationFrame(raf);draw(performance.now(),true)}else raf||=requestAnimationFrame(draw)}sh.addEventListener("pointerdown",e=>{if(e.button)return;drag={id:e.pointerId,x:e.clientX-s.x,y:e.clientY-s.y};sh.setPointerCapture(e.pointerId)});sh.addEventListener("pointermove",e=>{if(drag?.id===e.pointerId)move(e.clientX-drag.x,e.clientY-drag.y)});const end=e=>{if(drag?.id===e.pointerId)drag=null};sh.addEventListener("pointerup",end);sh.addEventListener("pointercancel",end);sh.addEventListener("dragstart",e=>e.preventDefault());sh.addEventListener("keydown",e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();const n=step*(e.shiftKey?4:1);move(s.x+d[0]*n,s.y+d[1]*n)});new ResizeObserver(()=>{if(p.clientWidth!==W)meas()}).observe(p);document.fonts?.ready.then(meas);if(img&&!img.complete)img.addEventListener("load",meas,{once:true});meas()})})();<\/script>':'';
- return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n.title)+'</title><style>body{font:18px/1.7 system-ui,sans-serif;max-width:900px;margin:50px auto;padding:0 25px;color:#222;background:#faf9f6}*{box-sizing:border-box}pre{background:#eee;padding:16px;white-space:pre-wrap}table{border-collapse:collapse;border:1px solid #aaa}td,th{border:1px solid #aaa;padding:6px 10px}blockquote{border-left:3px solid #bbb;padding-left:20px}blockquote[data-margin-note],blockquote.margin-note{border-left-width:1px;font-size:.85em;color:#666}img{max-width:100%}figcaption{font-size:.8em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.image-row-export{break-inside:avoid}.math-widget.block{display:block;text-align:center}.workspace-callout{background:#e0e0e0;border-radius:4px;padding:10px 16px;margin:1em 0}.workspace-callout summary{cursor:pointer;font-weight:600}.workspace-callout .callout-content{padding-left:16px}.workspace-callout[data-callout-untitled]:not([open])>summary::after,.workspace-callout.untitled:not([open])>summary::after{content:"Callout"}'+mathStyle+twExportStyle+'</style></head><body><h1>'+esc(n.title)+'</h1>'+root.innerHTML+twExportScript+'<\/body></html>';
-}
+function exportDialog(ids){const notes=ids.map(noteBy).filter(Boolean);if(!notes.length){flash('No files to export.');return;}if(notes.length===1&&isMediaFile(notes[0])){const a=workspace().assets[notes[0].asset];if(a)void downloadAttachment(a);return;}if(notes.every(isCanvasFile)){void exportNotes(notes,'cnvs').catch(error=>flash(error.message||'Could not export the canvas.'));return;}showDialog('Export '+(notes.length===1?'note':notes.length+' files'),'<label for="export-format">Format</label><select id="export-format" name="format">'+noteFormatOptions+'</select><p>'+(notes.length>1?'Notes download together in one ZIP, preserving their folder paths. Markdown attachments are included in an assets folder.':'Note files keep editing details. Note files include attachments. Plain text drops formatting.')+'</p>',async data=>{$('#dialog').close();await exportNotes(notes,data.get('format'));},'Export');}
 async function formattedNoteText(n,type){
  if(type==='note')return JSON.stringify(await portableNote(n));
- return type==='txt'?n.title+'\n\n'+plainText(n.html)+marginNotes(n.marginalia).map(row=>'\n\nMargin note — '+(row.quote?row.quote+'\n':'')+row.text).join(''):await readableHTML(n);
+ if(type!=='txt')throw Error('Unsupported note format.');
+ return n.title+'\n\n'+plainText(n.html)+marginNotes(n.marginalia).map(row=>'\n\nMargin note — '+(row.quote?row.quote+'\n':'')+row.text).join('');
 }
 async function exportNotes(notes,type){return exportNoteFiles(notes,type);}
 async function exportNoteFiles(notes,type){
@@ -24524,7 +24513,7 @@ async function exportNoteFiles(notes,type){
  }
  if(!files.length){flash('No files to export.');return;}
  if(notes.length===1){
-  const file=files[0],mime=isCanvasFile(notes[0])?'application/json':type==='html'?'text/html':'text/plain;charset=utf-8';
+  const file=files[0],mime=isCanvasFile(notes[0])?'application/json':'text/plain;charset=utf-8';
   downloadBlob(file.name,type==='note'?await compactPortableNoteBlob(file.data):new Blob([file.data],{type:mime}));
  }else downloadBlob(filename(workspace().name)+'-notes.zip',await zipFiles(files));
  flash(files.length===1?'File exported.':'Files exported.',false,true);
@@ -24568,7 +24557,7 @@ async function zipFiles(files){
 }
 
 async function unzip(file){const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer);let end=-1;for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65558);p--)if(v.getUint32(p,true)===0x06054b50){end=p;break;}if(end<0)throw Error('This ZIP is not supported.');const count=v.getUint16(end+10,true);if(count>10000)throw Error('This ZIP contains too many entries.');let pos=v.getUint32(end+16,true),total=0;const files=[];for(let i=0;i<count;i++){if(v.getUint32(pos,true)!==0x02014b50)throw Error('Invalid ZIP index.');const flags=v.getUint16(pos+8,true),method=v.getUint16(pos+10,true),size=v.getUint32(pos+20,true),outSize=v.getUint32(pos+24,true),nl=v.getUint16(pos+28,true),xl=v.getUint16(pos+30,true),cl=v.getUint16(pos+32,true),off=v.getUint32(pos+42,true),name=new TextDecoder().decode(bytes.slice(pos+46,pos+46+nl));pos+=46+nl+xl+cl;if(name.endsWith('/'))continue;if(flags&1)throw Error('Encrypted ZIP files are not supported.');if(outSize>200*1024*1024||(total+=outSize)>500*1024*1024)throw Error('This ZIP is too large to import at once.');const dataStart=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true);let data=bytes.slice(dataStart,dataStart+size);if(method===8){const reader=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),chunks=[];let inflated=0;for(;;){const {done,value}=await reader.read();if(done)break;inflated+=value.byteLength;if(inflated>outSize){try{await reader.cancel();}catch{}throw Error('The ZIP contains a damaged file.');}chunks.push(value);}data=new Uint8Array(inflated);let offset=0;for(const chunk of chunks){data.set(chunk,offset);offset+=chunk.byteLength;}}else if(method!==0)throw Error('Unsupported ZIP compression.');if(data.length!==outSize||await crc32(data)!==v.getUint32(pos-(46+nl+xl+cl)+16,true))throw Error('The ZIP contains a damaged file.');const f=new File([data],name.split('/').pop(),{type:mimeFor(name)});Object.defineProperty(f,'relativePath',{value:name.replace(/\\/g,'/').split('/').filter(x=>x&&x!=='.'&&x!=='..').join('/')});files.push(f);await yieldToUI();}return files;}
-function mimeFor(name){const ext=name.split('.').pop().toLowerCase();return ({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',avif:'image/avif',bmp:'image/bmp',ico:'image/x-icon',csv:'text/csv',tsv:'text/tab-separated-values',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',pdf:'application/pdf',html:'text/html',md:'text/markdown',txt:'text/plain'})[ext]||'application/octet-stream';}
+function mimeFor(name){const ext=name.split('.').pop().toLowerCase();return ({heic:'image/heic',heif:'image/heif',tif:'image/tiff',tiff:'image/tiff',apng:'image/apng',jfif:'image/jpeg',jpe:'image/jpeg',jxl:'image/jxl',svgz:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',avif:'image/avif',bmp:'image/bmp',ico:'image/x-icon',csv:'text/csv',tsv:'text/tab-separated-values',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',pdf:'application/pdf',md:'text/markdown',txt:'text/plain'})[ext]||'application/octet-stream';}
 function ensureFolderPath(path,w=workspace()){return ensureIndexedFolderPath(path,w);}
 function importRelativeFolder(path){return path.includes('/')?path.slice(0,path.lastIndexOf('/')).split('/').filter(p=>p&&p!=='.'&&p!=='..').join('/'):'';}
 function importDestinationPath(path,w,folder){
@@ -24672,7 +24661,9 @@ function importOldWorkspace(data,name){const canvases=data.canvases||(data.canva
  const fm={};for(const f of c.noteFolders||[]){fm[f.id]=uid();w.folders.push({id:fm[f.id],name:f.name||'Folder',parent:null,closed:!!f.closed});}for(const f of c.noteFolders||[]){const target=w.folders.find(x=>x.id===fm[f.id]);target.parent=fm[f.parent]||root;}
  const seen=new Set();for(const n of c.notes||[]){const key=n.docId||n.noteId||n.id;if(seen.has(key))continue;seen.add(key);let html;if(n.type==='image'&&am[n.image])html=mediaHTML(am[n.image])+(n.caption?'<p>'+esc(n.caption)+'</p>':'');else if(n.type==='pdf'&&am[n.pdf])html=mediaHTML(am[n.pdf]);else html=markdownToHTML(n.text||'',am);html=html.replace(/href="note:([^"]+)"/g,(m,id)=>'href="#note-'+(noteMap[id]||id)+'" data-note="'+(noteMap[id]||id)+'"');if(n.type==='task')html='<ul><li><input type="checkbox" '+(n.task?.status==='done'?'checked':'')+' contenteditable="false">'+html+'</li></ul>';if(n.type==='table'&&n.table?.rows)html='<table>'+n.table.rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table>';const imported={id:noteMap[n.id],title:String(n.title||n.name||(n.type==='image'?w.assets[am[n.image]]?.name:n.type==='pdf'?w.assets[am[n.pdf]]?.name:null)||'New Note'),html:safeHTML(html),folder:fm[n.folder||n.folderId||n.noteFolderId]||root,created:Date.now(),updated:Date.now(),deleted:n.trashedAt||0};Object.assign(imported,remapSourceMetadata({...n,source:!['image','pdf','task','table'].includes(n.type)?n.text:undefined},am,noteMap));if(['image','pdf'].includes(n.type)&&!n.caption&&am[n[n.type]])Object.assign(imported,{type:n.type,asset:am[n[n.type]],html:''});if(typeof imported.source==='string')imported.sourceHtmlHash=sourceHash(imported.html);w.notes.push(imported);}}
  const first=w.notes.find(n=>!n.deleted)?.id;w.panes=[{tabs:first?[first]:[],active:first||null,history:first?[first]:[],pos:0}];currentPane=0;activeFolder=null;return w;}catch(e){storeState.workspaces=storeState.workspaces.filter(x=>x!==w);storeState.active=previous;throw e;}}
-async function importFiles(inputFiles,folder=defaultCreationFolder()){if(!inputFiles.length)return;const importOwner=workspace(),importFolder=folder,importWasArchive=archiveMode,priorNotes=new Set(importOwner.notes),priorFolders=new Set(importOwner.folders),priorAssets=new Set(Object.keys(importOwner.assets));if(workspaceBatchDepth){flash('An import is already running.');return;}flushPendingNoteHTML();wikiNavigationIndex();workspaceBatchDepth++;let importClock=performance.now();const textCache=new WeakMap(),readImportText=file=>{let value=textCache.get(file);if(!value){value=readPortableTextFile(file);textCache.set(file,value);}return value;},importTick=async()=>{if(performance.now()-importClock>8){await yieldToUI();importClock=performance.now();}};try{flash('Importing files…',true);const files=[];let failures=[];for(const f of inputFiles){await importTick();if(/\.zip$/i.test(f.name)){try{const unpacked=await unzip(f);if(unpacked.some(x=>/\.(note|notespace|cnvs|cnvx|canvas|md|markdown|html|txt)$/i.test(x.name)||assetKind(x)))files.push(...unpacked);else files.push(f);}catch{files.push(f);}}else files.push(f);}const pathOf=f=>(f.relativePath||f.webkitRelativePath||f.name).replace(/\\/g,'/');const preview=await reviewImportFiles(files,importOwner,pathOf,readImportText,importFolder);if(!preview){flash('Import canceled.');return;}const allFiles=files.slice();files.splice(0,files.length,...files.filter(f=>preview.get(f)?.action!=='skip'));const byPath=new Map(allFiles.map(f=>[pathOf(f),f])),assetRefs=new Set(),assetIds=new Map(),noteIds=new Map(),imported=[];let workspaceCount=0,passwordCount=0,canceledCount=0,lastImportedWorkspace=null;const keepImportTarget=()=>{lastImportedWorkspace=workspace();storeState.active=importOwner.id;activeFolder=importFolder;};
+async function importFiles(inputFiles,folder=defaultCreationFolder()){if(!inputFiles.length)return;const importOwner=workspace(),importFolder=folder,importWasArchive=archiveMode,priorNotes=new Set(importOwner.notes),priorFolders=new Set(importOwner.folders),priorAssets=new Set(Object.keys(importOwner.assets));if(workspaceBatchDepth){flash('An import is already running.');return;}flushPendingNoteHTML();wikiNavigationIndex();workspaceBatchDepth++;let importClock=performance.now();const textCache=new WeakMap(),readImportText=file=>{let value=textCache.get(file);if(!value){value=readPortableTextFile(file);textCache.set(file,value);}return value;},importTick=async()=>{if(performance.now()-importClock>8){await yieldToUI();importClock=performance.now();}};try{flash('Importing files…',true);const files=[];let failures=[];for(const f of inputFiles){await importTick();if(/\.zip$/i.test(f.name)){try{const unpacked=await unzip(f);if(unpacked.some(x=>/\.(note|notespace|cnvs|cnvx|canvas|md|markdown|txt)$/i.test(x.name)||assetKind(x)))files.push(...unpacked);else files.push(f);}catch{files.push(f);}}else files.push(f);}const pathOf=f=>(f.relativePath||f.webkitRelativePath||f.name).replace(/\\/g,'/');for(let i=files.length-1;i>=0;i--)if(isHtmlFile(files[i])){failures.push(files[i].name+': HTML import is unavailable.');files.splice(i,1);}
+ if(!files.length){flash('No supported files to import.');return;}
+ const preview=await reviewImportFiles(files,importOwner,pathOf,readImportText,importFolder);if(!preview){flash('Import canceled.');return;}const allFiles=files.slice();files.splice(0,files.length,...files.filter(f=>preview.get(f)?.action!=='skip'));const byPath=new Map(allFiles.map(f=>[pathOf(f),f])),assetRefs=new Set(),assetIds=new Map(),noteIds=new Map(),imported=[];let workspaceCount=0,passwordCount=0,canceledCount=0,lastImportedWorkspace=null;const keepImportTarget=()=>{lastImportedWorkspace=workspace();storeState.active=importOwner.id;activeFolder=importFolder;};
  const resolvePath=(base,relative)=>{
   if(!relative||/^(?:[a-z][a-z\d+.-]*:|\/\/|#|\?)/i.test(relative))return null;
   let path=relative.split(/[?#]/,1)[0];try{path=decodeURIComponent(path);}catch{}
@@ -24684,10 +24675,9 @@ async function importFiles(inputFiles,folder=defaultCreationFolder()){if(!inputF
  // Reserve identities first so links between a batch of .note files survive import.
  for(const f of files){await importTick();try{if(/\.note$/i.test(f.name)){const d=JSON.parse(await readImportText(f));if(d.note?.id)noteIds.set(d.note.id,preview.get(f)?.replace?.id||uid());}else if(/\.(md|markdown)$/i.test(f.name)){const m=(await readImportText(f)).match(/^<!-- workspace-note-id: ([\w-]+) -->/);if(m)noteIds.set(m[1],preview.get(f)?.replace?.id||uid());}}catch{}}
  for(const f of files){await importTick();if(/^(image\/|application\/pdf)/.test(f.type)||/\.(png|jpe?g|gif|webp|svg|avif|pdf)$/i.test(f.name))continue;try{const path=pathOf(f),ext=f.name.split('.').pop().toLowerCase();
- if(!['json','note','notespace','pass','wrkspce','cnvs','cnvx','canvas','html','htm','md','markdown','txt'].includes(ext)||ext==='json'&&!await isWorkspaceJson(f)){if(!assetKind({name:f.name,mime:f.type}))throw Error('Unsupported file type.');const asset=await assetForFile(f),n=createMediaFile(asset,importDestinationFolder(path,importOwner,importFolder));workspace().notes.splice(workspace().notes.indexOf(n),1);await commitReviewedImport(workspace(),n,f,preview);imported.push(n.id);continue;}
+ if(!['json','note','notespace','pass','wrkspce','cnvs','cnvx','canvas','md','markdown','txt'].includes(ext)||ext==='json'&&!await isWorkspaceJson(f)){if(!assetKind({name:f.name,mime:f.type}))throw Error('Unsupported file type.');const asset=await assetForFile(f),n=createMediaFile(asset,importDestinationFolder(path,importOwner,importFolder));workspace().notes.splice(workspace().notes.indexOf(n),1);await commitReviewedImport(workspace(),n,f,preview);imported.push(n.id);continue;}
  const text=await readImportText(f);let sourceMetadata={};const sourceMediaRefs=Object.create(null);let title=f.name.replace(/\.[^.]+$/,''),html='',id=uid(),folder=importFolder;const folderForPath=()=>importDestinationFolder(path,importOwner,importFolder);
  if(['json','note','notespace','pass','wrkspce','cnvs','cnvx','canvas'].includes(ext)){let data=JSON.parse(text);if(data.format==='workspace-encrypted'){data=await unlockImport(data,f.name);if(!data){canceledCount++;continue;}flash('Importing files…',true);}if(data.format==='workspace-passwords'){passwordCount+=importPasswordFile(data);continue;}data=await unpackPortableAttachments(data);if(data.format==='workspace-notes'){importPortableWorkspace(data);workspaceCount++;keepImportTarget();continue;}if(data.format==='workspace-canvas'){const canvas=importCanvasFile(data,folderForPath);workspace().notes.splice(workspace().notes.indexOf(canvas),1);await commitReviewedImport(workspace(),canvas,f,preview);imported.push(canvas.id);continue;}if(data.format==='wrkspce'||data.format==='cnvs'||data.format==='cnvx'){importOldWorkspace(data,f.name);workspaceCount++;keepImportTarget();continue;}if(data.format!=='workspace-note'||!data.note||typeof data.note.html!=='string')throw Error('Unrecognized note format.');folder=folderForPath();const am={};for(const [key,a]of Object.entries(data.assets||{})){if(!validateAsset(a))throw Error('Invalid attachment.');const next=uid();am[key]=next;workspace().assets[next]={...a,id:next};}id=noteIds.get(data.note.id)||id;title=data.note.title||title;html=remapHTML(data.note.html,am,Object.fromEntries(noteIds));sourceMetadata={...remapSourceMetadata(data.note,am,Object.fromEntries(noteIds)),icon:validFileIcon(data.note.icon)};importContentEdits(data.note,sourceMetadata);if(isMediaFile(data.note)&&am[data.note.asset])Object.assign(sourceMetadata,{type:data.note.type,asset:am[data.note.asset],viewer:data.note.viewer});}
- else if(['html','htm'].includes(ext)){folder=folderForPath();const doc=new DOMParser().parseFromString(text,'text/html');title=doc.title||title;const h1=doc.body.firstElementChild;if(h1?.tagName==='H1'&&h1.textContent===title){const next=h1.nextElementSibling;h1.remove();if(next?.tagName==='HR')next.remove();}for(const a of $$('a[href]',doc.body)){const href=a.getAttribute('href');if(/^data:application\/pdf/.test(href)){const aid=uid();workspace().assets[aid]={id:aid,name:a.getAttribute('download')||'document.pdf',mime:'application/pdf',data:href};const holder=document.createElement('div');holder.innerHTML=mediaHTML(aid);a.replaceWith(holder.firstElementChild);}}html=safeHTML(doc.body.innerHTML);}
  else if(['md','markdown'].includes(ext)){
   folder=folderForPath();let src=text.replace(/\r\n?/g,'\n');
   const meta=src.match(/^<!-- workspace-note-id: ([\w-]+) -->\s*/);
@@ -25569,6 +25559,17 @@ fileTreeSurface.addEventListener('drop',async e=>{
  clearTreeButtonSwitch();await moveTreeDragPayload(payload,folder);dragFromTrash=false;
 });
 document.addEventListener('drop',stopTreeDragScroll);
+// Native file drops outside dedicated editors, Canvas and the file tree.
+function workspaceFileDrop(event){
+ return !event.defaultPrevented&&!$('#dialog').open&&event.dataTransfer?.types.includes('Files')&&!event.target.closest?.('input[type=file]');
+}
+document.addEventListener('dragover',event=>{if(workspaceFileDrop(event))event.preventDefault();});
+document.addEventListener('drop',event=>{
+ if(!workspaceFileDrop(event))return;
+ event.preventDefault();
+ const files=readDroppedFiles(event.dataTransfer);
+ if(files)void files.then(list=>importFiles(list));
+});
 $('#sidebar').addEventListener('click',event=>{if(event.target.closest('button,input,select,textarea,a,.tree-row,.favorite-row,.tree-sticky-path,.scroll-ruler,.sidebar-resizer,[role=button]'))return;if(!selected.size&&!selectedFolders.size&&!activeFolder)return;clearSelections();activeFolder=null;anchorId=null;renderTree();});
 document.addEventListener('dragend',()=>{stopTreeDragScroll();clearTreeButtonSwitch();dragFromTrash=false;if(treeFileSplitTarget){showTabSplitTarget(null);treeFileSplitTarget=null;}clearTabDropHints();$$('.drag-over').forEach(el=>el.classList.remove('drag-over'));dragFolder=null;dragIds=[];treeDragInvalid=new Set();scheduleTreeWindow();});
 window.addEventListener('blur',stopTreeDragScroll);
@@ -29457,7 +29458,6 @@ async function reviewImportFiles(files,w,pathOf,readImportText,folderBase=defaul
   let title=f.name.replace(/\.[^.]+$/,''),separate=false;
   try{
    if(['md','markdown'].includes(ext)){const text=(await readImportText(f)).replace(/^<!-- workspace-note-id: [\w-]+ -->\s*/,''),head=text.match(/^# ([^\n]+)(?:\n|$)/);if(head)title=head[1].trimEnd();}
-   else if(['html','htm'].includes(ext)){title=new DOMParser().parseFromString(await readImportText(f),'text/html').title||title;}
    else if(['note','notespace','json','wrkspce','cnvs','cnvx','canvas','pass'].includes(ext)){
     const data=JSON.parse(await readImportText(f));if(['workspace-note','workspace-canvas'].includes(data.format))title=data.note?.title||title;else separate=true;
    }

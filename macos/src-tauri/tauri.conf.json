@@ -21,9 +21,10 @@
           "y": 22
         },
         "transparent": true,
+        "dragDropEnabled": false,
         "windowEffects": {
           "effects": ["hudWindow"],
-          "state": "followsWindowActiveState"
+          "state": "active"
         },
         "width": 1200,
         "height": 800,
