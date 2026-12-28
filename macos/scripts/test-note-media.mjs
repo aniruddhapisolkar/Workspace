@@ -97,8 +97,9 @@ async function checkMedia(){
  const other={...pic,id:uid(),name:'second.png'};w.assets[other.id]=other;
  const second='![Second](cnvx:'+other.id+')';
  const ref1='cnvx:'+pic.id,ref2='cnvx:'+other.id;
+ a.model.imageAlignments??={};a.model.imageAlignments[ref1]='right';a.model.imageAlignments[ref2]='center';
  a.model.imageWidths[ref1]=242;a.model.imageWidths[ref2]=318;
- set(image+'\n'+second);
+ set(image+'\n  '+second);
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  await wait(450);
  const pointer=(node,type,x,y)=>node.dispatchEvent(new PointerEvent(type,{pointerId:8,pointerType:'mouse',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,bubbles:true,cancelable:true,clientX:x,clientY:y}));
@@ -116,10 +117,12 @@ async function checkMedia(){
  pointer(first,'pointerdown',r.left+20,r.top+20);pointer(window,'pointermove',r.left+40,box.bottom-3);await wait(80);
  ok(document.querySelector('.image-drop-line')?.offsetHeight===4,'horizontal divider');
  pointer(window,'pointerup',r.left+40,box.bottom-3);await wait(300);
- ok(a.source()===image+'\n'+second,'separate '+a.source());
+ ok(a.source()===image+'\n  '+second,'separate '+a.source());
  const checkSizes=()=>{
   const [one,two]=el.querySelectorAll('.media');
   ok(a.model.imageWidths[ref1]===242&&a.model.imageWidths[ref2]===318,'remember both standalone widths '+JSON.stringify(a.model.imageWidths));
+  ok(one.dataset.align==='right'&&two.dataset.align==='center','original alignments');
+  ok(Math.abs(one.getBoundingClientRect().left-r1.left)<1&&Math.abs(two.getBoundingClientRect().left-r2.left)<1,'original horizontal positions');
   ok(Math.abs(one.getBoundingClientRect().width-r1.width)<1&&Math.abs(two.getBoundingClientRect().width-r2.width)<1,'restore rendered widths');
  };
  checkSizes();
@@ -127,12 +130,42 @@ async function checkMedia(){
  a.undo(true);checkSizes();a.undo(false);
  log('PASS distinct standalone sizes and split redo');
  log('PASS stationary drag, column join, split and undo');
- const layout=JSON.stringify(a.model.imageRows);
+ a.equalImages(el.querySelector('.image-row'));
+ const layout=JSON.stringify(a.model.imageRows),widths=JSON.stringify(a.model.imageWidths);
+ const checkSurvivor=()=>{
+  const m=el.querySelector('.media');
+  ok(+m.dataset.width===242&&m.dataset.align==='right'&&a.model.imageWidths[ref1]===242,'survivor size and alignment '+m.dataset.width+' '+m.dataset.align);
+ };
  a.removeMedia(el.querySelector('.image-row .media'));
  ok(!w.assets[other.id]&&a.source()===image,'remove column');
- a.undo(false);
+ checkSurvivor();
+ el.dispatchEvent(new KeyboardEvent('keydown',{key:'z',metaKey:true,bubbles:true,cancelable:true}));
+ ok(JSON.stringify(a.model.imageWidths)===widths,'undo restores both column widths');
  ok(w.assets[other.id]&&a.source()===second+' '+image&&JSON.stringify(a.model.imageRows)===layout,'restore column position');
  log('PASS column deletion and exact layout restore');
+ a.undo(true);checkSurvivor();a.undo(false);
+ const pos=a.source().length;
+ a.setSelection({from:pos,to:pos});
+ el.dispatchEvent(new InputEvent('beforeinput',{inputType:'deleteContentBackward',bubbles:true,cancelable:true}));
+ ok(a.source()==='  '+second&&+el.querySelector('.media').dataset.width===318&&el.querySelector('.media').dataset.align==='center','keyboard removal of right column '+a.source());
+ a.undo(false);
+ ok(a.source()===second+' '+image&&JSON.stringify(a.model.imageRows)===layout,'keyboard undo');
+ a.alignRowImage(el.querySelector('.image-row .media'),'left');
+ ok(a.model.imageAlignments[ref2]==='left'&&a.model.imageAlignments[ref1]==='right','explicit alignment');
+ a.undo(false);
+ ok(a.model.imageAlignments[ref2]==='center'&&JSON.stringify(a.model.imageRows)===layout,'undo explicit alignment');
+ log('PASS deletion from either side, redo and explicit alignment');
+ const pdfRef='cnvx:'+pdf.id;
+ a.model.imageWidths[pdfRef]=300;a.model.imageAlignments[pdfRef]='right';
+ const prose='  Indented text',mixed=prose+'\n  '+doc+'\n  '+image+'\nEnd';
+ set(mixed);
+ const pdfBox=()=>el.querySelector('.media[data-kind=pdf]').getBoundingClientRect().left;
+ const left=pdfBox(),img=el.querySelector('.media[data-kind=image]'),item2=a.imageItem(img);
+ a.separateImage({item:item2,width:img.offsetWidth,source:mixed},{from:0,to:0});
+ ok(a.source()==='  '+image+'\n'+prose+'\n  '+doc+'\nEnd','indent and spacing '+a.source());
+ ok(a.model.imageAlignments[ref1]==='right'&&el.querySelector('.media[data-kind=pdf]').dataset.align==='right'&&Math.abs(pdfBox()-left)<1,'text and PDF alignment');
+ a.undo(false);ok(a.source()===mixed,'undo across PDF');
+ log('PASS move across indented text and PDF');
  log('ALL PASSED');
  }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,160))}
 }

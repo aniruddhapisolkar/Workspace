@@ -3817,8 +3817,8 @@ function createTwBlockController(block,options={}){
  return {refresh,moveShape,resizeShape,refreshShapeContour,setWrap,snapshotNow,glideOutAndDestroy,shapeState,destroy,get layer(){return layer;},get width(){return W;},get line(){return line;}};
 }
 const IMAGE_ROW_LIMIT=6,IMAGE_ROW_GAP=12;
-// Keep standalone sizes across editor remounts without serializing them into notes.
-const sessionImageWidths=new WeakMap();
+// Keep standalone widths and indentation across editor remounts without serializing them into notes.
+const sessionImageLayout=new WeakMap();
 const imageRowKey=refs=>JSON.stringify(refs);
 function imageBlockMembers(block){
  if(!block?.matches('.md-paragraph'))return [];
@@ -3826,7 +3826,7 @@ function imageBlockMembers(block){
  if(!wrappers.length||wrappers.length>IMAGE_ROW_LIMIT)return [];
  for(const node of block.childNodes){
   if(node.nodeType===3){if(node.textContent.trim())return [];}
-  else if(node.nodeType===1&&!node.matches('.md-image-inline,.md-indent-prefix,.image-row-tools'))return [];
+  else if(node.nodeType===1&&!node.matches('.md-image-inline,.md-indent-prefix,.image-row-tools,.section-toggle'))return [];
  }
  const media=wrappers.map(wrapper=>wrapper.querySelector('.media[data-kind="image"]'));
  return media.every(Boolean)?media:[];
@@ -4058,7 +4058,9 @@ function wireImageRowInteractions(root,engine){
   root.classList.remove('image-row-dragging','drag-over');
  };
  function geometry(block,excluded=null){
-  const bounds=block.getBoundingClientRect(),all=imageBlockMembers(block);
+  const rect=block.getBoundingClientRect(),all=imageBlockMembers(block);
+  const indent=parseFloat(getComputedStyle(block).paddingLeft)||0;
+  const bounds={left:rect.left+indent,width:rect.width-indent};
   const rows=all.filter(m=>m!==excluded).map(m=>{const r=m.getBoundingClientRect();return {media:m,left:Math.max(0,r.left-bounds.left),width:Math.min(bounds.width,r.width)};});
   return {bounds,all,rows};
  }
@@ -4154,7 +4156,7 @@ function wireImageRowInteractions(root,engine){
    const boundary=engine.imageDropBoundary(event.clientX,event.clientY);
    if(boundary){
     if(plan||textPlan)clear();
-    const drag=imageRowDrag,align=snapAlign(event,boundary,drag),w=Math.min(boundary.width,drag.width);
+    const drag=imageRowDrag,w=Math.min(boundary.width,drag.width);
     showDropLine(boundary.left,boundary.top-2,boundary.width,4);
     ghostAtCursor(event,drag,w,docDragBounds());
     event.preventDefault();event.stopImmediatePropagation();event.dataTransfer.dropEffect='move';return;
@@ -4210,9 +4212,9 @@ function wireImageRowInteractions(root,engine){
   }
   if(internal){
    const boundary=engine.imageDropBoundary(event.clientX,event.clientY);
-   if(boundary){const align=snapAlign(event,boundary,internal);clear();imageRowDrag=null;engine.separateImage(internal,{from:boundary.from,to:boundary.from},align);return;}
+   if(boundary){clear();imageRowDrag=null;engine.separateImage(internal,{from:boundary.from,to:boundary.from});return;}
   }
-  if(internal&&!plan&&internal.item.block?.isConnected&&imageBlockMembers(internal.item.block).length===1){
+  if(internal&&!plan&&internal.item.block?.contains(event.target)&&imageBlockMembers(internal.item.block).length===1){
    const block=internal.item.block,align=snapAlign(event,block.getBoundingClientRect(),internal);
    clear();imageRowDrag=null;engine.positionImage(internal,align);return;
   }
@@ -5925,11 +5927,26 @@ function replaceEditorText(e, t = editorSelection(), o = "action") {
   }
   const spans=highlightSpansForRange(t),prepared=spans.length?prepareNoteHighlightEdit(spans,t,e):{from:t.from,to:t.to,text:e,caret:t.from+e.length};
   t={from:prepared.from,to:prepared.to};e=prepared.text;
-  const n = prepared.caret;
+  // Button, cut and keyboard deletion share the same row and undo transaction.
+  let removedColumn=null;
+  if(noteMedia&&!e&&t.to>t.from){
+   const block=root.children[editorBlockAt(t.from)];
+   for(const media of imageRowMembers(block)){
+    const item=imageItem(media);
+    if(!item||item.from<t.from||item.to>t.to)continue;
+    if(t.from<item.blockStart||t.to>item.blockEnd)continue;
+    if(editorSource.slice(t.from,item.from).trim()||editorSource.slice(item.to,t.to).trim())continue;
+    removedColumn=item;
+    const removal=imageRemovalEdit(item);
+    t={from:removal.from,to:removal.to};e=removal.text;
+    break;
+   }
+  }
+  const n = removedColumn?t.from+e.length:prepared.caret;
   applyEditorSource(editorSource.slice(0, t.from) + e + editorSource.slice(t.to), {
     from: n,
     to: n
-  }, o, {start:t.from,removed:editorSource.slice(t.from,t.to),inserted:e});
+  }, o, {start:t.from,removed:editorSource.slice(t.from,t.to),inserted:e,removedColumn});
 }
 
 function applyHeading(e, t) {
@@ -6630,7 +6647,7 @@ function recordEditorFrame(e, t = editorFrame(), o = !1) {
   const i = {
       text: n,
       detached:e.detached,
-      standaloneWidths:e.standaloneWidths,
+      standaloneLayouts:e.standaloneLayouts,
       beforeCursor: e.cursor,
       afterCursor: t.cursor,
       changes: a
@@ -6718,7 +6735,7 @@ function applyEditorSource(e, t, o = "action", editHint = null) {
   let headingFolds=null,frame=null,parsedTableEdit=null,layoutAfter={};
   if (e !== a) {
     const removed=removedNoteMedia(a,e,editHint);
-    const quickTyping = o === "typing"&&!removed.length;
+    const quickTyping = o === "typing"&&!removed.length&&!editHint?.removedColumn;
     const before = quickTyping ? { source: a, cursor: editorSelection(), marginalia: clone(model.marginalia || []), foldedSections: clone(model.foldedSections || []) } : editorFrame();
     if(editHint&&!editHint.structural&&(!editHint.inserted||!/[\n\r]/.test(editHint.inserted+editHint.removed))){
       const change=before.source.slice(0,editHint.start)+editHint.inserted+before.source.slice(editHint.start+editHint.removed.length)===e?editHint:textDifference(before.source,e);
@@ -6730,6 +6747,11 @@ function applyEditorSource(e, t, o = "action", editHint = null) {
       if(quickTyping)before.tableDisplays=clone(model.tableDisplays);
       model.tableDisplays=parsedTableEdit.displays;
       layoutAfter={tableDisplays:clone(model.tableDisplays)};
+    }
+    if(editHint?.removedColumn){
+      preserveRemainingImages(editHint.removedColumn);
+      layoutAfter.imageWidths=clone(model.imageWidths);
+      layoutAfter.imageRows=clone(model.imageRows||{});
     }
     if(removed.length){
       before.detached=removed.map(id=>workspace().assets[id]);
@@ -6768,7 +6790,7 @@ function undoEditor(e = !1) {
     i = e ? n.steps : [...n.steps].reverse();
   let s = editorCursor;
   for (const t of i) {
-    if(t.standaloneWidths)applyStandaloneWidths(t.standaloneWidths,e);
+    if(t.standaloneLayouts)applyStandaloneLayouts(t.standaloneLayouts,e);
     if(!e&&t.detached)for(const asset of t.detached)workspace().assets[asset.id]??=asset;
     const o = t.text,previous=editorSource;
     editorSource = editorSource.slice(0, o.start) + (e ? o.inserted : o.removed) + editorSource.slice(o.start + (e ? o.removed.length : o.inserted.length));
@@ -7795,29 +7817,37 @@ function growMarkdownTable(block, axis) {
   return {positions:media.map(m=>{const b=m.getBoundingClientRect();return {left:Math.max(0,(b.left-r.left)/width),width:Math.min(1,b.width/width)};})};
  }
  function forgetImageRow(block){const media=imageRowMembers(block);if(media.length>1&&model.imageRows)delete model.imageRows[imageRowKey(media.map(m=>m.dataset.imageRef||'cnvx:'+m.dataset.asset))];}
- function applyStandaloneWidths(changes,forward){
-  let widths=sessionImageWidths.get(model);
-  if(!widths)sessionImageWidths.set(model,widths=new Map());
+ function applyStandaloneLayouts(changes,forward){
+  let layouts=sessionImageLayout.get(model);
+  if(!layouts)sessionImageLayout.set(model,layouts=new Map());
   for(const {ref,before,after} of changes){
-   const width=forward?after:before;
-   if(width==null)widths.delete(ref);else widths.set(ref,width);
+   const layout=forward?after:before;
+   if(layout==null)layouts.delete(ref);else layouts.set(ref,layout);
   }
  }
- function rememberStandaloneWidths(columns,frame){
+ function rememberStandaloneLayouts(columns,frame){
   const updates=[];
   for(const {item} of columns){
    if(!item.media||imageRowMembers(item.block).length)continue;
    const width=model.imageWidths?.[item.ref]||+item.media.dataset.width||650;
-   updates.push({ref:item.ref,before:sessionImageWidths.get(model)?.get(item.ref),after:width});
+   updates.push({ref:item.ref,before:sessionImageLayout.get(model)?.get(item.ref),after:{width,indent:blockIndent(item)}});
   }
   if(updates.length){
-   frame.standaloneWidths=updates;
-   applyStandaloneWidths(updates,true);
+   frame.standaloneLayouts=updates;
+   applyStandaloneLayouts(updates,true);
   }
+ }
+ function blockIndent(item){
+  return editorSource.slice(item.blockStart,item.blockEnd).match(/^[ \t]*/)[0];
+ }
+ function standaloneIndent(item){
+  if(imageRowMembers(item.block).length)return sessionImageLayout.get(model)?.get(item.ref)?.indent??blockIndent(item);
+  return blockIndent(item);
  }
  function standaloneWidth(media){
   const ref=imageRefOf(media);
-  return sessionImageWidths.get(model)?.get(ref)??model.imageWidths?.[ref]??Math.round(media.getBoundingClientRect().width);
+  const remembered=media.closest('.image-row')&&sessionImageLayout.get(model)?.get(ref);
+  return remembered?.width??model.imageWidths?.[ref]??(+media.dataset.width||Math.round(media.getBoundingClientRect().width));
  }
  function preserveRemainingImages(item){
   const all=imageRowMembers(item.block);if(all.length<2)return;
@@ -7830,7 +7860,6 @@ function growMarkdownTable(block, axis) {
    model.imageRows[imageRowKey(rest.map(imageRefOf))]={positions:rest.map((m,i)=>({left:i*(each+IMAGE_ROW_GAP)/width,width:each/width}))};
   }else if(rest.length===1){
    model.imageWidths[imageRefOf(rest[0])]=standaloneWidth(rest[0]);
-   model.imageAlignments??={};model.imageAlignments[imageRefOf(rest[0])]='center';
   }
  }
  function commitImageEdit(edits,mutate,cursor=editorCursor.from,marginTransform=null){
@@ -7858,7 +7887,7 @@ function growMarkdownTable(block, axis) {
   if(drag&&drag.item.block===plan.block&&columns.every((p,i)=>p.item.media===imageRowMembers(plan.block)[i]))return;
   const before=captureImageRects(root);
   commitImageEdit(edits,frame=>{
-   rememberStandaloneWidths(columns,frame);
+   rememberStandaloneLayouts(columns,frame);
    if(drag&&drag.item.block!==plan.block)preserveRemainingImages(drag.item);
    forgetImageRow(plan.block);model.imageRows??={};model.imageWidths??={};
    model.imageRows[imageRowKey(columns.map(p=>p.item.ref))]=layout;
@@ -7911,8 +7940,9 @@ function growMarkdownTable(block, axis) {
   if(drag){
    // Move the actual Markdown token, leaving all prose and other attachments intact.
    const removed=next.slice(item.from,item.to);if(removed!==item.raw)return false;
-   let to=item.to;if(next[to]===' '&&next.slice(item.from,to)===item.raw)to++;
-   next=next.slice(0,item.from)+next.slice(to);if(at>=to)at-=to-item.from;else if(at>item.from)at=item.from;
+   const {from,to,text}=imageRemovalEdit(item);
+   next=next.slice(0,from)+text+next.slice(to);
+   if(at>=to)at-=to-from-text.length;else if(at>from)at=from;
   }
   at=Math.max(0,Math.min(next.length,at));const original=editorSource,withoutImage=next,lead=at>0&&!/\s/.test(next[at-1])?' ':'',tail=at<next.length&&!/\s/.test(next[at])?' ':'';next=next.slice(0,at)+lead+item.raw+tail+next.slice(at);
   const width=Math.round((block.getBoundingClientRect().width||root.clientWidth||700)*wrap.width);
@@ -7950,32 +7980,51 @@ function growMarkdownTable(block, axis) {
  }
  function imageRemovalEdit(item){
   let {from,to}=item;
-  if(imageRowMembers(item.block).length){
-   if(editorSource[to]===' ')to++;
-   else if(editorSource[from-1]===' ')from--;
+  const members=imageRowMembers(item.block);
+  if(members.length){
+   if(members.length===2){
+    const other=imageItem(members.find(m=>m!==item.media));
+    if(other&&standaloneIndent(other)!==blockIndent(item)){
+     return {from:item.blockStart,to:item.blockEnd,text:standaloneIndent(other)+other.raw};
+    }
+   }
+   if(members.at(-1)!==item.media){
+    while(to<item.blockEnd&&/[ \t]/.test(editorSource[to]))to++;
+   }else while(from>item.blockStart&&/[ \t]/.test(editorSource[from-1]))from--;
   }else if(editorSource.slice(item.blockStart,item.blockEnd).trim()===item.raw){
    from=item.blockStart;to=item.blockEnd;
    if(editorSource[to]==='\n')to++;
    else if(from>0)from--;
+  }else if(item.media.closest('[data-text-wrap]')){
+   // Remove the separator added when wrapping, without eating indentation.
+   const prefix=editorSource.slice(item.blockStart,from);
+   if(editorSource[to]===' '&&(!prefix.trim()||/\s$/.test(prefix)))to++;
+   else if(to===item.blockEnd&&prefix.endsWith(' '))from--;
   }
   return {from,to,text:''};
  }
  function separateImage(drag,selection,alignment=null){
   const item=drag.item;if(disposed||drag.source!==editorSource)return;
   if(!alignment&&selection.from>item.blockStart&&selection.from<item.blockEnd)return;
-  const nextAlign=['left','center','right'].includes(alignment)?alignment:'left';
+  // Only an explicit alignment command should change a block's horizontal placement.
   const at=Number.isInteger(selection?.from)?selection.from:item.blockEnd,before=captureImageRects(root);
   const remove=imageRemovalEdit(item);
   if(at>remove.from&&at<remove.to)return;
-  const offset=at>=remove.to?at-(remove.to-remove.from):at;
-  const remaining=editorSource.slice(0,remove.from)+editorSource.slice(remove.to);
+  const offset=at>=remove.to?at-(remove.to-remove.from)+remove.text.length:at;
+  const remaining=editorSource.slice(0,remove.from)+remove.text+editorSource.slice(remove.to);
   const lead=offset&&remaining[offset-1]!=='\n'?'\n':'';
   const tail=offset<remaining.length&&remaining[offset]!=='\n'?'\n':'';
-  const insert=lead+item.raw+tail;
+  const insert=lead+standaloneIndent(item)+item.raw+tail;
   const next=remaining.slice(0,offset)+insert+remaining.slice(offset);
   if(next===editorSource)return;
-  commitImageEdit(at===remove.from?[{...remove,text:insert}]:[remove,{from:at,to:at,text:insert}],()=>{
-   preserveRemainingImages(item);model.imageWidths??={};model.imageAlignments??={};model.imageWidths[item.ref]=imageRowMembers(item.block).length?standaloneWidth(item.media):Math.round(drag.width);model.imageAlignments[item.ref]=nextAlign;if(model.imageWraps)delete model.imageWraps[item.ref];
+  commitImageEdit(at===remove.from?[{...remove,text:insert+remove.text}]:[remove,{from:at,to:at,text:insert}],()=>{
+   preserveRemainingImages(item);
+   model.imageWidths??={};
+   model.imageWidths[item.ref]=standaloneWidth(item.media);
+   if(['left','center','right'].includes(alignment)){
+    model.imageAlignments??={};model.imageAlignments[item.ref]=alignment;
+   }
+   if(model.imageWraps)delete model.imageWraps[item.ref];
   },offset+lead.length);
   animateImageReflow(root,before);
  }
@@ -8079,7 +8128,7 @@ function growMarkdownTable(block, axis) {
  function snapshotMedia(){if(readOnly)return;const before=editorFrame();captureSourceMedia(root,model);recordEditorFrame(before);editorLastKind='';syncEditor();}
  function removeMedia(m){
   const item=imageItem(m);if(!item)return;
-  const {from,to}=noteMedia?imageRemovalEdit(item):item;
+  const {from,to}=noteMedia&&!imageRowMembers(item.block).length?imageRemovalEdit(item):item;
   replaceEditorText('',{from,to});
  }
  function editEquation(m){justIndented=false;const wrapper=m.closest('.md-math,[data-md-block]');if(!wrapper)return;const start=editorOffset(wrapper,0),text=editorTextOf(wrapper),lead=text.match(/^[ \t]*/)?.[0].length||0,trail=text.match(/[ \t]*$/)?.[0].length||0,trimmed=text.slice(lead,text.length-trail),open=trimmed.startsWith('\\(')||trimmed.startsWith('\\[')||trimmed.startsWith('$$')?2:1;setEditorSelection({from:start+lead+open,to:start+text.length-trail-open});}
