@@ -20,9 +20,9 @@ async function checkMedia(){
  const ok=(value,msg)=>{if(!value)throw Error(msg)};
  try{
  const a=activeSourceEditor(),el=a.root;
- const c=document.createElement('canvas');c.width=220;c.height=110;c.getContext('2d').fillRect(0,0,220,110);
+ const c=document.createElement('canvas');c.width=220;c.height=110;c.getContext('2d').fillStyle='#'+uid().slice(0,6);c.getContext('2d').fillRect(0,0,220,110);
  const pic=await assetForFile(new File([await new Promise(r=>c.toBlob(r))],'sample.png',{type:'image/png'}));
- let raw='%PDF-1.4\n',offsets=[];
+ let raw='%PDF-1.4\n%'+uid()+'\n',offsets=[];
  for(const part of ['<</Type /Catalog /Pages 2 0 R>>','<</Type /Pages /Count 1 /Kids [3 0 R]>>','<</Type /Page /Parent 2 0 R /MediaBox [0 0 300 150] /Resources <<>>>>']){
  offsets.push(raw.length);raw+=offsets.length+' 0 obj\n'+part+'\nendobj\n';
  }
@@ -227,6 +227,123 @@ async function checkMedia(){
  log('PASS idle median '+idleMedian.toFixed(1)+' ms, pointer p95 '+costs.sort((a,b)=>a-b)[56].toFixed(2)+' ms');
  log('PASS 60 drag frames, median '+intervals[29].toFixed(1)+' ms, p95 '+intervals[56].toFixed(1)+' ms');
  log('PASS PDF drag, preview reuse, controls, cancel, live viewer, alignment and undo/redo');
+ const secondPdf={...pdf,id:uid(),name:'other.pdf'},pdf2='[Other](cnvx:'+secondPdf.id+')';
+ const pdf2Ref='cnvx:'+secondPdf.id;
+ const dragTo=async(media,x,y)=>{
+  const start=media.querySelector('.pdf-stage')||media,rect=start.getBoundingClientRect();
+  pointer(start,'pointerdown',rect.left+24,rect.top+24);
+  pointer(window,'pointermove',x,y);await new Promise(requestAnimationFrame);
+  const indicator=document.querySelector('.image-drop-line'),axis=indicator?.dataset.axis;
+  ok(indicator&&getComputedStyle(indicator).boxShadow==='none','missing divider at '+x+' '+y);
+  pointer(window,'pointerup',x,y);await wait(330);
+  return axis;
+ };
+ for(const [firstToken,secondToken,firstRef,secondRef] of [[image,doc,ref1,pdfRef],[doc,image,pdfRef,ref1],[doc,pdf2,pdfRef,pdf2Ref]]){
+  const src=firstToken+'\n'+secondToken;
+  w.assets[secondPdf.id]??=secondPdf;
+  a.model.imageWidths[firstRef]=260;a.model.imageWidths[secondRef]=310;
+  a.model.imageAlignments[firstRef]='center';a.model.imageAlignments[secondRef]='right';
+  a.model.pdfEmbeds[pdfRef]={page:1,zoom:1,rotation:0};
+  set(src);scrollArea.scrollTop=0;await wait(450);
+  const [leftNode,rightNode]=el.querySelectorAll('.media'),r=leftNode.getBoundingClientRect();
+  const verifyStandalone=()=>{
+   const [l,r]=el.querySelectorAll('.media');
+   ok(a.source()===src&&!el.querySelector('.image-row'),'separate mixed '+a.source());
+   ok(+l.dataset.width===260&&+r.dataset.width===310&&l.dataset.align==='center'&&r.dataset.align==='right','standalone widths and alignments '+[l.dataset.width,r.dataset.width,l.dataset.align,r.dataset.align]);
+  };
+  verifyStandalone();
+  ok(await dragTo(rightNode,r.right-8,r.top+r.height/2)==='y','vertical PDF divider');
+  const joined=firstToken+' '+secondToken;
+  const verifyJoined=()=>{
+   const row=el.querySelector('.image-row'),cells=row?.querySelectorAll('.media');
+   ok(a.source()===joined&&cells?.length===2,'join PDF '+a.source());
+   const [l,r]=Array.from(cells,m=>m.getBoundingClientRect());
+   ok(Math.abs(l.width-r.width)<2&&r.left>l.right&&Math.abs(l.top-r.top)<1,'column geometry '+JSON.stringify([l.left,l.top,l.width,r.left,r.top,r.width]));
+  };
+  verifyJoined();
+  ok(await saveNow()&&a.model.html.includes('image-row-export'),'save mixed row '+a.model.html.slice(0,90));
+  const row=el.querySelector('.image-row'),bounds=row.getBoundingClientRect();
+  ok(await dragTo(row.querySelectorAll('.media')[1],bounds.left+32,bounds.bottom-2)==='x','horizontal PDF divider');
+  verifyStandalone();a.undo(false);verifyJoined();a.undo(true);verifyStandalone();a.undo(false);
+  a.removeMedia(el.querySelectorAll('.media')[1]);
+  ok(a.source()===firstToken&&+el.querySelector('.media').dataset.width===260&&el.querySelector('.media').dataset.align==='center','survivor layout');
+  a.undo(false);verifyJoined();
+  log('PASS '+[...el.querySelectorAll('.media')].map(m=>m.dataset.kind).join(' + ')+' drag, save, split, delete, undo');
+ }
+ const hoverCheck=async button=>{
+  const menu=document.querySelector('#menu');
+  ok(button.hasAttribute('data-pane-hover-menu'),'Align trigger');
+  // Synthetic pointer events do not set the browser's CSS :hover state.
+  const simulate=(node,state)=>{
+   if(state)node.matches=selector=>selector===':hover'||Element.prototype.matches.call(node,selector);
+   else node.matches=selector=>selector!==':hover'&&Element.prototype.matches.call(node,selector);
+  };
+  const move=(node,type,relatedTarget=null)=>node.dispatchEvent(new PointerEvent(type,{pointerType:'mouse',bubbles:type!=='pointerenter',relatedTarget}));
+  try{
+   simulate(button,true);simulate(menu,false);move(button,'pointerover');await wait(hoverWidgetOpenDelay-100);
+   ok(menu.hidden,'opened too soon');await wait(200);
+   ok(!menu.hidden&&currentMenuButton===button&&button.getAttribute('aria-expanded')==='true','hover open');
+   simulate(button,false);move(button,'pointerout');await wait(60);
+   simulate(menu,true);move(menu,'pointerenter');await wait(hoverWidgetCloseDelay+240);
+   ok(!menu.hidden,'crossing gap');
+   simulate(menu,false);move(menu,'pointerout');await wait(60);
+   simulate(button,true);move(button,'pointerover');await wait(hoverWidgetCloseDelay+240);
+   ok(!menu.hidden,'return to button');
+   simulate(button,false);move(button,'pointerout');await wait(hoverWidgetCloseDelay+300);
+   ok(menu.hidden&&button.getAttribute('aria-expanded')==='false','hover close');
+  }finally{delete menu.matches;delete button.matches;}
+ };
+ await hoverCheck(el.querySelector('[data-media-action=align]'));
+ set(image);await wait(150);
+ await hoverCheck(el.querySelector('[data-media-action=align]'));
+ log('PASS PDF and image Align hover open, gap, hold and close');
+ const transfer=new DataTransfer();
+ transfer.items.add(new File([raw],'Drop.pdf',{type:'application/pdf'}));
+ const target=el.querySelector('.media'),box2=target.getBoundingClientRect();
+ for(const type of ['dragover','drop']){
+  const event=new Event(type,{bubbles:true,cancelable:true});
+  Object.assign(event,{dataTransfer:transfer,clientX:box2.right-4,clientY:box2.top+box2.height/2});
+  target.dispatchEvent(event);
+ }
+ for(let n=0;n<50&&!el.querySelector('.image-row');n++)await wait(40);
+ ok(el.querySelector('.image-row .media[data-kind=pdf]'),'file drop into image row');
+ const added=el.querySelector('.image-row .media[data-kind=pdf]');
+ ok(a.alignRowImage(added,'right'),'PDF explicit alignment');
+ ok(!el.querySelector('.image-row')&&added.dataset.align==='right'&&+added.dataset.width===650,'new PDF separate and align');
+ a.undo(false);ok(el.querySelector('.image-row .media[data-kind=pdf]'),'undo PDF alignment');
+ log('PASS external PDF file drop and explicit alignment');
+ const board=newCanvas();
+ const card={type:'text',id:uid(),text:'Sample **body**',x:0,y:0,width:320,height:240};
+ const graphic={type:'image',id:uid(),asset:pic.id,x:400,y:0,width:230};
+ const paper={type:'pdf',id:uid(),asset:pdf.id,x:700,y:0,width:260};
+ w.assets[pic.id]=pic;w.assets[pdf.id]=pdf;
+ board.canvas.items.push(card,graphic,paper);
+ await wait(200);
+ const v=paneViews.get(pane());v.refreshCanvas();await wait(120);
+ const menuText=fn=>{
+  fn(v.el.querySelector('.pane-view-trigger'),currentPane,{focus:false});
+  const labels=$('#menu').textContent;closeMenu();return labels;
+ };
+ const exportItems=[card,graphic,paper];
+ exportCanvasSelectionDialog(w,board,exportItems);
+ ok($('#canvas-note-format')?.options.length===4,'format picker');
+ $('#dialog').close();
+ for(const type of ['md','note','txt','html']){
+  const files=await unzip(await exportCanvasSelectionZip(snapshotCanvasSelection(w,board,exportItems,{}),type));
+  ok(files.length===3&&files.some(f=>f.name.endsWith('.'+type))&&files.some(f=>f.name.endsWith('.png'))&&files.some(f=>f.name.endsWith('.pdf')),'export '+type+' '+files.map(f=>f.name));
+ }
+ log('PASS four Canvas ZIP formats');
+ v.el.querySelector('.canvas-text-full').click();
+ ok(menuText(paneMenu).includes('Write')&&menuText(documentMenu).includes('Export note'),'card menus');
+ setPaneViewMode('read');ok(v.canvasDetail.engine.isReadOnly(),'read');setPaneViewMode('write');
+ v.canvasDetail.close();
+ for(const item of [graphic,paper]){
+  openCanvasAttachment(w.assets[item.asset],item.type,v,item.id,v.el);
+  ok(menuText(paneMenu).includes('Standard')&&menuText(documentMenu).includes(item.type==='pdf'?'Export file':'Export image'),'viewer '+item.type);
+  v.embeddedViewer.close();
+ }
+ ok(menuText(documentMenu).includes('Export canvas'),'canvas menu restored');
+ log('PASS Canvas note, image and PDF menu switching');
  log('ALL PASSED');
  }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,160))}
 }
