@@ -1,4 +1,4 @@
-// Run node macos/scripts/test-note-media.mjs and open the printed URL in a fresh private window.
+// Run node macos/scripts/test-note-media.mjs and open the printed URL in a fresh browser profile with persistent storage.
 // The fixture uses a separate origin and replaces the sample note there.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -29,7 +29,10 @@ async function checkMedia(){
  raw+='xref\n0 4\n0000000000 65535 f \n'+offsets.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size 4 /Root 1 0 R>>\nstartxref\n'+raw.length+'\n%%EOF';
  const pdf=await assetForFile(new File([raw],'sample.pdf',{type:'application/pdf'}));
  const image='![Photo](cnvx:'+pic.id+')',doc='[Sample](cnvx:'+pdf.id+')';
- const set=src=>a.replace(src,{from:0,to:a.source().length});
+ const set=src=>{
+  for(const asset of [pic,pdf])if(src.includes(asset.id))workspace().assets[asset.id]??=asset;
+  a.replace(src,{from:0,to:a.source().length});
+ };
  const key=(pos,k)=>{a.setSelection({from:pos,to:pos});const event=new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true});el.dispatchEvent(event);return [event.defaultPrevented,a.selection().to]};
  for(const media of [image,doc,image+'\n'+doc,image+' '+image]){
   const src='Above\n'+media+'\nBelow';set(src);
@@ -63,6 +66,63 @@ async function checkMedia(){
  set('Above\n'+doc);ok(key(0,'ArrowDown')[1]===0,'last edge');
  const text='Regular text '.repeat(70);set(text+'\n'+doc+'\nBelow');ok(!key(1,'ArrowDown')[0],'wrapped text');
  set('Above\n'+image+'\n'+doc+'\nBelow');log('PASS note edges and wrapped text');
+ for(const [before,at,expected,caret] of [['One\n\nTwo',4,'One\nTwo',3],['One\n\n\nTwo',5,'One\n\nTwo',4],['One\n   ',6,'One',3],['\nTwo',0,'Two',0],['One\n'+image+'\n\nTwo',5+image.length,'One\n'+image+'\nTwo',3]]){
+  set(before);const [handled,pos]=key(at,'Backspace');
+  ok(handled&&pos===caret&&a.source()===expected,'backspace '+pos+' '+a.source());
+  a.undo(false);ok(a.source()===before,'undo line');
+ }
+ log('PASS empty line Backspace + undo');
+ const w=workspace();
+ for(const [asset,token] of [[pic,image],[pdf,doc]]){
+  const src='One\n'+token+'\nTwo',ref='cnvx:'+asset.id;
+  set(src);a.model.imageWidths??={};a.model.imageWidths[ref]=222;
+  ok(await saveNow(),"save failed");
+  const stored=()=>request(db.transaction('assets').objectStore('assets').get(w.id+':'+asset.id));
+  const record=await stored();ok(record,'missing saved fixture');
+  const diskData=await request(db.transaction('attachment-blobs').objectStore('attachment-blobs').get(record.contentHash));
+  storedAttachmentRecords.add(diskData);
+  w.assets[asset.id].data=diskData;
+  a.removeMedia(el.querySelector('.media'));
+  ok(!w.assets[asset.id]&&a.source()==='One\nTwo'&&!a.model.imageWidths[ref]&&!a.model.html.includes(asset.id),'remove '+asset.name+' '+a.source());
+  ok(await saveNow(),"save failed");ok(!await stored(),'asset persisted');
+  ok(!await request(db.transaction('attachment-blobs').objectStore('attachment-blobs').get(record.contentHash)),'blob persisted');
+  el.dispatchEvent(new KeyboardEvent('keydown',{key:'z',metaKey:asset===pic,ctrlKey:asset===pdf,bubbles:true,cancelable:true}));
+  ok(w.assets[asset.id]&&a.source()===src&&a.model.imageWidths[ref]===222&&el.querySelector('.media'),'undo asset');
+  ok(await saveNow(),"save failed");ok((await stored())?.contentHash===record.contentHash,'restored bytes');
+  a.undo(true);ok(!w.assets[asset.id]&&!a.source().includes(asset.id),'redo');
+  a.undo(false);log('PASS '+asset.name+' storage, restore, redo');
+ }
+ set(image+'\n'+image);a.removeMedia(el.querySelector('.media'));ok(w.assets[pic.id]&&a.source()===image,'duplicate retained');
+ log('PASS shared image');
+ const other={...pic,id:uid(),name:'second.png'};w.assets[other.id]=other;
+ const second='![Second](cnvx:'+other.id+')';
+ set(image+'\n'+second);
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ await wait(450);
+ const pointer=(node,type,x,y)=>node.dispatchEvent(new PointerEvent(type,{pointerId:8,pointerType:'mouse',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,bubbles:true,cancelable:true,clientX:x,clientY:y}));
+ const [m1,m2]=el.querySelectorAll('.media');
+ const r1=m1.getBoundingClientRect(),r2=m2.getBoundingClientRect();
+ const x=r1.left+8,y=r1.top+r1.height/2;
+ pointer(m2,'pointerdown',r2.left+30,r2.top+20);
+ pointer(window,'pointermove',x,y);await wait(100);
+ const bar=document.querySelector('.image-drop-line');
+ ok(bar&&bar.offsetWidth===4&&getComputedStyle(bar).boxShadow==='none','divider '+JSON.stringify([x,y,r1.height,r2.top,bar?.offsetWidth]));
+ ok(m1.getBoundingClientRect().width===r1.width&&m2.getBoundingClientRect().top===r2.top,'movement before release');
+ pointer(window,'pointerup',x,y);await wait(320);
+ ok(a.source()===second+' '+image&&el.querySelector('.image-row'),'join '+a.source());
+ const row=el.querySelector('.image-row'),box=row.getBoundingClientRect(),first=row.querySelector('.media'),r=first.getBoundingClientRect();
+ pointer(first,'pointerdown',r.left+20,r.top+20);pointer(window,'pointermove',r.left+40,box.bottom-3);await wait(80);
+ ok(document.querySelector('.image-drop-line')?.offsetHeight===4,'horizontal divider');
+ pointer(window,'pointerup',r.left+40,box.bottom-3);await wait(300);
+ ok(a.source()===image+'\n'+second,'separate '+a.source());
+ a.undo(false);ok(a.source()===second+' '+image,'undo split');
+ log('PASS stationary drag, column join, split and undo');
+ const layout=JSON.stringify(a.model.imageRows);
+ a.removeMedia(el.querySelector('.image-row .media'));
+ ok(!w.assets[other.id]&&a.source()===image,'remove column');
+ a.undo(false);
+ ok(w.assets[other.id]&&a.source()===second+' '+image&&JSON.stringify(a.model.imageRows)===layout,'restore column position');
+ log('PASS column deletion and exact layout restore');
  log('ALL PASSED');
  }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,160))}
 }
