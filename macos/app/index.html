@@ -629,7 +629,11 @@ button.cal-delete-all{color:var(--danger);flex:none}
 .media[data-kind=image] button,.media[data-kind=image] textarea{cursor:auto}
 .media [data-image-drag]{cursor:grab;touch-action:none}
 .image-drop-overlay{position:fixed;left:0;top:0;z-index:36;pointer-events:none;overflow:visible;will-change:transform}
-.image-drop-line{position:fixed;left:0;top:0;z-index:37;pointer-events:none;border-radius:2px;background:var(--accent);opacity:.9;will-change:transform}
+.image-drop-line{position:fixed;left:0;top:0;z-index:37;pointer-events:none;border-radius:999px;opacity:0;background:color-mix(in srgb,var(--muted) 42%,transparent);box-shadow:0 0 6px color-mix(in srgb,var(--muted) 8%,transparent);transition:transform 140ms cubic-bezier(.22,1,.36,1),width 140ms cubic-bezier(.22,1,.36,1),height 140ms cubic-bezier(.22,1,.36,1),opacity 130ms ease;will-change:transform,opacity}
+.image-drop-line[data-axis="x"]{background:linear-gradient(90deg,color-mix(in srgb,var(--muted) 8%,transparent),color-mix(in srgb,var(--muted) 42%,transparent) 12%,color-mix(in srgb,var(--muted) 42%,transparent) 88%,color-mix(in srgb,var(--muted) 8%,transparent))}
+.image-drop-line[data-axis="y"]{background:linear-gradient(180deg,color-mix(in srgb,var(--muted) 8%,transparent),color-mix(in srgb,var(--muted) 42%,transparent) 12%,color-mix(in srgb,var(--muted) 42%,transparent) 88%,color-mix(in srgb,var(--muted) 8%,transparent))}
+.image-drop-line.is-visible{opacity:1}
+@media (prefers-reduced-motion:reduce){.image-drop-line{transition:opacity 80ms linear}}
 .image-row-dragging .image-row-tools{opacity:0;pointer-events:none}
 @media print{.image-row-newline-marker{display:none!important}}
 @media print{.image-row-tools,.image-drop-overlay,.image-drop-line,[data-image-drag]{display:none!important}.source-editor .image-row{padding-top:0;break-inside:avoid}}
@@ -3913,15 +3917,35 @@ function decorateImageRows(root,n,blocks=root.children){
 }
 let imageRowDrag=null;
 function wireImageRowInteractions(root,engine){
- let plan=null,overlay=null,dropIndicator=null,activeSpot=-1,disposed=false,textPlan=null,wrapPreview=null,hiddenSource=null,lockedHeightBlock=null,externalPreviewURL=null,previewAnchor=null,dragBoundsCache=null;
+ let plan=null,overlay=null,dropIndicator=null,dropHideTimer=0,activeSpot=-1,disposed=false,textPlan=null,wrapPreview=null,hiddenSource=null,lockedHeightBlock=null,externalPreviewURL=null,previewAnchor=null,dragBoundsCache=null;
  const scroller=root.closest('.document-scroll,.scratchpad-scroll'),surface=scroller||root;
  function showDropLine(x,y,w,h=2){
-  if(!dropIndicator){dropIndicator=document.createElement('div');dropIndicator.className='image-drop-line';dropIndicator.setAttribute('aria-hidden','true');document.body.append(dropIndicator);}
-  dropIndicator.style.width=Math.max(2,Math.round(w))+'px';
-  dropIndicator.style.height=Math.max(2,Math.round(h))+'px';
-  dropIndicator.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+  if(dropHideTimer){clearTimeout(dropHideTimer);dropHideTimer=0;}
+  const axis=h>w?'y':'x',wPx=Math.max(2,Math.round(w))+'px',hPx=Math.max(2,Math.round(h))+'px',tx=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+  const created=!dropIndicator;
+  const switched=!created&&dropIndicator.dataset.axis!==axis;
+  if(created){dropIndicator=document.createElement('div');dropIndicator.className='image-drop-line';dropIndicator.setAttribute('aria-hidden','true');document.body.append(dropIndicator);}
+  if(created||switched){
+   dropIndicator.style.transition='none';
+   dropIndicator.dataset.axis=axis;
+   dropIndicator.style.width=wPx;dropIndicator.style.height=hPx;dropIndicator.style.transform=tx;
+   void dropIndicator.offsetWidth;
+   dropIndicator.style.removeProperty('transition');
+  }else{
+   if(dropIndicator.style.width!==wPx)dropIndicator.style.width=wPx;
+   if(dropIndicator.style.height!==hPx)dropIndicator.style.height=hPx;
+   if(dropIndicator.style.transform!==tx)dropIndicator.style.transform=tx;
+  }
+  dropIndicator.classList.add('is-visible');
  }
- function hideDropLine(){dropIndicator?.remove();dropIndicator=null;}
+ function hideDropLine(immediate=false){
+  if(dropHideTimer){clearTimeout(dropHideTimer);dropHideTimer=0;}
+  if(!dropIndicator)return;
+  const el=dropIndicator;
+  if(immediate){el.remove();dropIndicator=null;return;}
+  el.classList.remove('is-visible');
+  dropHideTimer=setTimeout(()=>{dropHideTimer=0;if(dropIndicator===el){el.remove();dropIndicator=null;}},140);
+ }
  function lockSourceHeight(block){
   if(!block||lockedHeightBlock===block)return;
   if(lockedHeightBlock)lockedHeightBlock.style.removeProperty('min-height');
@@ -3997,7 +4021,7 @@ function wireImageRowInteractions(root,engine){
   return space?left/space:0;
  }
  const clear=(immediate=false)=>{
-  hideDropLine();
+  hideDropLine(immediate);
   clearWrapPreview(immediate);
   overlay?.remove();overlay=null;activeSpot=-1;
   if(plan?.excluded)plan.excluded.closest('.md-image-inline')?.style.removeProperty('display');
