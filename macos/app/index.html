@@ -21,6 +21,14 @@
 .diagram-output small{display:block;color:var(--muted);overflow-wrap:anywhere}
 @media print{.previous-render{display:none!important}}
 
+
+.canvas-insertion{pointer-events:none;position:absolute;inset:0;z-index:20}
+.canvas-insertion>div{position:absolute;border:1px dashed var(--muted);border-radius:14px;background:var(--hover)}
+.canvas-insertion>div:first-child{border:2px solid var(--accent);background:var(--select)}
+dialog.room-choice[open]{position:fixed;display:flex;gap:6px;padding:7px;margin:0;width:max-content;max-width:calc(100vw - 12px);border-radius:14px;background:var(--surface-raised);box-shadow:var(--shadow-small)}
+dialog.room-choice button{padding:7px 10px;font-size:12px}
+dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
+
 </style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
@@ -20238,10 +20246,10 @@ function changeCanvasEdges(w,n,edges){
  const apply=value=>{n.canvas.edges=value;commitCanvas(w,n);return true;};
  recordCanvasChange(n,apply,n.canvas.edges||[],edges);apply(edges);
 }
-function insertCanvasConnectedNote(w,n,item,edge,replaced=null){
+function insertCanvasConnectedNote(w,n,item,edge,replaced=null,shifts=[]){
  const items=n.canvas.items,before=n.canvas.edges||[];
  if(replaced&&!before.includes(replaced))return false;
- const after=replaced?before.map(existing=>existing===replaced?edge:existing):[...before,edge];
+ const after=!edge?before:replaced?before.map(existing=>existing===replaced?edge:existing):[...before,edge];
  const apply=present=>{
   if(present){
    if(items.includes(item))return false;
@@ -20250,6 +20258,7 @@ function insertCanvasConnectedNote(w,n,item,edge,replaced=null){
    const index=items.indexOf(item);if(index<0)return false;
    items.splice(index,1);
   }
+  for(const {card,x,y,dx,dy} of shifts){card.x=x+(present?dx:0);card.y=y+(present?dy:0);}
   n.canvas.edges=present?after:before;
   commitCanvas(w,n);return true;
  };
@@ -20741,6 +20750,64 @@ function mountCanvas(view){
   const target=document.elementFromPoint(x,y);
   return !!target&&surface.contains(target)&&!target.closest('.canvas-card,.canvas-group-header,.canvas-nav,.canvas-minimap,.canvas-floating-bar,.canvas-edge-label,.canvas-edge-label-input');
  }
+ // Compute a local arrangement without touching the saved items. A group is one obstacle.
+ function insertionPlan(box,peer){
+  const gap=16,units=[],seen=new Set();
+  for(const item of items){
+   const group=groups.get(item.groupId);
+   if(group&&seen.has(group))continue;
+   if(group)seen.add(group);
+   const members=group?.members||[item],bounds=group&&!group.model.collapsed?groupHull(members):visualBox(item);
+   if(bounds)units.push({bounds,members,fixed:members.some(m=>m.locked||m===peer)});
+  }
+  const overlaps=(a,b)=>a.x<b.x+b.w+gap&&b.x<a.x+a.w+gap&&a.y<b.y+b.h+gap&&b.y<a.y+a.h+gap;
+  const blocked=units.filter(u=>overlaps(u.bounds,box));if(!blocked.length)return null;
+  const options=(a,b)=>[[b.x-gap-a.w-a.x,0],[b.x+b.w+gap-a.x,0],[0,b.y-gap-a.h-a.y],[0,b.y+b.h+gap-a.y]].sort(([x,y],[u,v])=>Math.abs(x+y)-Math.abs(u+v));
+  const shifts=[],ghosts=[];
+  for(const unit of blocked){
+   const a=unit.bounds;
+   const move=!unit.fixed&&options(a,box).find(([dx,dy])=>!units.some(u=>u!==unit&&overlaps({...a,x:a.x+dx,y:a.y+dy},u.bounds)));
+   if(!move){
+    // Prefer a nearby open space over pushing a locked group or cascading moves.
+    let candidate=box,best=Infinity;
+    for(const u of [...blocked,hull(units.map(u=>u.bounds))].slice(-12)){
+     for(const [dx,dy] of options(box,u.bounds||u)){
+      const next={...box,x:box.x+dx,y:box.y+dy},cost=Math.abs(dx+dy);
+      if(cost<best&&!units.some(other=>overlaps(next,other.bounds))){candidate=next;best=cost;}
+     }
+    }
+    return {box:candidate,shifts:[],ghosts:[]};
+   }
+   const [dx,dy]=move;
+   unit.bounds={...a,x:a.x+dx,y:a.y+dy};ghosts.push(unit.bounds);
+   for(const card of unit.members)shifts.push({card,x:card.x,y:card.y,dx,dy});
+  }
+  return {box,shifts,ghosts};
+ }
+ function offerInsertion(item,box,peer,insert){
+  const plan=insertionPlan(box,peer);
+  if(!plan)return insert([]);
+  const stamp=n.updated,preview=calElement('div','canvas-insertion');layer.append(preview);
+  for(const box of [plan.box,...plan.ghosts]){
+   const shape=calElement('div');
+   Object.assign(shape.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'});preview.append(shape);
+  }
+  const d=document.createElement('dialog');d.className='room-choice';
+  d.setAttribute('aria-label','Place new card');
+  const choose=automatic=>{
+   d.close();preview.remove();
+   if(workspace()!==w||!surface.isConnected||n.updated!==stamp){flash('Canvas changed. Try again.');return;}
+   if(automatic){item.x=plan.box.x;item.y=plan.box.y;}
+   insert(automatic?plan.shifts:[]);
+  };
+  d.append(calButton('Cancel',()=>d.close()),calButton('Place here',()=>choose(false)),calButton(plan.shifts.length?'Make room':'Use open space',()=>choose(true),'primary'));
+  d.onclose=()=>{preview.remove();d.remove();};
+  document.body.append(d);d.showModal();
+  const rect=surface.getBoundingClientRect();
+  d.style.left=Math.max(6,Math.min(innerWidth-d.offsetWidth-6,rect.left+(rect.width-d.offsetWidth)/2))+'px';
+  d.style.top=Math.max(6,rect.bottom-d.offsetHeight-18)+'px';d.lastChild.focus();
+  return true;
+ }
  function createConnectedNote(current){
   const relocating=current.type==='edge',end=relocating?current.endName:'to';
   const peer=relocating?items.find(item=>item.id===current.edge[end==='from'?'to':'from']):current.item;
@@ -20751,8 +20818,10 @@ function mountCanvas(view){
   const anchor=canvasConnectionAnchors(end==='from'?box:other,end==='from'?other:box)[end];
   const edge=relocating?{...current.edge,[end]:item.id,[end+'Anchor']:anchor}:
    {id:uid(),from:peer.id,to:item.id,fromAnchor:current.fromAnchor,toAnchor:anchor};
-  if(!insertCanvasConnectedNote(w,n,item,edge,relocating?current.edge:null))return false;
-  setSelection([item]);editInline(cards.get(item.id),item);return true;
+  return offerInsertion(item,box,peer,shifts=>{
+   if(!insertCanvasConnectedNote(w,n,item,edge,relocating?current.edge:null,shifts))return false;
+   setSelection([item]);editInline(cards.get(item.id),item);return true;
+  });
  }
  function startLineDrag(event,type,details){
   if(spaceHeld){startDrag(event,null,surface);return;}
@@ -22277,10 +22346,13 @@ function mountCanvas(view){
  }
  function addText(point,centered=false){
   const width=canvasCardWidth(undefined,'text'),height=120;
-  const item={id:uid(),type:'text',x:centered?point.x-width/2:point.x,y:centered?point.y-height/2:point.y,text:''};recordCanvasItems(w,n,[item],items.length,true);items.push(item);commit();
+  const item={id:uid(),type:'text',x:centered?point.x-width/2:point.x,y:centered?point.y-height/2:point.y,text:''};
+  offerInsertion(item,{x:item.x,y:item.y,w:width,h:height},null,shifts=>{
+  if(!insertCanvasConnectedNote(w,n,item,null,null,shifts))return;
   setSelection([item]);const card=cards.get(item.id);
   if(centered&&card){card.classList.add('is-entering');card.addEventListener('animationend',()=>card.classList.remove('is-entering'),{once:true});}
   editInline(card,item);
+  });
  }
  async function canvasUploadPreviewSize(asset,kind){
   try{
