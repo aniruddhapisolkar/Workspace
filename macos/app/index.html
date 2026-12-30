@@ -2326,7 +2326,13 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  .settings-range-control input[type=range]::-moz-range-thumb{width:13px;height:13px;border:1.5px solid color-mix(in srgb,var(--bg-base) 85%,transparent);border-radius:50%;background:var(--text);box-shadow:0 1px 4px rgb(0 0 0 / .45)}
  .settings-range-control input[type=range]:focus-visible{outline:none}
  .settings-range-control input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 1px 4px rgb(0 0 0 / .45)}
- :not(#tree):not(#tree *):focus,:not(#tree):not(#tree *):focus-visible{outline:none!important}
+ :focus,:focus-visible,#tree:focus,#tree :focus-visible{outline:none!important}
+ #tree:focus,#tree:focus-visible,.tree-scroll:focus-within{box-shadow:none!important}
+ html.key-navigation :is(button,a,input,select,textarea,summary,[role=tab],[role=separator],[role=treeitem],[role=button]):focus-visible{
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 52%,transparent)!important;
+ }
+ html.key-navigation #tree:focus-visible .tree-row.focused{background:var(--select)}
+ @media(forced-colors:active){html body :focus-visible,html body #tree:focus-visible,html body #tree :focus-visible{outline:2px solid Highlight!important}}
  .cal-time-block[data-selected=true]:not(.dragging){outline:none!important}
  #dialog.cal-edit-dialog :is(input,select,.ws-time-trigger):focus-visible,dialog select:focus-visible:focus,.cal-date-jump-menu input[type=date]:focus,.cal-settings-dialog .working-day-btn:focus-visible{border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
  .settings-range-value{width:34px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
@@ -25643,6 +25649,10 @@ document.addEventListener('contextmenu',e=>{
 });
 
 // Follow the pointer 1:1. Slide the left edge out of view below the readable width.
+document.addEventListener('keydown',e=>{
+ if(['Tab','ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(e.key))document.documentElement.classList.add('key-navigation');
+},true);
+document.addEventListener('pointerdown',()=>document.documentElement.classList.remove('key-navigation'),true);
 const sidebarGrip=$('#sidebar-resizer');
 function sidebarResizeWidth(x){return Math.max(0,Math.min(480,innerWidth-300,x));}
 function paintSidebarWidth(width){
