@@ -2363,6 +2363,11 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
 .cal-modes .cal-scale{display:flex;align-items:center;gap:6px;padding:6px 9px;color:var(--text);background:var(--hover);border-radius:8px}
 .cal-scale svg{width:11px;height:11px;opacity:.65}
 .cal-toolbar:has(.cal-period[hidden]) .cal-navigation{margin-right:auto}
+.calendar-shell .cal-modes,.cal-toolbar .cal-inbox-button{flex:none}
+@container(max-width:480px){.cal-toolbar .cal-inbox-button{display:none}}
+@container(max-width:410px){.cal-toolbar .cal-search-button{display:none}}
+@container(max-width:372px){.cal-toolbar .cal-home{display:none}}
+@container(max-width:302px){.calendar-shell .cal-toolbar .cal-date-jump::after{display:none}}
 @container(max-width:540px){.calendar-shell .cal-toolbar{gap:2px;padding-inline:5px}.cal-toolbar .cal-navigation{gap:0}.cal-modes .cal-scale{padding:5px}}
 
 .cal-inbox-detail{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px;max-width:36%}
@@ -17626,6 +17631,7 @@ paths.bell='<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'
 paths.minus='<path d="M5 12h14"/>';
 paths.grid='<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>';
 paths.refresh='<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-3l2 3M19 15a8 8 0 0 1-13 3l-2-3"/>';
+paths.inbox='<path d="M3 13l3.5-8h11l3.5 8v6H3Zm0 0h5l2 3h4l2-3h5"/>';
 paths.bookmark='<path d="M6 3h12v18l-6-4.2L6 21Z"/>';
 paths.numbering='<path d="M10 3.5 8 20.5M16.5 3.5l-2 17M4 8.5h17M3 15.5h17"/>';
 paths.facing='<path d="M12 6c-2.2-1.8-5.2-2.2-8-1v14c2.8-1.2 5.8-.8 8 1 2.2-1.8 5.2-2.2 8-1V5c-2.8-1.2-5.8-.8-8 1Zm0 0v14"/>';
@@ -28280,9 +28286,13 @@ function mountCalendar(paneEl){
    });
   }
   items.push({text:'Manage calendar…',icon:'calendar',run:()=>calendarManagementDialog(w)});
+  // Fold controls into the existing actions menu when the calendar pane is narrow.
+  for(const [button,text,symbol] of [[inboxButton,inboxButton.textContent,'inbox'],[searchButton,'Search calendar tasks','search'],[todayButton,'Today','calendar']]){
+   if(!button.hidden&&!button.getClientRects().length)items.unshift({text,icon:symbol,run:()=>button.click()});
+  }
   menuAt(items,optionsButton,null,options);
  };
- const searchButton=calButton('',()=>calendarSearchDialog(w,openDate,()=>{if(!$('.cal-inbox-panel',shell))calendarInboxDialog(w,state.date,shell);}), 'icon');searchButton.dataset.tooltip='off';searchButton.setAttribute('aria-label','Search calendar tasks');searchButton.innerHTML=icon('search');$('.cal-planning-options',shell).before(searchButton);
+ const searchButton=calButton('',()=>calendarSearchDialog(w,openDate,()=>{if(!$('.cal-inbox-panel',shell))calendarInboxDialog(w,state.date,shell);}), 'icon');searchButton.dataset.tooltip='off';searchButton.classList.add('cal-search-button');searchButton.setAttribute('aria-label','Search calendar tasks');searchButton.innerHTML=icon('search');$('.cal-planning-options',shell).before(searchButton);
  const inboxButton=calButton('Inbox',()=>calendarInboxDialog(w,views[state.split?.focus??0].state?.date||state.date,shell),'cal-inbox-button');inboxButton.title='Undated tasks';$('.cal-planning-options',shell).before(inboxButton);
  shell.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes(INBOX_DRAG)&&e.target.closest('[data-cal-date],[data-time-date],.cal-day')){e.preventDefault();e.dataTransfer.dropEffect='move';}});shell.addEventListener('drop',e=>{const id=e.dataTransfer.getData(INBOX_DRAG),target=e.target.closest('[data-cal-date],[data-time-date],.cal-day');if(id&&target){e.preventDefault();placeInboxTask(w,id,target.dataset.calDate||target.dataset.timeDate||state.date);}});
  const dateFormat=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
@@ -28473,8 +28483,13 @@ function mountCalendar(paneEl){
   v.viewDate=periodDate;
   if(state.split&&state.split.periods[v.side]!==periodDate){state.split.periods[v.side]=periodDate;rememberCalendarSplit(w,state);}
   const heading=state.split?v.period:$('.cal-period',shell);
-  if(heading.textContent!==title)heading.textContent=title;
-  v.fitHeading=null;
+  const compact=v.state.mode==='month'?calendarDate(periodDate).toLocaleDateString(undefined,{month:'short',year:'numeric'}):title;
+  v.fitHeading=()=>{
+   const next=v.el.clientWidth<540?compact:title;
+   if(heading.textContent!==next)heading.textContent=next;
+   heading.setAttribute('aria-label',title);
+  };
+  v.fitHeading();
   if(!state.split){
    if(periodKeyFor(mode,state.date)!==periodKeyFor(mode,periodDate))state.date=periodDate;
    syncToday();v.lastDate=state.date;
@@ -28524,9 +28539,11 @@ function mountCalendar(paneEl){
     const short=d=>d.toLocaleDateString(undefined,{month:'numeric',day:'numeric',...(from.getFullYear()!==to.getFullYear()?{year:'2-digit'}:{})});
     title=short(from)+'–'+short(to);
    }
+   if(mode==='month')title=date.toLocaleDateString(undefined,{month:'short',year:'numeric'});
+   heading.setAttribute('aria-label',longTitle);
    const compact=title;
    v.fitHeading=()=>{
-    const next=v.el.clientWidth<860||mode==='week'&&heading.clientWidth<260?compact:longTitle;
+    const next=v.el.clientWidth<720?compact:longTitle;
     if(heading.textContent!==next)heading.textContent=next;
    };
    v.fitHeading();
@@ -30420,11 +30437,6 @@ const wsAdaptiveConfigs=[
   {selector:'[data-pdf="out"]',priority:7,label:'Zoom out',icon:'minus'},
   {selector:'[data-pdf="in"]',priority:8,label:'Zoom in',icon:'plus'},
   {selector:'[data-pdf="reset"]',priority:9,label:'Reset zoom (100%)'}
- ]},
- {match:'.cal-toolbar',label:'More calendar controls',insertBefore:'.cal-planning-options',minFlex:['.cal-period',92,true],items:[
-  {selector:'.cal-home',priority:3,label:'Today'},
-  {selector:'[aria-label="Search calendar tasks"]',priority:2,label:'Search calendar tasks',icon:'search'},
-  {selector:'.cal-inbox-button',priority:3,label:'Inbox'},
  ]},
  {match:'.vault-heading',label:'More password controls',insertInside:'.vault-actions',minFlex:['.vault-count',64,false],items:[
   {selector:'[data-vault-action="export"]',priority:1,label:'Export passwords (.pass)',icon:'download'},
