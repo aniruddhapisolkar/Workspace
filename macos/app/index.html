@@ -1074,7 +1074,7 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-task-editor .cal-editor-steps input[type=checkbox]{flex:none;width:auto;margin:0}
 .cal-task-editor .cal-setting-error{margin-top:8px}
 .cal-toolbar .cal-new-task{font-size:12px;white-space:nowrap;padding:4px 8px;background:var(--hover);color:var(--text)}
-.cal-day-caption>.cal-capacity{margin:0;min-width:112px}
+
 .cal-move-undo{margin-left:8px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
 .note-insert-trigger{border:1px solid var(--line);font-size:12px;color:var(--muted);padding:4px 8px;white-space:nowrap}.note-insert-trigger:hover{color:var(--text)}
@@ -26817,14 +26817,13 @@ function projectedAvailability(w,key,id,range){
  return calendarCapacity(w,key,[...tasks,{timeBlock:range}]);
 }
 function appendCalendarCapacity(heading,w,key){
- const value=calendarCapacity(w,key);if(value.working<=0)return;
- const summary=document.createElement('div');summary.className='cal-capacity';summary.classList.toggle('over',value.remaining<0);
- summary.classList.toggle('has-blocks',value.count>0);
- const load=document.createElement('span'),remaining=document.createElement('span'),track=document.createElement('span'),fill=document.createElement('span');
- load.textContent=planningMinutes(value.planned)+' / '+planningMinutes(value.available);remaining.textContent=planningMinutes(Math.abs(value.remaining))+(value.remaining<0?' over':' free');
- track.className='cal-capacity-track';fill.style.width=Math.min(100,value.available?value.planned/value.available*100:value.planned?100:0)+'%';track.append(fill);summary.append(load,remaining,track);
- const explanation=planningMinutes(value.planned)+' planned / '+planningMinutes(value.available)+' available. '+remaining.textContent+'. Working hours '+planningMinutes(value.working)+'. All time blocks count, including completed and overlapping tasks. Unscheduled tasks are not counted.';
- summary.setAttribute('aria-label',explanation);heading.append(summary);
+ const value=calendarCapacity(w,key);
+ if(!value.working||!value.count)return;
+ const summary=calElement('div','cal-capacity has-blocks');
+ const label=planningMinutes(value.occupied)+' booked';
+ summary.append(calElement('span','',label));
+ summary.setAttribute('aria-label',label+' · '+planningMinutes(value.remaining)+' free in remaining working hours');
+ heading.append(summary);
 }
 function refreshPlanningViews(){for(const view of paneViews.values())if(view.active===CALENDAR_TAB)view.updateCalendarTask?.(null,null);}
 function applyQuietDesignSettings(){
@@ -27223,7 +27222,10 @@ function calendarTaskEditor(w,key,task=null,{focusTime=false,creationStart=null,
  if(current?.depth>0)return;
  const existing=!current&&pickExisting?calendarTimeTasks(key,w).filter(item=>!(item.depth>0)&&!validCalendarTimeBlock(item.timeBlock)):[];
  const rule=current?.rule,block=current?.timeBlock,initialMode=calendarEditorTimeMode(w,key,current),initialReminder=current&&taskReminder(w,key,current);
- const initialColor=current?.color||'',start=block?.start??creationStart??workingHours().start,duration=block?block.end-block.start+overnightMinutes(block):Math.min(60,1440-start);
+ const gaps=!block&&creationStart==null?calendarCapacity(w,key).gaps:[];
+ const gap=gaps.find(slot=>slot.end-slot.start>=60)||gaps[0];
+ const initialColor=current?.color||'',start=block?.start??creationStart??gap?.start??workingHours().start;
+ const duration=block?block.end-block.start+overnightMinutes(block):Math.min(60,(gap?.end??1440)-start);
  const initialSteps=current&&!rule?(()=>{const rows=calendarTasks(key,w);return calendarStepChildren(rows,rows.findIndex(t=>t.id===current.id)).rows.filter(t=>t.text.trim());})():[];
  let selectedColor=initialColor;
  const checked=b=>b?' checked':'',option=(value,label)=>'<option value="'+value+'">'+label+'</option>';
@@ -27844,8 +27846,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   doneToggle.textContent=(showDone?'Hide completed':'Done')+' · '+folded;
  }
  day.addEventListener('focusout',()=>queueMicrotask(()=>{if(day.isConnected)foldCompleted();}));
- function updatePlanning(){bar.querySelector('.cal-capacity')?.remove();appendCalendarCapacity(bar,w,key);const summary=bar.querySelector('.cal-capacity');if(summary)bar.insertBefore(summary,tools);}
- function save(){storeCalendarTasks(key,tasks,w,paneEl);updateCounts();updatePlanning();}
+ function save(){storeCalendarTasks(key,tasks,w,paneEl);updateCounts();}
  function select(i,pos){const input=entries.get(tasks[i]?.id)?.input;if(input){input.focus({preventScroll:true});input.setSelectionRange(pos,pos);input.scrollIntoView({block:'nearest',inline:'nearest'});}}
  function timeBadge(){return calButton('',null,'cal-task-time');}
  function updateTime(button,task){if(task.depth>0){button.hidden=true;button.disabled=true;button.classList.remove('quick-preview');return;}const block=task.timeBlock,scheduled=validCalendarTimeBlock(block);button.disabled=false;button.classList.remove('quick-preview');button.hidden=!task.text.trim()||!scheduled;if(button.hidden)return;button.textContent=calendarTimeLabel(block.start)+'–'+calendarTimeLabel(overnightMinutes(block)||block.end)+(overnightMinutes(block)?' +1':'');button.title=scheduled?'Edit time block':'Schedule task';button.setAttribute('aria-label',(scheduled?'Edit time block for ':'Schedule ')+task.text);button.onclick=()=>calendarTaskEditor(w,key,task,{focusTime:true});}
@@ -27929,7 +27930,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
    const regularById=new Map(tasks.map(t=>[t.id,t])),incoming=calendarTasks(key,w),ids=new Set(incoming.map(t=>t.id));
    const drafts=tasks.filter(t=>!t.text.trim()&&!ids.has(t.id));tasks=incoming.map(t=>{const prior=regularById.get(t.id);if(!prior)return t;delete prior.timeBlock;delete prior.reminder;delete prior.color;return Object.assign(prior,t);});tasks.push(...drafts);
    renderCarry();repeats=calendarTimeTasks(key,w).filter(t=>t.rule);sync();
-   updatePlanning();
+
   }
   overdue?.refresh(keys);
  }
