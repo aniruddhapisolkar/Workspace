@@ -2376,6 +2376,9 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
 .cal-drop-indicator.below::after{top:5px;bottom:auto}
 
 .repeat-preview span{display:block;white-space:pre-line;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
+.cal-alert-choices label{display:flex!important;align-items:center;gap:8px;padding-block:5px;cursor:pointer}
+.cal-alert-choices input[type=radio]{width:15px;height:15px;margin:0;flex:none;accent-color:var(--muted)}
+.cal-alert-choices input:disabled+span{color:var(--muted)}
 .cal-done-toggle{padding:6px 8px;color:var(--muted);font-size:12px;cursor:pointer;border-radius:8px}.cal-done-toggle:hover{background:var(--hover);color:var(--text)}.cal-day>.cal-done-toggle{margin-top:12px}.cal-day [hidden]{display:none!important}
 
 .previous-render{opacity:.64;pointer-events:none}
@@ -26106,8 +26109,7 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay,mode=state.mode,dateK
   if(!current||current.timeBlock?.start!==task.timeBlock?.start||current.timeBlock?.end!==task.timeBlock?.end){
    flash('The time block changed. Try again.');return false;
   }
-  if(target!==key)return calendarMoveTasks(w,key,target,new Set([calendarBlockId(task)]),range);
-  if(storeCalendarTimeBlock(w,key,task,target,range)){refreshCalendarViews(w,key);return true;}return false;
+  return calendarPlaceBlock(w,key,current,target,range);
  }
  const editBlock=(key,task=null,at=null)=>calendarTaskEditor(w,key,task,task?{focusTime:true}:{creationStart:at});
  add.onclick=()=>editBlock(state.date);
@@ -26154,7 +26156,7 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay,mode=state.mode,dateK
     const live=data?.key&&data?.id&&calendarTaskFor(w,data.key,data.id);if(!live)return;
     if(live.rule&&overnightMinutes(range)){flash('Repeating blocks must fit within a day.');return;}
     if(live.rule&&data.key!==key){flash('Drag this repeating occurrence inside its own day.');return;}
-    if(storeCalendarTimeBlock(w,data.key,live,key,range))refreshCalendarViews(w,[data.key,key]);
+    calendarPlaceBlock(w,data.key,live,key,range);
    }else if(inboxId)placeInboxTask(w,inboxId,key,range);
   });
   shadeWorkingHours(column,key,scale,hours);
@@ -27365,14 +27367,52 @@ function calendarMoveDetail(w,task,from,to){
  const alert=calendarShiftAlert(taskReminder(w,from,task),from,to);
  return [task.rule?'This occurrence only':'',alert&&!alert.firedAt?'Reminder '+reminderLabel(alert)+(alert.at<=Date.now()?' · past':''):''].filter(Boolean).join(' · ');
 }
-function calendarMoveTasks(w,from,to,ids,range=null){
+// Only interrupt a move when the start changes the alert, or the alert would be missed.
+function calendarPlaceBlock(w,from,task,to,range){
+ const id=calendarBlockId(task),alert=taskReminder(w,from,task);
+ if(!validCalendarTimeBlock(range)||!validCalendarKey(to)||overnightMinutes(range)&&to==='9999-12-31')return false;
+ const commit=value=>{
+  if(from!==to)return calendarMoveTasks(w,from,to,new Set([id]),range,value);
+  if(!storeCalendarTimeBlock(w,from,task,to,range))return false;
+  if(value!==undefined)saveTaskReminder(w,from,task,value,false);
+  refreshCalendarViews(w,from);
+  return true;
+ };
+ if(!alert||alert.firedAt)return commit();
+ const keep=calendarShiftAlert(alert,from,to),start=task.timeBlock?.start;
+ if((start==null||start===range.start)&&keep.at>Date.now())return commit();
+ const choices=[['Keep alert time',keep]];
+ if(start!=null&&start!==range.start){
+  const stamp=(key,minute)=>{const date=calendarDate(key);date.setHours(0,minute,0,0);return date.getTime();};
+  const follow={at:alert.at+stamp(to,range.start)-stamp(from,start)};
+  if(follow.at!==keep.at)choices.push(['Follow start',follow]);
+ }
+ if(choices.some(([,value])=>value.at<=Date.now()))choices.push(['Move without reminder',null]);
+ const snapshot=()=>JSON.stringify([calendarTaskFor(w,from,id),taskReminder(w,from,task)]),before=snapshot();
+ const dialog=showDialog('Move reminder', '<p class="cal-context-date">'+esc(task.text)+' · '+esc(calendarDate(to).toLocaleDateString())+' · '+esc(calendarTimeSpan(range))+'</p><div class="cal-alert-choices"></div><p class="cal-move-error" role="status"></p>',data=>{
+  if(w!==workspace()||snapshot()!==before){$('.cal-move-error',dialog).textContent='This task changed. Review it and try again.';return;}
+  const picked=choices[Number(data.get('alert'))];
+  if(!data.has('alert')||!picked||picked[1]&&picked[1].at<=Date.now()){$('.cal-move-error',dialog).textContent='Choose a valid reminder option.';return;}
+  if(commit(picked[1]))dialog.close();
+ },'Move','cal-edit-dialog');
+ choices.forEach(([label,value],i)=>{
+  const row=calElement('label'),input=document.createElement('input');
+  input.type='radio';input.name='alert';input.value=i;input.required=true;
+  input.disabled=!!value&&value.at<=Date.now();input.checked=i===0&&!input.disabled;
+  row.append(input,calElement('span','',label+(value?' · '+reminderLabel(value)+(input.disabled?' · past':''):'')));
+  $('.cal-alert-choices',dialog).append(row);
+ });
+ return false; // Drop preview rolls back until the choice is confirmed.
+}
+function calendarMoveTasks(w,from,to,ids,range=null,alertChoice=undefined){
  if(w!==workspace()||from===to||!validCalendarKey(to)||!ids.size||(range&&!validCalendarTimeBlock(range)))return false;
  const rows=calendarTasks(from,w),target=calendarTasks(to,w),repeats=calendarRepeats(from,w).filter(t=>ids.has(calendarBlockId(t))),before=calendarMoveSnapshot(w,[from,to],repeats.map(t=>t.rule),from),moving=[],kept=[];
  const available=new Set([...rows.filter(t=>t.text.trim()),...repeats].map(calendarBlockId));
  if([...ids].some(id=>!available.has(id)))return false;
+ const moveAlert=value=>alertChoice===undefined?calendarShiftAlert(value,from,to):alertChoice;
  const stale=[...rows,...repeats].some(t=>{
   const value=taskReminder(w,from,t);
-  return ids.has(calendarBlockId(t))&&value&&!value.firedAt&&calendarShiftAlert(value,from,to).at<=Date.now();
+  return ids.has(calendarBlockId(t))&&value&&!value.firedAt&&moveAlert(value)?.at<=Date.now();
  });
  if(stale){flash('That would put a reminder in the past. Change its time first.');return false;}
  const occupied=new Set(target.map(t=>t.id));
@@ -27380,7 +27420,10 @@ function calendarMoveTasks(w,from,to,ids,range=null){
  if(moving.some(t=>occupied.has(t.id)))return false;
  for(const t of repeats){const id=calendarBlockId(t),day=w.calendar.days[from],block=range||t.timeBlock,reminder=day?.reminders?.[id];t.rule.states[from]='skipped';const row={id:uid(),text:t.text,depth:0,done:t.done,color:t.color};if(validCalendarTimeBlock(block))row.timeBlock={...block};if(validTaskReminder(reminder))row.reminder=copyTaskReminder(reminder);moving.push(row);if(day?.blocks)delete day.blocks[id];if(day?.reminders)delete day.reminders[id];if(day?.colors)delete day.colors[id];}
  if(!moving.length)return false;
- for(const task of moving)if(task.reminder)task.reminder=calendarShiftAlert(task.reminder,from,to);
+ for(const task of moving)if(task.reminder){
+  const value=moveAlert(task.reminder);
+  if(value)task.reminder=value;else delete task.reminder;
+ }
  writeCalendarDay(from,kept,w);writeCalendarDay(to,[...target,...moving],w);
  const repeatRules=repeats.map(t=>t.rule),snapshot=()=>calendarMoveSnapshot(w,[from,to],repeatRules,from),after=JSON.stringify(snapshot());
  changed(null,false);refreshCalendarViews(w,[from,to]);
@@ -27399,7 +27442,11 @@ function calendarMoveDialog(w,key,task=null){
   (task?'<p class="cal-context-date">'+esc(task.text)+(task.rule?' · The repeating series stays unchanged.':' · Subtasks move with it.')+'</p>':'<p class="cal-context-date">Select the tasks to move. Selecting a parent includes its subtasks.</p><div class="cal-move-list"></div>')+
   '<label for="calendar-move-date">Move from '+esc(calendarDate(key).toLocaleDateString())+' to</label><input type="date" id="calendar-move-date" name="date" min="1000-01-01" max="9999-12-31" value="'+tomorrow+'" required><p class="cal-move-error" role="status"></p>',data=>{
    const date=data.get('date');if(!validCalendarKey(date)||date===key){$('.cal-move-error',d).textContent='Choose a different date.';return;}
-   const ids=new Set(task?[calendarBlockId(task)]:data.getAll('task'));if(!ids.size){$('.cal-move-error',d).textContent='Select at least one task.';return;}if(workspace()===w&&reviewed===JSON.stringify(calendarTimeTasks(key,w))&&calendarMoveTasks(w,key,date,ids))d.close();else $('.cal-move-error',d).textContent='These tasks have changed. Close and try again.';
+   const ids=new Set(task?[calendarBlockId(task)]:data.getAll('task'));if(!ids.size){$('.cal-move-error',d).textContent='Select at least one task.';return;}if(all.some(t=>{
+    const alert=taskReminder(w,key,t);
+    return ids.has(calendarBlockId(t))&&alert&&!alert.firedAt&&calendarShiftAlert(alert,key,date).at<=Date.now();
+   })){$('.cal-move-error',d).textContent='Choose a later date or change the reminder before moving.';return;}
+   if(workspace()===w&&reviewed===JSON.stringify(calendarTimeTasks(key,w))&&calendarMoveTasks(w,key,date,ids))d.close();else $('.cal-move-error',d).textContent='These tasks have changed. Close and try again.';
   },'Move','cal-edit-dialog');
  const preview=calElement('p','quiet-context');preview.setAttribute('role','status');$('.cal-move-error',d).before(preview);
  const form=$('form',d);
