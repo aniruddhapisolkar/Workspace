@@ -1,48 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A quiet, portable browser notebook. Write, organize, and keep everything in your own files."><meta name="theme-color" content="#141414"><meta name="color-scheme" content="dark"><title>Workspace</title><style>html,body{background:#111111;color-scheme:dark}html.is-desktop,html.is-desktop body{background:transparent!important}.cal-home{padding:5px 7px;border-radius:7px}.cal-home:hover{background:var(--hover)}
-
-.calendar-shell .cal-toolbar{gap:6px;padding:9px 14px;min-height:48px}
-.calendar-shell .cal-date-jump{order:0;flex:0 1 auto;margin-right:auto;text-align:left;color:var(--text);padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.cal-date-jump::after{content:'⌄';margin-left:6px;color:var(--muted);font-size:12px}
-.cal-modes .cal-scale{display:flex;align-items:center;gap:6px;padding:6px 9px;color:var(--text);background:var(--hover);border-radius:8px}
-.cal-scale svg{width:11px;height:11px;opacity:.65}
-.cal-toolbar:has(.cal-period[hidden]) .cal-navigation{margin-right:auto}
-@container(max-width:540px){.calendar-shell .cal-toolbar{gap:2px;padding-inline:5px}.cal-toolbar .cal-navigation{gap:0}.cal-modes .cal-scale{padding:5px}}
-
-.cal-inbox-detail{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px;max-width:36%}
-
-.cal-drop-indicator[data-preview]::after{content:attr(data-preview);position:absolute;bottom:5px;left:0;right:0;padding:6px;background:var(--surface-raised);backdrop-filter:blur(18px);color:var(--text);font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;border-radius:8px;pointer-events:none}
-.cal-drop-indicator.below::after{top:5px;bottom:auto}
-
-.repeat-preview span{display:block;white-space:pre-line;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
-.cal-done-toggle{padding:6px 8px;color:var(--muted);font-size:12px;cursor:pointer;border-radius:8px}.cal-done-toggle:hover{background:var(--hover);color:var(--text)}.cal-day>.cal-done-toggle{margin-top:12px}.cal-day [hidden]{display:none!important}
-
-.previous-render{opacity:.64;pointer-events:none}
-.previous-render::before{content:'Previous preview';display:block;color:var(--muted);font:11px/1.6 var(--font);letter-spacing:0}
-.diagram-output small{display:block;color:var(--muted);overflow-wrap:anywhere}
-@media print{.previous-render{display:none!important}}
-
-
-.canvas-insertion{pointer-events:none;position:absolute;inset:0;z-index:20}
-.canvas-insertion>div{position:absolute;border:1px dashed var(--muted);border-radius:14px;background:var(--hover)}
-.canvas-insertion>div:first-child{border:2px solid var(--accent);background:var(--select)}
-dialog.room-choice[open]{position:fixed;display:flex;gap:6px;padding:7px;margin:0;width:max-content;max-width:calc(100vw - 12px);border-radius:14px;background:var(--surface-raised);box-shadow:var(--shadow-small)}
-dialog.room-choice button{padding:7px 10px;font-size:12px}
-dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
-
-
-.canvas-minimap{position:relative;overflow:hidden}
-.canvas-map-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:strict}
-.canvas-map-labels span{position:absolute;top:0;left:0;padding:0 5px;max-width:100%;border-radius:5px;background:var(--surface-raised);color:var(--text);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:500 10px/16px var(--font);opacity:0}
-@media(prefers-reduced-motion:no-preference){.canvas-map-labels span{transition:opacity .14s ease,width .14s ease}}
-
-
-.repair-review{max-width:min(420px,92vw);overflow-wrap:anywhere}
-.repair-review img{width:100%;max-height:140px;object-fit:contain;border-radius:10px}
-.repair-review ul{max-height:30vh;overflow:auto;padding:8px 16px;list-style:none;background:var(--panel);border-radius:10px}
-.repair-review li{padding:5px 0;font-size:13px;color:var(--muted)}
-.locate-file{pointer-events:auto;color:var(--text);background:var(--hover);font-size:12px}
-
-</style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A quiet, portable browser notebook. Write, organize, and keep everything in your own files."><meta name="theme-color" content="#141414"><meta name="color-scheme" content="dark"><title>Workspace</title><style>html,body{background:#111111;color-scheme:dark}html.is-desktop,html.is-desktop body{background:transparent!important}</style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
 Copyright 2026 The Obel Mono Project Authors (https://typographic.systems)
@@ -2393,6 +2349,73 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  #desktop-drag-bar{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){.settings-range-control input[type=range]::-webkit-slider-thumb{transition:none}}
+.cal-home{padding:5px 7px;border-radius:7px}.cal-home:hover{background:var(--hover)}
+
+.calendar-shell .cal-toolbar{gap:6px;padding:9px 14px;min-height:48px}
+.calendar-shell .cal-date-jump{order:0;flex:0 1 auto;margin-right:auto;text-align:left;color:var(--text);padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cal-date-jump::after{content:'⌄';margin-left:6px;color:var(--muted);font-size:12px}
+.cal-modes .cal-scale{display:flex;align-items:center;gap:6px;padding:6px 9px;color:var(--text);background:var(--hover);border-radius:8px}
+.cal-scale svg{width:11px;height:11px;opacity:.65}
+.cal-toolbar:has(.cal-period[hidden]) .cal-navigation{margin-right:auto}
+@container(max-width:540px){.calendar-shell .cal-toolbar{gap:2px;padding-inline:5px}.cal-toolbar .cal-navigation{gap:0}.cal-modes .cal-scale{padding:5px}}
+
+.cal-inbox-detail{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px;max-width:36%}
+
+.cal-drop-indicator[data-preview]::after{content:attr(data-preview);position:absolute;bottom:5px;left:0;right:0;padding:6px;background:var(--surface-raised);backdrop-filter:blur(18px);color:var(--text);font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;border-radius:8px;pointer-events:none}
+.cal-drop-indicator.below::after{top:5px;bottom:auto}
+
+.repeat-preview span{display:block;white-space:pre-line;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
+.cal-done-toggle{padding:6px 8px;color:var(--muted);font-size:12px;cursor:pointer;border-radius:8px}.cal-done-toggle:hover{background:var(--hover);color:var(--text)}.cal-day>.cal-done-toggle{margin-top:12px}.cal-day [hidden]{display:none!important}
+
+.previous-render{opacity:.64;pointer-events:none}
+.previous-render::before{content:'Previous preview';display:block;color:var(--muted);font:11px/1.6 var(--font);letter-spacing:0}
+.diagram-output small{display:block;color:var(--muted);overflow-wrap:anywhere}
+@media print{.previous-render{display:none!important}}
+
+
+.canvas-insertion{pointer-events:none;position:absolute;inset:0;z-index:20}
+.canvas-insertion>div{position:absolute;border:1px dashed var(--muted);border-radius:14px;background:var(--hover)}
+.canvas-insertion>div:first-child{border:2px solid var(--accent);background:var(--select)}
+dialog.room-choice[open]{position:fixed;display:flex;gap:6px;padding:7px;margin:0;width:max-content;max-width:calc(100vw - 12px);border-radius:14px;background:var(--surface-raised);box-shadow:var(--shadow-small)}
+dialog.room-choice button{padding:7px 10px;font-size:12px}
+dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
+
+
+.canvas-minimap{position:relative;overflow:hidden}
+.canvas-map-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:strict}
+.canvas-map-labels span{position:absolute;top:0;left:0;padding:0 5px;max-width:100%;border-radius:5px;background:var(--surface-raised);color:var(--text);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:500 10px/16px var(--font);opacity:0}
+@media(prefers-reduced-motion:no-preference){.canvas-map-labels span{transition:opacity .14s ease,width .14s ease}}
+
+
+.repair-review{max-width:min(420px,92vw);overflow-wrap:anywhere}
+.repair-review img{width:100%;max-height:140px;object-fit:contain;border-radius:10px}
+.repair-review ul{max-height:30vh;overflow:auto;padding:8px 16px;list-style:none;background:var(--panel);border-radius:10px}
+.repair-review li{padding:5px 0;font-size:13px;color:var(--muted)}
+.locate-file{pointer-events:auto;color:var(--text);background:var(--hover);font-size:12px}
+
+
+
+@media screen{
+ :root,body{
+  --control-wash:color-mix(in srgb,var(--fg-base) calc((var(--contrast) * 16% + var(--bg-opacity) * 6%)),transparent);
+  --control-strong:color-mix(in srgb,var(--fg-base) calc(9% + var(--contrast) * 24% + var(--bg-opacity) * 7%),transparent);
+  --surface-glass:color-mix(in srgb,var(--bg-base) calc(32% + var(--bg-opacity) * 68%),transparent);
+  --surface-raised:var(--surface-glass);
+  --ws-control-well:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 7% + var(--bg-opacity) * 3%),transparent);
+  --ws-control-raised:var(--control-wash);--ws-nav-raised:var(--control-wash);
+ }
+ body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary{
+  background:var(--control-strong);color:var(--text);border:0.5px solid var(--border-elevated);
+ }
+ body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary:hover{background:color-mix(in srgb,var(--control-strong) 85%,var(--fg-base))}
+ body :is(dialog,.ws-time-actions) button.secondary,.cal-modes .cal-scale,.cal-inbox-button,.cal-place-date{background:var(--ws-control-well);color:var(--text)}
+ body :is(dialog,.ws-time-actions) button.secondary:hover,.cal-modes .cal-scale:hover,.cal-inbox-button:hover,.cal-place-date:hover{background:var(--control-wash)}
+ body .tree-sticky-path,dialog.repair-review,dialog.room-choice,.cal-drag-hint{background:var(--surface-glass)!important;backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%)}
+ .canvas-map-labels span{background:var(--surface-glass);backdrop-filter:blur(8px)}
+ .cal-split.has-split .cal-split-view:not(.focused)::after,#panes.split .pane:not(.focused)::after{opacity:calc(.08 + var(--contrast) * .22)}
+}
+@media(prefers-reduced-transparency:reduce){:root,body{--bg-opacity:1!important;--surface-glass:var(--bg-base)}}
+
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
