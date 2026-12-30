@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A quiet, portable browser notebook. Write, organize, and keep everything in your own files."><meta name="theme-color" content="#141414"><meta name="color-scheme" content="dark"><title>Workspace</title><style>html,body{background:#111111;color-scheme:dark}html.is-desktop,html.is-desktop body{background:transparent!important}</style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A quiet, portable browser notebook. Write, organize, and keep everything in your own files."><meta name="theme-color" content="#141414"><meta name="color-scheme" content="dark"><title>Workspace</title><style>html,body{background:#111111;color-scheme:dark}html.is-desktop,html.is-desktop body{background:transparent!important}.cal-home{padding:5px 7px;border-radius:7px}.cal-home:hover{background:var(--hover)}
+</style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
 Copyright 2026 The Obel Mono Project Authors (https://typographic.systems)
@@ -27750,7 +27751,7 @@ function installCalendarZoom(view,prepare,arrive){
 function mountCalendar(paneEl){
  const w=workspace(),state=calendarState(w),shell=calElement('section','calendar-shell');shell.setAttribute('aria-label','Calendar');paneEl.classList.add('calendar-pane');
  const sidebar=calButton('',null,'icon show-sidebar');sidebar.dataset.action='sidebar';sidebar.setAttribute('aria-label','Toggle sidebar');sidebar.innerHTML=icon('sidebar');$('.tabs',paneEl).prepend(sidebar);
- const modes=side=>'<div class="cal-modes" role="group" aria-label="Calendar view">'+[['day','Today'],['week','Week'],['month','Month'],['year','Year']].map(([mode,text])=>'<button type="button" data-cal-mode="'+mode+'" data-cal-side="'+side+'">'+text+'</button>').join('')+'</div>';
+ const modes=side=>'<div class="cal-modes" role="group" aria-label="Calendar view">'+[['day','Day'],['week','Week'],['month','Month'],['year','Year']].map(([mode,text])=>'<button type="button" data-cal-mode="'+mode+'" data-cal-side="'+side+'">'+text+'</button>').join('')+'</div>';
  const splitView=side=>'<div class="cal-split-view" data-cal-side="'+side+'"'+(side?' hidden':'')+'><div class="cal-split-head"><h2 class="cal-split-period"></h2>'+modes(side)+'</div><div class="cal-body"></div></div>';
  shell.innerHTML='<header class="cal-toolbar"><div class="cal-navigation"><button type="button" class="icon" data-cal-nav="-1" aria-label="Previous period" data-tooltip="off">'+icon('left')+'</button><button type="button" class="icon" data-cal-nav="1" aria-label="Next period" data-tooltip="off">'+icon('right')+'</button></div><h1 class="cal-period"></h1>'+modes(0)+'<button type="button" class="icon cal-split-toggle" data-cal-split-toggle aria-label="Split calendar view" title="Split calendar view" aria-pressed="false">'+icon('split')+'</button><button type="button" class="icon cal-planning-options" data-action="calendar-menu" aria-label="Calendar options" data-tooltip="off" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu>'+icon('settings')+'</button></header><div class="cal-split">'+splitView(0)+'<div class="cal-split-divider" role="separator" aria-label="Resize calendar views" aria-description="Double-click to make the views equal" hidden></div>'+splitView(1)+'</div>';
  const splitEl=$('.cal-split',shell),splitDivider=$('.cal-split-divider',shell),splitToggle=$('.cal-split-toggle',shell);
@@ -27764,6 +27765,11 @@ function mountCalendar(paneEl){
   return {side,el,body,period,state:viewState,dates:new Map(),cleanup:null,updateDay:null,lastMode:null,lastDate:null,lastPeriod:null,viewDate:null,lastVisualStart:null,periods:null,rendered:null,scrollFrame:0};
  });
  const owner=[...paneViews.values()].find(view=>view.el===paneEl);owner?.cleanups.push(()=>{for(const v of views){cancelAnimationFrame(v.scrollFrame);v.cleanup?.();}calendarSplitShells.delete(shell);});
+ const todayButton=calButton('Today',()=>{
+  const v=views[state.split?.focus??0];state.date=calendarKey();v.state.mode='day';paintAll(true);
+ },'cal-home');
+ $('.cal-navigation',shell).append(todayButton);
+ function syncToday(){todayButton.hidden=state.date===calendarKey();}
  const jumpButton=calButton('Go to date…',null,'cal-date-jump');
  jumpButton.setAttribute('aria-haspopup','dialog');jumpButton.setAttribute('aria-expanded','false');
  $('.cal-toolbar .cal-modes',shell).before(jumpButton);
@@ -28056,8 +28062,8 @@ function mountCalendar(paneEl){
   if(heading.textContent!==title)heading.textContent=title;
   v.fitHeading=null;
   if(!state.split){
-   state.date=periodDate;
-   v.lastDate=periodDate;
+   if(periodKeyFor(mode,state.date)!==periodKeyFor(mode,periodDate))state.date=periodDate;
+   syncToday();v.lastDate=state.date;
    v.lastPeriod=periodKeyFor(mode,periodDate);
   }
  }
@@ -28070,7 +28076,7 @@ function mountCalendar(paneEl){
    v.body.classList.remove('cal-zoom-preview');v.body.style.top='';v.body.inert=false;
   }
   const mode=v.state.mode,dateKey=state.date,body=v.body;
-  for(const place of $$('.cal-place-date',shell))place.updateDate?.();
+  syncToday();for(const place of $$('.cal-place-date',shell))place.updateDate?.();
   const visualStart=mode==='week'?(v.state.showEarlyHours?'full':'folded'):mode==='day'?(v.state.showEarlyHours?'full':workingHours().start>0?workingHours().start:null):null;
   if(v.lastVisualStart!==visualStart){navigate=true;v.lastVisualStart=visualStart;}
   const top=body.scrollTop,left=body.scrollLeft,focus=document.activeElement?.closest('[data-calendar-task-id],[data-block-id]'),id=focus&&body.contains(focus)?focus.dataset.calendarTaskId||focus.dataset.blockId:null;
@@ -28084,8 +28090,8 @@ function mountCalendar(paneEl){
    v.periods=null;v.rendered=null;
   }
   body.dataset.calView=mode;v.lastMode=mode;v.lastDate=dateKey;v.lastPeriod=periodKeyFor(mode,dateKey);
-  for(const button of $$('[data-cal-mode]',v.el))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode&&(mode!=='day'||dateKey===calendarKey())));
-  if(v.side===0)for(const button of $$('.cal-toolbar [data-cal-mode]',shell))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode&&(mode!=='day'||dateKey===calendarKey())));
+  for(const button of $$('[data-cal-mode]',v.el))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode));
+  if(v.side===0)for(const button of $$('.cal-toolbar [data-cal-mode]',shell))button.setAttribute('aria-pressed',String(button.dataset.calMode===mode));
   const date=calendarDate(dateKey);let title=mode==='day'?(dateKey===calendarKey()?'Today · ':'')+label(dateKey):mode==='year'?String(date.getFullYear()):date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   if(mode==='week'){
    const start=calendarWeekStart(dateKey),end=new Date(start);
@@ -28236,11 +28242,11 @@ function mountCalendar(paneEl){
    const mode=modeButton.dataset.calMode,side=+(modeButton.dataset.calSide||0),v=views[side];if(!mode)return;
    if(state.split){
     state.split.focus=side;v.state.mode=mode;syncSplitFocus();
-    if(mode==='day')state.date=calendarKey();
+    
     if(state.date===views[1-side].lastDate){paintView(v,true);rememberCalendarSplit(w,state);}
     else paintAll(true);
    }
-   else{state.mode=mode;if(mode==='day')state.date=calendarKey();paintAll(true);}
+   else{state.mode=mode;paintAll(true);}
   }else if(nav){
    const v=views[state.split?.focus??0],mode=v.state.mode;
    const from=state.split&&['month','year'].includes(mode)&&v.viewDate?v.viewDate:state.date;
@@ -29922,7 +29928,7 @@ const wsAdaptiveConfigs=[
   {selector:'[data-cal-mode="year"]',priority:4,label:'Year view'},
   {selector:'[data-cal-mode="month"]',priority:4,label:'Month view'},
   {selector:'[data-cal-mode="week"]',priority:4,label:'Week view'},
-  {selector:'[data-cal-mode="day"]',priority:4,label:'Today view'}
+  {selector:'[data-cal-mode="day"]',priority:4,label:'Day view'}
  ]},
  {match:'.vault-heading',label:'More password controls',insertInside:'.vault-actions',minFlex:['.vault-count',64,false],items:[
   {selector:'[data-vault-action="export"]',priority:1,label:'Export passwords (.pass)',icon:'download'},
