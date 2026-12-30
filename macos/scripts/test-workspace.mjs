@@ -1,0 +1,117 @@
+// Run with node macos/scripts/test-workspace.mjs. Open the printed URL
+// in a fresh private window and keep it foregrounded until testing finishes.
+// Use a separate loopback origin so the tests never open the desktop database.
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
+const startup = 'init().then(checkTaskReminders)';
+if (!app.includes(startup)) throw new Error('Workspace startup has changed');
+const html = app.replace(startup, () => testWorkspace.toString() + '\n\ninit().then(testWorkspace)');
+const server = createServer((req, res) => {
+  if (req.url !== '/') return res.writeHead(404).end();
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(html);
+});
+server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port + '/'));
+
+// This harness is served exclusively on a new loopback origin, never in the desktop database.
+async function testWorkspace(){
+ const output=document.createElement('section');
+ output.style.cssText='position:fixed;bottom:4px;left:4px;z-index:99999;background:#222;color:white;padding:8px;font:12px monospace;pointer-events:none';
+ document.body.append(output);
+ const log=text=>output.append(calElement('div','',text));
+ const check=(ok,text)=>{if(!ok)throw Error(text);log('PASS '+text);};
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ window.addEventListener('error',e=>log('ERROR '+e.message+' '+e.lineno));
+ try{
+  const w=workspace(),a=activeSourceEditor(),set=text=>a.replace(text,{from:0,to:a.source().length});
+  set('$$x^2$$');set('$$x^{$$');
+  check(a.root.querySelector('.previous-render .katex'),'retain valid math');
+  set('$$x^3$$');check(!a.root.querySelector('.previous-render')&&a.root.querySelector('.katex'),'replace math preview');
+  const diagram=src=>set('```mermaid\n'+src+'\n```');
+  diagram('graph TD\n A-->B');await wait(650);
+  check(a.root.querySelector('.diagram-viewport'),'render diagram');
+  diagram('invalid diagram');await wait(200);
+  check(a.root.querySelector('.previous-render svg'),'retain diagram on error');
+  diagram('graph TD\n X-->Y');await wait(300);
+  check(a.root.querySelectorAll('.diagram-viewport').length===1&&!a.root.querySelector('.previous-render'),'replace diagram preview');
+  const host=a.root.parentElement;
+  set('First paragraph\n\nSecond paragraph');
+  host.style.maxWidth='380px';
+  a.model.marginalia=[{id:uid(),from:0,to:5,text:'Read this again',quote:'First'}];a.refreshMarginalia();await wait(160);
+  const mark=host.querySelector('.marginalia-anchor');
+  check(mark?.textContent==='1'&&mark.nextElementSibling.hidden,'compact margin numbers');
+  mark.click();await wait(120);
+  check(!mark.nextElementSibling.hidden&&a.root.firstElementChild.style.getPropertyValue('--margin-room'),'open margin below paragraph');
+  mark.click();await wait(120);
+  check(mark.nextElementSibling.hidden&&!a.root.firstElementChild.style.getPropertyValue('--margin-room'),'release margin space');
+  host.style.maxWidth='';a.model.marginalia=[];a.refreshMarginalia();
+  const oldId=uid(),note=a.model;
+  set('![Lost image](cnvx:'+oldId+')');
+  const canvas=newCanvas();await wait(150);
+  $('.canvas-add-note').click();await wait(80);
+  $('.canvas-add-note').click();await wait(80);
+  check($('.room-choice')&&$('.canvas-insertion')&&canvas.canvas.items.length===1,'staged insertion');
+  $('.room-choice .primary').click();await wait(100);
+  check(canvas.canvas.items.length===2&&canvas.canvas.items[0].x!==canvas.canvas.items[1].x||canvas.canvas.items.length===2&&canvas.canvas.items[0].y!==canvas.canvas.items[1].y,'make room');
+  canvas.canvas.locations=[{id:uid(),name:'A very long location name that should never overflow',x:0,y:0,zoom:1}];
+  if($('.canvas-minimap').hidden)$('.canvas-map-toggle').click();
+  commitCanvas(w,canvas);await wait(220);
+  check($('.canvas-map-labels span')&&$('.canvas-minimap').scrollWidth<=$('.canvas-minimap').clientWidth+1,'minimap bounds');
+  const pixels=document.createElement('canvas');pixels.width=pixels.height=16;
+  const file=new File([await new Promise(resolve=>pixels.toBlob(resolve))],'replacement.png',{type:'image/png'});
+  const card=canvas.canvas.items[0];card.text='![Lost image](cnvx:'+oldId+')';commitCanvas(w,canvas);await wait(160);
+  const review=async selector=>{
+   const request=relinkWorkspaceAsset(w,oldId,file,{review:true});
+   for(let i=0;i<40&&!$('.repair-review');i++)await wait(60);
+   if(!$('.repair-review')){await request;throw Error('No review');}
+   check($$('.repair-review li').length===2,'review note and Canvas');
+   $('.repair-review '+selector).click();
+   return request;
+  };
+  check(await review('button')===null&&note.source.includes(oldId)&&card.text.includes(oldId),'cancel repair leaves both untouched');
+  const repair=await review('.primary');
+  check(repair.updatedCount===2&&note.source.includes(repair.newId)&&card.text.includes(repair.newId)&&!collectWorkspaceAssetRefs(w).has(oldId),'repair both locations together');
+  const k='2032-03-15',next=moveCalendarDate(k,'day',1);
+  const sample=[[540,660],[600,720],[1080,1140]].map(([start,end])=>({timeBlock:{start,end}}));
+  const availability=calendarCapacity(w,k,sample,new Date(2032,2,15,9));
+  check(availability.occupied===180&&availability.remaining===300&&availability.gaps.length===1,'overlaps and after-hours');
+  check(calendarCapacity(w,k,sample,new Date(2032,2,15,14)).remaining===180,'elapsed time');
+  const family=[0,1,2].map((depth,i)=>({id:uid(),text:'Part '+i,depth,done:i===2}));
+  family[0].timeBlock={start:600,end:630};writeCalendarDay(k,family,w);
+  moveTaskToInbox(w,k,family[0]);check(inboxTasks(w).length===1&&!calendarTasks(k,w).length,'intact Inbox family');
+  w.calendar.inbox=cleanInbox(structuredClone(w.calendar.inbox));
+  placeInboxTask(w,family[0].id,k);
+  check(calendarTasks(k,w).every((t,i)=>t.depth===i&&t.id===family[i].id&&t.done===family[i].done)&&calendarTasks(k,w)[0].timeBlock.start===600,'checklist round trip');
+  const plan=parseQuickCalendarTask('Late edit @ 23:30-00:30',k);
+  applyQuickCalendarTask(w,family[0],plan);writeCalendarDay(k,family,w);
+  check(calendarContinuations(next,w)[0].id===family[0].id&&calendarTasks(next,w).length===0,'one overnight identity');
+  const imported={calendar:importCalendar(structuredClone(w.calendar))};
+  check(calendarContinuations(next,imported)[0].id===calendarTasks(k,imported)[0].id,'overnight import');
+  const rule={id:uid(),start:k,frequency:'daily',text:'Review',states:{[k]:'done'}};
+  w.calendar.repeats=[rule];
+  check(!deleteAllTodayTasks(w,k),'guard incomplete steps');
+  family.forEach(t=>t.done=true);writeCalendarDay(k,family,w);
+  openCalendar();const state=calendarState();state.date=k;state.mode='day';refreshCalendarViews(w,null);await wait(180);
+  const shell=$('.calendar-shell');
+  shell.style.cssText='max-width:350px';await wait(150);
+  const heading=$('.cal-period',shell);
+  check(heading.scrollWidth<=heading.clientWidth+1&&!$('.ws-toolbar-overflow',shell),'narrow date fits with one menu');
+  $('.cal-planning-options',shell).click();
+  check(['Today','Search calendar tasks','Inbox'].every(t=>$('#menu').textContent.includes(t)),'secondary actions stay available');
+  $('.cal-planning-options',shell).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  shell.style.cssText='';await wait(100);
+  check(!$('.cal-day .cal-capacity')&&$('.cal-done-toggle')&&!$('.cal-day .cal-delete-all').hidden,'quiet Day and visible trash');
+  $('.cal-day .cal-delete-all').click();
+  check(!calendarDisplayTasks(k,w).length&&calendarDisplayTasks(next,w).length===1&&!$('.cal-day .cal-delete-all').matches(':not([hidden])'),'clear whole day and preserve next repeat');
+  $('#toast button').click();
+  check(calendarDisplayTasks(k,w).length===4&&calendarDisplayTasks(next,w).length===2,'restore whole day');
+  check(deleteAllTodayTasks(w,k),'clear restored day');
+  addCalendarRepeat(w,k);
+  check($('.repeat-preview span').textContent.trim().split('\n').length===3,'three occurrence preview');
+  $('#dialog').close();
+  check(sidebarResizeWidth(131)===131&&sidebarResizeWidth(203)===203,'continuous sidebar');
+  log('ALL TESTS PASSED');
+ }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,180));}
+}
