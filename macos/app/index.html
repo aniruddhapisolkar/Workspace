@@ -29,6 +29,12 @@ dialog.room-choice[open]{position:fixed;display:flex;gap:6px;padding:7px;margin:
 dialog.room-choice button{padding:7px 10px;font-size:12px}
 dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
 
+
+.canvas-minimap{position:relative;overflow:hidden}
+.canvas-map-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:strict}
+.canvas-map-labels span{position:absolute;top:0;left:0;padding:0 5px;max-width:100%;border-radius:5px;background:var(--surface-raised);color:var(--text);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:500 10px/16px var(--font);opacity:0}
+@media(prefers-reduced-motion:no-preference){.canvas-map-labels span{transition:opacity .14s ease,width .14s ease}}
+
 </style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
@@ -20654,6 +20660,28 @@ function mountCanvas(view){
  zoomLabel.onclick=()=>flyToLocation({x:camera.x,y:camera.y,zoom:1},13);
  $('.canvas-fit-all',nav).onclick=()=>fitCanvas();fitSelection.onclick=()=>fitCanvas(true);
  mapToggle.onclick=()=>{n.canvas.minimap=n.canvas.minimap!==true;commit();};
+ const mapLabels=calElement('div','canvas-map-labels');
+ mapLabels.setAttribute('aria-hidden','true');minimap.append(mapLabels);
+ let landmarks=[];
+ function paintLandmarks(){
+  const width=minimap.clientWidth,height=minimap.clientHeight;if(!width||!height)return;
+  const scale=Math.min(width/mapView.w,height/mapView.h),taken=[];
+  // Use map pixels so type stays readable, even as the world bounds change.
+  const zoom=Math.max(0,Math.min(1,(Math.log2(camera.zoom)+4)/4));
+  const budget=Math.round(zoom*5);
+  for(const mark of landmarks){
+   const {node,x,y}=mark;
+   const max=Math.min(width-8,Math.round(38+zoom*58),Math.round((mark.w||Infinity)*scale+14));
+   const size=Math.min(max,mark.width);
+   const cx=width/2+(x-mapView.x-mapView.w/2)*scale,cy=height/2+(y-mapView.y-mapView.h/2)*scale;
+   const left=Math.round(Math.max(3,Math.min(width-size-3,cx-size/2))),top=Math.round(Math.max(3,Math.min(height-19,cy-8)));
+   const show=taken.length<budget&&size>=20&&cx>=0&&cy>=0&&cx<=width&&cy<=height&&!taken.some(b=>left<b.right+3&&left+size>b.left-3&&Math.abs(top-b.top)<18);
+   node.style.opacity=show?'1':'0';
+   if(!show)continue;
+   taken.push({left,right:left+size,top});
+   node.style.width=size+'px';node.style.transform='translate('+left+'px,'+top+'px)';
+  }
+ }
  function paintMinimap(dirty){
   if(dirty||!miniBounds){
    const boxes=visibleBoxes(),selectedIds=new Set(visibleBoxes(true).map(box=>box.id)),groupBoxes=[];
@@ -20663,6 +20691,19 @@ function mountCanvas(view){
     const box=groupHull(members,10);if(!box)continue;
     groupBoxes.push(box);groupPath+='M'+box.x+','+box.y+'h'+box.w+'v'+box.h+'h'+(-box.w)+'Z';
    }
+   const names=(n.canvas.locations||[]).filter(p=>p.name?.trim()).map(p=>({name:p.name,x:p.x,y:p.y}));
+   for(const {model,members} of groups.values()){
+    if(!model.label?.trim()||!members.length)continue;
+    const box=model.collapsed?visualBox(members[0]):groupHull(members);
+    if(box)names.push({name:model.label,x:box.x+box.w/2,y:box.y+box.h/2,w:box.w});
+   }
+   const old=new Map(landmarks.map(m=>[m.node.dataset.key,m.node]));
+   landmarks=names.map((p,i)=>{
+    const key=i+'_'+p.name,node=old.get(key)||calElement('span','',p.name);old.delete(key);
+    if(!node.isConnected){node.dataset.key=key;mapLabels.append(node);}
+    return {...p,node,width:Math.max(23,Math.ceil(p.name.length*6.5)+12)};
+   });
+   for(const node of old.values())node.remove();
    miniBounds=hull([...boxes,...groupBoxes])||{x:camera.x-165,y:camera.y-75,w:330,h:150};
    for(const box of boxes){
     const path='M'+box.x+','+box.y+'h'+box.w+'v'+box.h+'h'+(-box.w)+'Z';
@@ -20677,6 +20718,7 @@ function mountCanvas(view){
   const width=Math.max(200,bounds.w+48,(bounds.h+48)*1.6),height=width/1.6;
   mapView={x:cx-width/2,y:cy-height/2,w:width,h:height};
   mapSvg.setAttribute('viewBox',[mapView.x,mapView.y,width,height].join(' '));
+  paintLandmarks();
   const rect=$('.canvas-map-viewport',minimap);
   for(const key of ['x','y'])rect.setAttribute(key,viewport[key]);
   rect.setAttribute('width',viewport.w);rect.setAttribute('height',viewport.h);
