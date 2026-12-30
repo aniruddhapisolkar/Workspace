@@ -25897,11 +25897,8 @@ function mountCalendarTimeline(w,state,body,paneEl,openDay,mode=state.mode,dateK
     hint.textContent=calendarDate(targetKey).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+calendarTimeSpan(next);
     const count=calendarConflicts(tasksByDay.get(targetKey),calendarBlockId(task),next).length;
     if(stepRows.length)hint.textContent+=' · '+stepRows.length+(stepRows.length===1?' step':' steps');
-    const workload=calendarWorkload(w,targetKey);
-    if(workload.applicable){
-     const remaining=workload.remaining-(next.end-next.start)+(targetKey===key?range.end-range.start:0);
-     hint.textContent+=' · '+planningMinutes(Math.abs(remaining))+(remaining<0?' over capacity':' free');
-    }
+    const workload=projectedAvailability(w,targetKey,calendarBlockId(task),next);
+    if(workload.working)hint.textContent+=' · '+planningMinutes(workload.remaining)+' free';
     if(taskReminder(w,key,task)&&!taskReminder(w,key,task).firedAt)hint.textContent+=' · Reminder '+(targetKey===key?'unchanged':'moves with date');
     if(count)hint.textContent+=' · '+count+(count===1?' overlap':' overlaps');
     hint.style.borderColor=count?'var(--warning)':'var(--line)';
@@ -26491,11 +26488,28 @@ document.addEventListener('visibilitychange',checkTaskReminders);
 window.addEventListener('focus',checkTaskReminders);
 
 function planningMinutes(minutes){const hours=Math.floor(minutes/60),rest=minutes%60;return hours?hours+'h'+(rest?' '+rest+'m':''):rest+'m';}
-function calendarCapacity(w,key,tasks=calendarTimeTasks(key,w)){
- const hours=workingHours(),blocks=tasks.filter(task=>validCalendarTimeBlock(task.timeBlock));
- const planned=blocks.reduce((total,task)=>total+task.timeBlock.end-task.timeBlock.start,0),working=hours.days.includes(calendarDate(key).getDay())?hours.end-hours.start:0;
- const available=Math.max(0,working);
- return {planned,working,available,remaining:available-planned,count:blocks.length};
+function calendarCapacity(w,key,tasks=calendarTimeTasks(key,w),now=new Date()){
+ const hours=workingHours(),today=calendarKey(now);
+ const working=hours.days.includes(calendarDate(key).getDay())?Math.max(0,hours.end-hours.start):0;
+ const blocks=tasks.map(task=>task.timeBlock).filter(validCalendarTimeBlock).sort((a,b)=>a.start-b.start);
+ const planned=blocks.reduce((n,b)=>n+b.end-b.start,0);
+ const start=key<today?hours.end:key===today?Math.max(hours.start,now.getHours()*60+now.getMinutes()):hours.start;
+ let cursor=hours.start,occupied=0;
+ const gaps=[];
+ function gap(end){const from=Math.max(cursor,start);if(end>from)gaps.push({start:from,end});}
+ if(working){
+  for(const b of blocks){
+   const left=Math.max(cursor,b.start),right=Math.min(hours.end,b.end);
+   if(right<=left)continue;
+   gap(left);occupied+=right-left;cursor=right;
+  }
+  gap(hours.end);
+ }
+ return {planned,working,available:working,occupied,remaining:gaps.reduce((n,g)=>n+g.end-g.start,0),gaps,count:blocks.length};
+}
+function projectedAvailability(w,key,id,range){
+ const tasks=calendarTimeTasks(key,w).filter(t=>calendarBlockId(t)!==id);
+ return calendarCapacity(w,key,[...tasks,{timeBlock:range}]);
 }
 function appendCalendarCapacity(heading,w,key){
  const value=calendarCapacity(w,key);if(value.working<=0)return;
@@ -26506,11 +26520,6 @@ function appendCalendarCapacity(heading,w,key){
  track.className='cal-capacity-track';fill.style.width=Math.min(100,value.available?value.planned/value.available*100:value.planned?100:0)+'%';track.append(fill);summary.append(load,remaining,track);
  const explanation=planningMinutes(value.planned)+' planned / '+planningMinutes(value.available)+' available. '+remaining.textContent+'. Working hours '+planningMinutes(value.working)+'. All time blocks count, including completed and overlapping tasks. Unscheduled tasks are not counted.';
  summary.setAttribute('aria-label',explanation);heading.append(summary);
-}
-function calendarWorkload(w,key){
- const base=calendarCapacity(w,key),hours=workingHours();
- const applicable=hours.days.includes(calendarDate(key).getDay())&&base.working>0;
- return {...base,applicable};
 }
 function refreshPlanningViews(){for(const view of paneViews.values())if(view.active===CALENDAR_TAB)view.updateCalendarTask?.(null,null);}
 function applyQuietDesignSettings(){
@@ -26949,7 +26958,7 @@ function calendarTaskEditor(w,key,task=null,{focusTime=false,creationStart=null,
   const data=new FormData(form),from=calendarParseClock(data.get('start')),next={start:from,end:from+Number(data.get('duration'))};let message='';
   if(mode.value==='scheduled'){
    message=validCalendarTimeBlock(next)?calendarTimeSpan(next):'The time block must fit within this day.';
-   if(validCalendarTimeBlock(next)){const date=current?key:data.get('date'),work=validCalendarKey(date)&&calendarWorkload(w,date);if(work?.applicable){const delta=next.end-next.start-(block?block.end-block.start:0),remaining=work.remaining-delta;if(remaining<0)message+=' · '+planningMinutes(-remaining)+' over capacity';}const conflicts=calendarConflicts(calendarTimeTasks(date,w),id,next);if(conflicts.length)message+=' · '+conflicts.length+' overlap'+(conflicts.length===1?'':'s');if(focusedInherited&&!explicitlyChangedMode&&next.start===block.start&&next.end===block.end)message+=' · Series schedule';}
+   if(validCalendarTimeBlock(next)){const date=current?key:data.get('date'),work=validCalendarKey(date)&&projectedAvailability(w,date,id,next);if(work?.working&&!work.remaining)message+=' · No working time left';const conflicts=calendarConflicts(calendarTimeTasks(date,w),id,next);if(conflicts.length)message+=' · '+conflicts.length+' overlap'+(conflicts.length===1?'':'s');if(focusedInherited&&!explicitlyChangedMode&&next.start===block.start&&next.end===block.end)message+=' · Series schedule';}
   }else if(mode.value==='inherit'&&block&&initialMode==='inherit')message=calendarTimeSpan(block)+' · Series schedule';
   if(!current&&!explicitTime&&validCalendarKey(data.get('date'))){
    const quick=parseQuickCalendarTask(data.get('text'),data.get('date'));
@@ -27902,8 +27911,8 @@ function mountCalendar(paneEl){
   const month=button.classList.contains('cal-month-day');
   const tasks=month?calendarTimeTasks(key,w):null;
   if(month){
-   const load=calendarCapacity(w,key,tasks),over=load.working>0&&load.remaining<0;
-   button.dataset.load=load.planned?(over?'3':load.available&&load.planned/load.available>=.75?'2':'1'):'0';
+   const load=calendarCapacity(w,key,tasks),over=load.working>0&&load.planned>load.working;
+   button.dataset.load=load.planned?(over?'3':load.available&&load.occupied/load.available>=.75?'2':'1'):'0';
    if(load.working>0)aria+=' · '+planningMinutes(load.planned)+' planned / '+planningMinutes(load.available)+' capacity'+(over?' · over capacity':'');
   }
   const count=tasks?tasks.length:calendarTaskCount(key,w);
