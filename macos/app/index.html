@@ -35,6 +35,13 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
 .canvas-map-labels span{position:absolute;top:0;left:0;padding:0 5px;max-width:100%;border-radius:5px;background:var(--surface-raised);color:var(--text);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:500 10px/16px var(--font);opacity:0}
 @media(prefers-reduced-motion:no-preference){.canvas-map-labels span{transition:opacity .14s ease,width .14s ease}}
 
+
+.repair-review{max-width:min(420px,92vw);overflow-wrap:anywhere}
+.repair-review img{width:100%;max-height:140px;object-fit:contain;border-radius:10px}
+.repair-review ul{max-height:30vh;overflow:auto;padding:8px 16px;list-style:none;background:var(--panel);border-radius:10px}
+.repair-review li{padding:5px 0;font-size:13px;color:var(--muted)}
+.locate-file{pointer-events:auto;color:var(--text);background:var(--hover);font-size:12px}
+
 </style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
@@ -17049,7 +17056,7 @@ function mountPdfThumbnails(reader,doc,rotation,current,goTo,after=null,options=
 function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  const asset=workspace().assets[n.asset],isPdf=n.type==='pdf',kind=isPdf?'PDF':'Image',reader=document.createElement('section');
  reader.className='file-reader'+(isPdf?' pdf-reader':'');reader.setAttribute('aria-label',kind+' viewer');paneEl.append(reader);
- if(!asset&&!imageSource){reader.innerHTML='<div class="pane-empty">'+icon('note')+'<span>File unavailable</span></div>';return ()=>{};}
+ if(!asset&&!imageSource){reader.innerHTML='<div class="pane-empty">'+icon('note')+'<span>File unavailable</span></div>';reader.firstElementChild.append(locateAttachment(workspace(),n.asset));return ()=>{};}
  const viewerPage=value=>{const page=Math.round(+value);return Number.isFinite(page)&&page>=1?page:1;};
  const defaults={page:viewerPage(n.viewer?.page),zoom:1,mode:'fit',continuous:false};
  p.fileViews??={};
@@ -17195,7 +17202,7 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  function numberingKey(event){if(event.key==='Escape'&&numberingPanel&&!numberingPanel.hidden&&!numberingPanel.inert){event.preventDefault();event.stopPropagation();closePageNumbering(true);}}
  if(isPdf){document.addEventListener('pointerdown',numberingOutside,true);document.addEventListener('keydown',numberingKey,true);window.addEventListener('resize',positionPageNumbering);document.addEventListener('scroll',positionPageNumbering,true);}
 
- function showError(error){if(error.name==='AbortError'||disposed)return;message.hidden=false;message.textContent=n.type==='pdf'?pdfEngine.errorMessage(error):'Could not display this image. Download the original file to keep a copy.';}
+ function showError(error){if(error.name==='AbortError'||disposed)return;message.hidden=false;message.textContent=n.type==='pdf'?pdfEngine.errorMessage(error):'Could not display this image. Download the original file to keep a copy.';if(n.asset)message.append(locateAttachment(workspace(),n.asset));}
  async function draw(){const current=++sequence;if(disposed)return;try{
   if(n.type==='pdf'){
    const doc=await pdfEngine.acquire(asset,reader);if(disposed){pdfEngine.release(reader);return;}if(current!==sequence)return;documentPdf=doc;pageCount=doc.pages.length;state.page=Math.max(1,Math.min(pageCount,Math.round(+state.page)||1));updatePage(state.page);
@@ -22152,6 +22159,7 @@ function mountCanvas(view){
    label.title=label.value;
    label.disabled=!asset;
    download.disabled=full.disabled=!asset;
+   if(!asset)preview.append(locateAttachment(w,item.asset));
    if(asset){
     const kind=isImage?'image':isPdf?'PDF':'attachment';
     label.title=label.value?label.value+' · Click to rename':'Click to name this '+kind;
@@ -24462,7 +24470,7 @@ function positionMediaTools(media){
  tools.style.right='auto';tools.style.left=mediaToolbarLeft(rect.left,rect.width,width,left,right)/scale+'px';
 }
 const mediaAlignButton='<button type="button" data-media-action="align" data-pane-hover-menu aria-haspopup="menu" aria-expanded="false" title="Choose alignment">Align</button>';
-function hydrateMedia(root){for(const m of $$('.media',root)){if(m.dataset.hydrated)continue;const a=workspace().assets[m.dataset.asset];m.contentEditable='false';if(!a){m.textContent='Attachment unavailable';continue;}m.dataset.hydrated='true';m.style.width=(+m.dataset.width||650)+'px';const tools='<div class="media-tools">'+mediaAlignButton+'<button type="button" data-media-action="download" title="Download original">'+icon('download')+'</button><button type="button" data-media-action="remove" title="Remove attachment">'+icon('close')+'</button></div>';
+function hydrateMedia(root){for(const m of $$('.media',root)){if(m.dataset.hydrated)continue;const a=workspace().assets[m.dataset.asset];m.contentEditable='false';if(!a){m.textContent='Attachment unavailable ';m.append(locateAttachment(workspace(),m.dataset.asset));continue;}m.dataset.hydrated='true';m.style.width=(+m.dataset.width||650)+'px';const tools='<div class="media-tools">'+mediaAlignButton+'<button type="button" data-media-action="download" title="Download original">'+icon('download')+'</button><button type="button" data-media-action="remove" title="Remove attachment">'+icon('close')+'</button></div>';
  if(a.mime.startsWith('image/')){m.draggable=true;m.innerHTML=tools.replace('<div class="media-tools">','<div class="media-tools"><button type="button" data-media-action="focus" aria-label="View image fullscreen" title="View image fullscreen">'+icon('expand')+'</button>')+'<img alt="'+esc(m.dataset.imageAlt||a.name)+'" draggable="false"><button type="button" class="image-name" data-media-action="rename" title="'+esc(imageLabel(a)+' · Rename image')+'" aria-label="'+esc('Rename image: '+imageLabel(a))+'">'+esc(imageLabel(a))+'</button><figcaption><textarea class="image-caption" rows="1" aria-label="Image caption" placeholder="Add a caption…" spellcheck="true"></textarea></figcaption><span class="resize-handle" aria-label="Resize image" role="button" tabindex="0"></span>';
   const cropButton=calButton('Crop',()=>{},'media-crop-button');cropButton.onclick=null;cropButton.dataset.mediaAction='crop';cropButton.title='Crop image';$('[data-media-action=focus]',m).after(cropButton);
   m.addEventListener('pointerenter',()=>positionMediaTools(m));m.addEventListener('focusin',()=>positionMediaTools(m));requestAnimationFrame(()=>positionMediaTools(m));
@@ -28865,6 +28873,39 @@ async function deleteBrokenNoteLinks(w,targets){
  }
  return {removedLinks,updatedNotes,failures};
 }
+function locateAttachment(w,id){
+ const button=calButton('Locate file…',()=>{
+  const input=document.createElement('input');input.type='file';input.accept='image/*,application/pdf,.pdf';
+  input.onchange=async()=>{
+   const file=input.files[0];if(!file||workspace()!==w)return;
+   button.disabled=true;
+   try{
+    const result=await relinkWorkspaceAsset(w,id,file,{review:true});
+    if(result)flash('Repaired '+result.updatedCount+' location'+(result.updatedCount===1?'':'s')+'.');
+   }catch(error){flash(error.message,true);}
+   finally{button.disabled=false;}
+  };input.click();
+ },'locate-file');
+ button.onpointerdown=e=>e.stopPropagation();button.addEventListener('click',e=>e.stopPropagation());
+ return button;
+}
+function reviewAttachmentRepair(candidate,refs){
+ return new Promise(resolve=>{
+  const d=document.createElement('dialog');d.className='repair-review';
+  const title=calElement('h3','','Use '+candidate.name+'?'),list=calElement('ul'),actions=calElement('div','buttons');
+  d.setAttribute('aria-label','Review attachment repair');
+  let url;
+  if(candidate.mime.startsWith('image/')&&candidate.data instanceof Blob){
+   const image=document.createElement('img');url=URL.createObjectURL(candidate.data);image.src=url;image.alt='Replacement preview';d.append(image);
+  }
+  for(const ref of refs)list.append(calElement('li','',ref.label));
+  actions.append(calButton('Cancel',()=>d.close()),calButton('Relink all',()=>d.close('apply'),'primary'));
+  d.append(title,calElement('p','','This replaces the attachment in '+refs.length+' location'+(refs.length===1?'':'s')+'.'),list,actions);
+  document.body.append(d);
+  d.onclose=()=>{if(url)URL.revokeObjectURL(url);d.remove();resolve(d.returnValue==='apply');};
+  d.showModal();
+ });
+}
 async function relinkWorkspaceAsset(w,oldId,file,options={}){
  if(typeof flushPendingNoteHTML==='function')flushPendingNoteHTML();
  const kind=assetKind({name:file.name,mime:file.type});
@@ -28884,6 +28925,15 @@ async function relinkWorkspaceAsset(w,oldId,file,options={}){
  if(typeof flushPendingNoteHTML==='function')flushPendingNoteHTML();
  if(workspace()!==w)throw Error('The workspace changed. Open Clean up Workspace and try again.');
  if(w.wallpaper!==oldId&&!notes.some(note=>w.notes.includes(note)&&noteAssetIds(note).has(oldId)))throw Error('This attachment reference has changed. Refresh Clean up Workspace.');
+ if(options.review){
+  const refs=()=>collectWorkspaceAssetRefs(w).get(oldId)||[];
+  const signature=rows=>JSON.stringify(rows.map(r=>[r.note?.id,r.note?.updated,r.itemId,r.label]));
+  const affected=refs(),before=signature(affected),original=w.assets[oldId];
+  if(!affected.length)throw Error('No remaining references.');
+  if(!await reviewAttachmentRepair(candidate,affected))return null;
+  flushPendingNoteHTML();
+  if(workspace()!==w||w.assets[oldId]!==original||signature(refs())!==before)throw Error('Attachment locations changed. Review them again.');
+ }
  const nextAsset=reused||candidate;
  if(!reused)w.assets[nextAsset.id]=nextAsset;
  const newId=nextAsset.id,assetsMap={[oldId]:newId};
@@ -29099,7 +29149,8 @@ function cleanUpWorkspaceDialog(){
   if(!file||!oldId||workspace()!==w)return;
   busy=true;suppressAutoScan=true;setControlsDisabled(true);status.textContent='Relinking attachment…';
   try{
-   const result=await relinkWorkspaceAsset(w,oldId,file);
+   const result=await relinkWorkspaceAsset(w,oldId,file,{review:true});
+   if(!result){await scan('No changes made.');return;}
    await scan('Relinked '+file.name+' across '+result.updatedCount+' reference'+(result.updatedCount===1?'':'s')+'.');
   }catch(error){
    busy=false;setControlsDisabled(false);status.textContent=error?.message||'Could not relink attachment.';
