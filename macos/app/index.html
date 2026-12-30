@@ -20863,7 +20863,7 @@ function mountCanvas(view){
    if(group&&seen.has(group))continue;
    if(group)seen.add(group);
    const members=group?.members||[item],bounds=group&&!group.model.collapsed?groupHull(members):visualBox(item);
-   if(bounds)units.push({bounds,members,fixed:members.some(m=>m.locked||m===peer)});
+   if(bounds)units.push({bounds,original:bounds,members,fixed:members.some(m=>m.locked||m===peer)});
   }
   const overlaps=(a,b)=>a.x<b.x+b.w+gap&&b.x<a.x+a.w+gap&&a.y<b.y+b.h+gap&&b.y<a.y+a.h+gap;
   const blocked=units.filter(u=>overlaps(u.bounds,box));if(!blocked.length)return null;
@@ -20874,6 +20874,7 @@ function mountCanvas(view){
    const move=!unit.fixed&&options(a,box).find(([dx,dy])=>!units.some(u=>u!==unit&&overlaps({...a,x:a.x+dx,y:a.y+dy},u.bounds)));
    if(!move){
     // Prefer a nearby open space over pushing a locked group or cascading moves.
+    for(const u of units)u.bounds=u.original;
     let candidate=box,best=Infinity;
     for(const u of [...blocked,hull(units.map(u=>u.bounds))].slice(-12)){
      for(const [dx,dy] of options(box,u.bounds||u)){
