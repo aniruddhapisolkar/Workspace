@@ -14,6 +14,7 @@
 .cal-drop-indicator.below::after{top:5px;bottom:auto}
 
 .repeat-preview span{display:block;white-space:pre-line;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
+.cal-done-toggle{padding:6px 8px;color:var(--muted);font-size:12px;cursor:pointer;border-radius:8px}.cal-done-toggle:hover{background:var(--hover);color:var(--text)}.cal-day>.cal-done-toggle{margin-top:12px}.cal-day [hidden]{display:none!important}
 </style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
@@ -18318,7 +18319,7 @@ function calendarAgendaDay(key,w,isToday=false){
  return {key,tasks,rows};
 }
 function canDeleteAllTodayTasks(key,tasks){
- return Array.isArray(tasks)&&key===calendarKey()&&tasks.length>0&&tasks.every(task=>task?.done===true);
+ return Array.isArray(tasks)&&validCalendarKey(key)&&tasks.length>0&&tasks.every(task=>task?.done===true);
 }
 function calendarDeleteAllButton(run){
  const button=calButton('',run,'icon danger cal-delete-all');
@@ -25156,14 +25157,22 @@ function refreshTodayAgenda(){
  const date=$('time',todayAgenda);
  date.dateTime=key;date.textContent=calendarDate(key).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  const today=calendarAgendaDay(key,w,true);
- const total=today.rows.length,done=today.rows.filter(({task})=>task.done).length;
+ const roots=today.rows.filter(({task})=>!task.depth),total=roots.length,done=roots.filter(({task})=>task.done).length;
  const progress=total?done/total*100:0,percent=Math.round(progress);
  const completion=total?done+' of '+total+' tasks completed ('+percent+'%)':'No tasks for today';
  todayProgress.style.setProperty('--today-progress',progress+'%');
  todayProgress.setAttribute('aria-valuenow',percent);
  todayProgress.setAttribute('aria-valuetext',completion);
  todayProgress.removeAttribute('title');todayProgressValue.textContent=percent+'%';
- todayTasks.replaceChildren(renderAgendaRows(today,w));
+ const expanded=!!todayTasks.querySelector('details[open]');
+ const pending=today.rows.filter(({task})=>!task.done),finished=today.rows.filter(({task})=>task.done);
+ todayTasks.replaceChildren(renderAgendaRows({...today,rows:pending},w));
+ if(finished.length){
+  const li=calElement('li'),fold=calElement('details'),items=calElement('ul','today-agenda-list');
+  fold.open=expanded;items.append(renderAgendaRows({...today,rows:finished},w));
+  fold.append(calElement('summary','cal-done-toggle','Done · '+finished.length),items);
+  fold.ontoggle=()=>positionTodayAgenda();li.append(fold);todayTasks.append(li);
+ }
  if(!today.rows.length){
   const empty=document.createElement('li');empty.className='today-agenda-empty';empty.textContent='No tasks today';todayTasks.append(empty);
  }
@@ -26810,15 +26819,22 @@ function calendarDayTaskCopies(day){
  });
 }
 const calendarOpenCountCache=new WeakMap();
-function calendarOverdueCount(key,w){let count=0;for(const [date,day] of Object.entries(w.calendar?.days||{})){if(date>=key||!day?.markdown||!validCalendarKey(date))continue;const known=calendarOpenCountCache.get(day);if(known?.source===day.markdown){count+=known.count;continue;}const n=day.markdown.split(/\r?\n/).reduce((total,line)=>{const match=line.match(/^\s*(?:[-*+]\s+|\d+\.\s+)(?:\[([ xX])\]\s*)?(.*)$/);return total+Number(match?!/[xX]/.test(match[1]||'')&&!!match[2].trim():!!line.trim());},0);calendarOpenCountCache.set(day,{source:day.markdown,count:n});count+=n;}return count;}
+function calendarOverdueCount(key,w){let count=0;for(const [date,day] of Object.entries(w.calendar?.days||{})){if(date>=key||!day?.markdown||!validCalendarKey(date))continue;const known=calendarOpenCountCache.get(day);if(known?.source===day.markdown){count+=known.count;continue;}const n=day.markdown.split(/\r?\n/).reduce((total,line)=>{const match=line.match(/^\s*(?:[-*+]\s+|\d+\.\s+)(?:\[([ xX])\]\s*)?(.*)$/);return total+Number(match?!/[xX]/.test(match[1]||'')&&!!match[2].trim():!!line.trim());},0);calendarOpenCountCache.set(day,{source:day.markdown,count:n});count+=n;}return Math.max(0,count-calendarContinuations(key,w).filter(t=>!t.done).length);}
 function calendarTaskCount(key,w){const day=w.calendar?.days?.[key];return (day?readCalendarDayRecord(day).count:0)+calendarRepeats(key,w).length+calendarContinuations(key,w).length;}
 function calendarTaskFor(w,key,id){return calendarTimeTasks(key,w).find(task=>calendarBlockId(task)===id);}
 function deleteAllTodayTasks(w,key){
- if(workspace()!==w||key!==calendarKey())return false;
- const tasks=calendarTimeTasks(key,w);
+ if(workspace()!==w||!validCalendarKey(key))return false;
+ const tasks=calendarDisplayTasks(key,w);
  if(!canDeleteAllTodayTasks(key,tasks))return false;
 
  const {days}=calendarData(w),day=days[key];
+ // Trim only the portion crossing into this date, without erasing yesterday's task.
+ const carried=tasks.filter(t=>t.carryKey),prev=carried[0]?.carryKey,prior=prev&&structuredClone(days[prev]);
+ if(prev){
+  for(const t of carried)delete days[prev].blocks[t.id].until;
+  days[prev].updated=Date.now();
+ }
+ const trimmed=prev&&JSON.stringify(days[prev]);
  const occurrences=tasks.filter(task=>task.rule).map(({rule})=>({rule,override:rule.occurrences?.[key]}));
  for(const {rule} of occurrences){
   rule.states[key]='skipped';
@@ -26829,20 +26845,22 @@ function deleteAllTodayTasks(w,key){
  changed(null,false);
  refreshCalendarViews(w,key);
  if(activeTaskReminder)checkTaskReminders();
- flash("Today's tasks deleted.",true);
+ if(prev)refreshCalendarViews(w,prev);
+ flash('Cleared '+calendarDate(key).toLocaleDateString()+'.',true);
  $('#toast').append(calButton('Undo',()=>{
-  if(workspace()!==w||w.calendar?.days!==days||Object.hasOwn(days,key)||occurrences.some(({rule})=>
+  if(workspace()!==w||w.calendar?.days!==days||Object.hasOwn(days,key)||(prev&&JSON.stringify(days[prev])!==trimmed)||occurrences.some(({rule})=>
    !w.calendar.repeats?.includes(rule)||rule.states[key]!=='skipped'||rule.occurrences?.[key]!==undefined)){
    flash('The affected tasks changed. Deletion not undone.');
    return;
   }
   if(day)days[key]=day;
+  if(prev)days[prev]=prior;
   for(const {rule,override} of occurrences){
    rule.states[key]='done';
    if(override)(rule.occurrences??={})[key]=override;
   }
   changed(null,false);
-  refreshCalendarViews(w,key);
+  refreshCalendarViews(w,prev?[prev,key]:key);
   if(activeTaskReminder)checkTaskReminders();
   flash('Tasks restored.');
  },'cal-move-undo'));
@@ -27520,8 +27538,10 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
  const deleteAll=calendarDeleteAllButton(()=>{
   if(deleteAllTodayTasks(w,key))select(tasks.length-1,0);
  });
+ let showDone=false;
+ const doneToggle=calButton('',()=>{showDone=!showDone;sync();if(showDone)fitBatch([...entries.values()].map(e=>e.input));},'cal-done-toggle');
  tools.append(details,move,deleteAll);bar.append(counter,tools);
- list.setAttribute('role','group');list.setAttribute('aria-label','Daily checklist');day.append(bar,list,repeating);const overdue=key===calendarKey()?calendarOverdueDisclosure(w,key,openDate):null;if(overdue)day.append(overdue.section);body.append(day);
+ list.setAttribute('role','group');list.setAttribute('aria-label','Daily checklist');day.append(bar,list,repeating,doneToggle);const overdue=key===calendarKey()?calendarOverdueDisclosure(w,key,openDate):null;if(overdue)day.append(overdue.section);body.append(day);
  const carry=calElement('div','cal-continuations');list.before(carry);
  let continuations=[];
  function renderCarry(){
@@ -27544,7 +27564,34 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   visible.forEach((input,i)=>input.style.height=sizes[i]+'px');
  }
  const fit=input=>{const top=input.scrollTop;input.style.height='auto';input.style.height=Math.max(32,input.scrollHeight)+'px';if(top)input.scrollTop=top;};
- function updateCounts(){const active=[...tasks.filter(t=>t.text.trim()),...repeats,...continuations];counter.textContent=active.length?active.filter(t=>t.done).length+' / '+active.length+' done':'Tasks';move.hidden=!active.some(t=>!t.done);deleteAll.hidden=!canDeleteAllTodayTasks(key,active);}
+ function updateCounts(){
+  const active=[...tasks.filter(t=>t.text.trim()),...repeats,...continuations],roots=active.filter(t=>!t.depth);
+  const left=roots.filter(t=>!t.done).length||active.filter(t=>!t.done).length;
+  counter.textContent=left?left+' open':active.length?'All done':'Tasks';
+  move.hidden=![...tasks,...repeats].some(t=>t.text.trim()&&!t.depth&&!t.done);
+  deleteAll.hidden=!canDeleteAllTodayTasks(key,active);
+  deleteAll.title='Delete all tasks for '+calendarDate(key).toLocaleDateString();
+  deleteAll.setAttribute('aria-label',deleteAll.title);
+ }
+ function foldCompleted(){
+  let folded=0,hide=false;
+  const hidden=calendarHiddenSteps(tasks,w),focus=document.activeElement;
+  for(let i=0;i<tasks.length;i++){
+   const t=tasks[i],entry=entries.get(t.id);if(!entry)continue;
+   if(!t.depth){
+    hide=t.done&&!!t.text.trim()&&tasks.slice(i,calendarSubtreeEnd(tasks,i)).every(row=>!row.text.trim()||row.done);
+    if(hide)folded++;
+   }
+   entry.row.hidden=hidden.has(t.id)||hide&&!showDone&&!entry.row.contains(focus);
+  }
+  for(const row of [...carry.children,...repeating.children]){
+   const done=row.classList.contains('done');if(done)folded++;
+   row.hidden=done&&!showDone&&!row.contains(focus);
+  }
+  doneToggle.hidden=!folded;doneToggle.setAttribute('aria-expanded',String(showDone));
+  doneToggle.textContent=(showDone?'Hide completed':'Done')+' · '+folded;
+ }
+ day.addEventListener('focusout',()=>queueMicrotask(()=>{if(day.isConnected)foldCompleted();}));
  function updatePlanning(){bar.querySelector('.cal-capacity')?.remove();appendCalendarCapacity(bar,w,key);const summary=bar.querySelector('.cal-capacity');if(summary)bar.insertBefore(summary,tools);}
  function save(){storeCalendarTasks(key,tasks,w,paneEl);updateCounts();updatePlanning();}
  function select(i,pos){const input=entries.get(tasks[i]?.id)?.input;if(input){input.focus({preventScroll:true});input.setSelectionRange(pos,pos);input.scrollIntoView({block:'nearest',inline:'nearest'});}}
@@ -27564,7 +27611,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   row.onclick=event=>{if(event.target===row&&input.classList.contains('cal-task-draft'))input.focus();};
   steps.onclick=()=>{const current=tasks.find(item=>item.id===task.id);if(!current)return;if(calendarStepExpanded(w,current.id))calendarStepState(w).delete(current.id);else calendarStepState(w).add(current.id);sync();};
   check.onchange=()=>{task.done=check.checked;if(task.done)delete task.reminder;row.classList.toggle('done',task.done);save();
-   if(task.depth>0)sync();
+   sync();
   };
   let edited=false;
   function updatePlaceholder(){
@@ -27622,7 +27669,7 @@ function mountCalendarDay(w,key,body,paneEl,openDate){
   });
   reconcile(repeating,repeats,repeatEntries,repeated,(entry,t)=>{entry.row.classList.toggle('done',t.done);entry.check.checked=t.done;if(entry.text.textContent!==t.text)entry.text.textContent=t.text;const mark=calendarRepeatMark(t.rule);if(entry.mark.title!==mark.title||entry.mark.textContent!==mark.textContent){entry.mark.replaceWith(mark);entry.mark=mark;}updateTime(entry.time,t);calendarUpdateOptions(entry.options,w,key,t);});
   const hidden=calendarHiddenSteps(tasks,w);for(const [id,entry] of entries){entry.row.hidden=hidden.has(id);entry.updatePlaceholder();}
-  fitBatch(resize);
+  foldCompleted();fitBatch(resize);
   updateCounts();
  }
  function refresh(keys=null){
@@ -28357,7 +28404,6 @@ function mountCalendar(paneEl){
    menuAt(Object.entries(scales).map(([mode,text])=>({text,icon:mode===v.state.mode?'check':null,run:()=>{
    if(state.split){
     state.split.focus=side;v.state.mode=mode;syncSplitFocus();
-    
     if(state.date===views[1-side].lastDate){paintView(v,true);rememberCalendarSplit(w,state);}
     else paintAll(true);
    }
