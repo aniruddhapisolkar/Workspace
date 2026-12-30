@@ -13,6 +13,7 @@
 .cal-drop-indicator[data-preview]::after{content:attr(data-preview);position:absolute;bottom:5px;left:0;right:0;padding:6px;background:var(--surface-raised);backdrop-filter:blur(18px);color:var(--text);font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;border-radius:8px;pointer-events:none}
 .cal-drop-indicator.below::after{top:5px;bottom:auto}
 
+.repeat-preview span{display:block;white-space:pre-line;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
 </style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
@@ -18398,10 +18399,21 @@ function addCalendarRepeat(w,key,task=null,scope='series',onSaved=null){
    return;
   }
   if(!first){details.textContent='No occurrence fits before the end of the calendar. Choose an earlier start date or a shorter interval.';return;}
-  const date=calendarDate(first).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  const same=prior&&JSON.stringify(calendarRepeatPattern(prior))===JSON.stringify(calendarRepeatPattern(rule));
+  const draft={...rule,id:prior?.id,schedule:readRepeatSchedule(new FormData(form)),anchor:same&&(scope==='future'||prior.start===rule.start)?prior.anchor||prior.start:null};
+  const dates=[],cursor=calendarDate(rule.start);
+  if(prior&&scope==='series'&&rule.start<calendarKey()&&(!prior.end||prior.end>calendarKey()))cursor.setTime(calendarDate(calendarKey()).getTime());
+  for(let i=0;i<366*301&&dates.length<3&&cursor.getFullYear()<=9999;i++,cursor.setDate(cursor.getDate()+1)){
+   if(!calendarRepeatMatches(draft,cursor))continue;
+   const k=calendarKey(cursor);if(prior?.end&&k>=prior.end)break;
+   const paused=prior?.states?.[k]==='skipped'||prior&&calendarRepeatPaused(prior,k);
+   const time=prior?repeatTimeBlock(w,k,draft):task?.timeBlock&&k===key?task.timeBlock:repeatTimeBlock(w,k,draft);
+   const date=cursor.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',...(cursor.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
+   dates.push(date+(paused?' · skipped':time?' · '+calendarTimeLabel(time.start)+'–'+calendarTimeLabel(time.end):''));
+  }
   const shortMonth=rule.unit==='month'&&rule.monthDay>28;
   const leapDay=rule.unit==='year'&&start.value.endsWith('-02-29');
-  details.textContent='First task on '+date+'.'+(shortMonth?' Shorter months use their last day.':leapDay?' Non-leap years use February 28.':'');
+  details.textContent=(dates.join('\n')||'No dates in this series.')+'\n'+(shortMonth?' Shorter months use their last day.':leapDay?' Non-leap years use February 28.':'');
  }
  form.addEventListener('input',event=>{
   if(event.target.name==='text')return;
