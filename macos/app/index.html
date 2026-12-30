@@ -355,9 +355,17 @@ body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[da
 .marginalia-entry{position:absolute;width:calc(100% - 12px);border-left:2px solid var(--line);padding:4px 4px 4px 8px;overflow-wrap:anywhere;pointer-events:auto;transition:top 100ms ease-out}
 .marginalia-entry:is(:hover,:focus-within){border-color:var(--muted)}.marginalia-entry button{display:block;text-align:left;width:100%;padding:2px 0;border:0;background:none;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .marginalia-anchor{color:var(--faint);font-size:12px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}.marginalia-text{color:var(--muted)}.marginalia-entry button:hover{color:var(--text)}
-.marginalia-compact>.marginalia-rail{position:relative;right:auto;top:auto;width:100%;max-height:200px;overflow:auto;margin-top:12px;border-top:1px solid var(--line);border-left:0;padding:8px 0;pointer-events:auto}
-.marginalia-compact>.marginalia-rail>.marginalia-entry{position:relative;top:auto!important;width:100%;margin:4px 0;transition:none}
-.canvas-card>.marginalia-rail{overflow:hidden}.canvas-card.marginalia-compact>.marginalia-rail{max-height:35%;flex-shrink:0}
+@media screen{
+ .marginalia-host.marginalia-active.marginalia-compact>.editor{padding-right:32px}
+ .marginalia-host.marginalia-compact>.marginalia-rail{right:6px;width:26px;padding:0;border:0;--note-width:min(380px,calc(100cqw - 48px))}
+ .marginalia-compact .marginalia-entry{padding:0;border:0;width:24px}
+ .marginalia-compact .marginalia-entry .marginalia-anchor{height:24px;text-align:center;border-radius:8px;background:var(--hover);color:var(--muted);font-variant-numeric:tabular-nums}
+ .marginalia-compact .marginalia-anchor[aria-expanded=true]{color:var(--text);background:var(--select)}
+ .marginalia-compact .marginalia-entry .marginalia-text{position:absolute;right:28px;width:var(--note-width);max-height:148px;overflow:auto;padding:8px 12px;background:var(--panel);border-radius:10px}
+ .marginalia-entry .marginalia-text[hidden]{display:none}
+ .marginalia-compact .editor-block[style*="--margin-room"]{margin-bottom:var(--margin-room)!important}
+ .canvas-card>.marginalia-rail{overflow:hidden}
+}
 @media(prefers-reduced-motion:reduce){.marginalia-entry{transition:none}}
 @media print{.document.marginalia-host.marginalia-active{padding-right:0!important;max-width:none!important}.marginalia-rail{position:relative!important;top:auto!important;right:auto!important;width:100%!important;height:auto!important;max-height:none!important;margin-top:12px}.marginalia-entry{position:relative!important;top:auto!important;width:100%!important;break-inside:avoid}}
 .canvas-markdown-content blockquote[data-margin-note=true]{border-left:1px solid var(--line);padding:4px 0 4px 12px;margin:.5em 0;color:var(--muted);font-size:.78em;line-height:1.55;overflow-wrap:anywhere}
@@ -4914,23 +4922,52 @@ function activeSourceEditor(){return sourceEditors.get($('.pane.focused:not(:has
 function marginaliaLayout(entries,gap=10){let bottom=0;return entries.slice().sort((a,b)=>a.y-b.y||a.from-b.from).map(entry=>{const top=Math.max(0,entry.y,bottom);bottom=top+entry.height+gap;return {...entry,top};});}
 function wireMarginaliaRail(root,engine){
  const host=root.parentElement;if(!host)return ()=>{};const rail=document.createElement('aside');rail.className='marginalia-rail';rail.setAttribute('aria-label','Margin notes');rail.hidden=true;host.classList.add('marginalia-host');host.append(rail);
- const cards=new Map();let frame=0,disposed=false;
+ const cards=new Map();let frame=0,disposed=false,expanded=null,spacer=null;
+ const releaseSpace=()=>{if(spacer){spacer.style.removeProperty('--margin-room');spacer=null;}};
+ rail.onkeydown=e=>{if(e.key==='Escape'&&expanded){e.stopPropagation();cards.get(expanded)?.firstElementChild.focus();expanded=null;refresh();}};
  function jump(note){const range={from:Math.min(note.from,engine.source().length),to:Math.min(note.to,engine.source().length)};engine.revealMatch(range);if(!engine.isReadOnly())engine.setSelection(range);}
  function paint(){frame=0;if(disposed||!root.isConnected)return;const notes=marginNotes(engine.model.marginalia);if(!notes.length&&!cards.size&&rail.hidden&&!host.classList.contains('marginalia-active'))return;const ids=new Set(notes.map(note=>note.id));rail.hidden=!notes.length;host.classList.toggle('marginalia-active',notes.length>0);host.classList.toggle('marginalia-compact',host.clientWidth<510);
-  for(const [id,card]of cards)if(!ids.has(id)){card.remove();cards.delete(id);}if(!notes.length)return;
+  for(const [id,card]of cards)if(!ids.has(id)){card.remove();cards.delete(id);}if(!notes.length){releaseSpace();expanded=null;return;}
   const compact=host.classList.contains('marginalia-compact'),inline=host.classList.contains('canvas-card');
-  const rootRect=root.getBoundingClientRect(),hostRect=host.getBoundingClientRect(),top=Math.max(0,rootRect.top-hostRect.top+host.scrollTop);rail.style.top=compact?'':top+'px';
+  if(!compact||!ids.has(expanded)){expanded=null;releaseSpace();}
+  const rootRect=root.getBoundingClientRect(),hostRect=host.getBoundingClientRect(),top=Math.max(0,rootRect.top-hostRect.top+host.scrollTop);rail.style.top=top+'px';
   const positions=[];for(const note of notes){let card=cards.get(note.id);if(!card){card=document.createElement('article');card.className='marginalia-entry';const anchor=document.createElement('button'),body=document.createElement('button');anchor.type=body.type='button';anchor.className='marginalia-anchor';body.className='marginalia-text';card.append(anchor,body);cards.set(note.id,card);rail.append(card);}
    const anchor=card.firstElementChild,body=card.lastElementChild,quote=note.orphaned?'Original text removed':note.quote||'Margin note';if(anchor.textContent!==quote)anchor.textContent=quote;anchor.title=quote;anchor.onclick=()=>jump(note);if(body.textContent!==note.text)body.textContent=note.text;body.title=engine.isReadOnly()?'Margin note':'Edit margin note';body.onclick=()=>engine.isReadOnly()?jump(note):engine.editMarginNote(note.id);
+   const open=compact&&expanded===note.id;
+   body.hidden=compact&&!open;
+   if(compact){
+    anchor.textContent=String(positions.length+1);
+    anchor.setAttribute('aria-label','Margin note '+anchor.textContent+' · '+quote);
+    anchor.setAttribute('aria-expanded',String(open));
+    anchor.onclick=()=>{expanded=expanded===note.id?null:note.id;refresh();};
+   }else{anchor.removeAttribute('aria-label');anchor.removeAttribute('aria-expanded');}
    let y=0;try{const at=Math.min(note.from,engine.source().length),range=engine.sourceRange(at,Math.min(engine.source().length,at+1)),bounds=range.getBoundingClientRect();if(bounds.height)y=bounds.top-rootRect.top;else{const block=root.children[engine.blockIndex(at)];y=block?.getBoundingClientRect().top-rootRect.top||0;}}catch{}y=Number.isFinite(y)?y:0;
-   card.hidden=!compact&&inline&&(y<-10||y>rootRect.height);if(!card.hidden)positions.push({card,y,from:note.from,height:card.offsetHeight});
+   card.hidden=inline&&(y<-10||y>rootRect.height);
+   if(!card.hidden)positions.push({card,y,from:note.from,height:card.offsetHeight,open});
   }
-  if(compact){rail.style.height='';for(const [index,p]of positions.sort((a,b)=>a.from-b.from).entries()){p.card.style.top='';if(rail.children[index]!==p.card)rail.insertBefore(p.card,rail.children[index]||null);}return;}
+  if(compact){
+   rail.style.setProperty('--note-width',Math.max(36,Math.min(380,host.clientWidth-62))+'px');
+   let active=null;
+   for(const p of positions)if(p.open){
+    active=root.children[engine.blockIndex(Math.min(p.from,engine.source().length))];
+    if(active){
+     if(spacer!==active){releaseSpace();spacer=active;}
+     const text=p.card.lastElementChild,space=text.offsetHeight+12+'px';
+     if(active.style.getPropertyValue('--margin-room')!==space)active.style.setProperty('--margin-room',space);
+    }
+   }
+   if(!active)releaseSpace();
+   for(const p of marginaliaLayout(positions,3)){
+    p.card.style.top=p.top+'px';
+    if(p.open&&active)p.card.lastElementChild.style.top=(active.getBoundingClientRect().bottom-rootRect.top-p.top+4)+'px';
+   }
+   rail.style.height=root.clientHeight+'px';return;
+  }
   let bottom=0;for(const p of marginaliaLayout(positions)){p.card.style.top=p.top+'px';bottom=Math.max(bottom,p.top+p.height);}rail.style.height=Math.max(inline?root.clientHeight:root.scrollHeight,inline?0:bottom+12)+'px';
  }
  const refresh=()=>{if(!disposed&&!frame&&(engine.model.marginalia?.length||cards.size||!rail.hidden))frame=requestAnimationFrame(paint);};engine.refreshMarginalia=refresh;
  const resize=new ResizeObserver(refresh);resize.observe(host);resize.observe(root);const mutation=new MutationObserver(refresh);mutation.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','contenteditable']});root.addEventListener('scroll',refresh,{passive:true});host.addEventListener('scroll',refresh,{passive:true});refresh();
- return ()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();mutation.disconnect();root.removeEventListener('scroll',refresh);host.removeEventListener('scroll',refresh);host.classList.remove('marginalia-host','marginalia-active','marginalia-compact');rail.remove();};
+ return ()=>{disposed=true;cancelAnimationFrame(frame);releaseSpace();resize.disconnect();mutation.disconnect();root.removeEventListener('scroll',refresh);host.removeEventListener('scroll',refresh);host.classList.remove('marginalia-host','marginalia-active','marginalia-compact');rail.remove();};
 }
 function mountSourceEditor(root,n,index,onChange){const editor=createSourceEditor(root,n,index,onChange);sourceEditors.set(root,editor);editor.disposeImageRows=wireImageRowInteractions(root,editor);editor.disposeMarginalia=wireMarginaliaRail(root,editor);return editor;}
 function smartUrlMarkdown(selected,candidate){
