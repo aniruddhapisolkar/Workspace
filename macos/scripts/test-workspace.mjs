@@ -84,6 +84,23 @@ async function testWorkspace(){
   w.calendar.inbox=cleanInbox(structuredClone(w.calendar.inbox));
   placeInboxTask(w,family[0].id,k);
   check(calendarTasks(k,w).every((t,i)=>t.depth===i&&t.id===family[i].id&&t.done===family[i].done)&&calendarTasks(k,w)[0].timeBlock.start===600,'checklist round trip');
+  // An alert can follow a new start across midnight, keep its clock, or be left untouched.
+  const due=calendarDate(k);due.setHours(9,45,0,0);
+  const target=calendarDate(next);target.setHours(10,45,0,0);
+  saveTaskReminder(w,k,family[0],{at:due.getTime()},false);
+  const drag=()=>calendarPlaceBlock(w,k,calendarTasks(k,w)[0],next,{start:660,end:690});
+  drag();
+  check($$('.cal-alert-choices input').length===2,'offer both reminder times');
+  $('#dialog [data-cancel]').click();await wait(80);
+  check(taskReminder(w,k,family[0]).at===due.getTime()&&!calendarTasks(next,w).length,'cancel drag leaves reminder and day intact');
+  drag();$('.cal-alert-choices input[value="1"]').click();$('#dialog button[type="submit"]').click();await wait(100);
+  check(taskReminder(w,next,family[0])?.at===target.getTime()&&calendarTasks(next,w).length===3,'follow new start with original lead time');
+  $('#toast button').click();await wait(60);
+  check(taskReminder(w,k,family[0])?.at===due.getTime()&&!calendarTasks(next,w).length,'alert and family move undo');
+  calendarPlaceBlock(w,k,calendarTasks(k,w)[0],'2000-01-01',{start:660,end:690});
+  check($$('.cal-alert-choices input:disabled').length===2&&!$('.cal-alert-choices input:checked'),'past reminders require explicit action');
+  $('#dialog [data-cancel]').click();await wait(60);
+  saveTaskReminder(w,k,family[0],null,false);
   const plan=parseQuickCalendarTask('Late edit @ 23:30-00:30',k);
   applyQuickCalendarTask(w,family[0],plan);writeCalendarDay(k,family,w);
   check(calendarContinuations(next,w)[0].id===family[0].id&&calendarTasks(next,w).length===0,'one overnight identity');
@@ -110,6 +127,10 @@ async function testWorkspace(){
   check(deleteAllTodayTasks(w,k),'clear restored day');
   addCalendarRepeat(w,k);
   check($('.repeat-preview span').textContent.trim().split('\n').length===3,'three occurrence preview');
+  $('#dialog').close();
+  await wait(80);rule.states[next]='skipped';
+  addCalendarRepeat(w,k,{rule,text:rule.text});
+  check($('.repeat-color button')&&$('.repeat-preview s')?.textContent.includes('skipped'),'series color and skipped date');
   $('#dialog').close();
   check(sidebarResizeWidth(131)===131&&sidebarResizeWidth(203)===203,'continuous sidebar');
   log('ALL TESTS PASSED');
