@@ -2450,7 +2450,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
 
 
 @media screen and (min-width:561px){
- #sidebar:not(.sidebar-hidden):not(.sidebar-transitioning){min-width:200px;margin-left:min(0px,calc(var(--side-width) - 200px))}
+ #sidebar:not(.sidebar-hidden):not(.sidebar-transitioning){min-width:var(--sidebar-min-width)}
  body.sidebar-resizing #sidebar{transition:none!important;user-select:none}
  body.sidebar-resizing{cursor:col-resize}
  #sidebar #sidebar-resizer{width:8px;touch-action:none;z-index:8}
@@ -18961,7 +18961,10 @@ function initStatic(){
 }
 function syncSidebarReopenButtons(){for(const button of $$('.show-sidebar'))button.classList.toggle('sidebar-reopen',!!settings().sidebarHidden);}
 function glassSetting(key,fallback){const raw=settings()[key];const n=raw===undefined||raw===null||raw===''?fallback:+raw;return Math.max(0,Math.min(100,Number.isFinite(n)?Math.round(n):fallback));}
-function applySettings(){const t=glassSetting('translucent',55),c=glassSetting('contrast',28);document.documentElement.style.setProperty('--bg-opacity',String(1-(t/100)*0.95));document.documentElement.style.setProperty('--contrast',String(0.2+(c/100)*0.8));const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
+function applySettings(){const t=glassSetting('translucent',55),c=glassSetting('contrast',28);document.documentElement.style.setProperty('--bg-opacity',String(1-(t/100)*0.95));document.documentElement.style.setProperty('--contrast',String(0.2+(c/100)*0.8));const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');const savedWidth=Number(settings().sidebarWidth);
+ settings().sidebarWidth=Number.isFinite(savedWidth)?Math.max(sidebarMinWidth,Math.min(480,savedWidth)):256;
+ document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');
+ sidebarGrip.setAttribute('aria-valuenow',String(Math.round(settings().sidebarWidth)));const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
 // Note bodies are stored independently. A normal save rewrites only changed notes.
 const persistedNotes=new Map(),pendingJournalNotes=new Map();
 let changeGeneration=0,savedGeneration=-1,journalTimer=0,statusTimer=0;
@@ -25671,7 +25674,11 @@ document.addEventListener('keydown',e=>{
 },true);
 document.addEventListener('pointerdown',()=>document.documentElement.classList.remove('key-navigation'),true);
 const sidebarGrip=$('#sidebar-resizer');
-function sidebarResizeWidth(x){return Math.max(0,Math.min(480,innerWidth-300,x));}
+const sidebarMinWidth=200;
+document.documentElement.style.setProperty('--sidebar-min-width',sidebarMinWidth+'px');
+function sidebarResizeWidth(width){
+ return Math.max(sidebarMinWidth,Math.min(480,innerWidth-300,width));
+}
 function paintSidebarWidth(width){
  const sidebar=$('#sidebar');
  sidebar.style.setProperty('--side-width',width+'px');
@@ -25679,18 +25686,16 @@ function paintSidebarWidth(width){
 }
 function finishSidebarWidth(width){
  const sidebar=$('#sidebar');
- if(width<=0){
-  settings().sidebarHidden=true;settings().sidebarWidth=Math.max(200,settings().sidebarWidth);
- }else settings().sidebarWidth=width;
+ settings().sidebarWidth=sidebarResizeWidth(width);
  applySettings();sidebar.style.removeProperty('--side-width');
- sidebarGrip.setAttribute('aria-valuenow',String(Math.round(width)));changed(null,false);
+ changed(null,false);
 }
-sidebarGrip.tabIndex=0;sidebarGrip.setAttribute('aria-valuemin','0');sidebarGrip.setAttribute('aria-valuemax','480');
+sidebarGrip.tabIndex=0;sidebarGrip.setAttribute('aria-valuemin',String(sidebarMinWidth));sidebarGrip.setAttribute('aria-valuemax','480');
 sidebarGrip.onkeydown=e=>{
  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
  e.preventDefault();e.stopPropagation();
  const dx=(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?32:8);
- finishSidebarWidth(sidebarResizeWidth(e.key==='Home'?0:e.key==='End'?480:settings().sidebarWidth+dx));
+ finishSidebarWidth(e.key==='Home'?sidebarMinWidth:e.key==='End'?480:settings().sidebarWidth+dx);
 };
 sidebarGrip.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary||$('#sidebar').classList.contains('sidebar-transitioning'))return;

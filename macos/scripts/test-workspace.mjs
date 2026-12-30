@@ -132,7 +132,19 @@ async function testWorkspace(){
   addCalendarRepeat(w,k,{rule,text:rule.text});
   check($('.repeat-color button')&&$('.repeat-preview s')?.textContent.includes('skipped'),'series color and skipped date');
   $('#dialog').close();
-  check(sidebarResizeWidth(131)===131&&sidebarResizeWidth(203)===203,'continuous sidebar');
+  check(sidebarResizeWidth(-50)===200&&sidebarResizeWidth(131)===200&&sidebarResizeWidth(203)===203,'sidebar stops at 200px');
+  settings().sidebarHidden=false;
+  settings().sidebarWidth=146;
+  applySettings();
+  await wait(400);
+  const sidebar=$('#sidebar'),grip=$('#sidebar-resizer');
+  const aligned=()=>sidebar.getBoundingClientRect().left===0&&sidebar.getBoundingClientRect().width===200;
+  check(aligned()&&settings().sidebarWidth===200,'restore narrow sidebar without clipping');
+  finishSidebarWidth(256);
+  await wait(400);
+  grip.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));
+  await wait(400);
+  check(aligned()&&!settings().sidebarHidden&&grip.getAttribute('aria-valuenow')==='200','keyboard minimum keeps sidebar open');
   log('ALL TESTS PASSED');
  }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,180));}
 }
