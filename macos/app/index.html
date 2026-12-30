@@ -8,6 +8,7 @@
 .cal-toolbar:has(.cal-period[hidden]) .cal-navigation{margin-right:auto}
 @container(max-width:540px){.calendar-shell .cal-toolbar{gap:2px;padding-inline:5px}.cal-toolbar .cal-navigation{gap:0}.cal-modes .cal-scale{padding:5px}}
 
+.cal-inbox-detail{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px;max-width:36%}
 </style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
@@ -29334,13 +29335,30 @@ function saveFutureRepeat(w,key,task,rule,text){
 
 // An undated inbox, opened only on request; cards can be dropped on a calendar date.
 const INBOX_DRAG='application/x-workspace-inbox-task',UNSCHEDULED_DRAG='application/x-workspace-unscheduled-task';
-function cleanInbox(value){return Array.isArray(value)?value.filter(t=>typeof t?.text==='string'&&t.text.trim()).map(t=>({id:typeof t.id==='string'?t.id:uid(),text:t.text.trim().slice(0,2000),done:!!t.done,color:validTaskColor(t.color)?t.color:undefined})):[];}
+function cleanInbox(value){
+ const ids=new Set();
+ const clean=t=>{
+  let id=t.id;if(!id||typeof id!=='string'||ids.has(id)||id.length>200||id.startsWith('repeat:'))id=uid();
+  ids.add(id);return {id,text:t.text.trim().slice(0,2000),done:!!t.done,color:validTaskColor(t.color)?t.color:undefined};
+ };
+ const rows=items=>Array.isArray(items)?items.filter(t=>typeof t?.text==='string'&&t.text.trim()):[];
+ return rows(value).map(item=>{
+  const root=clean(item);let depth=0;
+  const steps=rows(item.steps).map(step=>({...clean(step),depth:depth=Math.max(1,Math.min(16,depth+1,Math.floor(+step.depth||1)))}));
+  if(steps.length)root.steps=steps;
+  if(validCalendarTimeBlock(item.timeBlock))root.timeBlock={...item.timeBlock};
+  return root;
+ });
+}
 function inboxTasks(w){return calendarData(w).inbox??=[];}
 function syncInboxButton(button,w){button.textContent='Inbox'+(inboxTasks(w).length?' · '+inboxTasks(w).length:'');}
 function placeInboxTask(w,id,key){
  if(workspace()!==w||!validCalendarKey(key))return false;
  const inbox=inboxTasks(w),i=inbox.findIndex(t=>t.id===id);if(i<0)return false;
- const t=inbox[i],dayTasks=calendarTasks(key,w);if(dayTasks.some(row=>row.id===id))return false;writeCalendarDay(key,[...dayTasks,{id:t.id,text:t.text,depth:0,done:!!t.done,color:t.color}],w);inbox.splice(i,1);changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Task added to '+calendarDate(key).toLocaleDateString()+'.');return true;
+ const {steps=[],...t}=inbox[i],dayTasks=calendarTasks(key,w),family=[{...t,depth:0},...steps];
+ const occupied=new Set(dayTasks.map(row=>row.id));if(family.some(row=>occupied.has(row.id)))return false;
+ writeCalendarDay(key,[...dayTasks,...family],w);
+ inbox.splice(i,1);changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Task added to '+calendarDate(key).toLocaleDateString()+'.');return true;
 }
 const inboxPanels=new WeakMap();
 function refreshInboxPanels(w){for(const panel of $$('.cal-inbox-panel')){const render=inboxPanels.get(panel);if(render?.w===w)render.draw();}}
@@ -29412,7 +29430,12 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
     if(typeof dismissToast==='function')dismissToast(3500);
    },'icon cal-inbox-delete');
    del.innerHTML=icon('trash');del.setAttribute('aria-label','Delete '+task.text);
-   row.append(label,dateBtn,del);
+   row.append(label);
+   if(task.steps?.length||task.timeBlock){
+    const detail=[task.steps?.length?task.steps.filter(t=>t.done).length+'/'+task.steps.length+' steps':'',task.timeBlock?calendarTimeSpan(task.timeBlock):''].filter(Boolean);
+    row.append(calElement('small','cal-inbox-detail',detail.join(' · ')));
+   }
+   row.append(dateBtn,del);
    list.append(row);
   }
   if(!list.children.length)list.append(calElement('p','cal-inbox-empty','No undated tasks.'));
@@ -29424,21 +29447,28 @@ function calendarInboxDialog(w,date,shell=$('.pane.focused .calendar-shell')||$(
  inboxPanels.set(panel,{w,draw});$('[data-close-inbox]',panel).onclick=()=>{closeActivePicker?.();panel.remove();button.setAttribute('aria-expanded','false');button.focus();};
  $('form',panel).onsubmit=e=>{e.preventDefault();const input=$('input',panel),text=input.value.trim();if(!text)return;inboxTasks(w).push({id:uid(),text,done:false});input.value='';changed(null,false);refreshCalendarViews(w,null);refreshInboxPanels(w);input.focus();};draw();$('form input',panel).focus({preventScroll:true});
 }
-function moveTaskToInbox(w,key,task){
+function moveTaskToInbox(w,key,task,confirmed=null){
  if(workspace()!==w)return;
  const tasks=calendarTasks(key,w),index=tasks.findIndex(t=>t.id===task.id);if(index<0)return;
  const end=calendarSubtreeEnd(tasks,index),beforeDay=structuredClone(w.calendar?.days?.[key]);
  const moving=tasks.splice(index,end-index).filter(t=>t.text.trim());
- const addedIds=new Set();
- for(const t of moving){inboxTasks(w).push({id:t.id,text:t.text,done:t.done,color:t.color});addedIds.add(t.id);}
+ if(!moving.length)return;
+ const signature=JSON.stringify(moving);
+ if(confirmed!==null&&signature!==confirmed){flash('Task changed. Review it again.');return;}
+ if(!confirmed&&moving.some(t=>t.reminder&&!t.reminder.firedAt)){
+  confirmAction('Remove reminder?','Inbox keeps the time block and steps, but an undated task cannot send a reminder.',()=>moveTaskToInbox(w,key,task,signature),'Move to Inbox');return;
+ }
+ const [item]=cleanInbox([{...moving[0],steps:moving.slice(1).map(row=>({...row,depth:row.depth-moving[0].depth}))}]);
+ if(inboxTasks(w).some(t=>t.id===item.id)){flash('This task is already in Inbox.');return;}
+ inboxTasks(w).push(item);const added=JSON.stringify(item);
  writeCalendarDay(key,tasks,w);
  const afterDay=JSON.stringify(w.calendar?.days?.[key]);
  changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);
  flash(moving.length>1?'Moved task and '+(moving.length-1)+' step'+(moving.length>2?'s':'')+' to Inbox.':'Moved to Inbox.',true);
  $('#toast').append(calButton('Undo',()=>{
-  if(workspace()!==w||JSON.stringify(w.calendar?.days?.[key])!==afterDay||[...addedIds].some(id=>!inboxTasks(w).some(item=>item.id===id))){flash('The affected tasks changed. Move not undone.');return;}
+  if(workspace()!==w||JSON.stringify(w.calendar?.days?.[key])!==afterDay||!inboxTasks(w).includes(item)||JSON.stringify(item)!==added){flash('The affected tasks changed. Move not undone.');return;}
   if(beforeDay)w.calendar.days[key]=beforeDay;else delete w.calendar.days[key];
-  const inbox=inboxTasks(w);for(let i=inbox.length-1;i>=0;i--)if(addedIds.has(inbox[i].id))inbox.splice(i,1);
+  const inbox=inboxTasks(w);inbox.splice(inbox.indexOf(item),1);
   changed(null,false);refreshCalendarViews(w,key);refreshInboxPanels(w);flash('Move undone.');
  },'cal-move-undo'));
  if(typeof dismissToast==='function')dismissToast(3500);
