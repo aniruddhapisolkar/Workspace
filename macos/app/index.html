@@ -2434,6 +2434,15 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  :is(.cal-day .cal-task-options,.cal-date-jump,.cal-scale,.cal-inbox-button,.cal-place-date,.cal-done-toggle,.menu button){transition:background-color 120ms ease,color 120ms ease,opacity 120ms ease}
 }
 
+
+@media screen and (min-width:561px){
+ #sidebar:not(.sidebar-hidden):not(.sidebar-transitioning){min-width:200px;margin-left:min(0px,calc(var(--side-width) - 200px))}
+ body.sidebar-resizing #sidebar{transition:none!important;user-select:none}
+ body.sidebar-resizing{cursor:col-resize}
+ #sidebar #sidebar-resizer{width:8px;touch-action:none;z-index:8}
+ #sidebar #sidebar-resizer::after{background:var(--border-elevated)}
+}
+
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
@@ -25633,43 +25642,55 @@ document.addEventListener('contextmenu',e=>{
  if(actions.length){e.preventDefault();menuAt(actions,e);}
 });
 
-// Narrowing near the minimum eases into it like a magnet; widening stays under direct pointer control.
-const SIDEBAR_MIN_WIDTH=200,SIDEBAR_MAX_WIDTH=480,SIDEBAR_SNAP_DISTANCE=40,SIDEBAR_SNAP_RELEASE=14;
-function sidebarResizeWidth(x,decreasing=false){
- const raw=Math.max(SIDEBAR_MIN_WIDTH,Math.min(SIDEBAR_MAX_WIDTH,x));
- if(!decreasing)return raw;
- const distance=raw-SIDEBAR_MIN_WIDTH;
- if(distance>=SIDEBAR_SNAP_DISTANCE)return raw;
- const t=distance/SIDEBAR_SNAP_DISTANCE;
- return SIDEBAR_MIN_WIDTH+SIDEBAR_SNAP_DISTANCE*t*t*(2-t);
+// Follow the pointer 1:1. Slide the left edge out of view below the readable width.
+const sidebarGrip=$('#sidebar-resizer');
+function sidebarResizeWidth(x){return Math.max(0,Math.min(480,innerWidth-300,x));}
+function paintSidebarWidth(width){
+ const sidebar=$('#sidebar');
+ sidebar.style.setProperty('--side-width',width+'px');
+ sidebarGrip.setAttribute('aria-valuenow',String(Math.round(width)));
 }
-function sidebarReleaseWidth(x,decreasing=false){
- const raw=Math.max(SIDEBAR_MIN_WIDTH,Math.min(SIDEBAR_MAX_WIDTH,x));
- return decreasing&&raw-SIDEBAR_MIN_WIDTH<=SIDEBAR_SNAP_RELEASE?SIDEBAR_MIN_WIDTH:sidebarResizeWidth(x,decreasing);
+function finishSidebarWidth(width){
+ const sidebar=$('#sidebar');
+ if(width<=0){
+  settings().sidebarHidden=true;settings().sidebarWidth=Math.max(200,settings().sidebarWidth);
+ }else settings().sidebarWidth=width;
+ applySettings();sidebar.style.removeProperty('--side-width');
+ sidebarGrip.setAttribute('aria-valuenow',String(Math.round(width)));changed(null,false);
 }
-$('#sidebar-resizer').onpointerdown=e=>{
- e.preventDefault();
- document.body.classList.add('sidebar-resizing');
- let direction=0,anchorX=e.clientX;
- const move=event=>{
-  const x=event.clientX;
-  if(x<anchorX-1){direction=-1;anchorX=x;}
-  else if(x>anchorX+1){direction=1;anchorX=x;}
-  settings().sidebarWidth=sidebarResizeWidth(x,direction<0);
-  applySettings();
- };
- const end=event=>{
-  document.body.classList.remove('sidebar-resizing');
-  document.removeEventListener('pointermove',move);
-  document.removeEventListener('pointerup',end);
-  document.removeEventListener('pointercancel',end);
-  if(direction&&Number.isFinite(event?.clientX)){settings().sidebarWidth=sidebarReleaseWidth(event.clientX,direction<0);applySettings();}
-  changed();
- };
- document.addEventListener('pointermove',move);
- document.addEventListener('pointerup',end);
- document.addEventListener('pointercancel',end);
+sidebarGrip.tabIndex=0;sidebarGrip.setAttribute('aria-valuemin','0');sidebarGrip.setAttribute('aria-valuemax','480');
+sidebarGrip.onkeydown=e=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ e.preventDefault();e.stopPropagation();
+ const dx=(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?32:8);
+ finishSidebarWidth(sidebarResizeWidth(e.key==='Home'?0:e.key==='End'?480:settings().sidebarWidth+dx));
 };
+sidebarGrip.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary||$('#sidebar').classList.contains('sidebar-transitioning'))return;
+ e.preventDefault();const pointer=e.pointerId,initial=$('#sidebar').getBoundingClientRect().right;
+ let width=initial,frame=0;
+ document.body.classList.add('sidebar-resizing');
+ sidebarGrip.setPointerCapture(pointer);
+ const read=event=>sidebarResizeWidth(initial+event.clientX-e.clientX);
+ function move(event){
+  if(event.pointerId!==pointer)return;width=read(event);
+  if(!frame)frame=requestAnimationFrame(()=>{frame=0;paintSidebarWidth(width);});
+ }
+ function escape(event){if(event.key==='Escape'){event.stopImmediatePropagation();end(event);}}
+ function end(event){
+  if(event.pointerId!=null&&event.pointerId!==pointer)return;
+  cancelAnimationFrame(frame);
+  sidebarGrip.onpointermove=sidebarGrip.onpointerup=sidebarGrip.onpointercancel=sidebarGrip.onlostpointercapture=null;
+  if(sidebarGrip.hasPointerCapture(pointer))sidebarGrip.releasePointerCapture(pointer);
+  document.removeEventListener('keydown',escape,true);window.removeEventListener('blur',end);
+  if(event.type==='pointerup')finishSidebarWidth(read(event));
+  else{$('#sidebar').style.removeProperty('--side-width');sidebarGrip.setAttribute('aria-valuenow',String(initial));}
+  document.body.classList.remove('sidebar-resizing');
+ }
+ sidebarGrip.onpointermove=move;sidebarGrip.onpointerup=sidebarGrip.onpointercancel=sidebarGrip.onlostpointercapture=end;
+ document.addEventListener('keydown',escape,true);window.addEventListener('blur',end);
+};
+
 // File-tree drops use the flattened hierarchy, not the header DOM nodes. This
 // keeps both the hit area and its highlight correct while rows are virtualized.
 const fileTree=$('#tree'),fileTreeSurface=fileTree.closest('.tree-scroll'),treeDragType='text/workspace-notes';
