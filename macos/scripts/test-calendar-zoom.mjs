@@ -26,7 +26,7 @@ async function testCalendarZoom(){
  const wait=n=>new Promise(r=>setTimeout(r,n));
  const frame=()=>new Promise(r=>requestAnimationFrame(r));
  const body=(i=0)=>document.querySelector('.cal-split-view[data-cal-side="'+i+'"] .cal-body:not(.cal-zoom-preview)');
- const mode=(name)=>document.querySelector('.cal-toolbar [data-cal-mode="'+name+'"]').click();
+ const mode=name=>{document.querySelector('.cal-toolbar .cal-scale').click();[...document.querySelectorAll('#menu button')].find(b=>b.textContent.trim().toLowerCase()===name).click();};
  const point=node=>{const r=node.getBoundingClientRect();return {clientX:r.left+r.width/2,clientY:r.top+Math.min(r.height/2,80)}};
  const wheel=(node,deltaY,keys={ctrlKey:true})=>node.dispatchEvent(new WheelEvent('wheel',{...point(node),...keys,deltaY,bubbles:true,cancelable:true}));
  const gesture=(node,name,p,where=point(node))=>node.dispatchEvent(Object.assign(new Event('gesture'+name,{bubbles:true,cancelable:true}),{scale:2.4**p,...where}));
@@ -64,7 +64,7 @@ async function testCalendarZoom(){
   report('Idle (p50/95/max) '+stats(base)+'ms');
   assert(wheel(body(),22,{}),'plain wheel canceled');
   await zoom(date('2026-03-29'),1,'month');
-  assert(state.date==='2026-03-01','wrong month '+state.date);
+  assert(state.date==='2026-03-29','wrong month '+state.date);
   await zoom(date('2026-03-31'),1,'week');
   assert(body().querySelector('.cal-time-column').dataset.timeDate==='2026-03-29','wrong week');
   assert(body().querySelectorAll('.cal-time-column').length===7,'bad week size');
