@@ -84,7 +84,7 @@ async function testCalendarZoom(){
   d.focus();press(d,'+');await wait(550);assert(document.activeElement.matches('.cal-week-open-day'),'week focus');
   press(document.activeElement,'-');await wait(550);assert(document.activeElement===date(key),'return focus');clean();
   wheel(date(key),-55);mode('day');await wait(620);assert(body().dataset.calView==='day','stale navigation');clean();
-  assert(wheel(body(),-60)&&gesture(body(),'start',0),'day claimed');clean();
+  wheel(body(),-60);assert(body().dataset.calView==='day','day limit');clean();
   report('PASS keyboard focus, toolbar interruption, Daily untouched');
   state.date=key;mode('month');document.querySelector('[data-cal-split-toggle]').click();await wait(400);
   await zoom(date(key),1,'week');
@@ -102,8 +102,11 @@ async function testCalendarZoom(){
   const end=date('2026-12-25');
   gesture(end,'start',0);gesture(end,'change',.03);await wait(15);gesture(end,'change',.23);gesture(end,'end',.23);
   await wait(560);assert(body().dataset.calView==='week','fast flick');clean();
-  const week=body();
-  wheel(week,-60);await wait(140);assert(body()===week,'went beyond Week');clean();
+  const savedTop=body().scrollTop;
+  await zoom(body().querySelector('[data-time-date="2026-12-25"]'),1,'day');
+  assert(state.date==='2026-12-25','day anchor');
+  await zoom(body(),-1,'week');
+  const week=body();assert(Math.abs(week.scrollTop-savedTop)<2,'week position');
   Object.defineProperty(workspaceMotion,'matches',{configurable:true,value:false});
   const column=week.querySelector('[data-time-date="2026-12-25"]');
   gesture(column,'start',0);gesture(column,'change',-.5);clean();gesture(column,'end',-.5);clean();

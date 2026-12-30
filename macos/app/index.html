@@ -27579,7 +27579,15 @@ function calendarZoomLayers(view,preview,key,inward){
  };
  const pairs=[];
  const month=key.slice(0,7);
- const targets=week?inner.querySelectorAll('.cal-week-open-day'):inner.querySelectorAll('.cal-month-day[data-cal-date^="'+month+'"]');
+ const daily=inner.dataset.calView==='day';
+ if(daily){
+  const column=outer.querySelector('.cal-time-column[data-time-date="'+key+'"]'),caption=inner.querySelector('.cal-day-caption');
+  if(!column||!caption)return null;
+  const from=center(column),to=center(caption);
+  from.y=to.y=Math.min(bounds.height/2,70);
+  pairs.push({cell:column,target:caption,from,to,date:key,marker:calElement('div')});
+ }
+ const targets=daily?[]:week?inner.querySelectorAll('.cal-week-open-day'):inner.querySelectorAll('.cal-month-day[data-cal-date^="'+month+'"]');
  const start=week?calendarWeekStart(key):null;
  for(const target of targets){
   const date=week?calendarKey(start):target.dataset.calDate;
@@ -27596,7 +27604,7 @@ function calendarZoomLayers(view,preview,key,inward){
  }
  const anchor=pairs.find(pair=>pair.date===key)||pairs[0];
  if(!anchor)return null;
- for(const {cell,target} of pairs){
+ if(!daily)for(const {cell,target} of pairs){
   cell.classList.add('cal-zoom-shared');
   if(!week)target.classList.add('cal-zoom-shared');
  }
@@ -27613,7 +27621,7 @@ function calendarZoomLayers(view,preview,key,inward){
   const p=inward?progress:1-progress;
   const spread=week?p:(3**p-1)/2;
   const travel=smooth(p),dx=(to.x-from.x)*travel,dy=(to.y-from.y)*travel;
-  const grow=1+spread*(week ? .3 : 1.6),shrink=1-(1-spread)*(week ? .18 : .48);
+  const grow=1+spread*(daily?.22:week?.3:1.6),shrink=1-(1-spread)*(daily?.14:week?.18:.48);
   return [
    {opacity:1-smooth(p/.44),transform:translate(dx,dy)+' scale('+grow+')'},
    {opacity:smooth((p-.38)/.28),transform:translate(dx+from.x-to.x,dy+from.y-to.y)+' scale('+shrink+')'},
@@ -27656,7 +27664,7 @@ function calendarZoomLayers(view,preview,key,inward){
 }
 
 function installCalendarZoom(view,prepare,arrive){
- const levels=['year','month','week'],root=view.el,step=Math.log(2.4);
+ const levels=['year','month','week','day'],root=view.el,step=Math.log(2.4);
  let active=null,frame=0,timer=0,native=null,scale=1;
  const cancel=()=>{
   cancelAnimationFrame(frame);clearTimeout(timer);frame=timer=0;
@@ -27704,7 +27712,7 @@ function installCalendarZoom(view,prepare,arrive){
    const point=keyboard?event.target.getBoundingClientRect():null;
    const x=point?point.left+point.width/2:event.clientX;
    const y=point?point.top+point.height/2:event.clientY;
-   const key=calendarZoomKey(view.body,x>=rect.left&&x<=rect.right?x:rect.left+rect.width/2,
+   const key=view.state.mode==='day'?view.lastDate:calendarZoomKey(view.body,x>=rect.left&&x<=rect.right?x:rect.left+rect.width/2,
     y>=rect.top&&y<=rect.bottom?y:rect.top+rect.height/2);
    if(!validCalendarKey(key))return;
    const preview=workspaceMotion.matches?prepare(mode,key):null;
@@ -27720,7 +27728,7 @@ function installCalendarZoom(view,prepare,arrive){
   a.value=value;a.lastMove=now;
   if(a.layers&&!frame)frame=requestAnimationFrame(tick);
  }
- const eligible=e=>view.state.mode!=='day'&&!root.hidden&&(active||view.body.contains(e.target));
+ const eligible=e=>!root.hidden&&(active||view.body.contains(e.target));
  const options={passive:false};
  root.addEventListener('wheel',e=>{
   if(!eligible(e))return;
@@ -28157,10 +28165,17 @@ function mountCalendar(paneEl){
   const body=calElement('div','cal-body cal-zoom-preview');
   body.inert=true;body.dataset.calView=mode;body.style.top=v.body.offsetTop+'px';
   const preview={body,dates:new Map(),rendered:null,periods:null,cleanup:null,updateDay:null};
-  if(mode==='week'){
+  if(mode==='day'){
+   v.el.append(body);body.tabIndex=-1;
+   preview.updateDay=mountCalendarDay(w,key,body,paneEl,date=>selectCalendarDate(v,date));
+   preview.cleanup=preview.updateDay.cleanup;
+  }else if(mode==='week'){
    v.el.append(body);
    preview.cleanup=mountCalendarTimeline(w,v.state,body,paneEl,date=>selectCalendarDate(v,date),mode,key);
    centerWeekDate(preview,key);
+   if(v.state.mode==='day'&&v.weekReturn?.key===key){
+    body.scrollTop=v.weekReturn.top;body.scrollLeft=v.weekReturn.left;
+   }
   }else{
    const panel=mountPeriods(preview,key,mode);
    // Only the selected month participates initially. Lay out the other
@@ -28186,16 +28201,19 @@ function mountCalendar(paneEl){
  }
  function arriveZoom(v,mode,key,preview,keyboard){
   const restoreFocus=keyboard||v.body.contains(document.activeElement);
-  focusCalendarView(v);v.state.mode=mode;
-  if(!state.split||mode==='week')state.date=key;
-  paintView(v,true,key,preview||prepareZoom(v,mode,key));
+  if(mode==='day')v.weekReturn={key,top:v.body.scrollTop,left:v.body.scrollLeft};
+  focusCalendarView(v);
+  const destination=preview||prepareZoom(v,mode,key);
+  v.state.mode=mode;
+  if(!state.split||mode==='week'||mode==='day')state.date=key;
+  paintView(v,true,key,destination);
   if(state.split){
    const other=views[1-v.side];
    if(other.lastDate!==state.date)paintView(other,true);
    rememberCalendarSplit(w,state);
   }
   if(restoreFocus){
-   const target=mode==='week'?v.body.querySelectorAll('.cal-week-open-day')[calendarDate(key).getDay()]:v.dates.get(key);
+   const target=mode==='day'?v.body:mode==='week'?v.body.querySelectorAll('.cal-week-open-day')[calendarDate(key).getDay()]:v.dates.get(key);
    target?.focus({preventScroll:true});
   }
  }
