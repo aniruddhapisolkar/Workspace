@@ -1363,7 +1363,7 @@ input[type=checkbox]:hover:not(:disabled){border-color:var(--text)}input[type=ch
 
 /* Shared theme tokens and component rhythm. */
 :root{
- --radius-sm:4px;--radius-md:8px;--radius-lg:12px;--radius-pill:999px;
+ --radius-sm:6px;--radius-md:9px;--radius-lg:14px;--radius-pill:999px;
  --border-elevated:color-mix(in srgb,var(--line) 68%,var(--muted));
  --surface-solid:var(--panel);--code-surface:#1f1f1f;
  --surface-raised:color-mix(in srgb,var(--surface-solid) 94%,transparent);
@@ -2218,7 +2218,7 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  --muted:color-mix(in srgb,var(--fg-base) 68%,transparent);
  --faint:color-mix(in srgb,var(--fg-base) 48%,transparent);
  --accent:#e0e0e0;
- --border-elevated:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 34%),transparent);
+ --border-elevated:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 26%),transparent);
  --surface-solid:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
  --surface-raised:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
  --surface-glass:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
@@ -2232,8 +2232,8 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  --ws-control-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
  --ws-nav-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
  --ws-control-edge:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 18%),transparent);
- --shadow-soft:0 8px 24px rgb(0 0 0 / .24),0 20px 52px rgb(0 0 0 / .28);
- --shadow-small:0 4px 14px rgb(0 0 0 / .18);
+ --shadow-soft:0 3px 12px rgb(0 0 0 / .14),0 16px 42px rgb(0 0 0 / .19);
+ --shadow-small:0 4px 14px rgb(0 0 0 / .13);
  --scrim:rgb(0 0 0 / calc(var(--bg-opacity) * 0.34));
 }
 #desktop-drag-bar{display:none}
@@ -2415,6 +2415,24 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .cal-split.has-split .cal-split-view:not(.focused)::after,#panes.split .pane:not(.focused)::after{opacity:calc(.08 + var(--contrast) * .22)}
 }
 @media(prefers-reduced-transparency:reduce){:root,body{--bg-opacity:1!important;--surface-glass:var(--bg-base)}}
+
+
+@media screen{
+ .cal-day .cal-task-row,.cal-day .cal-repeat-row,.menu button,.vault-input-row,.cal-inbox-row{border-radius:var(--radius-md)}
+ .cal-day .cal-task-row:not([data-colored=true]):hover,.cal-day .cal-repeat-row:hover{background:var(--ws-control-well)}
+ .cal-day .cal-task-options:not(.has-reminder){opacity:.52}
+ .cal-day :is(.cal-task-row,.cal-repeat-row):is(:hover,:focus-within) .cal-task-options{opacity:1}
+ .cal-day .cal-day-caption{color:var(--muted);margin-bottom:12px}
+ .cal-day-actions{gap:4px;flex-wrap:wrap;justify-content:flex-end}
+ .cal-task-count{white-space:nowrap;font-variant-numeric:tabular-nums}
+ .cal-split.has-split .cal-split-view:focus-within .cal-split-head{box-shadow:none}
+ .cal-period.cal-date-jump{font-size:14px;font-weight:500}
+ .cal-day .cal-repeat-text{text-align:left;overflow-wrap:anywhere}
+ .cal-day .cal-task-text{caret-color:var(--text)}
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(.cal-day .cal-task-options,.cal-date-jump,.cal-scale,.cal-inbox-button,.cal-place-date,.cal-done-toggle,.menu button){transition:background-color 120ms ease,color 120ms ease,opacity 120ms ease}
+}
 
 </style></head><body>
 <div id="app">
