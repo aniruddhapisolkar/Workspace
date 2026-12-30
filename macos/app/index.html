@@ -18503,6 +18503,7 @@ function addCalendarRepeat(w,key,task=null,scope='series',onSaved=null){
   ${prior?'<p class="cal-context-date">'+(scope==='future'?'Changes apply from this occurrence onward. Earlier dates stay unchanged.':'Changes apply to the whole series. Individual time overrides remain unchanged.')+'</p>':task?'<p class="cal-context-date">If the series starts on this date, it replaces this task. A later start keeps the original.</p>':''}
   <label for="repeat-text">Task</label><input id="repeat-text" name="text" maxlength="2000" value="${esc(prior?.text||task?.text||'')}" required>
   <label for="repeat-start">Start date</label><input type="date" id="repeat-start" name="start" value="${esc(key)}" min="${task&&!prior?esc(key):'1000-01-01'}" max="9999-12-31" required>
+  <div class="calendar-color-field repeat-color" aria-label="Series color"><span>Series color</span></div>
   <label for="repeat-frequency">Repeats</label><select id="repeat-frequency" name="frequency">${presets}<option value="custom">Custom…</option></select>
   <fieldset class="repeat-custom" aria-label="Custom schedule" hidden disabled>
    <div class="repeat-interval"><label for="repeat-interval">Every</label><input type="number" id="repeat-interval" name="interval" aria-label="Repeat interval" min="1" max="99" value="1" required>
@@ -18514,13 +18515,15 @@ function addCalendarRepeat(w,key,task=null,scope='series',onSaved=null){
   const text=data.get('text').trim(),rule=readSchedule(data),first=rule&&firstCalendarRepeatDate(rule);
   if(!text){flash('Enter a task name.');return;}
   if(!first)return;
-  const schedule=readRepeatSchedule(data);if(schedule===false){flash('Choose valid times and durations, within each day.');return;}rule.schedule=schedule;
+  const schedule=readRepeatSchedule(data);if(schedule===false){flash('Choose valid times and durations, within each day.');return;}rule.schedule=schedule;rule.color=seriesColor||undefined;
   const before=onSaved?calendarManageSnapshot(w):null;
   if(!(scope==='future'&&prior?saveFutureRepeat(w,key,task,rule,text):calendarSaveRepeat(w,key,task,rule,text))){flash('This task or repeating series has changed.');return;}
   dialog.close();changed(null,false);refreshCalendarViews(w,null);flash(prior?'Repeating series updated.':'Repeating task added.');if(onSaved){calendarManagementUndo.set(w,{before,after:calendarManageFingerprint(calendarManageSnapshot(w))});onSaved();}
  },prior?'Save series':'Save repeat','cal-edit-dialog');
  const form=$('form',dialog),frequency=$('#repeat-frequency',form),start=$('#repeat-start',form),unit=$('#repeat-unit',form);
  const custom=$('.repeat-custom',form),week=$('.repeat-weekdays',form),month=$('.repeat-month',form),monthDay=$('#repeat-month-day',form);
+ let seriesColor=prior?prior.color:task?.color;
+ colorSwatches($('.repeat-color',form),seriesColor,color=>seriesColor=color,true);
  const dayChecks=$$('input',week),summary=$('.repeat-preview strong',form),details=$('.repeat-preview span',form),submit=$('button[type=submit]',form);
  const interval=$('#repeat-interval',form);
  let pickedWeekdays=!!prior,pickedMonthDay=!!prior;
@@ -18560,11 +18563,15 @@ function addCalendarRepeat(w,key,task=null,scope='series',onSaved=null){
    const paused=prior?.states?.[k]==='skipped'||prior&&calendarRepeatPaused(prior,k);
    const time=prior?repeatTimeBlock(w,k,draft):task?.timeBlock&&k===key?task.timeBlock:repeatTimeBlock(w,k,draft);
    const date=cursor.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',...(cursor.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
-   dates.push(date+(paused?' · skipped':time?' · '+calendarTimeLabel(time.start)+'–'+calendarTimeLabel(time.end):''));
+   const line=calElement(paused?'s':'time','',date+(paused?' · skipped':time?' · '+calendarTimeLabel(time.start)+'–'+calendarTimeLabel(time.end):''));
+   if(paused)line.setAttribute('aria-label',date+' skipped');else line.dateTime=k;
+   dates.push(line);
   }
   const shortMonth=rule.unit==='month'&&rule.monthDay>28;
   const leapDay=rule.unit==='year'&&start.value.endsWith('-02-29');
-  details.textContent=(dates.join('\n')||'No dates in this series.')+'\n'+(shortMonth?' Shorter months use their last day.':leapDay?' Non-leap years use February 28.':'');
+  details.replaceChildren(...dates.flatMap((line,i)=>i?['\n',line]:[line]));
+  if(!dates.length)details.textContent='No dates in this series.';
+  if(shortMonth||leapDay)details.append(shortMonth?'\nShorter months use their last day.':'\nNon-leap years use February 28.');
  }
  form.addEventListener('input',event=>{
   if(event.target.name==='text')return;
@@ -27466,7 +27473,7 @@ function calendarSaveRepeat(w,key,task,rule,text){
  const series={id:uid(),text,...rule,states:{}};
  if(task){
   const rows=calendarTasks(key,w),index=rows.findIndex(t=>t.id===task.id),current=rows[index];if(!current||rule.start<key)return false;
-  if(validTaskColor(current.color))series.color=current.color;
+  if(!Object.hasOwn(rule,'color')&&validTaskColor(current.color))series.color=current.color;
   if(first===key){const end=calendarSubtreeEnd(rows,index);rows.splice(index,1);for(let i=index;i<end-1;i++)rows[i].depth=Math.max(current.depth,rows[i].depth-1);writeCalendarDay(key,rows,w);
    if(current.done)series.states[key]='done';if(validCalendarTimeBlock(current.timeBlock)||validTaskReminder(current.reminder)){const day=calendarData(w).days[key]??={markdown:'',taskIds:[]},id='repeat:'+series.id;if(validCalendarTimeBlock(current.timeBlock))(day.blocks??={})[id]={...current.timeBlock};if(validTaskReminder(current.reminder))(day.reminders??={})[id]=copyTaskReminder(current.reminder);}
   }
@@ -29831,7 +29838,7 @@ function skipRepeatOccurrence(w,key,task){
 }
 function saveFutureRepeat(w,key,task,rule,text){
  const old=task.rule,series=w.calendar?.repeats;if(workspace()!==w||!series?.includes(old)||rule.start<key||!firstCalendarRepeatDate(rule))return false;
- const priorEnd=old.end,newId=uid(),next={id:newId,...rule,text,states:{},occurrences:{},end:priorEnd,color:old.color,pauses:cleanRepeatPauses(old.pauses)};
+ const priorEnd=old.end,newId=uid(),next={id:newId,...rule,text,states:{},occurrences:{},end:priorEnd,color:Object.hasOwn(rule,'color')?rule.color:old.color,pauses:cleanRepeatPauses(old.pauses)};
  if(priorEnd&&rule.start>=priorEnd)return false;
  // Carry forward the cadence anchor only when the pattern itself is unchanged.
  if(JSON.stringify(calendarRepeatPattern(old))===JSON.stringify(calendarRepeatPattern(rule))){next.anchor=old.anchor||old.start;}
