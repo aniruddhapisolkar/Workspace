@@ -15,6 +15,12 @@
 
 .repeat-preview span{display:block;white-space:pre-line;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
 .cal-done-toggle{padding:6px 8px;color:var(--muted);font-size:12px;cursor:pointer;border-radius:8px}.cal-done-toggle:hover{background:var(--hover);color:var(--text)}.cal-day>.cal-done-toggle{margin-top:12px}.cal-day [hidden]{display:none!important}
+
+.previous-render{opacity:.64;pointer-events:none}
+.previous-render::before{content:'Previous preview';display:block;color:var(--muted);font:11px/1.6 var(--font);letter-spacing:0}
+.diagram-output small{display:block;color:var(--muted);overflow-wrap:anywhere}
+@media print{.previous-render{display:none!important}}
+
 </style><script>if(window.__TAURI_INTERNALS__){document.documentElement.classList.add("is-desktop");document.documentElement.style.background="transparent";}</script><style>
 /* Obel Mono 1.003 · https://typographic.systems/obel-mono
 
@@ -6721,6 +6727,9 @@ function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=nu
   const singleChangedIndex=Number.isInteger(i.changedIndex)?i.changedIndex:(!s&&n.length===i.length&&l+c===i.length-1?l:-1);
   const singleChanged=singleChangedIndex>=0;
   const previousParagraph=singleChanged?o.children[singleChangedIndex]:null;
+  // Transfer only a matching edited block's last good render. Never serialize it.
+  const priorDiagram=previousParagraph?.querySelector('.diagram-output .diagram-viewport');
+  const priorEquations=previousParagraph?Array.from(previousParagraph.querySelectorAll('.math-widget')):[];
   const carryDiagramWidth=previousParagraph?.classList.contains('workspace-diagram')&&savedDiagramWidth(previousParagraph.dataset.codeFoldKey)?[previousParagraph.dataset.codeFoldKey,savedDiagramWidth(previousParagraph.dataset.codeFoldKey)]:null;
   const carryCodeNoWrap=previousParagraph?.classList.contains('md-code')&&previousParagraph.classList.contains('code-nowrap')?previousParagraph.dataset.codeFoldKey:null;
   const prevListDepth=previousParagraph&&n[singleChangedIndex]?.token.type==='list'?+(previousParagraph.querySelector('.md-list-heading')?.dataset.depth||0):0;
@@ -6837,6 +6846,23 @@ function renderEditor(e = editorCursor, t, headingFolds=null, parsedTableEdit=nu
     }
   }
   lastMediaStamp=mediaStamp();o.dataset.sourceEmpty=String(!editorSource);for(let index=l;index<i.length-c;index++){hydrateMedia(o.children[index]);hydrateMath(o.children[index]);if(readOnly)syncReadingControls(o.children[index]);}decorateImageRows(o,model,Array.from({length:i.length-c-l},(_,j)=>o.children[l+j]));syncTextWraparound(o.children);applyChecklistFilters();setEditorSelection(e);
+  if(singleChanged&&(priorDiagram||priorEquations.length)){
+   const next=o.children[singleChangedIndex],output=next?.querySelector('.diagram-output');
+   if(priorDiagram&&output){
+    priorDiagram.inert=true;priorDiagram.classList.add('previous-render');
+    output.prepend(priorDiagram);
+   }
+   const equations=next?.querySelectorAll('.math-widget')||[];
+   if(equations.length===priorEquations.length)equations.forEach((widget,index)=>{
+    const previous=priorEquations[index];
+    if(widget.dataset.tex===previous.dataset.tex&&!previous.classList.contains('previous-render'))return;
+    if(widget.querySelector('.katex-error')&&previous.querySelector('.katex')){
+     const problem=widget.querySelector('.katex-error').title;
+     widget.replaceChildren(...previous.childNodes);widget.classList.add('previous-render');
+     widget.title=problem||'Incomplete equation';
+    }
+   });
+  }
   for(const {pdf,stage,x,y,resize} of restored){
    stage.scrollLeft=x;stage.scrollTop=y;
    if(resize)void renderPdf(pdf);
@@ -16137,6 +16163,11 @@ function hasDiagramContent(svg,type){
 }
 function attachDiagramPreview(block,source){
  const output=document.createElement('div');
+ function problem(message){
+  const prior=output.querySelector('.previous-render');
+  if(prior){const error=document.createElement('small');error.textContent=message;output.replaceChildren(prior,error);}
+  else output.textContent=message;
+ }
  output.className='diagram-output';
  output.dataset.mdPreview='';
  output.contentEditable='false';
@@ -16162,7 +16193,7 @@ function attachDiagramPreview(block,source){
    });
    const svg=clean.querySelector('svg');
    if(!hasDiagramContent(svg,diagram.type)){
-    output.textContent=diagram.type==='gantt'?'Add at least one task with a start date and duration to preview the Gantt chart.':'Add diagram content, such as nodes or data, to see a preview.';
+    problem(diagram.type==='gantt'?'Add at least one task with a start date and duration to preview the Gantt chart.':'Add diagram content, such as nodes or data, to see a preview.');
     return;
    }
    // Workspace's icon rules size SVGs at 16px. Use the dimensions of
@@ -16177,7 +16208,7 @@ function attachDiagramPreview(block,source){
    }
    prepareDiagramLinks(svg);
    hydrateDiagramMath(svg,math);
-   addDiagramImageControl(output,svg);
+   output.replaceChildren();addDiagramImageControl(output,svg);
    const label=(diagram.mermaidType||diagram.type||'Mermaid')+' diagram preview';
    if(!svg.querySelector('a[href]')){svg.setAttribute('role','img');svg.setAttribute('aria-label',label);}
    const viewport=document.createElement('div');
@@ -16187,7 +16218,7 @@ function attachDiagramPreview(block,source){
    viewport.setAttribute('aria-label',label);
    viewport.append(svg);output.append(viewport);
   }catch(error){
-   if(output.isConnected)output.textContent='Diagram preview unavailable. '+error.message;
+   if(output.isConnected)problem('Diagram preview unavailable. '+error.message);
   }
  },100);
 }
@@ -17422,15 +17453,11 @@ function createStandaloneViewer(paneEl,n,p,{imageSource,viewState,rename}={}){
  return ()=>{disposed=true;sequence++;cancelAnimationFrame(drawFrame);cancelImageZoom();cancelPdfZoom(false);observer.disconnect();continuous?.destroy();thumbnails?.destroy();clearFacing();if(isPdf){document.removeEventListener('workspace-pdf-bookmarks',bookmarkChanged);document.removeEventListener('pointerdown',numberingOutside,true);document.removeEventListener('keydown',numberingKey,true);window.removeEventListener('resize',positionPageNumbering);document.removeEventListener('scroll',positionPageNumbering,true);clearTimeout(numberingTimer);numberingPanel?.remove();pdfEngine.release(pageEl);pdfEngine.release(reader);}else{pageEl.onload=pageEl.onerror=null;releaseAttachmentImage(pageEl);}};
 }
 
-// Cache both by entry count and retained text size; large equations stay transient.
-const mathRenderCache=new Map();let mathRenderCacheSize=0;
+// The active block owns its current output. Avoid retaining superseded TeX in a global cache.
 function cachedMathMarkup(tex,display){
- ensureMath();const key=JSON.stringify([tex,!!display]);let html=mathRenderCache.get(key);
- if(html!==undefined){mathRenderCache.delete(key);mathRenderCache.set(key,html);return html;}
- try{html=katex.renderToString(tex,{displayMode:!!display,throwOnError:false,trust:false,output:'htmlAndMathml'});}catch{html=esc(tex);}
- const size=key.length+html.length;
- if(size<=250000){mathRenderCache.set(key,html);mathRenderCacheSize+=size;while(mathRenderCache.size>128||mathRenderCacheSize>1000000){const [old,value]=mathRenderCache.entries().next().value;mathRenderCache.delete(old);mathRenderCacheSize-=old.length+value.length;}}
- return html;
+ ensureMath();
+ try{return katex.renderToString(tex,{displayMode:!!display,throwOnError:true,trust:false,output:'htmlAndMathml'});}
+ catch(error){return '<span class="katex-error" title="'+esc(error.message)+'">'+esc(tex)+'</span>';}
 }
 </script>
 <script>
@@ -23106,7 +23133,11 @@ function renameImage(w,id,applyName=null){
 function confirmAction(title,text,callback,label='Continue'){const d=showDialog(title,'<p>'+esc(text)+'</p>',()=>{releasePdfs($('#dialog'));$('#dialog').close();callback();},label);if(/^(delete|remove|clear|erase|empty|discard)/i.test(label)){
  $('button.primary',d)?.classList.add('destructive');$('[data-cancel]',d)?.focus({preventScroll:true});
  }}
-function mathDialog(existing=null){rememberSelection();const tex=existing?.dataset.tex||getSelection().toString();showDialog(existing?'Edit equation':'Insert equation','<label for="math-source">LaTeX</label><textarea id="math-source" name="tex" placeholder="\\frac{a}{b} or E = mc^2">'+esc(tex)+'</textarea><label><input type="checkbox" name="display" '+(existing?.dataset.display==='1'?'checked':'')+'> Display on its own line</label><div id="math-preview" class="math-preview"></div>',data=>{const t=data.get('tex');if(!t.trim())return;const display=data.has('display');$('#dialog').close();if(existing?.isConnected){existing.dataset.tex=t;existing.dataset.display=display?'1':'0';existing.classList.toggle('block',display);renderMathWidgets(existing.parentElement);saveEditor(existing.closest('.editor'));}else insertHTML(mathHTML(t,display)+(display?'<p><br></p>':'\u00a0'));});const update=()=>{ensureMath();try{$('#math-preview').innerHTML=katex.renderToString($('#math-source').value,{throwOnError:false,displayMode:true,trust:false});}catch{}};$('#math-source').oninput=update;update();}
+function mathDialog(existing=null){rememberSelection();const tex=existing?.dataset.tex||getSelection().toString();showDialog(existing?'Edit equation':'Insert equation','<label for="math-source">LaTeX</label><textarea id="math-source" name="tex" placeholder="\\frac{a}{b} or E = mc^2">'+esc(tex)+'</textarea><label><input type="checkbox" name="display" '+(existing?.dataset.display==='1'?'checked':'')+'> Display on its own line</label><div id="math-preview" class="math-preview"></div>',data=>{const t=data.get('tex');if(!t.trim())return;const display=data.has('display');$('#dialog').close();if(existing?.isConnected){existing.dataset.tex=t;existing.dataset.display=display?'1':'0';existing.classList.toggle('block',display);renderMathWidgets(existing.parentElement);saveEditor(existing.closest('.editor'));}else insertHTML(mathHTML(t,display)+(display?'<p><br></p>':'\u00a0'));});const update=()=>{
+ const preview=$('#math-preview'),tex=$('#math-source').value;
+ try{ensureMath();preview.innerHTML=katex.renderToString(tex,{throwOnError:true,displayMode:true,trust:false});preview.classList.remove('previous-render');preview.removeAttribute('title');}
+ catch(error){if(preview.querySelector('.katex'))preview.classList.add('previous-render');else preview.textContent=tex;preview.title=error.message;}
+};$('#math-source').oninput=update;update();}
 function tableDialog(){rememberSelection();showDialog('Insert table','<div class="dialog-row"><label for="table-rows">Rows</label><input id="table-rows" name="rows" type="number" value="3" min="1" max="100"></div><div class="dialog-row"><label for="table-cols">Columns</label><input id="table-cols" name="cols" type="number" value="3" min="1" max="20"></div><label><input type="checkbox" name="header" checked> Header row</label><p>Open Edit cells to tab between cells or paste a spreadsheet range.</p>',data=>{const rows=Math.max(1,Math.min(100,+data.get('rows'))),cols=Math.max(1,Math.min(20,+data.get('cols')));let html='<table><tbody>';for(let y=0;y<rows;y++){const tag=y===0&&data.has('header')?'th':'td';html+='<tr>'+Array.from({length:cols},()=>'<'+tag+'><br></'+tag+'>').join('')+'</tr>';}html+='</tbody></table><p><br></p>';$('#dialog').close();insertHTML(html);},'Insert');}
 
 let wsOverflowMenuAnchor=null;
