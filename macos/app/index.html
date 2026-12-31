@@ -2628,6 +2628,28 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .scroll-ruler-track{background-image:linear-gradient(color-mix(in srgb,var(--fg-base) 28%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--fg-base) 16%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--fg-base) 9%,transparent) 1px,transparent 1px)}
  .scroll-ruler-marker{width:10px;height:2.5px;border-radius:999px;background:var(--text)}
  .statusbar{height:28px;min-height:28px;padding:0 18px;gap:14px;font-size:11.5px;color:var(--faint)}
+
+ /* ── Floating Overlays: Slash Menu, Selection Toolbar, Outline & Find ── */
+ .slash-menu{max-height:396px;padding:6px;border-radius:12px;min-width:256px}
+ .slash-menu button{padding:7px 10px;border-radius:8px;gap:10px}
+ .slash-menu button small{font-size:11.5px;color:var(--faint);margin-top:1px}
+ .slash-menu button.active,.slash-menu button:hover{background:color-mix(in srgb,var(--fg-base) 11%,transparent);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .08)}
+ .floating-toolbar{border-radius:10px;padding:4px;gap:2px}
+ .floating-toolbar button{border-radius:6px;height:28px;min-width:28px;color:var(--muted)}
+ .floating-toolbar button:hover{background:var(--hover);color:var(--text)}
+ .note-find-bar{top:46px;right:16px;border-radius:11px;padding:7px 8px;width:min(460px,calc(100% - 28px))}
+ .note-find-row input{
+  height:28px;padding:4px 10px;border-radius:7px;font-size:12.5px;
+  background:color-mix(in srgb,var(--fg-base) 6.5%,transparent)!important;
+  border:0.5px solid color-mix(in srgb,var(--fg-base) 9%,transparent)!important;
+ }
+ .note-find-row input:focus{border-color:color-mix(in srgb,var(--fg-base) 24%,transparent)!important;outline:none}
+ .note-find-row button{height:28px;border-radius:7px;color:var(--muted)}
+ .note-find-row button:hover{background:var(--hover);color:var(--text)}
+ .document-outline{top:82px;right:20px;border-radius:12px;padding:10px 6px}
+ .document-outline-title{font-size:11px;font-weight:600;color:var(--faint);padding:2px 10px 6px;letter-spacing:.01em}
+ .document-outline li>button{border-radius:7px;padding:5px 10px;color:var(--muted);font-size:12.5px}
+ .document-outline li>button:hover{background:var(--hover);color:var(--text)}
 }
 
 </style></head><body>
@@ -23260,7 +23282,7 @@ function positionSelectionToolbar(range){
   const visible=Array.from(range.getClientRects()).filter(rect=>rect.bottom>0&&rect.top<innerHeight);
   const selection=getSelection(),backwards=selection.focusNode===range.startContainer&&selection.focusOffset===range.startOffset;
   r=(backwards?visible[0]:visible.at(-1))||r;
- }bar.style.maxHeight=Math.max(0,innerHeight-12)+'px';bar.style.overflowY='auto';const h=bar.offsetHeight;bar.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';const above=r.top-h-10;bar.style.top=Math.max(4,Math.min(innerHeight-h-4,above>=4?above:r.bottom+10))+'px';}
+ }bar.style.maxHeight=Math.max(0,innerHeight-12)+'px';bar.style.overflowY='auto';const h=bar.offsetHeight;const sideEl=$('#sidebar'),minLeft=!settings().sidebarHidden&&sideEl?.isConnected?Math.max(8,sideEl.getBoundingClientRect().right+8):8;bar.style.left=Math.max(minLeft,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';const above=r.top-h-10;bar.style.top=Math.max(4,Math.min(innerHeight-h-4,above>=4?above:r.bottom+10))+'px';}
 function wireHighlightToolbar(){
  const bar=$('#selection-toolbar'),trigger=document.createElement('button'),palette=document.createElement('div');
  trigger.type='button';trigger.className='highlight-trigger';trigger.title='Highlight text';trigger.setAttribute('aria-label','Highlight text');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','note-highlight-colors');
@@ -25542,7 +25564,7 @@ function wireDocumentOutline(paneEl,engine){
    const branch=document.createElement('ol');
    for(const heading of rows){
     const li=document.createElement('li'),jump=document.createElement('button'),movable=heading.structural&&(levels.get(heading.level)||0)>1;
-    jump.type='button';jump.dataset.outlineFrom=heading.from;jump.textContent=heading.title;jump.title='Heading '+heading.level;
+    jump.type='button';jump.dataset.outlineFrom=heading.from;jump.textContent=heading.title;
     if(reordering){jump.disabled=!movable;jump.draggable=movable;if(movable)jump.title='Drag or select to move';}
     jump.oncontextmenu=event=>{const actions=sectionMenuActions(engine,heading.from);if(actions.length){event.preventDefault();menuAt(actions,event);}};
     jump.onclick=()=>reordering?select(heading.from):engine.jumpToHeading(heading);
