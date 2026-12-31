@@ -1258,7 +1258,7 @@ input[type=checkbox]:hover:not(:disabled){border-color:var(--text)}input[type=ch
  --surface-raised:color-mix(in srgb,var(--surface-solid) 94%,transparent);
  --shadow-ink:rgb(0 0 0);--shadow-soft:0 4px 12px rgb(0 0 0 / .18),0 16px 40px rgb(0 0 0 / .20);
  --shadow-small:0 2px 5px rgb(0 0 0 / .12),0 6px 16px rgb(0 0 0 / .10);
- --edge-light:inset 0 1px 0 rgb(255 255 255 / .06);
+ --edge-light:inset 0 0.5px 0 rgb(255 255 255 / .14),inset 0 0 0 0.5px rgb(255 255 255 / .04);
  --highlight:color-mix(in srgb,var(--warning) 32%,var(--panel));
  --warning:color-mix(in srgb,var(--accent) 60%,#ae8d55);--danger-soft:color-mix(in srgb,var(--danger) 86%,var(--text));
  --media-stage:#151515;--callout-fill:color-mix(in srgb,var(--panel) 86%,var(--accent));
@@ -2122,8 +2122,8 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  --ws-control-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
  --ws-nav-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
  --ws-control-edge:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 18%),transparent);
- --shadow-soft:0 3px 12px rgb(0 0 0 / .14),0 16px 42px rgb(0 0 0 / .19);
- --shadow-small:0 4px 14px rgb(0 0 0 / .13);
+ --shadow-soft:0 1px 3px rgb(0 0 0 / .18),0 12px 36px rgb(0 0 0 / .24),0 28px 64px rgb(0 0 0 / .18);
+ --shadow-small:0 1px 3px rgb(0 0 0 / .14),0 6px 18px rgb(0 0 0 / .16);
  --scrim:rgb(0 0 0 / calc(var(--bg-opacity) * 0.34));
 }
 #desktop-drag-bar{display:none}
