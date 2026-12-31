@@ -563,6 +563,25 @@ button.cal-delete-all{color:var(--danger);flex:none}
  #menu.pane-hover-menu:not([hidden]){animation:none;opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;transition:opacity var(--motion-reveal) var(--motion-ease),transform var(--motion-reveal) var(--motion-ease),visibility 0s}
  #menu.pane-hover-menu.pane-menu-entering{opacity:var(--pane-menu-enter-opacity,0);visibility:visible;transform:translateY(4px);pointer-events:none;transition:none}
  #menu.pane-hover-menu.is-closing{opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
+ .menu-section{display:flex;flex-direction:column}
+ .menu .menu-section-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:var(--control-size);padding:5px 10px 5px 12px;border-radius:8px;color:var(--text);font-size:var(--type-control);font-weight:500;letter-spacing:-.012em;text-align:left;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ .menu .menu-section-trigger>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .menu .menu-section-trigger>svg{width:14px;height:14px;flex:none;color:var(--faint);transform:rotate(0deg);transition:transform var(--motion-reveal) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ .menu .menu-section-trigger:is(:hover,:focus-visible),.menu-section.is-open>.menu-section-trigger{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);color:var(--text)}
+ .menu .menu-section-trigger:is(:hover,:focus-visible)>svg,.menu-section.is-open>.menu-section-trigger>svg{color:var(--muted)}
+ .menu-section.is-open>.menu-section-trigger>svg{transform:rotate(180deg)}
+ .menu-section.is-closing>.menu-section-trigger>svg{transform:rotate(0deg);transition:transform var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ .menu-section-panel{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(4px);visibility:hidden;pointer-events:none;transition:grid-template-rows var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
+ .menu-section-panel>.menu-section-inner{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:1px;padding:0 2px}
+ .menu-section.is-open>.menu-section-panel{grid-template-rows:1fr;opacity:1;transform:translateY(0);visibility:visible;pointer-events:auto;transition:grid-template-rows var(--motion-reveal) var(--motion-ease),opacity var(--motion-reveal) var(--motion-ease),transform var(--motion-reveal) var(--motion-ease),visibility 0s}
+ .menu-section.is-open>.menu-section-panel>.menu-section-inner{padding:2px 2px 4px}
+ .menu-section.is-entering>.menu-section-panel{grid-template-rows:0fr;opacity:0;transform:translateY(4px);visibility:visible;pointer-events:none;transition:none}
+ .menu-section.is-closing>.menu-section-panel{grid-template-rows:0fr;opacity:0;transform:translateY(4px);visibility:hidden;pointer-events:none;transition:grid-template-rows var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
+ .menu .menu-section-inner button{min-height:30px;padding:5px 10px 5px 12px;border-radius:7px;font-size:12.5px;font-weight:450;color:var(--prose,var(--text))}
+ .menu .menu-section-inner button:not(:has(>svg)):not(:has(>.menu-checkbox)){padding-left:34px}
+ .menu .menu-section-inner button:hover:not(:disabled),.menu .menu-section-inner button:focus-visible:not(:disabled){background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);color:var(--text)}
+ .menu .menu-section-inner button.danger{color:var(--danger)}
+ .menu .menu-section-inner button:disabled{opacity:.36}
  .menu.pane-menu-outgoing:not([hidden]){animation:none;pointer-events:none}
  #menu.creation-menu:not([hidden]),.reading-preset-menu:not([hidden]){animation:workspace-creation-in var(--motion-reveal) var(--motion-ease);transform-origin:top right}
  #menu.creation-menu:not([hidden]){transform-origin:top left}
