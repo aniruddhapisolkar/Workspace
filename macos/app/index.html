@@ -68,7 +68,7 @@
 .canvas-pane{display:flex;flex-direction:column;flex:1;min-height:0}
 .canvas-heading{display:flex;align-items:center;gap:12px;padding:4px 16px 8px;min-width:0;overflow:hidden}
 .canvas-title{flex:1;min-width:0;padding:4px 0;border:0;background:transparent;font-size:15px}
-.canvas-surface{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip;overflow-anchor:none;touch-action:none;-webkit-user-select:none;user-select:none;outline-offset:-2px;cursor:crosshair;border-top:1px solid var(--line)}
+.canvas-surface{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip;overflow-anchor:none;touch-action:none;-webkit-user-select:none;user-select:none;outline-offset:-2px;cursor:crosshair;border-top:0.5px solid var(--line)}
 .canvas-grid{position:absolute;inset:-80px;z-index:0;pointer-events:none;opacity:0;visibility:hidden;background-image:radial-gradient(circle,color-mix(in srgb,var(--muted) calc(16% * (1 - var(--grid-minor-alpha,1) * .35)),transparent) 1.1px,transparent 1.6px),radial-gradient(circle,color-mix(in srgb,var(--muted) calc(10% * var(--grid-minor-alpha,1)),transparent) 1px,transparent 1.4px);background-size:var(--grid-major-size,120px 120px),var(--grid-size,24px 24px);background-position:calc(80px + var(--grid-major-shift-x,0px)) calc(80px + var(--grid-major-shift-y,0px)),80px 80px;will-change:transform}
 .canvas-surface.canvas-pan-ready{cursor:grab}
 .canvas-surface:not(:has(.canvas-card))::after{content:'Drop an image, PDF or note, or double-click to write a card.';position:absolute;inset:0;display:grid;place-content:center;pointer-events:none;color:var(--muted);font-size:12px;text-align:center}.canvas-surface.canvas-file-drop::after{content:'Drop files to add to canvas';position:absolute;inset:0;z-index:12;pointer-events:none;display:grid;justify-items:center;align-content:start;padding:16px;border:2px dashed var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--text);font-size:12px;font-weight:600}
@@ -77,7 +77,7 @@
 .canvas-surface.canvas-navigating .canvas-grid-glow{opacity:.22}
 .canvas-surface.canvas-dragging,.canvas-surface.canvas-dragging :is(.canvas-card,.canvas-group-header,.canvas-card-note>.canvas-text-preview){cursor:grabbing;-webkit-user-select:none;user-select:none}
 .canvas-layer{position:absolute;inset:0;z-index:2;transform-origin:top left;pointer-events:none;will-change:transform}
-.canvas-card{position:absolute;width:330px;padding:12px 14px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);contain:layout style;pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none;transition:border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+.canvas-card{position:absolute;width:330px;padding:12px 14px;background:var(--side);border:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 24%),transparent);border-radius:12px;contain:layout style;pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none;transition:border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
 .canvas-card:hover{border-color:var(--border-elevated)}
 .canvas-card-attachment{padding:8px 10px 10px}
 .canvas-card.is-entering{animation:canvas-card-in var(--motion-reveal) var(--motion-ease)}
@@ -166,7 +166,7 @@ input.canvas-filename,input.canvas-filename:is(:hover,:focus,:active){min-height
 .canvas-card .canvas-resize{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
 .canvas-card:is(:hover,:focus-within,[data-selected=true])>.canvas-resize,.canvas-card .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
 .canvas-chrome{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
-.canvas-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:2px;padding:3px 4px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--side);font-size:12px;max-width:100%;overflow:hidden}
+.canvas-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:2px;padding:3px 6px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--side);font-size:12px;max-width:100%;overflow:hidden}
 .canvas-nav button{padding:3px 6px;white-space:nowrap;color:var(--muted);border-radius:var(--radius-pill)}
 .canvas-nav button[hidden]{display:none}
 .canvas-nav button.icon{width:26px;height:24px;padding:4px}
@@ -2078,7 +2078,7 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .source-editor[contenteditable=true] .media[data-kind=image]>img:active{cursor:grabbing}
 .md-paragraph:not(.image-row) .media[data-align^="offset:"]:not([data-wrap-side]){left:var(--image-offset);translate:calc(-1 * var(--image-offset)) 0}
 .image-drop-overlay{object-fit:contain;object-position:top left;opacity:.78;border-radius:var(--radius-sm)}
-.canvas-nav .ws-toolbar-overflow span{display:none}.canvas-nav .ws-toolbar-overflow{padding-inline:5px}
+.canvas-nav .ws-toolbar-overflow span{display:none}.canvas-nav .ws-toolbar-overflow{padding-inline:6px;margin-right:1px}
 .cal-time-axis,.cal-time-headings .cal-time-corner{position:sticky;left:0;background:var(--bg);z-index:5}
 /* Custom number controls keep the native input and its keyboard semantics. */
 .number-stepper{position:relative;display:inline-flex;vertical-align:middle;width:100%;min-width:0}
