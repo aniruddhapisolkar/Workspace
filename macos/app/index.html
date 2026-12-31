@@ -1487,7 +1487,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 
 .cal-now-line{height:0;background:none;border-top:1.5px solid color-mix(in srgb,var(--fg-base) 82%,transparent);opacity:1;z-index:5}
 .cal-now-line::before{content:'';position:absolute;width:7px;height:7px;left:-1px;top:-4.25px;background:color-mix(in srgb,var(--fg-base) 92%,transparent);border-radius:50%;box-shadow:0 0 0 2px color-mix(in srgb,var(--bg-base) 55%,transparent)}
-.cal-now-line span{position:absolute;left:8px;top:-8px;padding:0 3px;background:var(--bg);color:var(--accent);font-size:12px;line-height:16px}
+.cal-now-line span{position:absolute;left:9px;top:-9px;padding:0 5px;border-radius:5px;background:var(--bg);color:var(--text);font-size:11px;font-weight:500;line-height:17px;letter-spacing:-.002em}
 
 .cal-time-block{--task-color:var(--muted);border-radius:var(--radius-md);padding:4px 8px}
 .cal-time-block:is(:hover,:focus-visible){border-color:var(--task-color);box-shadow:var(--shadow-small);z-index:4}
@@ -2203,14 +2203,14 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  #dialog{border-radius:16px}
  #dialog::backdrop{background:var(--scrim);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
  #dialog:is(.cal-edit-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons,#dialog:has(#font-setting) form>.buttons{background:transparent;border-top:0.5px solid var(--line);margin-top:12px}
- .cal-time-axis,.cal-time-headings .cal-time-corner{background:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 65%),transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .cal-time-axis,.cal-time-headings .cal-time-corner{background:color-mix(in srgb,var(--bg-base) calc(40% + var(--bg-opacity) * 52%),transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
  .tabs.tab-drop-zone::after{background:var(--ws-control-raised);backdrop-filter:none;-webkit-backdrop-filter:none}
  .tab-list.tab-reordering>:is(.tab,.tab-group-label).tab-sliding{background:var(--hover);backdrop-filter:none;-webkit-backdrop-filter:none}
  .tab-list.tab-reordering>.tab.active.tab-sliding{background:var(--ws-control-raised)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
  .tab-list.tab-reordering>.tab-group-label.tab-sliding{background:color-mix(in srgb,var(--group-color) 28%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
  .canvas-group:not([data-collapsed=true])>.canvas-group-header,.canvas-edge-label,.canvas-edge-label-input{background:var(--surface-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
  .canvas-port::before{background:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent)}
- .cal-now-line span{background:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 85%),transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .cal-now-line span{background:color-mix(in srgb,var(--bg-base) calc(58% + var(--bg-opacity) * 38%),transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
  ::selection{background:color-mix(in srgb,var(--fg-base) 26%,transparent);color:#fff}
  .settings-range-control{display:inline-flex;align-items:center;gap:10px;width:184px;flex:none}
  .settings-range-control input[type=range]{appearance:none;-webkit-appearance:none;display:block;flex:1;min-width:0;height:22px;margin:0;border:0;padding:0;background:transparent!important;cursor:pointer;--range-progress:50%}
