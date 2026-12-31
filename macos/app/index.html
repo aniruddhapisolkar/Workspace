@@ -61,10 +61,10 @@
 .wallpaper-setting span{flex:1;font-size:12px}
 .wallpaper-setting button{border:1px solid var(--line)}
 .file-actions>.icon{flex-shrink:1;min-width:20px;padding:4px}
-.menu button .menu-checkbox{position:relative;flex:0 0 13px;width:13px;height:13px;border:1px solid var(--muted);border-radius:var(--radius-sm);pointer-events:none}
-.menu button[aria-checked=true] .menu-checkbox,.menu button[aria-checked=mixed] .menu-checkbox{background:var(--muted)}
-.menu button[aria-checked=mixed] .menu-checkbox::after{content:'';position:absolute;left:2px;right:2px;top:5px;border-top:2px solid var(--side)}
-.menu button[aria-checked=true] .menu-checkbox::after{content:'';position:absolute;left:3px;top:0;width:4px;height:8px;border:solid var(--side);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.menu button .menu-checkbox{position:relative;flex:0 0 14px;width:14px;height:14px;border:1px solid color-mix(in srgb,var(--fg-base) 32%,transparent);border-radius:5px;background:color-mix(in srgb,var(--fg-base) 5%,transparent);pointer-events:none;transition:background-color 110ms ease,border-color 110ms ease}
+.menu button[aria-checked=true] .menu-checkbox,.menu button[aria-checked=mixed] .menu-checkbox{background:color-mix(in srgb,var(--fg-base) 90%,transparent);border-color:transparent}
+.menu button[aria-checked=mixed] .menu-checkbox::after{content:'';position:absolute;left:3px;right:3px;top:6px;border-top:1.75px solid var(--bg-base);border-radius:1px}
+.menu button[aria-checked=true] .menu-checkbox::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:7.5px;border:solid var(--bg-base);border-width:0 1.75px 1.75px 0;transform:rotate(45deg)}
 .canvas-pane{display:flex;flex-direction:column;flex:1;min-height:0}
 .canvas-heading{display:flex;align-items:center;gap:12px;padding:4px 16px 8px;min-width:0;overflow:hidden}
 .canvas-title{flex:1;min-width:0;padding:4px 0;border:0;background:transparent;font-size:15px}
@@ -431,7 +431,7 @@ body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[da
 .cal-repeat-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
 .cal-repeat-row{display:flex;align-items:center;gap:8px;padding:2px 8px;min-height:36px}
 .cal-repeat-row label{display:flex;align-items:center;gap:8px;min-width:0;flex:1;overflow-wrap:anywhere}
-.cal-repeat-row label>input[type=checkbox]{margin:0;width:13px;height:13px;flex:none}
+.cal-repeat-row label>input[type=checkbox]{margin:0;width:15px;height:15px;flex:none}
 .cal-repeat-row.done .cal-repeat-text{color:var(--muted);text-decoration:line-through}
 .cal-repeat-mark{display:inline-flex;align-items:center;color:var(--muted);flex:none;font-size:12px}
 .cal-repeat-mark svg{margin-right:4px}
@@ -466,7 +466,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .cal-month-day{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:12px;padding:12px;border-radius:0;min-width:0;font-size:12px}.cal-month-grid>*{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.cal-month-grid>:nth-child(7n){border-right:0}.cal-month-day:hover{background:var(--panel)}.cal-today>span:first-child{color:var(--bg);background:var(--text);border-radius:50%;width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;margin:-4px -5px -1px 0}.cal-dot{display:block;width:5px;height:5px;border-radius:50%;background:var(--muted);flex-shrink:0;margin-right:4px}
 .cal-year-grid{display:grid;grid-auto-rows:216px;grid-template-columns:repeat(3,minmax(160px,1fr));gap:24px 36px;padding:24px 32px 32px;max-width:1200px;margin:0 auto}.cal-mini-title{display:block;font-size:12px;font-weight:600;padding:0 0 8px;color:var(--text)}.cal-mini-weekdays,.cal-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.cal-mini-weekdays{font-size:12px;color:var(--faint);margin-bottom:4px}.cal-mini-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:12px;min-width:0;height:25px;padding:2px 0 0;gap:2px;position:relative}.cal-mini-day .cal-dot{width:3px;height:3px;margin:0}.cal-mini-day.cal-today>span:first-child{width:17px;height:17px;margin:0}
 .cal-week-grid{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));height:100%;min-height:300px}.cal-week-day{display:flex;flex-direction:column;overflow:hidden;min-width:0;min-height:0;border-right:1px solid var(--line);padding:16px 12px;cursor:pointer}.cal-week-day:last-child{border-right:0}.cal-week-day:hover{background:var(--panel)}.cal-week-today .cal-week-heading strong{color:var(--text)}.cal-week-heading{display:flex;flex-direction:column;gap:4px;padding-bottom:16px;font-size:12px;color:var(--muted)}.cal-week-heading strong{font-size:19px;font-weight:500;color:var(--muted)}.cal-week-preview{overflow:hidden;min-height:0;flex:1}.cal-preview-task{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.65;margin-bottom:8px;overflow-wrap:anywhere}.cal-preview-check{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--faint);border-radius:var(--radius-sm);width:10px;height:10px;min-width:10px;margin-top:4px;font-size:12px;line-height:1}.cal-preview-task.done{color:var(--faint)}.cal-preview-task.done>span:last-child{text-decoration:line-through}
-.cal-day{max-width:880px;margin:0 auto;padding:28px 32px 52px}.cal-day-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--faint);margin-bottom:20px;flex-wrap:wrap}.cal-task-row{display:flex;align-items:flex-start;gap:12px;padding:2px 8px 2px calc(8px + var(--task-depth)*22px);min-height:36px}.cal-task-row>input[type=checkbox]{margin:9px 0 0;width:13px;height:13px;flex-shrink:0}.cal-task-text{resize:none;overflow:hidden;min-height:32px;min-width:0;width:100%;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;padding:4px 0;font-size:14px;line-height:1.65;outline:none}.cal-task-text:focus-visible{border-bottom-color:var(--line)}.cal-task-text::placeholder{color:var(--faint)}.cal-task-row.done .cal-task-text{color:var(--faint);text-decoration:line-through}.cal-add-task{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:16px}.cal-add-task svg{width:14px;height:14px}.crypto-error{color:var(--danger);min-height:1em}
+.cal-day{max-width:880px;margin:0 auto;padding:28px 32px 52px}.cal-day-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--faint);margin-bottom:20px;flex-wrap:wrap}.cal-task-row{display:flex;align-items:flex-start;gap:12px;padding:2px 8px 2px calc(8px + var(--task-depth)*22px);min-height:36px}.cal-task-row>input[type=checkbox]{margin:8px 0 0;width:15px;height:15px;flex-shrink:0}.cal-task-text{resize:none;overflow:hidden;min-height:32px;min-width:0;width:100%;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;padding:4px 0;font-size:14px;line-height:1.65;outline:none}.cal-task-text:focus-visible{border-bottom-color:var(--line)}.cal-task-text::placeholder{color:var(--faint)}.cal-task-row.done .cal-task-text{color:var(--faint);text-decoration:line-through}.cal-add-task{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:16px}.cal-add-task svg{width:14px;height:14px}.crypto-error{color:var(--danger);min-height:1em}
 /* Calendar split view mirrors the pane split: same divider, focus dim and motion. */
 .cal-split{display:flex;flex:1;min-height:0;min-width:0}
 .calendar-shell:has(>.cal-split.has-split)>.cal-toolbar{border-bottom-color:var(--line)}
@@ -509,7 +509,7 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .today-progress-fill::after{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--accent)}
 .today-progress-value{font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--muted)}
 .today-agenda-list{margin:0;padding:0;list-style:none}
-.today-agenda-task{margin:0 0 4px;overflow-wrap:anywhere}.today-agenda-task label{display:flex;align-items:flex-start;gap:8px;padding-left:8px;cursor:pointer}.today-agenda-task input{width:13px;height:13px;flex-shrink:0;margin:3px 0 0;cursor:pointer}
+.today-agenda-task{margin:0 0 4px;overflow-wrap:anywhere}.today-agenda-task label{display:flex;align-items:flex-start;gap:8px;padding-left:8px;cursor:pointer}.today-agenda-task input{width:15px;height:15px;flex-shrink:0;margin:2px 0 0;cursor:pointer}
 .today-agenda-task.done label span{color:var(--muted);text-decoration:line-through}.today-agenda-empty{margin:1px 0 12px;color:var(--muted)}
 .today-overdue{padding:8px 0}.today-overdue summary{cursor:pointer;color:var(--text)}.today-overdue-date{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}
 .today-agenda-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding-top:8px;border-top:1px solid var(--line);flex-shrink:0;color:var(--faint);font-size:12px}
@@ -1235,12 +1235,18 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
  :is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu)::-webkit-scrollbar-thumb{background:transparent;border-radius:var(--radius-md)}
  :is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu).is-scrolling::-webkit-scrollbar-thumb,:is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu)::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 58%,transparent)}
 }
-input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:14px;height:14px;min-width:13px;min-height:13px;flex-shrink:0;vertical-align:-2px;padding:0;border:1px solid var(--muted);border-radius:var(--radius-sm);background:transparent;cursor:pointer}
-input[type=checkbox]::after{content:'';width:4px;height:7px;border:solid var(--bg);border-width:0 1.6px 1.6px 0;transform:rotate(45deg) scale(0);transform-origin:center;opacity:0}
-input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:var(--muted);border-color:var(--muted)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:15px;height:15px;min-width:15px;min-height:15px;flex-shrink:0;vertical-align:-2px;padding:0;border:1.15px solid color-mix(in srgb,var(--fg-base) 30%,transparent);border-radius:5px;background:color-mix(in srgb,var(--fg-base) 4%,transparent);cursor:pointer}
+input[type=checkbox]::after{content:'';width:4px;height:7.5px;border:solid var(--bg-base,var(--bg));border-width:0 1.75px 1.75px 0;transform:translateY(-1px) rotate(45deg) scale(0);transform-origin:center;opacity:0}
+input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:color-mix(in srgb,var(--fg-base) 90%,transparent);border-color:transparent}
 input[type=checkbox]:checked::after{opacity:1;transform:translateY(-1px) rotate(45deg) scale(1)}
-input[type=checkbox]:indeterminate::after{width:7px;height:1.5px;border:0;background:var(--bg);transform:none;opacity:1}
-input[type=checkbox]:hover:not(:disabled){border-color:var(--text)}input[type=checkbox]:disabled{cursor:default;opacity:.55}
+input[type=checkbox]:indeterminate::after{width:7px;height:1.75px;border:0;border-radius:1px;background:var(--bg-base,var(--bg));transform:none;opacity:1}
+input[type=checkbox]:hover:not(:disabled){border-color:color-mix(in srgb,var(--fg-base) 56%,transparent);background:color-mix(in srgb,var(--fg-base) 9%,transparent)}
+input[type=checkbox]:checked:hover:not(:disabled),input[type=checkbox]:indeterminate:hover:not(:disabled){background:color-mix(in srgb,var(--fg-base) 98%,transparent);border-color:transparent}
+input[type=checkbox]:disabled{cursor:default;opacity:.48}
+:is(.cal-task-row>input[type=checkbox],.today-agenda-task input[type=checkbox],.cal-repeat-row label>input[type=checkbox],.cal-block-step input[type=checkbox],.source-editor .md-task-line>input[type=checkbox],.editor li>input[type=checkbox],.canvas-markdown-content input[type=checkbox]){border-radius:50%}
+.cal-block-step input[type=checkbox]{width:10px;height:10px;min-width:10px;min-height:10px}
+.cal-block-step input[type=checkbox]::after{width:3px;height:5px;border-width:0 1.4px 1.4px 0}
+.cal-preview-check{border-radius:50%;border-width:1.15px;border-color:color-mix(in srgb,var(--fg-base) 34%,transparent)}
 @media(prefers-reduced-motion:no-preference){input[type=checkbox]{transition:background-color 110ms,border-color 110ms}input[type=checkbox]::after{transition:transform 90ms,opacity 90ms}}
 @media(forced-colors:active){input[type=checkbox]{appearance:auto;-webkit-appearance:auto}input[type=checkbox]::after{display:none}}
 .workspace-tooltip{position:fixed;inset:auto;margin:0;z-index:2000;max-width:min(290px,calc(100vw - 24px));width:max-content;padding:8px 8px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--side);color:var(--text);box-shadow:0 4px 14px color-mix(in srgb,var(--shadow-ink) 20%,transparent);font:12px/1.5 var(--font);white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;opacity:0}
@@ -2267,7 +2273,7 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
 
 .repeat-preview span{display:block;white-space:pre-line;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
 .cal-alert-choices label{display:flex!important;align-items:center;gap:8px;padding-block:5px;cursor:pointer}
-.cal-alert-choices input[type=radio]{width:15px;height:15px;margin:0;flex:none;accent-color:var(--muted)}
+.cal-alert-choices input[type=radio]{width:15px;height:15px;margin:0;flex:none;accent-color:var(--text)}
 .cal-alert-choices input:disabled+span{color:var(--muted)}
 .cal-done-toggle{padding:6px 8px;color:var(--muted);font-size:12px;cursor:pointer;border-radius:8px}.cal-done-toggle:hover{background:var(--hover);color:var(--text)}.cal-day>.cal-done-toggle{margin-top:12px}.cal-day [hidden]{display:none!important}
 
