@@ -21380,29 +21380,42 @@ function mountCanvas(view){
   const choose=(label,list,action)=>canvasSelectionChoice(label,list,action,anchor);
   const multiple=chosen.length>1,groupIds=[...new Set(chosen.map(item=>item.groupId).filter(id=>groups.has(id)))];
   const singleGroup=groupIds.length===1&&chosen.every(item=>item.groupId===groupIds[0])?groupIds[0]:null;
+  const framelessItem=framed.length?{text:applies('Frameless',framed),checked:()=>canvasSelectionFlagState(framed,'frameless'),run:()=>setCanvasSelectionFlag(w,n,framed,'frameless')}:null;
+  const noteItems=notes.length?[{text:applies('Collapse note cards',notes),checked:()=>canvasSelectionFlagState(notes,'collapsed'),run:()=>setCanvasSelectionFlag(w,n,notes,'collapsed')},{text:applies('Convert to note…',notes),run:()=>notes.length===1?convertCanvasCard(notes[0]):convertCanvasCards(notes)}]:[];
+  const attachmentItems=attachments.length?[{text:applies('Edit captions…',attachments),run:()=>setCanvasCaptions(attachments)},
+   {text:applies('Open attachment…',attachments),disabled:!available.length,run:()=>choose('Open attachment',available,item=>openCanvasAttachment(w.assets[item.asset],item.type,view,item.id,surface))},
+   {text:applies('Rename attachment…',attachments),disabled:!available.length,run:()=>choose('Rename attachment',available,item=>renameCanvasAttachment(w,n,item))},
+   {text:applies(available.length===1?'Download original':'Download originals…',attachments),disabled:!available.length,run:()=>{if(available.length===1)void downloadAttachment(w.assets[available[0].asset]);else exportCanvasSelectionDialog(w,n,available);}}]:[];
+  const imageItems=images.length?[{text:applies('Border Radius…',images),run:()=>setCanvasImageRadius(images)},{text:images.length===1?'Crop image…':'Choose image to crop…',run:()=>choose('Crop image',images,item=>cropImageDialog(w,w.assets[item.asset]))}]:[];
+  const notesOnly=notes.length>0&&!attachments.length,imagesOnly=images.length>0&&!notes.length&&images.length===attachments.length,pdfsOnly=attachments.length>0&&!notes.length&&!images.length&&attachments.every(item=>item.type==='pdf');
+  const elementSections=notesOnly
+   ?[{section:notes.length>1?'Notes':'Note',items:[...(framelessItem?[framelessItem]:[]),...noteItems]}]
+   :imagesOnly
+   ?[{section:images.length>1?'Images':'Image',items:[...(framelessItem?[framelessItem]:[]),...attachmentItems,...imageItems]}]
+   :pdfsOnly
+   ?[{section:attachments.length>1?'PDFs':'PDF',items:attachmentItems}]
+   :[...(framelessItem?[{section:'Display',items:[framelessItem]}]:[]),
+     ...(noteItems.length?[{section:notes.length>1?'Notes':'Note',items:noteItems}]:[]),
+     ...(attachmentItems.length?[{section:attachments.length>1?'Attachments':'Attachment',items:attachmentItems}]:[]),
+     ...(imageItems.length?[{section:images.length>1?'Images':'Image',items:imageItems}]:[])];
   menuAt([{label:multiple?chosen.length+' selected':({text:'Note',image:'Image',pdf:'PDF'}[chosen[0].type]||'Element')+' actions'},
-   {text:multiple?'Copy elements':'Copy',shortcut:'Ctrl/⌘ C',run:copyFromMenu},
-   ...(multiple?[{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection()}]:[]),
-   {text:multiple?'Duplicate selection':'Duplicate',icon:'copy',run:()=>duplicateSelection(chosen)},
-   {text:'Export selected elements…',icon:'download',run:()=>{closeInlineText();exportCanvasSelectionDialog(w,n,chosen);}},'-',
-   ...(singleGroup?[{text:'Rename group…',icon:'edit',run:()=>editGroupLabel(singleGroup)}]:[]),
-   ...(multiple?[{text:'Group',disabled:groupButton.disabled,run:groupSelection},
-   {text:'Ungroup',disabled:ungroupButton.disabled,run:ungroupSelection},
-   {text:'Connect',disabled:connectButton.disabled,run:()=>connectButton.click()}]:[]),
-   {text:'Select connected elements',disabled:!(n.canvas.edges||[]).length,run:()=>{setSelection(connectedCanvasItems(items,n.canvas.edges,chosen));surface.focus({preventScroll:true});}},
-   {text:'Bring to front',run:()=>{closeInlineText();reorderCanvasItems(w,n,new Set(chosen),true);surface.focus({preventScroll:true});}},
-   {text:'Send to back',run:()=>{closeInlineText();reorderCanvasItems(w,n,new Set(chosen),false);surface.focus({preventScroll:true});}},
-   ...(multiple?[{text:'Arrange…',disabled:arrangementUnits().length<2||chosen.some(item=>item.locked),run:()=>arrangementMenu(anchor)}]:[]),
-   {text:'Fit selection',run:()=>fitSelection.click()},
-   {text:locked?'Unlock positions':'Lock positions',icon:'key',run:()=>setCanvasLocks(w,n,chosen,!locked)},
-   ...(framed.length||notes.length||attachments.length?['-']:[]),
-   ...(framed.length?[{text:applies('Frameless',framed),checked:()=>canvasSelectionFlagState(framed,'frameless'),run:()=>setCanvasSelectionFlag(w,n,framed,'frameless')}]:[]),
-   ...(notes.length?[{text:applies('Collapse note cards',notes),checked:()=>canvasSelectionFlagState(notes,'collapsed'),run:()=>setCanvasSelectionFlag(w,n,notes,'collapsed')},{text:applies('Convert to note…',notes),run:()=>notes.length===1?convertCanvasCard(notes[0]):convertCanvasCards(notes)}]:[]),
-   ...(attachments.length?[{text:applies('Edit captions…',attachments),run:()=>setCanvasCaptions(attachments)},
-    {text:applies('Open attachment…',attachments),disabled:!available.length,run:()=>choose('Open attachment',available,item=>openCanvasAttachment(w.assets[item.asset],item.type,view,item.id,surface))},
-    {text:applies('Rename attachment…',attachments),disabled:!available.length,run:()=>choose('Rename attachment',available,item=>renameCanvasAttachment(w,n,item))},
-    {text:applies(available.length===1?'Download original':'Download originals…',attachments),disabled:!available.length,run:()=>{if(available.length===1)void downloadAttachment(w.assets[available[0].asset]);else exportCanvasSelectionDialog(w,n,available);}}]:[]),
-   ...(images.length?[{text:applies('Border Radius…',images),run:()=>setCanvasImageRadius(images)},{text:images.length===1?'Crop image…':'Choose image to crop…',run:()=>choose('Crop image',images,item=>cropImageDialog(w,w.assets[item.asset]))}]:[]),'-',
+   {section:'Actions',items:[
+    {text:multiple?'Copy elements':'Copy',shortcut:'Ctrl/⌘ C',run:copyFromMenu},
+    ...(multiple?[{text:'Paste copied elements',shortcut:'Ctrl/⌘ V',disabled:!canvasClipboard,run:()=>pasteSelection()}]:[]),
+    {text:multiple?'Duplicate selection':'Duplicate',icon:'copy',run:()=>duplicateSelection(chosen)},
+    {text:'Export selected elements…',icon:'download',run:()=>{closeInlineText();exportCanvasSelectionDialog(w,n,chosen);}}]},
+   {section:'Layout',items:[
+    ...(singleGroup?[{text:'Rename group…',icon:'edit',run:()=>editGroupLabel(singleGroup)}]:[]),
+    ...(multiple?[{text:'Group',disabled:groupButton.disabled,run:groupSelection},
+    {text:'Ungroup',disabled:ungroupButton.disabled,run:ungroupSelection},
+    {text:'Connect',disabled:connectButton.disabled,run:()=>connectButton.click()}]:[]),
+    {text:'Select connected elements',disabled:!(n.canvas.edges||[]).length,run:()=>{setSelection(connectedCanvasItems(items,n.canvas.edges,chosen));surface.focus({preventScroll:true});}},
+    {text:'Bring to front',run:()=>{closeInlineText();reorderCanvasItems(w,n,new Set(chosen),true);surface.focus({preventScroll:true});}},
+    {text:'Send to back',run:()=>{closeInlineText();reorderCanvasItems(w,n,new Set(chosen),false);surface.focus({preventScroll:true});}},
+    ...(multiple?[{text:'Arrange…',disabled:arrangementUnits().length<2||chosen.some(item=>item.locked),run:()=>arrangementMenu(anchor)}]:[]),
+    {text:'Fit selection',run:()=>fitSelection.click()},
+    {text:locked?'Unlock positions':'Lock positions',icon:'key',run:()=>setCanvasLocks(w,n,chosen,!locked)}]},
+   ...elementSections,'-',
    canvasUploadAction(event),{text:multiple?'Delete selection':'Delete',icon:'trash',danger:true,run:deleteSelection}],event);
  }
  function convertCanvasCards(members){
