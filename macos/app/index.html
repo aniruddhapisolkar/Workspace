@@ -1860,18 +1860,19 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 }
 .document .note-title{font-size:var(--type-title);font-weight:600;line-height:1.25}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview){
- font-size:var(--note-size);font-weight:400;line-height:var(--reading-line,1.65)
+ font-size:var(--note-size);font-weight:400;line-height:var(--reading-line,1.65);color:var(--prose,var(--text))
 }
+:is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) :is(h1,h2,h3,h4,h5,h6,strong,b){color:var(--text)}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) :is(h1,h2,h3,h4,h5,h6){font-weight:600}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) h1{font-size:var(--type-heading-1);line-height:1.30}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) h2{font-size:var(--type-heading-2);line-height:1.35}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) h3{font-size:var(--type-heading-3);line-height:1.40}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) :is(pre,.md-code code,.code-fold-content){font-size:var(--type-code);font-weight:400;line-height:1.55}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) pre code{font-size:inherit;line-height:inherit}
-#tree .tree-label{font-size:var(--type-sidebar);font-weight:400;letter-spacing:-.005em;line-height:1.38}
+#tree .tree-label{font-size:var(--type-sidebar);font-weight:400;letter-spacing:-.01em;line-height:1.38}
 #tree .tree-row:is(.current,.selected) .tree-label{font-weight:500}
-:is(.tab-label,.tab-group-label,.menu button,.file-actions button,.pane-view-trigger){font-size:var(--type-control);font-weight:500;line-height:1.40}
-:is(.menu-label,.statusbar,.save-label,.tree-empty,.cal-block-time,.file-page-count,.scratchpad-heading small){font-size:var(--type-metadata);font-weight:400;line-height:1.40}
+:is(.tab-label,.tab-group-label,.menu button,.file-actions button,.pane-view-trigger){font-size:var(--type-control);font-weight:500;letter-spacing:-.012em;line-height:1.40}
+:is(.menu-label,.statusbar,.save-label,.tree-empty,.cal-block-time,.file-page-count,.scratchpad-heading small){font-size:var(--type-metadata);font-weight:400;letter-spacing:-.006em;line-height:1.40}
 @media(max-width:560px){.document .note-title{font-size:28px}}
 :root{--document-padding:32px;--control-size:32px;--touch-size:44px}
 .document{font-size:var(--note-size);padding:48px var(--document-padding) 64px}
@@ -2108,9 +2109,10 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  --hover:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);
  --select:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 23%),transparent);
  --line:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 19%),transparent);
- --text:color-mix(in srgb,var(--fg-base) 93%,transparent);
- --muted:color-mix(in srgb,var(--fg-base) 68%,transparent);
- --faint:color-mix(in srgb,var(--fg-base) 48%,transparent);
+ --text:color-mix(in srgb,var(--fg-base) 96%,transparent);
+ --prose:color-mix(in srgb,var(--fg-base) 83%,transparent);
+ --muted:color-mix(in srgb,var(--fg-base) 60%,transparent);
+ --faint:color-mix(in srgb,var(--fg-base) 44%,transparent);
  --accent:#e0e0e0;
  --border-elevated:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 26%),transparent);
  --surface-solid:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
