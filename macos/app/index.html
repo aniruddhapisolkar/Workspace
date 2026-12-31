@@ -563,21 +563,21 @@ button.cal-delete-all{color:var(--danger);flex:none}
  #menu.pane-hover-menu:not([hidden]){animation:none;opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;transition:opacity var(--motion-reveal) var(--motion-ease),transform var(--motion-reveal) var(--motion-ease),visibility 0s}
  #menu.pane-hover-menu.pane-menu-entering{opacity:var(--pane-menu-enter-opacity,0);visibility:visible;transform:translateY(4px);pointer-events:none;transition:none}
  #menu.pane-hover-menu.is-closing{opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
- .menu-section{--motion-section-open:340ms;--motion-section-close:260ms;--motion-section-ease:cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
- .menu .menu-section-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:var(--control-size);padding:5px 10px 5px 12px;border-radius:8px;color:var(--text);font-size:var(--type-control);font-weight:500;letter-spacing:-.012em;text-align:left;transition:background-color 180ms var(--motion-section-ease),color 180ms var(--motion-section-ease)}
+ .menu-section{--motion-section-open:620ms;--motion-section-close:480ms;--motion-section-ease:cubic-bezier(.42,0,.18,1);display:flex;flex-direction:column}
+ .menu .menu-section-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:var(--control-size);padding:5px 10px 5px 12px;border-radius:8px;color:var(--text);font-size:var(--type-control);font-weight:500;letter-spacing:-.012em;text-align:left;transition:background-color 240ms var(--motion-section-ease),color 240ms var(--motion-section-ease)}
  .menu .menu-section-trigger>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .menu .menu-section-trigger>svg{width:14px;height:14px;flex:none;color:var(--faint);transform:rotate(0deg);transition:transform var(--motion-section-close) var(--motion-section-ease),color 180ms var(--motion-section-ease)}
+ .menu .menu-section-trigger>svg{width:14px;height:14px;flex:none;color:var(--faint);transform:rotate(0deg);transition:transform var(--motion-section-close) var(--motion-section-ease),color 240ms var(--motion-section-ease)}
  .menu .menu-section-trigger:is(:hover,:focus-visible),.menu-section.is-open>.menu-section-trigger{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);color:var(--text)}
  .menu .menu-section-trigger:is(:hover,:focus-visible)>svg,.menu-section.is-open>.menu-section-trigger>svg{color:var(--muted)}
- .menu-section.is-open>.menu-section-trigger>svg{transform:rotate(180deg);transition:transform var(--motion-section-open) var(--motion-section-ease),color 180ms var(--motion-section-ease)}
- .menu-section.is-closing>.menu-section-trigger>svg{transform:rotate(0deg);transition:transform var(--motion-section-close) var(--motion-section-ease),color 180ms var(--motion-section-ease)}
- .menu-section-panel{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-4px);visibility:hidden;pointer-events:none;transition:grid-template-rows var(--motion-section-close) var(--motion-section-ease),opacity 200ms var(--motion-section-ease),transform var(--motion-section-close) var(--motion-section-ease),visibility 0s linear var(--motion-section-close)}
+ .menu-section.is-open>.menu-section-trigger>svg{transform:rotate(180deg);transition:transform var(--motion-section-open) var(--motion-section-ease),color 240ms var(--motion-section-ease)}
+ .menu-section.is-closing>.menu-section-trigger>svg{transform:rotate(0deg);transition:transform var(--motion-section-close) var(--motion-section-ease),color 240ms var(--motion-section-ease)}
+ .menu-section-panel{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-4px);visibility:hidden;pointer-events:none;transition:grid-template-rows var(--motion-section-close) var(--motion-section-ease),opacity 380ms var(--motion-section-ease),transform var(--motion-section-close) var(--motion-section-ease),visibility 0s linear var(--motion-section-close)}
  .menu-section-panel>.menu-section-inner{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:1px;padding:0 2px;transition:padding var(--motion-section-close) var(--motion-section-ease)}
- .menu-section.is-open>.menu-section-panel{grid-template-rows:1fr;opacity:1;transform:translateY(0);visibility:visible;pointer-events:auto;transition:grid-template-rows var(--motion-section-open) var(--motion-section-ease),opacity var(--motion-section-open) var(--motion-section-ease) 40ms,transform var(--motion-section-open) var(--motion-section-ease),visibility 0s}
+ .menu-section.is-open>.menu-section-panel{grid-template-rows:1fr;opacity:1;transform:translateY(0);visibility:visible;pointer-events:auto;transition:grid-template-rows var(--motion-section-open) var(--motion-section-ease),opacity 540ms var(--motion-section-ease) 90ms,transform var(--motion-section-open) var(--motion-section-ease),visibility 0s}
  .menu-section.is-open>.menu-section-panel>.menu-section-inner{padding:2px 2px 4px;transition:padding var(--motion-section-open) var(--motion-section-ease)}
  .menu-section.is-entering>.menu-section-panel{grid-template-rows:0fr;opacity:0;transform:translateY(-4px);visibility:visible;pointer-events:none;transition:none}
  .menu-section.is-entering>.menu-section-panel>.menu-section-inner{padding:0 2px;transition:none}
- .menu-section.is-closing>.menu-section-panel{grid-template-rows:0fr;opacity:0;transform:translateY(-3px);visibility:hidden;pointer-events:none;transition:grid-template-rows var(--motion-section-close) var(--motion-section-ease),opacity 200ms var(--motion-section-ease),transform var(--motion-section-close) var(--motion-section-ease),visibility 0s linear var(--motion-section-close)}
+ .menu-section.is-closing>.menu-section-panel{grid-template-rows:0fr;opacity:0;transform:translateY(-3px);visibility:hidden;pointer-events:none;transition:grid-template-rows var(--motion-section-close) var(--motion-section-ease),opacity 380ms var(--motion-section-ease),transform var(--motion-section-close) var(--motion-section-ease),visibility 0s linear var(--motion-section-close)}
  .menu-section.is-closing>.menu-section-panel>.menu-section-inner{padding:0 2px;transition:padding var(--motion-section-close) var(--motion-section-ease)}
  .menu .menu-section-inner button{min-height:30px;padding:5px 10px 5px 12px;border-radius:7px;font-size:12.5px;font-weight:450;color:var(--prose,var(--text))}
  .menu .menu-section-inner button .menu-checkbox{margin-inline:1px}
@@ -23337,7 +23337,7 @@ hideFloating();el.innerHTML='';
 const entries=items.filter((item,i)=>item!=='-'||i>0&&items[i-1]!=='-');
 if(entries.at(-1)==='-')entries.pop();
 const sections=[];let sectionSeq=0,openSectionState=null;
-const menuSectionOpenDelay=480,menuSectionSwitchDelay=160,menuSectionCloseDelay=280;
+const menuSectionOpenDelay=650,menuSectionSwitchDelay=260,menuSectionCloseDelay=380;
 const schedule=(fn,ms)=>{const id=setTimeout(()=>{sectionTimers.delete(id);fn();},ms);sectionTimers.add(id);return id;};
 const clearTimer=id=>{if(id){clearTimeout(id);sectionTimers.delete(id);}};
 const closeSection=state=>{
@@ -23354,7 +23354,7 @@ const closeSection=state=>{
  state.panel.inert=true;
  if(!workspaceMotion.matches){state.section.classList.remove('is-closing');keepMenuInViewport(el);return;}
  state.section.classList.add('is-closing');
- const duration=parseFloat(getComputedStyle(state.section).getPropertyValue('--motion-section-close'))||260;
+ const duration=parseFloat(getComputedStyle(state.section).getPropertyValue('--motion-section-close'))||480;
  state.fadeTimer=schedule(()=>{state.fadeTimer=0;state.section.classList.remove('is-closing');keepMenuInViewport(el);},duration);
 };
 const openSection=(state,{pinned=false}={})=>{
