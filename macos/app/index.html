@@ -578,7 +578,8 @@ button.cal-delete-all{color:var(--danger);flex:none}
  .menu-section.is-entering>.menu-section-panel{grid-template-rows:0fr;opacity:0;transform:translateY(4px);visibility:visible;pointer-events:none;transition:none}
  .menu-section.is-closing>.menu-section-panel{grid-template-rows:0fr;opacity:0;transform:translateY(4px);visibility:hidden;pointer-events:none;transition:grid-template-rows var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
  .menu .menu-section-inner button{min-height:30px;padding:5px 10px 5px 12px;border-radius:7px;font-size:12.5px;font-weight:450;color:var(--prose,var(--text))}
- .menu .menu-section-inner button:not(:has(>svg)):not(:has(>.menu-checkbox)){padding-left:34px}
+ .menu .menu-section-inner button .menu-checkbox{margin-inline:1px}
+ .menu .menu-section-inner button:not(:has(>svg)):not(:has(>.menu-checkbox)){padding-left:36px}
  .menu .menu-section-inner button:hover:not(:disabled),.menu .menu-section-inner button:focus-visible:not(:disabled){background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);color:var(--text)}
  .menu .menu-section-inner button.danger{color:var(--danger)}
  .menu .menu-section-inner button:disabled{opacity:.36}
@@ -1905,7 +1906,7 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 :is(.pane-top,.tabs,.file-actions,.sidebar-footer,.menu) button>svg{width:16px;height:16px}
 .creation-split #new-note-btn svg{width:18px;height:18px}
 dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],.ws-time-value),select,.ws-time-trigger){min-height:36px}
-.menu>button{padding-block:var(--space-1);min-height:var(--control-size)}
+.menu>button{padding:var(--space-1) 10px var(--space-1) 12px;min-height:var(--control-size)}
 @media(max-width:760px){.document{--document-padding:20px;padding-block:32px 48px}}
 @media(pointer:coarse){
  #tree .tree-row,.menu>button,.pane>.tabs{min-height:var(--touch-size)}
