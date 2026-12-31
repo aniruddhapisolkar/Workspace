@@ -329,7 +329,7 @@ body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[da
 .editor-block .md-link{text-decoration:underline dotted;cursor:pointer}
 .source-editor .md-code{position:relative;white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-md);padding:20px;font:.86em/1.6 var(--font-mono)}
 .source-editor .md-code>.md-marker{display:inline;color:var(--text);opacity:1}
-.source-editor .md-blockquote{border-left:2.5px solid color-mix(in srgb,var(--fg-base) 26%,transparent);padding-left:1.05em;color:var(--muted)}
+.source-editor .md-blockquote{border-left:2px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 58%),transparent);padding-left:1.05em;color:var(--muted)}
 .md-rule{display:block;border-top:1px solid var(--line);margin:1.5em 0}
 .md-list-line:not(.md-inline-active){padding-left:var(--indent)}
 .md-list-line:not(.md-inline-active):not(.md-task-line):before{content:attr(data-bullet) ' '}
@@ -1205,7 +1205,7 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .source-editor>.editor-block[data-callout=head].callout-untitled + [data-callout=body]{border-radius:var(--radius-md) var(--radius-md) 0 0;margin-top:.75em}
 .source-editor>.editor-block[data-callout=head].callout-untitled + [data-callout=body].callout-last{border-radius:var(--radius-md)}
 .note-reading [data-media-action=crop]{display:none!important}
-.workspace-callout{background:var(--callout-fill);border-radius:var(--radius-md);margin:.75em 0;padding:8px 16px;color:var(--text)}
+.workspace-callout{background:var(--callout-fill);border-radius:12px;box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);margin:.75em 0;padding:8px 16px;color:var(--prose,var(--text))}
 .workspace-callout>summary{cursor:pointer;font-weight:600;min-height:1.4em;padding:2px 0;color:var(--text)}
 .workspace-callout[data-callout-untitled]>summary::after{content:'Callout';font-size:.82em;font-weight:400;color:var(--muted)}
 .workspace-callout[data-callout-untitled][open]>summary::after{content:''}
@@ -1398,7 +1398,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .source-editor .code-fold{left:4px}.source-editor .code-copy{right:4px}
 .source-editor>.editor-block.md-code.code-folded{padding:4px 8px;min-height:32px;background:color-mix(in srgb,var(--panel) 74%,var(--side))}
 .source-editor .md-code.code-folded::before{display:none}
-.editor :not(pre)>code,.source-editor .md-inline-code{font-family:var(--font-mono);font-size:.88em;padding:1px 5px;border:0.5px solid color-mix(in srgb,var(--fg-base) 12%,transparent);border-radius:5px;background:color-mix(in srgb,var(--fg-base) 8%,transparent)}
+.editor :not(pre)>code,.source-editor .md-inline-code{font-family:var(--font-mono);font-size:.86em;padding:1.5px 5.5px;border:0;border-radius:5px;background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 26%),transparent);color:var(--text)}
 .source-editor>.editor-block[data-callout]{padding-inline:32px 16px}
 .source-editor>.editor-block[data-callout=head]>.section-toggle{top:6px;left:4px;width:24px;height:24px}
 .media .resize-handle{right:-4px;top:calc(50% - 16px);bottom:auto;width:6px;height:32px;background:var(--muted);border:0;border-radius:var(--radius-sm);cursor:ew-resize}
@@ -2009,7 +2009,7 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .canvas-group[data-membership]::after{content:attr(data-membership);position:absolute;top:100%;left:0;padding:4px 8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius-sm);white-space:nowrap;pointer-events:none}
 .source-editor .editor-block.md-code.md-active :is(.code-fold,.code-copy){opacity:1}
 /* Code block controls occupy a single compact toolbar at the upper right. */
-.source-editor .md-code{background:var(--code-surface);border:0;border-radius:12px;box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 10%,transparent);padding:44px 28px 28px}
+.source-editor .md-code{background:var(--code-surface);border:0;border-radius:12px;box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 18%),transparent);padding:44px 28px 28px}
 .source-editor .md-code:not(.md-active)>.code-fold-content>.md-marker{display:none}
 .source-editor .md-code.md-active>.code-fold-content>.md-marker{display:inline;color:var(--muted);opacity:.85}
 .workspace-diagram{background:var(--code-surface);border-radius:var(--radius-lg)}
@@ -2044,7 +2044,7 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .diagram-token-string{color:#a6d6a1}
 .diagram-token-comment{color:#a2a7af}
 .diagram-token-directive{color:#cfabf3}
-.source-editor .code-toolbar{position:absolute;right:8px;top:8px;display:flex;align-items:center;max-width:calc(100% - 16px);height:28px;border:0.5px solid color-mix(in srgb,var(--fg-base) 14%,transparent);border-radius:8px;background:color-mix(in srgb,var(--bg-base) 55%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:hidden;opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease)}
+.source-editor .code-toolbar{position:absolute;right:8px;top:8px;display:flex;align-items:center;max-width:calc(100% - 16px);height:28px;border:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent);border-radius:8px;background:color-mix(in srgb,var(--bg-base) 58%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease)}
 .source-editor .md-code:is(:hover,.md-active,:focus-within)>.code-toolbar{opacity:1;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.source-editor .code-toolbar{transition:none}}
 .source-editor .code-toolbar :is(.code-fold,.code-copy,.code-wrap){position:static;display:flex;align-items:center;justify-content:center;flex:none;height:100%;margin:0;padding:0 7px;border:0;border-radius:0;background:transparent;color:#999;font:inherit}
@@ -2118,9 +2118,9 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  --surface-solid:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
  --surface-raised:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
  --surface-glass:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
- --code-surface:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 11%),transparent);
+ --code-surface:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 10%),transparent);
  --media-stage:transparent;
- --callout-fill:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 11%),transparent);
+ --callout-fill:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 9%),transparent);
  --file-row-selection:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
  --file-row-multiselection:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);
  --file-row-selected-text:color-mix(in srgb,var(--fg-base) 95%,transparent);
