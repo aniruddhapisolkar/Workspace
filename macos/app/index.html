@@ -2525,6 +2525,40 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .sidebar-footer .workspace-button:hover{background:var(--hover)!important;color:var(--text)!important}
  .sidebar-footer button.icon{width:28px;height:28px;border-radius:7px;color:var(--muted)}
  .sidebar-footer button.icon:hover{background:var(--hover)!important;color:var(--text)!important}
+
+ /* ── Tabs, Toolbar Breadcrumb & Split Panes ── */
+ .pane>.tabs{border-bottom:0.5px solid var(--soft-line)!important;padding:0 12px;gap:6px;background:color-mix(in srgb,var(--fg-base) 1.5%,transparent)}
+ .tabs>.tab-list{height:30px;gap:3px;padding:0;align-items:center}
+ .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){
+  height:27px;max-width:204px;min-width:68px;padding:0 6px 0 11px;gap:5px;
+  border:0;border-radius:7px;font-size:12.5px;font-weight:450;letter-spacing:-.01em;
+  color:var(--muted);background:transparent;box-shadow:none;
+ }
+ .tab-list .tab:hover:not(.active){background:color-mix(in srgb,var(--fg-base) 6.5%,transparent);color:var(--text)}
+ .tab-list .tab.active,.tab-list .tab.active:not(.pinned),.tab-list .tab.active.pinned{
+  background:color-mix(in srgb,var(--fg-base) 12%,transparent)!important;
+  color:#ffffff!important;font-weight:500;
+  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .12),0 1px 3px rgb(0 0 0 / .22)!important;
+ }
+ .tab-list .tab-close{width:20px;height:20px;padding:3px;border-radius:5px;margin-right:0}
+ .tab-list .tab-close:hover{background:color-mix(in srgb,var(--fg-base) 12%,transparent)!important;color:#fff}
+ .tabs>.icon{width:26px;height:26px;border-radius:7px;color:var(--muted)}
+ .tabs>.icon:hover{background:var(--hover);color:var(--text)}
+ .pane-top{height:38px;min-height:38px;padding:0 12px;gap:3px}
+ .pane-top button.icon{width:26px;height:26px;border-radius:7px;color:var(--muted)}
+ .pane-top button.icon:hover:not(:disabled){background:var(--hover);color:var(--text)}
+ .workspace-breadcrumb{font-size:12.5px;gap:2px;color:var(--faint)}
+ .workspace-breadcrumb button{padding:3px 6px;border-radius:6px;color:var(--muted);font-weight:450}
+ .workspace-breadcrumb button:hover{background:var(--hover);color:var(--text)}
+ .workspace-breadcrumb button:last-child{color:var(--text);font-weight:500}
+ .workspace-breadcrumb .crumb-separator{opacity:.38}
+ .pane-top .save-label{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;padding-inline:4px}
+ .pane-menu-controls>.pane-view-trigger{height:26px;padding:2px 7px;border-radius:7px;color:var(--muted)}
+ .pane-menu-controls>.pane-view-trigger:hover{background:var(--hover);color:var(--text)}
+ .pane-divider{width:5px;background:transparent!important}
+ .pane-divider:hover{background:color-mix(in srgb,var(--fg-base) 12%,transparent)!important}
+ #panes.split .pane::after{transition:opacity 180ms var(--motion-ease)}
+ #panes.split .pane:not(.focused)::after{opacity:.18}
 }
 
 </style></head><body>
