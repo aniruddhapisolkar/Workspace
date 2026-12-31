@@ -499,20 +499,18 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .today-agenda{position:fixed;z-index:40;display:flex;flex-direction:column;min-height:0;padding:16px 16px 12px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:0 10px 32px color-mix(in srgb,var(--shadow-ink) 33%,transparent);font-size:12px;line-height:1.6;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
 .today-agenda.is-visible{pointer-events:auto;opacity:1;visibility:visible;transform:translateY(0);transition:opacity var(--motion-reveal) var(--motion-ease),transform var(--motion-reveal) var(--motion-ease),visibility 0s}
 .today-agenda::after{content:'';position:absolute;top:100%;left:0;right:0;height:9px}
-.today-agenda-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px}.today-agenda-heading strong{font-weight:500;color:var(--text)}.today-agenda-heading time{font-size:12px;color:var(--muted)}
+.today-agenda-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px}.today-agenda-heading strong{font-family:var(--font-display);font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--text)}.today-agenda-heading time{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--muted)}
 .today-agenda-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px}
 .today-agenda-today{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:12px}
-.today-progress{--today-dither:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%228%22%20height%3D%228%22%20viewBox%3D%220%200%208%208%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%220%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%220%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%222%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%224%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%222%22%20height%3D%222%22%2F%3E%3C%2Fsvg%3E");position:sticky;top:2px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:68px;max-height:120px;margin-bottom:8px}
-.today-progress-track{position:relative;flex:1;width:16px;min-height:42px;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--muted) 6%,transparent)}
-.today-progress-fill{position:absolute;inset:auto 0 0;height:var(--today-progress,0%);overflow:hidden;transition:height var(--motion-view) var(--motion-ease)}
-.today-progress-fill::before{content:'';position:absolute;inset:0;background:var(--accent);-webkit-mask-image:var(--today-dither);mask-image:var(--today-dither);-webkit-mask-size:8px 8px;mask-size:8px 8px}
-.today-progress-fill::after{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--accent)}
+.today-progress{position:sticky;top:2px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:68px;max-height:120px;margin-bottom:6px}
+.today-progress-track{position:relative;flex:1;width:8px;min-height:44px;overflow:hidden;border:0;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--fg-base) 12%,transparent);box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 8%,transparent)}
+.today-progress-fill{position:absolute;inset:auto 0 0;height:var(--today-progress,0%);border-radius:var(--radius-pill);background:linear-gradient(to top,color-mix(in srgb,var(--fg-base) 68%,transparent),color-mix(in srgb,var(--fg-base) 92%,transparent));transition:height 260ms var(--motion-ease)}
 .today-progress-value{font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--muted)}
 .today-agenda-list{margin:0;padding:0;list-style:none}
 .today-agenda-task{margin:0 0 4px;overflow-wrap:anywhere}.today-agenda-task label{display:flex;align-items:flex-start;gap:8px;padding-left:8px;cursor:pointer}.today-agenda-task input{width:15px;height:15px;flex-shrink:0;margin:2px 0 0;cursor:pointer}
 .today-agenda-task.done label span{color:var(--muted);text-decoration:line-through}.today-agenda-empty{margin:1px 0 12px;color:var(--muted)}
 .today-overdue{padding:8px 0}.today-overdue summary{cursor:pointer;color:var(--text)}.today-overdue-date{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}
-.today-agenda-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding-top:8px;border-top:1px solid var(--line);flex-shrink:0;color:var(--faint);font-size:12px}
+.today-agenda-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding-top:10px;border-top:0.5px solid var(--line);flex-shrink:0;color:var(--faint);font-size:12px}
 .today-agenda-footer button{padding:2px 4px;color:var(--text);font-size:12px}
 button.cal-delete-all{color:var(--danger);flex:none}
 .today-agenda-footer .cal-delete-all{margin-inline-start:auto;padding:0}
@@ -1465,7 +1463,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .cal-day .cal-task-time:hover{background:var(--hover)}
 .cal-day .cal-task-step{background-image:none}
 .cal-day .cal-task-text{border-bottom:0}
-.today-agenda .today-progress-track{border:0;width:16px}
+.today-agenda .today-progress-track{border:0;width:8px}
 .cal-jump-head{justify-content:center}
 @media(prefers-reduced-motion:no-preference){
  .cal-date-jump-menu .cal-mini-grid.month-changing{animation:jump-month-in 160ms ease-out}
@@ -2151,7 +2149,7 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  #search-input:focus,#search-input:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent);border-color:transparent;outline:none;box-shadow:none}
  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not(.inline-name):not(.cal-task-text):not(.canvas-filename):not(.vault-search),select,textarea{background:var(--ws-control-well);border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
  .today-agenda .today-task-add input,.cal-inbox-add input,.vault-input-row :is(input,textarea),.cal-task-text,input.canvas-filename,.settings-font-stepper input,.vault-search{background:transparent!important;border:0!important;box-shadow:none!important}
- .today-agenda .today-progress-track{background:var(--ws-control-well);border:0}
+ .today-agenda .today-progress-track{background:color-mix(in srgb,var(--fg-base) 12%,transparent);border:0}
  .vault-field .vault-input-row{background:var(--ws-control-well);border:0.5px solid var(--line)}
  .vault-field .vault-input-row:is(:hover,:focus-within){border-color:var(--line)}
  .vault-browser{border-right:0.5px solid var(--line)}
