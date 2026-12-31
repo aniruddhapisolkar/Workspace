@@ -2139,16 +2139,16 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  body{background:var(--bg)!important}
  html.is-desktop body{background:var(--bg)!important}
  #app,#panes,.pane,.document-scroll,.tree-scroll,.vault-pane,.vault-side,.vault-detail,.cal-body,.file-stage{background:transparent}
- #sidebar{background:var(--side);border-right:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);box-shadow:none}
- #sidebar.sidebar-transitioning{background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none;border-right:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent)!important}
+ #sidebar{background:var(--side);border-right:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);box-shadow:none}
+ #sidebar.sidebar-transitioning{background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none;border-right:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent)!important}
  @media(max-width:560px){#sidebar,#sidebar.sidebar-transitioning{background:var(--surface-glass);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%)}}
  #sidebar-resizer:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 28%),transparent)}
  .sidebar-footer{border-top:0;background:transparent}
  .sidebar-toggle-fixed{background:transparent;border:0;box-shadow:none;opacity:.68;border-radius:var(--radius-md)}
  .sidebar-toggle-fixed:hover,.sidebar-toggle-fixed:focus-visible{background:var(--hover);opacity:1;color:var(--text)}
- #search-input{height:32px;padding:5px 10px;background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 13%),transparent);border:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);border-radius:var(--radius-md);transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
- #search-input:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 19%),transparent)}
- #search-input:focus,#search-input:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 32%),transparent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--fg-base) 9%,transparent)}
+ #search-input{height:32px;padding:5px 10px;background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);border:0.5px solid transparent;border-radius:8px;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+ #search-input:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent)}
+ #search-input:focus,#search-input:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 23%),transparent);border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 32%),transparent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--fg-base) 8%,transparent)}
  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not(.inline-name):not(.cal-task-text):not(.canvas-filename):not(.vault-search),select,textarea{background:var(--ws-control-well);border:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent);border-radius:8px;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
  .today-agenda .today-task-add input,.cal-inbox-add input,.vault-input-row :is(input,textarea),.cal-task-text,input.canvas-filename,.settings-font-stepper input,.vault-search{background:transparent!important;border:0!important;box-shadow:none!important}
  .today-agenda .today-progress-track{background:color-mix(in srgb,var(--fg-base) 12%,transparent);border:0}
@@ -2174,14 +2174,14 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  .tabs>.icon,.pane-top button.icon{border-radius:var(--radius-md)}
  .pane-top{background:transparent;border-bottom:0}
  .statusbar{background:transparent;border-top:0}
- .tree-row{border-radius:var(--radius-md)}
+ .tree-row{border-radius:8px}
  .tree-row[aria-selected=true]{box-shadow:none}
- #tree .tree-row:hover{background:var(--hover)}
+ #tree .tree-row:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 13%),transparent)}
  #tree .tree-row.selected,#tree .tree-row.drag-over{background:var(--select)}
  #tree .tree-row .row-menu:hover{background:var(--hover)}
  #tree .file-icon-button:hover{background:var(--select)}
- #tree .ws-nav-pill{background:var(--ws-nav-raised);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .08)}
- body #tree .ws-nav-pill{background:var(--file-row-selection);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .08)}
+ #tree .ws-nav-pill{background:var(--ws-nav-raised);box-shadow:none}
+ body #tree .ws-nav-pill{background:var(--file-row-selection);box-shadow:none}
  #tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--select)!important}
  body #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--file-row-multiselection)!important}
  .sidebar-footer .workspace-button,.sidebar-footer button.icon{background:transparent;border:0;border-radius:8px;box-shadow:none;color:var(--muted);font-size:13px;font-weight:500;letter-spacing:-.005em}
