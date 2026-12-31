@@ -212,8 +212,8 @@ body.adaptive-interface .pane.focused:has(.source-editor:focus) :is(.pane-top,.s
 body.adaptive-interface .pane.focused:has(.source-editor:focus) :is(.pane-top,.statusbar,.tabs):not(:hover):not(:focus-within){opacity:.38}
 body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[data-md-block]{transition:opacity .25s ease}
 body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[data-md-block]:not(.md-active):not(:hover){opacity:.48}
-.editor table,.canvas-markdown-content table{border-collapse:collapse;border:1px solid var(--line);width:auto;min-width:0;font-size:inherit}
-.editor table :is(th,td),.canvas-markdown-content table :is(th,td){border:1px solid var(--line);background:transparent;padding:6px 10px;min-width:0;vertical-align:top}
+.editor table,.canvas-markdown-content table{border-collapse:collapse;border:0.5px solid var(--line);width:auto;min-width:0;font-size:inherit}
+.editor table :is(th,td),.canvas-markdown-content table :is(th,td){border:0.5px solid var(--line);background:transparent;padding:7px 11px;min-width:0;vertical-align:top}
 .editor table thead,.canvas-markdown-content table thead{border-bottom:1px solid var(--line)}
 .editor table th,.canvas-markdown-content table th{font-weight:600}
 .marginalia-host{position:relative;--margin-rail-width:clamp(132px,24%,208px);--margin-rail-gap:22px}
@@ -329,7 +329,7 @@ body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[da
 .editor-block .md-link{text-decoration:underline dotted;cursor:pointer}
 .source-editor .md-code{position:relative;white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-md);padding:20px;font:.86em/1.6 var(--font-mono)}
 .source-editor .md-code>.md-marker{display:inline;color:var(--text);opacity:1}
-.source-editor .md-blockquote{border-left:3px solid var(--faint);padding-left:1em;color:var(--muted)}
+.source-editor .md-blockquote{border-left:2.5px solid color-mix(in srgb,var(--fg-base) 26%,transparent);padding-left:1.05em;color:var(--muted)}
 .md-rule{display:block;border-top:1px solid var(--line);margin:1.5em 0}
 .md-list-line:not(.md-inline-active){padding-left:var(--indent)}
 .md-list-line:not(.md-inline-active):not(.md-task-line):before{content:attr(data-bullet) ' '}
@@ -1398,7 +1398,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .source-editor .code-fold{left:4px}.source-editor .code-copy{right:4px}
 .source-editor>.editor-block.md-code.code-folded{padding:4px 8px;min-height:32px;background:color-mix(in srgb,var(--panel) 74%,var(--side))}
 .source-editor .md-code.code-folded::before{display:none}
-.editor :not(pre)>code,.source-editor .md-inline-code{border:1px solid var(--line);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--panel) 70%,var(--hover))}
+.editor :not(pre)>code,.source-editor .md-inline-code{font-family:var(--font-mono);font-size:.88em;padding:1px 5px;border:0.5px solid color-mix(in srgb,var(--fg-base) 12%,transparent);border-radius:5px;background:color-mix(in srgb,var(--fg-base) 8%,transparent)}
 .source-editor>.editor-block[data-callout]{padding-inline:32px 16px}
 .source-editor>.editor-block[data-callout=head]>.section-toggle{top:6px;left:4px;width:24px;height:24px}
 .media .resize-handle{right:-4px;top:calc(50% - 16px);bottom:auto;width:6px;height:32px;background:var(--muted);border:0;border-radius:var(--radius-sm);cursor:ew-resize}
@@ -2008,7 +2008,7 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .canvas-group[data-membership]::after{content:attr(data-membership);position:absolute;top:100%;left:0;padding:4px 8px;background:var(--panel);color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius-sm);white-space:nowrap;pointer-events:none}
 .source-editor .editor-block.md-code.md-active :is(.code-fold,.code-copy){opacity:1}
 /* Code block controls occupy a single compact toolbar at the upper right. */
-.source-editor .md-code{background:var(--code-surface);border:0;border-radius:var(--radius-lg);padding:44px 32px 32px}
+.source-editor .md-code{background:var(--code-surface);border:0;border-radius:12px;box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 10%,transparent);padding:44px 28px 28px}
 .source-editor .md-code:not(.md-active)>.code-fold-content>.md-marker{display:none}
 .source-editor .md-code.md-active>.code-fold-content>.md-marker{display:inline;color:var(--muted);opacity:.85}
 .workspace-diagram{background:var(--code-surface);border-radius:var(--radius-lg)}
@@ -2043,11 +2043,11 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .diagram-token-string{color:#a6d6a1}
 .diagram-token-comment{color:#a2a7af}
 .diagram-token-directive{color:#cfabf3}
-.source-editor .code-toolbar{position:absolute;right:6px;top:6px;display:flex;align-items:center;max-width:calc(100% - 12px);height:28px;border:1px solid #383838;border-radius:var(--radius-md);background:var(--code-surface);overflow:hidden;opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease)}
+.source-editor .code-toolbar{position:absolute;right:8px;top:8px;display:flex;align-items:center;max-width:calc(100% - 16px);height:28px;border:0.5px solid color-mix(in srgb,var(--fg-base) 14%,transparent);border-radius:8px;background:color-mix(in srgb,var(--bg-base) 55%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:hidden;opacity:0;pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease)}
 .source-editor .md-code:is(:hover,.md-active,:focus-within)>.code-toolbar{opacity:1;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.source-editor .code-toolbar{transition:none}}
 .source-editor .code-toolbar :is(.code-fold,.code-copy,.code-wrap){position:static;display:flex;align-items:center;justify-content:center;flex:none;height:100%;margin:0;padding:0 7px;border:0;border-radius:0;background:transparent;color:#999;font:inherit}
-.source-editor .code-toolbar .code-fold{min-width:0;max-width:160px;gap:5px;border-right:1px solid #383838}
+.source-editor .code-toolbar .code-fold{min-width:0;max-width:160px;gap:5px;border-right:0.5px solid color-mix(in srgb,var(--fg-base) 12%,transparent)}
 .source-editor .code-toolbar .code-fold span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .source-editor .code-toolbar :is(.code-copy,.code-wrap){width:26px;padding:5px}
 .source-editor .code-toolbar svg{width:14px;height:14px;flex:none}
