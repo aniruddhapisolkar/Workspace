@@ -2387,6 +2387,77 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  #sidebar #sidebar-resizer::after{background:var(--border-elevated)}
 }
 
+/* ══ Apple × Notion × Writer Design System Overhaul ══ */
+:root{
+ --bg-base:#121214;
+ --fg-base:#f5f5f7;
+ --radius-sm:6px;
+ --radius-md:8px;
+ --radius-lg:12px;
+ --edge-light:inset 0 0.5px 0 rgb(255 255 255 / .09);
+ --shadow-soft:0 0.5px 1px rgb(0 0 0 / .32),0 10px 30px rgb(0 0 0 / .36),0 24px 60px rgb(0 0 0 / .28);
+ --shadow-small:0 0.5px 1px rgb(0 0 0 / .26),0 6px 18px rgb(0 0 0 / .28);
+}
+@media screen{
+ :root,body{
+  --side:color-mix(in srgb,#141416 calc(40% + var(--bg-opacity) * 44%),transparent);
+  --panes-surface:color-mix(in srgb,#18181b calc(58% + var(--bg-opacity) * 38%),transparent);
+  --panel:color-mix(in srgb,var(--fg-base) calc(3.5% + var(--contrast) * 6%),transparent);
+  --hover:color-mix(in srgb,var(--fg-base) calc(4% + var(--contrast) * 8%),transparent);
+  --select:color-mix(in srgb,var(--fg-base) calc(7% + var(--contrast) * 12%),transparent);
+  --line:color-mix(in srgb,var(--fg-base) calc(5% + var(--contrast) * 14%),transparent);
+  --soft-line:color-mix(in srgb,var(--fg-base) calc(4% + var(--contrast) * 9%),transparent);
+  --border-elevated:color-mix(in srgb,var(--fg-base) calc(8% + var(--contrast) * 18%),transparent);
+  --text:color-mix(in srgb,var(--fg-base) 96%,transparent);
+  --prose:color-mix(in srgb,var(--fg-base) 85%,transparent);
+  --muted:color-mix(in srgb,var(--fg-base) 60%,transparent);
+  --faint:color-mix(in srgb,var(--fg-base) 42%,transparent);
+  --accent:#f5f5f7;
+  --surface-glass:color-mix(in srgb,#1c1c1f calc(66% + var(--bg-opacity) * 30%),transparent);
+  --surface-raised:var(--surface-glass);
+  --surface-solid:color-mix(in srgb,#1a1a1e calc(78% + var(--bg-opacity) * 20%),transparent);
+  --surface-card:color-mix(in srgb,#1d1d21 calc(74% + var(--bg-opacity) * 24%),transparent);
+  --code-surface:color-mix(in srgb,#0a0a0c calc(52% + var(--bg-opacity) * 26%),transparent);
+  --callout-fill:color-mix(in srgb,var(--fg-base) 4.2%,transparent);
+  --ws-control-well:color-mix(in srgb,var(--fg-base) 5.5%,transparent);
+  --ws-control-raised:color-mix(in srgb,var(--fg-base) 11.5%,transparent);
+  --ws-nav-raised:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
+  --control-wash:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
+  --control-strong:color-mix(in srgb,var(--fg-base) 16%,transparent);
+  --file-row-selection:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
+  --file-row-multiselection:color-mix(in srgb,var(--fg-base) 7%,transparent);
+  --file-row-selected-text:#ffffff;
+  --scrim:rgb(0 0 0 / .48);
+ }
+ #app{background:transparent}
+ html.is-desktop body{background:transparent!important}
+ #sidebar{background:var(--side)!important;border-right:0.5px solid var(--line)!important}
+ #panes{background:var(--panes-surface);box-shadow:inset 0.5px 0 0 rgb(255 255 255 / .05)}
+ #panes>.pane{background:transparent;border-right:0.5px solid var(--line)}
+ #panes.split .pane:not(.focused)::after{background:#000;opacity:.14}
+ body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary,button.primary{
+  background:#f5f5f7!important;color:#111113!important;border:0!important;border-radius:8px;font-weight:600;letter-spacing:-.008em;
+  box-shadow:0 1px 2px rgb(0 0 0 / .32),inset 0 0.5px 0 rgb(255 255 255 / .9)!important;
+ }
+ body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary:hover,button.primary:hover{background:#ffffff!important}
+ body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary:disabled,button.primary:disabled{opacity:.35!important}
+ body :is(dialog,.ws-time-actions) button.secondary,.cal-modes .cal-scale,.cal-inbox-button,.cal-place-date{
+  background:color-mix(in srgb,var(--fg-base) 7%,transparent);border:0.5px solid color-mix(in srgb,var(--fg-base) 12%,transparent);
+  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .06);color:var(--text);border-radius:8px;font-weight:500;
+ }
+ body :is(dialog,.ws-time-actions) button.secondary:hover,.cal-modes .cal-scale:hover,.cal-inbox-button:hover,.cal-place-date:hover{
+  background:color-mix(in srgb,var(--fg-base) 11.5%,transparent);border-color:color-mix(in srgb,var(--fg-base) 18%,transparent);
+ }
+ kbd.ws-key-chip,.menu button kbd.ws-key-chip{
+  min-width:20px;height:20px;padding:0 5.5px;border-radius:5px;
+  background:color-mix(in srgb,var(--fg-base) 8%,transparent);
+  border:0.5px solid color-mix(in srgb,var(--fg-base) 15%,transparent);
+  box-shadow:0 1px 0 rgb(0 0 0 / .38),inset 0 0.5px 0 rgb(255 255 255 / .08);
+  color:color-mix(in srgb,var(--fg-base) 82%,transparent);font:500 10.5px/1 var(--font);
+ }
+ ::selection{background:color-mix(in srgb,var(--fg-base) 22%,transparent);color:#fff}
+}
+
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
