@@ -2559,6 +2559,75 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .pane-divider:hover{background:color-mix(in srgb,var(--fg-base) 12%,transparent)!important}
  #panes.split .pane::after{transition:opacity 180ms var(--motion-ease)}
  #panes.split .pane:not(.focused)::after{opacity:.18}
+
+ /* ── Notes Typography, Code, Blockquotes, Tables & Scroll Ruler ── */
+ .document{padding:44px var(--document-padding) 88px}
+ .document .note-title{
+  font-family:var(--font-display);font-size:34px;font-weight:700;
+  line-height:1.18;letter-spacing:-.03em;color:#ffffff;margin:0 0 18px;
+ }
+ :is(.document .editor,.scratchpad .editor) :is(h1,h2,h3,h4,h5,h6){
+  font-family:var(--font-display);color:color-mix(in srgb,var(--fg-base) 96%,transparent);
+  letter-spacing:-.018em;font-weight:600;
+ }
+ :is(.document .editor,.scratchpad .editor) h1{font-size:calc(var(--note-size) * 1.55);margin:1.15em 0 .4em}
+ :is(.document .editor,.scratchpad .editor) h2{font-size:calc(var(--note-size) * 1.3);margin:1.05em 0 .35em}
+ :is(.document .editor,.scratchpad .editor) h3{font-size:calc(var(--note-size) * 1.12);margin:.9em 0 .28em}
+ .source-editor>.editor-block.md-heading{margin-bottom:.28em}
+ .source-editor>.editor-block.md-blank{min-height:.55em}
+ .source-editor .md-code{
+  background:var(--code-surface);border:0.5px solid color-mix(in srgb,var(--fg-base) 9%,transparent);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .03);
+  border-radius:10px;padding:38px 22px 20px;margin:.6em 0 .9em;
+ }
+ .source-editor .code-toolbar{
+  opacity:.46;pointer-events:auto;top:7px;right:8px;height:24px;border-radius:6px;
+  background:color-mix(in srgb,#1c1c1f 72%,transparent);
+  border:0.5px solid color-mix(in srgb,var(--fg-base) 12%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ }
+ .source-editor .md-code:is(:hover,.md-active,:focus-within)>.code-toolbar{opacity:1}
+ .source-editor .code-toolbar :is(.code-fold,.code-copy,.code-wrap){color:var(--muted);font-size:11px;font-weight:500}
+ .code-token-comment{color:color-mix(in srgb,var(--fg-base) 40%,transparent);font-style:italic}
+ .code-token-keyword{color:#c9b8f5}.code-token-string{color:#b5d9a8}.code-token-number{color:#f0c48a}.code-token-tag{color:#9cc7f5}
+ .editor :not(pre)>code,.source-editor .md-inline-code{
+  background:color-mix(in srgb,var(--fg-base) 10%,transparent);
+  color:#f0f0f3;border:0;border-radius:5px;padding:1.5px 5.5px;font-size:.86em;
+ }
+ .source-editor .md-blockquote{
+  border-left:2.5px solid color-mix(in srgb,var(--fg-base) 34%,transparent);
+  background:color-mix(in srgb,var(--fg-base) 2.8%,transparent);
+  border-radius:0 6px 6px 0;padding:5px 14px;color:var(--prose,var(--muted));
+ }
+ .editor table,.canvas-markdown-content table{
+  border-collapse:separate;border-spacing:0;
+  border:0.5px solid color-mix(in srgb,var(--fg-base) 12%,transparent);
+  border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--fg-base) 1.5%,transparent);
+ }
+ .editor table :is(th,td),.canvas-markdown-content table :is(th,td){
+  border:0;border-right:0.5px solid color-mix(in srgb,var(--fg-base) 8%,transparent);
+  border-bottom:0.5px solid color-mix(in srgb,var(--fg-base) 8%,transparent);
+  padding:8px 13px;
+ }
+ .editor table tr>:last-child,.canvas-markdown-content table tr>:last-child{border-right:0}
+ .editor table tbody tr:last-child>*,.canvas-markdown-content table tbody tr:last-child>*{border-bottom:0}
+ .editor table th,.canvas-markdown-content table th{
+  background:color-mix(in srgb,var(--fg-base) 5.5%,transparent);
+  color:var(--text);font-weight:600;font-size:.92em;letter-spacing:-.006em;
+ }
+ .editor table tbody tr:hover>td,.canvas-markdown-content table tbody tr:hover>td{
+  background:color-mix(in srgb,var(--fg-base) 2.5%,transparent);
+ }
+ .workspace-callout{
+  background:var(--callout-fill);border-radius:10px;
+  box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 9%,transparent);
+ }
+ .note-reading .document{padding-top:52px}
+ .scroll-ruler{opacity:.1;right:6px;width:15px}
+ .scroll-ruler:is(:hover,:focus-visible,.dragging),.pane:has(>.document-scroll.is-scrolling)>.scroll-ruler,.tree-scroll:has(#tree.is-scrolling)>.scroll-ruler{opacity:.72}
+ .scroll-ruler-track{background-image:linear-gradient(color-mix(in srgb,var(--fg-base) 28%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--fg-base) 16%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--fg-base) 9%,transparent) 1px,transparent 1px)}
+ .scroll-ruler-marker{width:10px;height:2.5px;border-radius:999px;background:var(--text)}
+ .statusbar{height:28px;min-height:28px;padding:0 18px;gap:14px;font-size:11.5px;color:var(--faint)}
 }
 
 </style></head><body>
