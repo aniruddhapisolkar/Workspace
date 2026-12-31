@@ -2776,6 +2776,50 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
   border-radius:6px!important;padding:3px 8px!important;color:var(--muted)!important;font-size:11.5px;
  }
  .cal-day>.cal-done-toggle,.cal-overdue{border-top:0.5px solid var(--soft-line);padding-top:12px;margin-top:18px}
+
+ /* ── Passwords Vault (Apple Passwords × Notion) ── */
+ .vault-heading{border-bottom:0.5px solid var(--soft-line)!important;min-height:48px;padding:6px 18px}
+ .vault-browser{border-right:0.5px solid var(--soft-line)!important;background:color-mix(in srgb,var(--fg-base) 1.6%,transparent)!important}
+ .vault-search-wrap{padding:12px 10px 8px}
+ .vault-search{
+  height:30px;padding:4px 10px 4px 30px!important;border-radius:7px!important;font-size:12.5px;
+  background-color:color-mix(in srgb,var(--fg-base) 6.5%,transparent)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f7' stroke-opacity='.44' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:10px center!important;background-size:13px 13px!important;
+  border:0.5px solid color-mix(in srgb,var(--fg-base) 8%,transparent)!important;
+ }
+ .vault-search:focus,.vault-search:focus-visible{
+  background-color:color-mix(in srgb,var(--fg-base) 10%,transparent)!important;
+  border-color:color-mix(in srgb,var(--fg-base) 22%,transparent)!important;
+  box-shadow:0 0 0 2.5px color-mix(in srgb,var(--fg-base) 8%,transparent)!important;
+ }
+ .vault-tree .tree-row{border-radius:7px}
+ .vault-tree .tree-row.current{
+  background:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
+  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .09);color:#fff;
+ }
+ .vault-detail{padding:28px 36px 44px}
+ .vault-detail-top{margin-bottom:20px;padding-bottom:12px;border-bottom:0.5px solid var(--soft-line)}
+ .vault-field{grid-template-columns:84px minmax(0,1fr);gap:14px;margin-bottom:14px}
+ .vault-field label{font-size:12.5px;color:var(--muted);margin-top:9px}
+ .vault-field .vault-input-row{
+  background:color-mix(in srgb,var(--fg-base) 4.8%,transparent)!important;
+  border:0.5px solid color-mix(in srgb,var(--fg-base) 10%,transparent)!important;
+  border-radius:9px!important;padding:0 4px 0 12px;
+  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .04)!important;
+ }
+ .vault-field .vault-input-row:hover{border-color:color-mix(in srgb,var(--fg-base) 17%,transparent)!important}
+ .vault-field .vault-input-row:focus-within{
+  background:color-mix(in srgb,var(--fg-base) 7%,transparent)!important;
+  border-color:color-mix(in srgb,var(--fg-base) 28%,transparent)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--fg-base) 8%,transparent)!important;
+ }
+ .vault-input-row input,.vault-input-row textarea{font-size:13px;padding:8px 0}
+ .vault-input-row textarea{resize:none}
+ .vault-input-row .icon{width:28px;height:28px;margin-top:4px;border-radius:6px;color:var(--muted)}
+ .vault-input-row .icon:hover{background:var(--hover);color:var(--text)}
+ .vault-storage-note{margin:18px 0 0 98px;font-size:11.5px;color:var(--faint)}
+ .vault-trash-bar{border-top:0.5px solid var(--soft-line)!important}
 }
 
 </style></head><body>
