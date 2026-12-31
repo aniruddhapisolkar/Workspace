@@ -49,7 +49,7 @@
 .source-editor>.editor-block.md-code,.source-editor>.editor-block.md-blockquote,.source-editor>.editor-block.md-table{margin-left:var(--block-indent,0px)}
 .source-editor .md-code .md-indent-prefix,.source-editor .md-blockquote .md-indent-prefix{display:none!important}
 .md-list-line .math-widget.block{display:inline-block;margin:0;vertical-align:middle}
-#sidebar-clock{padding:8px 20px 8px;font-size:12px;line-height:1.3;color:var(--muted);opacity:.82;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none;flex-shrink:0}
+#sidebar-clock{padding:8px 20px 8px;font-size:12px;font-weight:500;line-height:1.3;color:var(--muted);opacity:.82;font-variant-numeric:tabular-nums;letter-spacing:-.003em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none;flex-shrink:0}
 .pane-home{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:manipulation}
 .home-wallpaper{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .pane-home.wallpaper-positioning{cursor:grab;touch-action:none;user-select:none}
@@ -895,7 +895,7 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-overdue .today-agenda-list{margin:4px 0 8px;padding:0}.cal-overdue .today-agenda-task{font-size:12px}
 .cal-settings-dialog{width:min(416px,calc(80vw - 25.6px));padding:20px 20px 18px}
 .cal-edit-dialog{width:min(540px,calc(100vw - 26px));max-height:calc(100dvh - 26px)}
-.cal-settings-dialog h2{font-size:15px;font-weight:600;margin:0}
+.cal-settings-dialog h2{font-family:var(--font-display);font-size:15px;font-weight:600;letter-spacing:-.012em;margin:0}
 .file-toolbar .file-page-count{padding:2px 4px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:inherit;cursor:pointer;min-height:0}
 .file-toolbar .file-page-count:hover:not(:disabled){background:var(--hover);color:var(--text)}
 .pdf-numbering-menu{position:fixed;z-index:50;width:min(310px,calc(100vw - 12px));padding:12px;background:var(--surface-solid);border:1px solid var(--border-elevated);border-radius:var(--radius-md);box-shadow:var(--shadow-soft);font-size:12px;color:var(--text)}
@@ -924,7 +924,7 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-setting-section{border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent);padding:14px 0 0;margin-top:14px}
 .cal-settings-dialog form>.cal-setting-section:first-child{border-top:0;padding-top:0;margin-top:0}
 .cal-setting-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
-.cal-setting-section h3{font-size:12px;font-weight:500;color:var(--faint);margin:0}
+.cal-setting-section h3{font-size:11.5px;font-weight:600;letter-spacing:-.002em;color:var(--faint);margin:0}
 .cal-setting-section .cal-schedule-summary{margin:0;color:var(--muted);font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-settings-dialog .cal-setting-rows{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .cal-settings-dialog .dialog-row{min-height:32px;margin:0}
@@ -1144,8 +1144,8 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
 .file-reader .file-page-input{cursor:text;border-color:transparent;background:transparent;border-radius:var(--radius-sm)}
 .file-reader .file-page-input:hover,.file-reader .file-page-input:focus{border-color:var(--line);background:var(--bg)}
 .file-page-label{gap:var(--space-1);cursor:text}
-.document .note-title{line-height:1.3;letter-spacing:-.025em;margin-bottom:var(--space-6)}
-.document .editor :is(h1,h2,h3,h4,h5,h6){line-height:1.35;letter-spacing:-.018em;font-weight:650;margin-top:1.1em;margin-bottom:.56em}
+.document .note-title{font-family:var(--font-display);line-height:1.25;letter-spacing:-.022em;margin-bottom:var(--space-6)}
+.document .editor :is(h1,h2,h3,h4,h5,h6){font-family:var(--font-display);line-height:1.3;letter-spacing:-.014em;font-weight:600;margin-top:1.15em;margin-bottom:.52em}
 .document .editor h1{font-size:1.75em}.document .editor h2{font-size:1.4em}.document .editor h3{font-size:1.17em}
 .document .editor :is(h4,h5,h6){font-size:1.02em;letter-spacing:0}.document .editor :is(ul,ol){padding-inline-start:1.6em}.document .editor li{margin-block:.14em}
 .document .editor .math-widget.block{margin: .8em 0;line-height:1.5}
@@ -1280,7 +1280,7 @@ body{--callout-fill:#333333;--file-row-selection:#353535;--file-row-multiselecti
  .pane-top{height:32px;min-height:32px;padding:0 12px;gap:4px}
  .pane-top button.icon{width:28px;height:28px}.pane-top .save-label{font-size:12px}
  .document{padding:32px 32px 80px}.document.narrow{max-width:var(--reading-width,calc(72ch + 2 * var(--document-padding,32px)))}
- .document .note-title{font-size:30px;letter-spacing:-.03em;line-height:1.3;margin-bottom:24px}
+ .document .note-title{font-family:var(--font-display);font-size:30px;font-weight:700;letter-spacing:-.024em;line-height:1.22;margin-bottom:20px}
  .document .editor{font-size:var(--note-size);line-height:var(--reading-line,1.65)}
  .document .editor h1{font-size:1.65em}
  .statusbar{height:28px;min-height:28px;padding-inline:16px;gap:8px;font-size:12px}
@@ -1767,11 +1767,11 @@ body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 @media print{.document-scroll{-webkit-mask-image:none!important;mask-image:none!important}#panes.split .pane::after{display:none}}
 .canvas-card .canvas-resize,.canvas-card .canvas-resize:is(:hover,:active,:focus,:focus-visible,.is-resizing){background:transparent!important;border:0!important;box-shadow:none!important}
 /* Polish pass: readable small text, aligned edges, quieter chrome. Same colors and layout. */
-dialog.app-settings-dialog h2{font-size:15px;font-weight:600;margin:0}
+dialog.app-settings-dialog h2{font-family:var(--font-display);font-size:15px;font-weight:600;letter-spacing:-.012em;margin:0}
 dialog.app-settings-dialog .dialog-header{margin-bottom:14px}
 dialog.app-settings-dialog .dialog-row{min-height:32px;margin:4px 0}
 dialog.app-settings-dialog .dialog-row>label{margin:0;font-size:13px;color:var(--text)}
-dialog.app-settings-dialog .settings-group{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--faint);margin:14px 0 6px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+dialog.app-settings-dialog .settings-group{font-size:11.5px;font-weight:600;letter-spacing:-.002em;text-transform:none;color:var(--faint);margin:14px 0 6px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
 dialog.app-settings-dialog form>.settings-group:first-child{margin-top:0;padding-top:0;border-top:0}
 dialog.app-settings-dialog .settings-font-stepper{display:inline-flex;align-items:center;width:96px;height:30px;flex:none;padding:2px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--panel) 55%,transparent)}
 dialog.app-settings-dialog .settings-font-stepper button{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;min-height:0;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:14px;line-height:1;flex:none}
@@ -1784,7 +1784,7 @@ dialog.app-settings-dialog .settings-row-action{display:flex;align-items:center;
 dialog.app-settings-dialog .settings-row-action:hover:not(:disabled),dialog.app-settings-dialog .settings-row-action:focus-visible{background:var(--hover);outline:none}
 dialog.app-settings-dialog .settings-row-action.is-destructive:hover:not(:disabled),dialog.app-settings-dialog .settings-row-action.is-destructive:focus-visible{color:var(--danger)}
 dialog.app-settings-dialog .settings-row-action svg{width:14px;height:14px;color:var(--faint);flex:none}
-.settings-group{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
+.settings-group{font-size:12px;font-weight:600;letter-spacing:-.003em;text-transform:none;color:var(--muted);margin:20px 0 0}
 .settings-group:first-child{margin-top:0}
 .dialog-row>button{border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 8px}
 .dialog-row>button:hover:not(:disabled){background:var(--hover)}
@@ -1852,7 +1852,7 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 :root{
  --type-title:32px;--type-heading-1:calc(var(--note-size) * 1.625);
  --type-heading-2:calc(var(--note-size) * 1.375);--type-heading-3:calc(var(--note-size) * 1.125);
- --type-sidebar:14px;--type-control:13px;--type-metadata:12px;--type-code:calc(var(--note-size) * .875);
+ --type-sidebar:13px;--type-control:13px;--type-metadata:12px;--type-code:calc(var(--note-size) * .85);
 }
 .document .note-title{font-size:var(--type-title);font-weight:600;line-height:1.25}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview){
@@ -1864,7 +1864,8 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) h3{font-size:var(--type-heading-3);line-height:1.40}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) :is(pre,.md-code code,.code-fold-content){font-size:var(--type-code);font-weight:400;line-height:1.55}
 :is(.document .editor,.scratchpad .editor,.canvas-card .canvas-inline-editor,.canvas-text-preview) pre code{font-size:inherit;line-height:inherit}
-#tree .tree-label{font-size:var(--type-sidebar);font-weight:450;line-height:1.40}
+#tree .tree-label{font-size:var(--type-sidebar);font-weight:400;letter-spacing:-.005em;line-height:1.38}
+#tree .tree-row:is(.current,.selected) .tree-label{font-weight:500}
 :is(.tab-label,.tab-group-label,.menu button,.file-actions button,.pane-view-trigger){font-size:var(--type-control);font-weight:500;line-height:1.40}
 :is(.menu-label,.statusbar,.save-label,.tree-empty,.cal-block-time,.file-page-count,.scratchpad-heading small){font-size:var(--type-metadata);font-weight:400;line-height:1.40}
 @media(max-width:560px){.document .note-title{font-size:28px}}
@@ -2329,7 +2330,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .cal-day-actions{gap:4px;flex-wrap:wrap;justify-content:flex-end}
  .cal-task-count{white-space:nowrap;font-variant-numeric:tabular-nums}
  .cal-split.has-split .cal-split-view:focus-within .cal-split-head{box-shadow:none}
- .cal-period.cal-date-jump{font-size:14px;font-weight:500}
+ .cal-period.cal-date-jump{font-family:var(--font-display);font-size:15px;font-weight:600;letter-spacing:-.012em}
  .cal-day .cal-repeat-text{text-align:left;overflow-wrap:anywhere}
  .cal-day .cal-task-text{caret-color:var(--text)}
 }
