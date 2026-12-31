@@ -1678,7 +1678,7 @@ button.ws-segment-button.danger:not(:disabled):hover{color:var(--danger);backgro
 .tab-list .tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tab-list .tab-close{flex:none;padding:6px;width:24px;height:24px;justify-content:center;margin-right:-3px}
 .tab-list .tab-close:is(:hover,:active){background:transparent;box-shadow:none;color:var(--text)}
-.tab-list .tab-close svg{width:12px;height:12px;transform:translateX(4px)}
+.tab-list .tab-close svg{width:12px;height:12px;transform:none}
 .tab-list .tab-pin-icon svg{width:14px;height:14px}
 .tab-list .tab-group-label{max-width:100px;height:21px;padding:2px 6px;margin:0 2px;font-size:12px}
 .tab-list .tab.tab-group-anim{overflow:hidden!important;pointer-events:none!important;flex:0 0 auto!important;white-space:nowrap;will-change:width,opacity,transform}
@@ -2189,10 +2189,9 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  #panes.split .pane:not(.focused)::after{opacity:.14}
  .tabs{border-bottom:0!important;background:transparent;padding-inline:10px}
  .tabs>.tab-list{background:transparent!important;border:0;padding:0;gap:3px;height:30px}
- .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){height:28px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--faint);font-size:12.5px;letter-spacing:-.012em;padding:0 8px 0 11px;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){height:28px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--faint);font-size:12.5px;letter-spacing:-.012em;padding:0 5px 0 11px;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
  .tab-list .tab:hover:not(.active){background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 13%),transparent);color:var(--text)}
  .tab-list .tab.active,.tab-list .tab.active:not(.pinned),.tab-list .tab.active.pinned{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 20%),transparent)!important;border-color:transparent!important;box-shadow:none!important;color:var(--text)}
- .tab-list .tab:not(.pinned) .tab-label{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 14px),transparent 100%)}
  .tab-list .tab:not(.pinned):not(.active):not(:hover):not(:focus-within) .tab-close{opacity:0}
  .tab-list .tab.active .tab-close{opacity:.58}
  .tab-list .tab .tab-close{transition:opacity var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
