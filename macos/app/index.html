@@ -1443,7 +1443,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .canvas-group{border:1px solid color-mix(in srgb,var(--muted) 52%,var(--line));background:color-mix(in srgb,var(--accent) 5%,transparent);border-radius:var(--radius-lg)}
 .canvas-group:not([data-collapsed=true])>.canvas-group-header{background:var(--surface-solid);border:1px solid var(--line);border-radius:var(--radius-pill);padding:4px 8px;gap:8px;min-height:28px}
 .canvas-nav,.canvas-minimap{background:color-mix(in srgb,var(--surface-raised) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);box-shadow:var(--edge-light),var(--shadow-small);backdrop-filter:blur(12px);border-radius:var(--radius-lg);opacity:.86;transition:opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
-.canvas-nav{padding:3px 5px;gap:2px;border-radius:var(--radius-pill)}
+.canvas-nav{padding:3px 7px;gap:2px;border-radius:var(--radius-pill)}
 :is(.canvas-nav,.canvas-minimap):is(:hover,:focus-within){opacity:1;background:var(--surface-raised);border-color:var(--border-elevated)}
 @media(hover:none){.canvas-nav,.canvas-minimap{opacity:1}}
 .canvas-surface:is(.canvas-navigating,.canvas-dragging,.canvas-resizing) :is(.canvas-floating-bar,.canvas-nav,.canvas-minimap){backdrop-filter:none}
@@ -2091,7 +2091,7 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 #dialog:has(#font-setting){scroll-padding-bottom:80px}#dialog:has(#font-setting) form>.buttons{position:sticky;bottom:0;z-index:2;background:var(--side);padding-block:10px}
 .clean-sections{display:flex;flex-direction:column}.clean-section.empty-review{order:2}.empty-review.clean-section>:not(.clean-section-head),.empty-review .clean-section-action{display:none}
 .bulk-rename-row{overflow-wrap:anywhere;grid-template-columns:repeat(2,minmax(0,1fr))}
-#dialog-title:focus{outline:none}.canvas-nav{max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none}.canvas-nav>button{flex-shrink:0}
+#dialog-title:focus{outline:none}.canvas-nav{max-width:100%;overflow-x:auto;scrollbar-width:none}.canvas-nav>button{flex-shrink:0}
 .workspace-tooltip{max-width:min(260px,calc(100vw - 16px))}
 .source-editor[contenteditable=true] .media[data-kind=image]>img{cursor:grab}
 .source-editor[contenteditable=true] .media[data-kind=image]>img:active{cursor:grabbing}
