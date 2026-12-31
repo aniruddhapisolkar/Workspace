@@ -167,11 +167,11 @@ input.canvas-filename,input.canvas-filename:is(:hover,:focus,:active){min-height
 .canvas-card:is(:hover,:focus-within,[data-selected=true])>.canvas-resize,.canvas-card .canvas-resize:is(:hover,:focus-visible,.is-resizing){opacity:1}
 .canvas-chrome{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;max-width:calc(100% - 24px);pointer-events:none}
 .canvas-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:2px;padding:3px 4px;pointer-events:auto;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--side);font-size:12px;max-width:100%;overflow:hidden}
-.canvas-nav button{padding:3px 7px;white-space:nowrap;color:var(--muted);border-radius:var(--radius-pill)}
+.canvas-nav button{padding:3px 6px;white-space:nowrap;color:var(--muted);border-radius:var(--radius-pill)}
 .canvas-nav button[hidden]{display:none}
 .canvas-nav button.icon{width:26px;height:24px;padding:4px}
 .canvas-nav button:is(:hover,:focus-visible){color:var(--text)}
-.canvas-nav .canvas-zoom{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
+.canvas-nav .canvas-zoom{min-width:40px;padding-inline:3px;text-align:center;font-variant-numeric:tabular-nums}
 .canvas-nav .canvas-locations{display:inline-flex;align-items:center;gap:4px}
 .canvas-nav .canvas-locations svg{width:13px;height:13px;flex:none}
 .canvas-nav .canvas-locations-count{color:var(--faint);font-variant-numeric:tabular-nums}
@@ -503,8 +503,8 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .today-agenda-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px}
 .today-agenda-today{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:12px}
 .today-progress{position:sticky;top:2px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:68px;max-height:120px;margin-bottom:6px}
-.today-progress-track{position:relative;flex:1;width:8px;min-height:44px;overflow:hidden;border:0;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--fg-base) 12%,transparent);box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 8%,transparent)}
-.today-progress-fill{position:absolute;inset:auto 0 0;height:var(--today-progress,0%);border-radius:var(--radius-pill);background:linear-gradient(to top,color-mix(in srgb,var(--fg-base) 68%,transparent),color-mix(in srgb,var(--fg-base) 92%,transparent));transition:height 260ms var(--motion-ease)}
+.today-progress-track{position:relative;flex:1;width:9px;min-height:44px;overflow:hidden;border:0;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--fg-base) 12%,transparent);box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 8%,transparent)}
+.today-progress-fill{position:absolute;inset:auto 0 0;height:var(--today-progress,0%);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--fg-base) 84%,transparent);transition:height 200ms var(--motion-ease)}
 .today-progress-value{font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--muted)}
 .today-agenda-list{margin:0;padding:0;list-style:none}
 .today-agenda-task{margin:0 0 4px;overflow-wrap:anywhere}.today-agenda-task label{display:flex;align-items:flex-start;gap:8px;padding-left:8px;cursor:pointer}.today-agenda-task input{width:15px;height:15px;flex-shrink:0;margin:2px 0 0;cursor:pointer}
@@ -1456,14 +1456,14 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .cal-off-hours{background:color-mix(in srgb,var(--muted) 4%,transparent)}
 .cal-day :is(.cal-task-row,.cal-repeat-row):focus-within{background-color:color-mix(in srgb,var(--muted) 7%,transparent);border-radius:var(--radius-md)}
 .cal-task-row:has(.cal-task-draft){position:relative;cursor:text}
-.cal-task-row:has(.cal-task-draft)::before{content:'+';position:absolute;left:8px;top:6px;width:13px;text-align:center;color:var(--muted);pointer-events:none}
+.cal-task-row:has(.cal-task-draft)::before{content:'+';position:absolute;left:8px;top:9px;width:15px;text-align:center;font-size:14px;line-height:1.2;color:var(--muted);pointer-events:none}
 .cal-task-row:has(.cal-task-draft):hover .cal-task-draft::placeholder{color:var(--text)}
 .cal-task-row:has(.cal-task-draft):focus-within .cal-task-draft::placeholder{color:var(--muted)}
 .cal-day .cal-task-time,.cal-day .cal-task-row[data-colored=true] .cal-task-time,.cal-day .cal-repeat-row[data-colored=true] .cal-task-time{border-color:transparent;background:transparent}
 .cal-day .cal-task-time:hover{background:var(--hover)}
 .cal-day .cal-task-step{background-image:none}
 .cal-day .cal-task-text{border-bottom:0}
-.today-agenda .today-progress-track{border:0;width:8px}
+.today-agenda .today-progress-track{border:0;width:9px}
 .cal-jump-head{justify-content:center}
 @media(prefers-reduced-motion:no-preference){
  .cal-date-jump-menu .cal-mini-grid.month-changing{animation:jump-month-in 160ms ease-out}
