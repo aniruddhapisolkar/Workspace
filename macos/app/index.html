@@ -686,7 +686,7 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .note-reading :is(.table-column-resize,.table-row-resize){display:none}
 @media print{.editor .md-table-preview table[data-table-sized]{width:auto!important;table-layout:auto}.table-cell-content{height:auto!important;overflow:visible!important}.table-column-resize,.table-row-resize{display:none!important}}
 #archive-nav.drag-over,#files-nav.drag-over,#trash-toggle.drag-over{outline:1px solid var(--muted);background:var(--select)}
-.search-options .search-tree-actions{display:flex;align-items:center;gap:4px}.search-options .search-tree-actions button{border:1px solid color-mix(in srgb,var(--muted) 30%,var(--side));padding:3px 7px}
+.search-options .search-tree-actions{display:flex;align-items:center;gap:2px;padding:2px;border-radius:var(--radius-md);background:var(--ws-control-well);box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 8%,transparent)}.search-options .search-tree-actions button{border:0;border-radius:calc(var(--radius-md) - 2px);padding:4px 7px;font-weight:500;color:var(--muted)}
 .search-options{flex-wrap:wrap;gap:6px 10px}.search-options{min-width:0}.search-options .search-tree-actions{flex:1 1 100%;width:100%;min-width:0;gap:1px;flex-wrap:wrap}.search-options .search-tree-actions button{flex:1 1 auto;min-width:max-content;padding:5px 1px;font-size:12px;line-height:1.3;color:var(--text);white-space:nowrap}#search-count{margin-left:auto;white-space:nowrap;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-align:right}
 #sidebar{min-width:200px}@media(max-width:250px){#sidebar{min-width:0}}
 @media(pointer:coarse){.table-equal{opacity:.85;pointer-events:auto}}
@@ -2144,9 +2144,9 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  .sidebar-footer{border-top:0;background:transparent}
  .sidebar-toggle-fixed{background:transparent;border:0;box-shadow:none;opacity:.68;border-radius:var(--radius-md)}
  .sidebar-toggle-fixed:hover,.sidebar-toggle-fixed:focus-visible{background:var(--hover);opacity:1;color:var(--text)}
- #search-input{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);border:1px solid transparent;border-radius:9px;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
- #search-input:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
- #search-input:focus,#search-input:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent);border-color:transparent;outline:none;box-shadow:none}
+ #search-input{height:32px;padding:5px 10px;background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 13%),transparent);border:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);border-radius:var(--radius-md);transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+ #search-input:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 19%),transparent)}
+ #search-input:focus,#search-input:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 32%),transparent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--fg-base) 9%,transparent)}
  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not(.inline-name):not(.cal-task-text):not(.canvas-filename):not(.vault-search),select,textarea{background:var(--ws-control-well);border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
  .today-agenda .today-task-add input,.cal-inbox-add input,.vault-input-row :is(input,textarea),.cal-task-text,input.canvas-filename,.settings-font-stepper input,.vault-search{background:transparent!important;border:0!important;box-shadow:none!important}
  .today-agenda .today-progress-track{background:color-mix(in srgb,var(--fg-base) 12%,transparent);border:0}
@@ -2164,9 +2164,9 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  #panes.split .pane:not(.focused)::after{opacity:.14}
  .tabs{border-bottom:0!important;background:transparent;padding-inline:10px}
  .tabs>.tab-list{background:transparent!important;border:0;padding:0;gap:4px}
- .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){border:1px solid transparent;border-radius:var(--radius-md);background:transparent;box-shadow:none;color:var(--faint)}
+ .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){border:0.5px solid transparent;border-radius:8px;background:transparent;box-shadow:none;color:var(--faint);font-size:12.5px;letter-spacing:-.004em}
  .tab-list .tab:hover:not(.active){background:var(--hover);color:var(--text)}
- .tab-list .tab.active,.tab-list .tab.active:not(.pinned),.tab-list .tab.active.pinned{background:var(--ws-control-raised)!important;border-color:transparent!important;box-shadow:none!important;color:var(--text)}
+ .tab-list .tab.active,.tab-list .tab.active:not(.pinned),.tab-list .tab.active.pinned{background:var(--ws-control-raised)!important;border-color:transparent!important;box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .14),0 1px 2px rgb(0 0 0 / .16)!important;color:var(--text)}
  .tab-list .tab.grouped,.tab-list .tab.active.grouped{border-bottom:2px solid var(--group-color)!important;box-shadow:none!important}
  .tabs>.icon,.pane-top button.icon{border-radius:var(--radius-md)}
  .pane-top{background:transparent;border-bottom:0}
@@ -2177,16 +2177,16 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  #tree .tree-row.selected,#tree .tree-row.drag-over{background:var(--select)}
  #tree .tree-row .row-menu:hover{background:var(--hover)}
  #tree .file-icon-button:hover{background:var(--select)}
- #tree .ws-nav-pill{background:var(--ws-nav-raised)}
- body #tree .ws-nav-pill{background:var(--file-row-selection)}
+ #tree .ws-nav-pill{background:var(--ws-nav-raised);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .08)}
+ body #tree .ws-nav-pill{background:var(--file-row-selection);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .08)}
  #tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--select)!important}
  body #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--file-row-multiselection)!important}
- .sidebar-footer .workspace-button,.sidebar-footer button.icon{background:transparent;border:0;box-shadow:none;color:var(--muted)}
+ .sidebar-footer .workspace-button,.sidebar-footer button.icon{background:transparent;border:0;border-radius:8px;box-shadow:none;color:var(--muted);font-size:13px;font-weight:500;letter-spacing:-.005em}
  .sidebar-footer .workspace-button:hover,.sidebar-footer button.icon:hover{background:var(--hover);color:var(--text)}
  .pane-top button.icon{background:transparent;border:0;box-shadow:none}
  .pane-top button.icon:hover:not(:disabled){background:var(--hover);color:var(--text)}
- .ws-control-track{background:var(--ws-control-well)}
- .ws-control-thumb{background:var(--ws-control-raised)}
+ .ws-control-track{background:var(--ws-control-well);border-radius:var(--radius-md);box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 8%,transparent)}
+ .ws-control-thumb{background:var(--ws-control-raised);border-radius:calc(var(--radius-md) - 2px);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .14),0 1px 2px rgb(0 0 0 / .16)}
  .tree-sticky-path{background:color-mix(in srgb,var(--bg-base) 56%,transparent);backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%);border-bottom:0.5px solid var(--line)}
  .home-fullscreen,.home-scratch-trigger,.home-wallpaper-tools,.home-wallpaper-upload{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);border:0.5px solid var(--border-elevated);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
  .home-wallpaper-upload:hover,.home-wallpaper-upload:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent)}
