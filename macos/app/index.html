@@ -2114,7 +2114,7 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  --muted:color-mix(in srgb,var(--fg-base) 60%,transparent);
  --faint:color-mix(in srgb,var(--fg-base) 44%,transparent);
  --accent:#e0e0e0;
- --border-elevated:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 26%),transparent);
+ --border-elevated:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 34%),transparent);
  --surface-solid:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
  --surface-raised:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
  --surface-glass:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
@@ -2128,8 +2128,8 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  --ws-control-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
  --ws-nav-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
  --ws-control-edge:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 18%),transparent);
- --shadow-soft:0 1px 3px rgb(0 0 0 / .18),0 12px 36px rgb(0 0 0 / .24),0 28px 64px rgb(0 0 0 / .18);
- --shadow-small:0 1px 3px rgb(0 0 0 / .14),0 6px 18px rgb(0 0 0 / .16);
+ --shadow-soft:0 1px 2px rgb(0 0 0 / .22),0 14px 36px rgb(0 0 0 / .28),0 28px 68px rgb(0 0 0 / .22);
+ --shadow-small:0 1px 2px rgb(0 0 0 / .16),0 8px 20px rgb(0 0 0 / .2);
  --scrim:rgb(0 0 0 / calc(var(--bg-opacity) * 0.34));
 }
 #desktop-drag-bar{display:none}
@@ -2208,8 +2208,9 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
   box-shadow:var(--edge-light),var(--shadow-soft)!important;
  }
  .canvas-surface:is(.canvas-navigating,.canvas-dragging,.canvas-resizing) :is(.canvas-floating-bar,.canvas-nav,.canvas-minimap){backdrop-filter:blur(28px) saturate(145%)!important;-webkit-backdrop-filter:blur(28px) saturate(145%)!important}
- .menu,.today-agenda,.cal-date-jump-menu,.scratchpad{border-radius:12px}
- #dialog{border-radius:16px}
+ .menu,.today-agenda,.cal-date-jump-menu,.scratchpad{border-radius:14px;isolation:isolate}
+ .menu hr{border-top:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 18%),transparent);margin:4px 8px}
+ #dialog{border-radius:16px;isolation:isolate}
  #dialog::backdrop{background:var(--scrim);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
  #dialog:is(.cal-edit-dialog,.quiet-action-dialog,.calendar-management-dialog) form>.buttons,#dialog:has(#font-setting) form>.buttons{background:transparent;border-top:0.5px solid var(--line);margin-top:12px}
  .cal-time-axis,.cal-time-headings .cal-time-corner{background:color-mix(in srgb,var(--bg-base) calc(40% + var(--bg-opacity) * 52%),transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
@@ -2319,7 +2320,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  :root,body{
   --control-wash:color-mix(in srgb,var(--fg-base) calc((var(--contrast) * 16% + var(--bg-opacity) * 6%)),transparent);
   --control-strong:color-mix(in srgb,var(--fg-base) calc(9% + var(--contrast) * 24% + var(--bg-opacity) * 7%),transparent);
-  --surface-glass:color-mix(in srgb,var(--bg-base) calc(32% + var(--bg-opacity) * 68%),transparent);
+  --surface-glass:color-mix(in srgb,var(--bg-base) calc(42% + var(--bg-opacity) * 56%),transparent);
   --surface-raised:var(--surface-glass);
   --ws-control-well:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 7% + var(--bg-opacity) * 3%),transparent);
   --ws-control-raised:var(--control-wash);--ws-nav-raised:var(--control-wash);
