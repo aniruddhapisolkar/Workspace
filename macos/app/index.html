@@ -23273,6 +23273,34 @@ function menuButtonForAnchor(anchor){
  if(anchor.target?.closest){const button=anchor.target.closest('button');if(button)return button;}
  return anchor instanceof Element&&anchor.matches('button')?anchor:null;
 }
+function keepMenuInViewport(el){
+ if(!el||el.hidden)return;
+ const margin=6;
+ el.style.maxHeight=Math.max(0,innerHeight-12)+'px';
+ const rect=el.getBoundingClientRect();
+ let top=parseFloat(el.style.top);if(!Number.isFinite(top))top=rect.top;
+ let left=parseFloat(el.style.left);if(!Number.isFinite(left))left=rect.left;
+ const h=Math.min(el.scrollHeight,innerHeight-12);
+ if(top+h>innerHeight-margin)top=Math.max(margin,innerHeight-margin-h);
+ if(top<margin)top=margin;
+ const w=el.offsetWidth;
+ if(left+w>innerWidth-margin)left=Math.max(margin,innerWidth-margin-w);
+ if(left<margin)left=margin;
+ el.style.top=top+'px';el.style.left=left+'px';
+}
+function buildMenuButton(item,el,model,checks){
+ const b=document.createElement('button'),checkable=typeof item.checked==='function';
+ b.role=checkable?'menuitemcheckbox':'menuitem';b.className=item.danger?'danger':'';
+ if(checkable){checks.push([b,item]);b.setAttribute('aria-checked',String(item.checked()));}
+ b.innerHTML=(checkable?'<span class="menu-checkbox" aria-hidden="true"></span>':item.icon?icon(item.icon):'')+'<span>'+esc(item.text)+'</span>'+(item.shortcut?'<span class="ws-menu-shortcut">'+keyHintHTML(item.shortcut,true)+'</span>':'');
+ b.disabled=!!item.disabled;
+ b.onclick=()=>{model.activatePane?.();if(checkable){item.run();for(const [button,option]of checks)button.setAttribute('aria-checked',String(option.checked()));}else{
+  const buttons=$$('button:not(:disabled)',el).filter(btn=>!btn.closest('.menu-section-panel[aria-hidden="true"]'));model.index=Math.max(0,buttons.indexOf(b));
+  closeMenu({restore:true});
+  menuParentOnAction=model;try{item.run();}finally{menuParentOnAction=null;}
+ }};
+ return b;
+}
 function menuAt(items,anchor,restored=null,options={}){
  const el=$('#menu'),checks=[],button=menuButtonForAnchor(anchor);
  if(button&&!el.hidden&&currentMenuButton===button){closeMenu({restore:true});return;}
@@ -23280,8 +23308,10 @@ function menuAt(items,anchor,restored=null,options={}){
  const opener=restored?.opener||menuParentOnAction?.opener||originating||document.activeElement;
  if(!options.hover)removeOutgoingPaneMenu();
  resetPaneToolbarHover();
+ const sectionTimers=new Set();
  const model={items,anchor,opener,parent:restored?.parent??menuParentOnAction,index:restored?.index??0,
-  hover:!!options.hover,activatePane:options.activatePane??restored?.activatePane,minWidth:options.minWidth??restored?.minWidth};
+  hover:!!options.hover,activatePane:options.activatePane??restored?.activatePane,minWidth:options.minWidth??restored?.minWidth,
+  cleanup:()=>{for(const id of sectionTimers)clearTimeout(id);sectionTimers.clear();}};
  currentMenuModel=model;
  el.classList.toggle('pane-hover-menu',model.hover);
  el.classList.toggle('pane-menu-entering',model.hover);
@@ -23291,11 +23321,123 @@ $$('.pane-home.menu-open').forEach(pane=>pane.classList.remove('menu-open'));ori
 hideFloating();el.innerHTML='';
 const entries=items.filter((item,i)=>item!=='-'||i>0&&items[i-1]!=='-');
 if(entries.at(-1)==='-')entries.pop();
-for(const item of entries){if(item==='-'){el.append(document.createElement('hr'));continue;}if(item.label){const s=document.createElement('span');s.className='menu-label';s.textContent=item.label;el.append(s);continue;}const b=document.createElement('button'),checkable=typeof item.checked==='function';b.role=checkable?'menuitemcheckbox':'menuitem';b.className=item.danger?'danger':'';if(checkable){checks.push([b,item]);b.setAttribute('aria-checked',String(item.checked()));}b.innerHTML=(checkable?'<span class="menu-checkbox" aria-hidden="true"></span>':item.icon?icon(item.icon):'')+'<span>'+esc(item.text)+'</span>'+(item.shortcut?'<span class="ws-menu-shortcut">'+keyHintHTML(item.shortcut,true)+'</span>':'');b.disabled=!!item.disabled;b.onclick=()=>{model.activatePane?.();if(checkable){item.run();for(const [button,option]of checks)button.setAttribute('aria-checked',String(option.checked()));}else{
- const buttons=$$('button:not(:disabled)',el);model.index=Math.max(0,buttons.indexOf(b));
- closeMenu({restore:true});
- menuParentOnAction=model;try{item.run();}finally{menuParentOnAction=null;}
- }};el.append(b);}el.hidden=false;const rawRect=button?.getBoundingClientRect?.()||anchor?.currentTarget?.getBoundingClientRect?.()||anchor?.getBoundingClientRect?.();const fallbackRect=(!rawRect||(!rawRect.width&&!rawRect.height))&&wsOverflowMenuAnchor?.isConnected?wsOverflowMenuAnchor.getBoundingClientRect():null;const r=fallbackRect||rawRect,anchorButton=fallbackRect?wsOverflowMenuAnchor:button,positionRect=options.positionAnchor?.getBoundingClientRect?.()||r;const pointer=!anchorButton&&Number.isFinite(anchor?.clientX)&&Number.isFinite(anchor?.clientY)&&(!r||anchor.type==='contextmenu'||anchor.button===2);currentMenuButton=anchorButton;currentMenuAnchor=pointer?{left:anchor.clientX,top:anchor.clientY,bottom:anchor.clientY}:positionRect?{left:positionRect.left,right:positionRect.right,top:positionRect.top,bottom:positionRect.bottom,align:anchorButton&&(anchorButton.matches('.row-menu,.tab-overflow,.ws-toolbar-overflow,[data-action="note-menu"],[data-action="files-menu"],[data-action="pane-menu"]')||/options$/i.test(anchorButton.getAttribute('aria-label')||'')||positionRect.left>innerWidth/2)?'right':'left'}:{left:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};positionWorkspaceMenu(el);
+const sections=[];let sectionSeq=0,openSectionState=null;
+const schedule=(fn,ms)=>{const id=setTimeout(()=>{sectionTimers.delete(id);fn();},ms);sectionTimers.add(id);return id;};
+const clearTimer=id=>{if(id){clearTimeout(id);sectionTimers.delete(id);}};
+const closeSection=state=>{
+ if(!state)return;
+ clearTimer(state.openTimer);state.openTimer=0;
+ clearTimer(state.closeTimer);state.closeTimer=0;
+ clearTimer(state.fadeTimer);state.fadeTimer=0;
+ if(openSectionState===state)openSectionState=null;
+ state.pinned=false;
+ if(!state.section.classList.contains('is-open')&&!state.section.classList.contains('is-entering'))return;
+ state.section.classList.remove('is-entering','is-open');
+ state.trigger.setAttribute('aria-expanded','false');
+ state.panel.setAttribute('aria-hidden','true');
+ state.panel.inert=true;
+ if(!workspaceMotion.matches){state.section.classList.remove('is-closing');keepMenuInViewport(el);return;}
+ state.section.classList.add('is-closing');
+ const duration=parseFloat(getComputedStyle(state.panel).getPropertyValue('--motion-fast'))||100;
+ state.fadeTimer=schedule(()=>{state.fadeTimer=0;state.section.classList.remove('is-closing');keepMenuInViewport(el);},duration);
+};
+const openSection=(state,{pinned=false}={})=>{
+ clearTimer(state.openTimer);state.openTimer=0;
+ clearTimer(state.closeTimer);state.closeTimer=0;
+ clearTimer(state.fadeTimer);state.fadeTimer=0;
+ if(openSectionState&&openSectionState!==state)closeSection(openSectionState);
+ openSectionState=state;
+ state.pinned=pinned;
+ state.panel.removeAttribute('aria-hidden');
+ state.panel.inert=false;
+ state.trigger.setAttribute('aria-expanded','true');
+ const alreadyOpen=state.section.classList.contains('is-open')&&!state.section.classList.contains('is-closing');
+ state.section.classList.remove('is-closing');
+ if(alreadyOpen){keepMenuInViewport(el);return;}
+ if(workspaceMotion.matches&&typeof requestAnimationFrame==='function'){
+  state.section.classList.add('is-entering','is-open');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(currentMenuModel!==model||!state.section.isConnected||openSectionState!==state)return;
+   state.section.classList.remove('is-entering');
+   keepMenuInViewport(el);
+  }));
+ }else{
+  state.section.classList.add('is-open');
+  keepMenuInViewport(el);
+ }
+};
+const closeSectionSoon=state=>{
+ if(openSectionState!==state||state.pinned)return;
+ clearTimer(state.closeTimer);state.closeTimer=0;
+ state.closeTimer=schedule(()=>{
+  state.closeTimer=0;
+  if(currentMenuModel!==model||openSectionState!==state||state.pinned)return;
+  if(state.section.matches(':hover'))return;
+  closeSection(state);
+ },hoverWidgetCloseDelay);
+};
+for(const item of entries){
+ if(item==='-'){el.append(document.createElement('hr'));continue;}
+ if(Array.isArray(item.items)){
+  const subItems=item.items.filter(sub=>sub&&sub!=='-');if(!subItems.length)continue;
+  sectionSeq+=1;const panelId='ws-menu-sec-'+sectionSeq;
+  const section=document.createElement('div');section.className='menu-section';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='menu-section-trigger';
+  trigger.setAttribute('role','menuitem');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls',panelId);
+  trigger.innerHTML='<span>'+esc(item.section||item.text||'')+'</span>'+icon('down');
+  const panel=document.createElement('div');panel.className='menu-section-panel';panel.id=panelId;panel.setAttribute('aria-hidden','true');panel.inert=true;
+  const inner=document.createElement('div');inner.className='menu-section-inner';inner.setAttribute('role','group');inner.setAttribute('aria-label',item.section||item.text||'');
+  for(const sub of item.items){if(sub==='-'){inner.append(document.createElement('hr'));continue;}inner.append(buildMenuButton(sub,el,model,checks));}
+  panel.append(inner);section.append(trigger,panel);el.append(section);
+  const state={section,trigger,panel,openTimer:0,closeTimer:0,fadeTimer:0,pinned:false};sections.push(state);
+  panel.addEventListener('transitionend',event=>{if(event.target===panel&&event.propertyName==='grid-template-rows'&&currentMenuModel===model)keepMenuInViewport(el);});
+  trigger.addEventListener('pointerenter',event=>{
+   if(event.pointerType==='touch'||event.buttons||currentMenuModel!==model)return;
+   clearTimer(state.closeTimer);state.closeTimer=0;clearTimer(state.fadeTimer);state.fadeTimer=0;
+   if(openSectionState===state){openSection(state,{pinned:state.pinned});return;}
+   if(openSectionState){clearTimer(state.openTimer);state.openTimer=0;openSection(state,{pinned:false});return;}
+   clearTimer(state.openTimer);
+   state.openTimer=schedule(()=>{
+    state.openTimer=0;
+    if(currentMenuModel!==model||!trigger.isConnected||!trigger.matches(':hover'))return;
+    openSection(state,{pinned:false});
+   },hoverWidgetOpenDelay);
+  });
+  panel.addEventListener('pointerenter',event=>{
+   if(event.pointerType==='touch'||currentMenuModel!==model)return;
+   clearTimer(state.closeTimer);state.closeTimer=0;clearTimer(state.fadeTimer);state.fadeTimer=0;
+   if(openSectionState===state&&state.section.classList.contains('is-closing'))openSection(state,{pinned:state.pinned});
+  });
+  section.addEventListener('pointerleave',event=>{
+   if(event.pointerType==='touch'||currentMenuModel!==model||section.contains(event.relatedTarget))return;
+   clearTimer(state.openTimer);state.openTimer=0;
+   closeSectionSoon(state);
+  });
+  trigger.onclick=event=>{
+   event.preventDefault();event.stopPropagation();
+   if(openSectionState===state)closeSection(state);
+   else openSection(state,{pinned:true});
+  };
+  trigger.addEventListener('keydown',event=>{
+   if(event.key==='ArrowRight'){
+    event.preventDefault();event.stopPropagation();
+    openSection(state,{pinned:true});
+    setTimeout(()=>inner.querySelector('button:not(:disabled)')?.focus({preventScroll:true}),0);
+   }else if(event.key==='ArrowLeft'&&openSectionState===state){
+    event.preventDefault();event.stopPropagation();closeSection(state);
+   }
+  });
+  inner.addEventListener('keydown',event=>{
+   if(event.key==='ArrowLeft'){
+    event.preventDefault();event.stopPropagation();
+    closeSection(state);trigger.focus({preventScroll:true});
+   }
+  });
+  continue;
+ }
+ if(item.label){const s=document.createElement('span');s.className='menu-label';s.textContent=item.label;el.append(s);continue;}
+ el.append(buildMenuButton(item,el,model,checks));
+}el.hidden=false;const rawRect=button?.getBoundingClientRect?.()||anchor?.currentTarget?.getBoundingClientRect?.()||anchor?.getBoundingClientRect?.();const fallbackRect=(!rawRect||(!rawRect.width&&!rawRect.height))&&wsOverflowMenuAnchor?.isConnected?wsOverflowMenuAnchor.getBoundingClientRect():null;const r=fallbackRect||rawRect,anchorButton=fallbackRect?wsOverflowMenuAnchor:button,positionRect=options.positionAnchor?.getBoundingClientRect?.()||r;const pointer=!anchorButton&&Number.isFinite(anchor?.clientX)&&Number.isFinite(anchor?.clientY)&&(!r||anchor.type==='contextmenu'||anchor.button===2);currentMenuButton=anchorButton;currentMenuAnchor=pointer?{left:anchor.clientX,top:anchor.clientY,bottom:anchor.clientY}:positionRect?{left:positionRect.left,right:positionRect.right,top:positionRect.top,bottom:positionRect.bottom,align:anchorButton&&(anchorButton.matches('.row-menu,.tab-overflow,.ws-toolbar-overflow,[data-action="note-menu"],[data-action="files-menu"],[data-action="pane-menu"]')||/options$/i.test(anchorButton.getAttribute('aria-label')||'')||positionRect.left>innerWidth/2)?'right':'left'}:{left:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};positionWorkspaceMenu(el);
  if(model.hover){
   const reveal=()=>{
    if(currentMenuModel!==model||el.hidden)return;
@@ -23322,6 +23464,7 @@ function cancelCreationOpen(){clearTimeout(creationOpenTimer);creationOpenTimer=
 function cancelCreationClose(){clearTimeout(creationCloseTimer);clearTimeout(creationFadeTimer);creationCloseTimer=0;creationFadeTimer=0;$('#menu').classList.remove('is-closing');}
 function closeMenu({restore=false,unwind=false}={}){
  const menu=$('#menu'),prior=currentMenuModel;
+ prior?.cleanup?.();
  removeOutgoingPaneMenu();
  if(currentMenuButton?.matches('.home-wallpaper-upload'))currentMenuButton.setAttribute('aria-expanded','false');
  if(currentMenuButton?.id==='new-note-btn'){currentMenuButton.setAttribute('aria-expanded','false');cancelCreationOpen();cancelCreationClose();}
@@ -25533,7 +25676,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'){if(closeWorkspaceLayer(e))e.preventDefault();return;}
  if(!$('#menu').hidden&&(!isPaneToolbarHoverOpen()||$('#menu').contains(e.target))){
-  const buttons=$$('#menu button:not(:disabled)'),i=buttons.indexOf(document.activeElement);
+  const buttons=$$('#menu button:not(:disabled)').filter(b=>!b.closest('.menu-section-panel[aria-hidden="true"]')),i=buttons.indexOf(document.activeElement);
   if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
    e.preventDefault();const at=e.key==='Home'?0:e.key==='End'?buttons.length-1:i<0?0:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
    buttons[at]?.focus();return;
