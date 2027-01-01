@@ -2382,7 +2382,11 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  #sidebar{--rail-inset:10px;--rail-row:32px;container-type:inline-size}
  #search-box{padding:12px 12px 0}
  .file-search{position:relative;display:flex;align-items:center}
- .file-search kbd{display:none;position:absolute;right:10px;color:var(--faint);font:500 11px var(--font);pointer-events:none}
+ .file-search kbd{display:none;position:absolute;right:8px;color:var(--faint);font:500 11px var(--font);pointer-events:none}
+ html.is-desktop #search-input:placeholder-shown:not(:focus){padding-right:45px}
+ @container(max-width:210px){
+  html.is-desktop #search-input:not(:focus)::placeholder{font-size:12px}
+ }
  html.is-desktop #search-input:placeholder-shown:not(:focus)+kbd{display:block}
  #search-input,.vault-search{
   height:32px;padding:0 10px 0 31px;font-size:13px;border-radius:8px;
@@ -3028,7 +3032,7 @@ DEALINGS IN THE FONT SOFTWARE.
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
 <div id="desktop-drag-bar" data-tauri-drag-region aria-hidden="true"></div>
-<div id="search-box"><div class="file-search"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><kbd aria-hidden="true"></kbd></div><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div></div></div>
+<div id="search-box"><div class="file-search"><input id="search-input" type="search" placeholder="Search files" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><kbd aria-hidden="true"></kbd></div><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div></div></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
 <div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" type="button" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
