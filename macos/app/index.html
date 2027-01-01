@@ -683,7 +683,7 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 @media print{.editor .md-table-preview table[data-table-sized]{width:auto!important;table-layout:auto}.table-cell-content{height:auto!important;overflow:visible!important}.table-column-resize,.table-row-resize{display:none!important}}
 #archive-nav.drag-over,#files-nav.drag-over,#trash-toggle.drag-over{outline:1px solid var(--muted);background:var(--select)}
 .search-options .search-tree-actions{display:flex;align-items:center;gap:2px;padding:2px;border-radius:var(--radius-md);background:var(--ws-control-well);box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 8%,transparent)}.search-options .search-tree-actions button{border:0;border-radius:calc(var(--radius-md) - 2px);padding:4px 7px;font-weight:500;color:var(--muted)}
-.search-options{flex-wrap:wrap;gap:6px 10px}.search-options{min-width:0}.search-options .search-tree-actions{flex:1 1 100%;width:100%;min-width:0;gap:1px;flex-wrap:wrap}.search-options .search-tree-actions button{flex:1 1 auto;min-width:max-content;padding:5px 1px;font-size:12px;line-height:1.3;color:var(--text);white-space:nowrap}#search-count{margin-left:auto;white-space:nowrap;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.search-options{flex-wrap:wrap;gap:6px 10px}.search-options{min-width:0}.search-options .search-tree-actions{flex:1 1 100%;width:100%;min-width:0;gap:1px;flex-wrap:wrap}.search-options .search-tree-actions button{flex:1 1 auto;min-width:max-content;padding:5px 1px;font-size:12px;line-height:1.3;color:var(--text);white-space:nowrap}
 #sidebar{min-width:200px}@media(max-width:250px){#sidebar{min-width:0}}
 @media(pointer:coarse){.table-equal{opacity:.85;pointer-events:auto}}
 @media print{.editor-block .table-actions,.table-equal,.reading-edit{display:none!important}}
@@ -2397,9 +2397,9 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .search-options .search-tree-actions button[aria-pressed=true]{color:var(--text)}
  .search-tree-actions .ws-control-track{box-shadow:none;background:transparent}
  .file-actions{
-  flex:none;padding:0 var(--rail-inset) 0 18px;margin:10px 0 2px;gap:2px;
+  flex:none;justify-content:flex-end;padding:0 var(--rail-inset);margin:10px 0 2px;gap:2px;
  }
- #search-count,#favorites h2{
+ #favorites h2{
   margin:0 auto 0 0;font-size:12px;line-height:18px;font-weight:550;letter-spacing:0;
   color:var(--faint);text-align:left;font-variant-numeric:tabular-nums;
  }
@@ -2909,7 +2909,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
 <div id="desktop-drag-bar" data-tauri-drag-region aria-hidden="true"></div>
 <div id="search-box"><div class="file-search"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><kbd aria-hidden="true"></kbd></div><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div></div></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
-<div class="file-actions"><span id="search-count"></span><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" type="button" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
+<div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" type="button" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
 <div class="sidebar-tools">
 <div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"><span class="clock-time"></span></div>
@@ -19836,7 +19836,7 @@ function displayTreeNotes(notes,searching=false,searchScores){
  tree.append(list);treeViewport={workspace:w,scope,searching,list,rowHeight,searchResults,nodes:new Map()};
  if(trashMode&&(workspace().notes.some(n=>n.deleted)||workspace().folders.some(f=>f.deleted))){const button=document.createElement('button');button.className='empty-trash';button.textContent='Empty trash…';button.onclick=()=>emptyTrash();tree.append(button);}
  if(!resultCount){const empty=document.createElement('div');empty.className='tree-empty';empty.textContent=searching?'Searching…':query.trim()?'No notes match “'+query.trim()+'”':trashMode?'Nothing in Trash':archiveMode?'Nothing archived':'No files';tree.append(empty);}
- const focusCounts=searchMode&&(!!query.trim()||trashMode||!!sidebarSearchFolderId(w))?null:sidebarCounts(notes),notesCount=focusCounts?focusCounts.files:notes.length,itemsCount=focusCounts?focusCounts.items:resultCount,archiveBrowse=archiveMode&&!trashMode&&!query.trim()&&!sidebarSearchFolderId(w);$('#search-count').textContent=searchMode&&!archiveBrowse?(trashMode?countLabel(resultCount,'item','items'):countLabel(notesCount,'note','notes'))+(searching?' · searching…':''):countLabel(itemsCount,'item','items')+(searchMode&&archiveBrowse&&searching?' · searching…':'');tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
+ tree.scrollTop=Math.min(top,Math.max(0,tree.scrollHeight-tree.clientHeight));paintTreeWindow();
  if(draftFocused){
   const input=folderDraft.input,at=treeEntries.findIndex(entry=>entry.kind==='folder-draft');
   if(at>=0){focusTreeIndex(at);input.focus({preventScroll:true});input.setSelectionRange(...draftSelection);}
@@ -29870,12 +29870,6 @@ function activeSidebarFocus(w=workspace()){
 function defaultCreationFolder(w=workspace()){
  const id=activeSidebarFocus(w)?.id??activeFolder;
  return id&&workspaceIndex(w).foldersById.has(id)&&!folderInTrash(id,w)?id:null;
-}
-function countLabel(count,one,many){return count+' '+(count===1?one:many);}
-function sidebarCounts(notes,w=workspace()){
- const focus=activeSidebarFocus(w);if(!focus)return null;
- const subtree=descendants(focus.id),files=notes.filter(n=>subtree.has(n.folder)).length;
- return {files,items:files+w.folders.filter(f=>!f.deleted&&f.id!==focus.id&&subtree.has(f.id)).length};
 }
 function sidebarFolderClosed(folder,w=workspace()){if(folderDraft?.workspace===w&&folderDraft.parents.has(folder.id))return false;if(dragPreviewWorkspace===w&&dragPreviewFolders.has(folder.id))return false;return activeSidebarFocus(w)?.closed.get(folder.id)??folder.closed;}
 function setSidebarFolderClosed(folder,closed){const state=activeSidebarFocus();if(state){state.closed.set(folder.id,closed);saveSidebarFocus(workspace(),state);}else folder.closed=closed;}

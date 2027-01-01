@@ -156,8 +156,11 @@ async function testWorkspace(){
    for(const [key,value] of [['translucent',translucency],['contrast',contrast]]){
     const input=$('#'+key+'-setting');input.value=value;input.dispatchEvent(new Event('input'));
    }
-   return [getComputedStyle(sidebar).backgroundColor,getComputedStyle($('#panes')).backgroundColor,getComputedStyle($('#search-count')).color];
+   return [getComputedStyle(sidebar).backgroundColor,getComputedStyle($('#panes')).backgroundColor,getComputedStyle($('.settings-group')).color];
   };
+  check(!$('#search-count'),'file tree has no item counter');
+  check($('#new-note-btn').closest('.creation-split').nextElementSibling===$('#passwords-btn')&&!$('#passwords-btn').textContent.trim(),'password icon sits beside New note');
+  check(/^\d{2}:\d{2}:\d{2} \| \d{2}\/\d{2}\/\d{4}$/.test($('#sidebar-clock').textContent),'numeric sidebar clock');
   const closeButton=$('.dialog-close'),stepButton=$('[data-font-step]');
   const clearIcon=el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)';
   check(clearIcon(closeButton)&&clearIcon(stepButton),'dialog icon backgrounds stay clear');
