@@ -2440,15 +2440,6 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
   background:transparent;box-shadow:none;color:color-mix(in srgb,var(--muted) 88%,transparent);
   transition:color 120ms ease,text-shadow 120ms ease;
  }
- #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn):is(:hover,:focus-visible,:active,[aria-pressed=true],[aria-expanded=true]){
-  color:#fff;--rail-glow:rgb(255 255 255 / .35);text-shadow:0 0 6px var(--rail-glow);
- }
- #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn):active{
-  --rail-glow:rgb(255 255 255 / .7);
- }
- #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn) svg{
-  color:inherit;filter:drop-shadow(0 0 3px var(--rail-glow,transparent));transition:filter 120ms ease;
- }
  .sidebar-footer{flex:none;height:46px;padding:4px var(--rail-inset) 10px;border-top:0;gap:4px}
  .sidebar-footer .workspace-button{font-weight:550}
  #sidebar .workspace-button svg:last-child{width:13px;height:13px;margin-left:auto;color:inherit}
@@ -2880,6 +2871,39 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  }
 }
 
+/* Icon actions share the sidebar highlight. Use explicit hooks for glyph
+   buttons because SVG siblings may also contain an unwrapped text label. */
+@media screen{
+ body :is(
+  #passwords-btn,#sidebar-clock,.sidebar-footer .workspace-button,
+  button:is(.icon,.row-menu,.tab-close,.tab-overflow,.favorite-remove,.file-icon-button,
+   .sidebar-toggle-fixed,.pane-view-trigger,.dialog-close,.dialog-back,.selection-actions-trigger,
+   .code-wrap,.code-copy,.code-collapse,.section-toggle,.table-grow,.cal-unfold-hours,.cal-hours-toggle,
+   .cal-block-edit,.highlight-trigger,.format-list-trigger,[data-format="link"],[data-format="math"],
+   .canvas-zoom-in,.canvas-zoom-out,[data-close-inbox],[data-font-step],[data-action="clear-selection"],
+   [data-find="toggle-replace"],[data-find="previous"],[data-find="next"],[data-find="close"],
+   [data-viewer="prev"],[data-viewer="next"],[data-viewer="in"],[data-viewer="out"]),
+  .canvas-find button:is([data-prev],[data-next],[data-close]),.quiet-bookmark-row button:last-child,
+  button:is([data-viewer],[data-pdf],[data-media-action],[data-icon-choice]):has(>svg:only-child)
+ ):not(:disabled,[aria-disabled=true],.primary,.destructive){
+  --icon-glow:transparent;
+  /* Leave floating wallpaper controls on their fixed glass backing. */
+  &:not(.home-wallpaper-upload,.home-fullscreen){
+   background-color:transparent!important;
+   box-shadow:none!important;
+  }
+  & > svg{
+   color:inherit;filter:drop-shadow(0 0 3px var(--icon-glow));
+   transition:filter 120ms ease;
+  }
+  &:is(:hover,:focus-visible,:active,[aria-pressed=true],[aria-haspopup][aria-expanded=true],#sidebar-clock[aria-expanded=true],.active,.current){
+   color:#fff!important;--icon-glow:rgb(255 255 255 / .35);
+   text-shadow:0 0 6px var(--icon-glow);
+   &.danger{color:var(--danger)!important}
+  }
+  &:active{--icon-glow:rgb(255 255 255 / .7)}
+ }
+}
 </style></head><body>
 <div id="app">
 <aside id="sidebar" aria-label="File browser">

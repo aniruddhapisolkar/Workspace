@@ -158,6 +158,10 @@ async function testWorkspace(){
    }
    return [getComputedStyle(sidebar).backgroundColor,getComputedStyle($('#panes')).backgroundColor,getComputedStyle($('#search-count')).color];
   };
+  const closeButton=$('.dialog-close'),stepButton=$('[data-font-step]');
+  const clearIcon=el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)';
+  check(clearIcon(closeButton)&&clearIcon(stepButton),'dialog icon backgrounds stay clear');
+  check(getComputedStyle($('#settings-calendar')).getPropertyValue('--icon-glow')==='','labeled settings action keeps its styling');
   const solid=appearance(0,0),glass=appearance(100,0),strong=appearance(100,100);
   if(!matchMedia('(prefers-reduced-transparency:reduce)').matches)
    check(solid[0]!==glass[0]&&solid[1]!==glass[1],'both desktop surfaces follow translucency');
