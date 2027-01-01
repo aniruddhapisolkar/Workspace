@@ -25,7 +25,7 @@ async function testCalendarZoom(){
  const assert=(ok,desc)=>{if(!ok)throw Error(desc)};
  const wait=n=>new Promise(r=>setTimeout(r,n));
  const frame=()=>new Promise(r=>requestAnimationFrame(r));
- const body=(i=0)=>document.querySelector('.cal-split-view[data-cal-side="'+i+'"] .cal-body:not(.cal-zoom-preview)');
+ const body=()=>document.querySelector('.cal-view .cal-body:not(.cal-zoom-preview)');
  const mode=name=>{document.querySelector('.cal-toolbar .cal-scale').click();[...document.querySelectorAll('#menu button')].find(b=>b.textContent.trim().toLowerCase()===name).click();};
  const point=node=>{const r=node.getBoundingClientRect();return {clientX:r.left+r.width/2,clientY:r.top+Math.min(r.height/2,80)}};
  const wheel=(node,deltaY,keys={ctrlKey:true})=>node.dispatchEvent(new WheelEvent('wheel',{...point(node),...keys,deltaY,bubbles:true,cancelable:true}));
@@ -56,7 +56,7 @@ async function testCalendarZoom(){
   clean();
  }
  try{
-  openCalendar();const state=calendarState();if(state.split)document.querySelector('[data-cal-split-toggle]').click();state.date='2026-03-01';mode('year');await wait(350);
+  openCalendar();const state=calendarState();state.date='2026-03-01';mode('year');await wait(350);
   if(!workspaceMotion.matches)Object.defineProperty(workspaceMotion,'matches',{configurable:true,value:true});
   report('WebKit '+innerWidth+'×'+innerHeight+' motion '+workspaceMotion.matches);
   const base=[];
@@ -86,11 +86,10 @@ async function testCalendarZoom(){
   wheel(date(key),-55);mode('day');await wait(620);assert(body().dataset.calView==='day','stale navigation');clean();
   wheel(body(),-60);assert(body().dataset.calView==='day','day limit');clean();
   report('PASS keyboard focus, toolbar interruption, Daily untouched');
-  state.date=key;mode('month');document.querySelector('[data-cal-split-toggle]').click();await wait(400);
+  state.date=key;mode('month');await wait(400);
   await zoom(date(key),1,'week');
-  assert(body(1).dataset.calView==='day','secondary mode');
-  report('PASS split view, week across month boundary, stable scroll');
-  document.querySelector('[data-cal-split-toggle]').click();
+  assert(document.querySelectorAll('.calendar-shell .cal-body').length===1&&!document.querySelector('[data-cal-split-toggle]'),'single calendar');
+  report('PASS single calendar, week across month boundary, stable scroll');
   state.date='2026-12-25';mode('month');await wait(120);
   await zoom(date('2026-12-25'),-1,'year');
   assert(state.date==='2026-12-25','wrong year '+state.date);
