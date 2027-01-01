@@ -2510,6 +2510,9 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .source-editor>.editor-block.md-blank{
   margin:0;line-height:max(.75em,var(--reading-gap,.85em));min-height:max(.75em,var(--reading-gap,.85em));
  }
+ .document .source-editor>.editor-block.md-blank:first-child{
+  line-height:var(--reading-line,1.65);min-height:1lh;
+ }
  .document .source-editor>.editor-block:has(+.md-blank){margin-bottom:0}
  .document .source-editor>.md-blank+.editor-block.md-heading{margin-top:.48em}
  .document .source-editor>.md-heading+.md-blank{min-height:.65em;line-height:.65em}
