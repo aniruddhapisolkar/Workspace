@@ -534,20 +534,20 @@ button.cal-delete-all{color:var(--danger);flex:none}
  #menu.pane-hover-menu:not([hidden]){animation:none;opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;transition:opacity var(--motion-reveal) var(--motion-ease),transform var(--motion-reveal) var(--motion-ease),visibility 0s}
  #menu.pane-hover-menu.pane-menu-entering{opacity:var(--pane-menu-enter-opacity,0);visibility:visible;transform:translateY(4px);pointer-events:none;transition:none}
  #menu.pane-hover-menu.is-closing{opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
- .menu-section{--motion-section-open:620ms;--motion-section-close:480ms;--motion-section-ease:cubic-bezier(.42,0,.18,1);display:flex;flex-direction:column}
- .menu .menu-section-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:var(--control-size);padding:5px 10px 5px 12px;border-radius:8px;color:var(--text);font-size:var(--type-control);font-weight:500;letter-spacing:-.012em;text-align:left;transition:background-color 240ms var(--motion-section-ease),color 240ms var(--motion-section-ease)}
+ .menu-section{--motion-section-open:310ms;--motion-section-close:240ms;--motion-section-ease:cubic-bezier(.42,0,.18,1);display:flex;flex-direction:column}
+ .menu .menu-section-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:var(--control-size);padding:5px 10px 5px 12px;border-radius:8px;color:var(--text);font-size:var(--type-control);font-weight:500;letter-spacing:-.012em;text-align:left;transition:background-color 120ms var(--motion-section-ease),color 120ms var(--motion-section-ease)}
  .menu .menu-section-trigger.tab-group-trigger{padding-left:calc(var(--space-3) + 16px + var(--space-2))}
  .menu .menu-section-trigger>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .menu .menu-section-trigger>svg{width:14px;height:14px;flex:none;color:var(--faint);transform:translateX(0);transition:transform var(--motion-section-close) var(--motion-section-ease),color 240ms var(--motion-section-ease)}
+ .menu .menu-section-trigger>svg{width:14px;height:14px;flex:none;color:var(--faint);transform:translateX(0);transition:transform var(--motion-section-close) var(--motion-section-ease),color 120ms var(--motion-section-ease)}
  .menu .menu-section-trigger:is(:hover,:focus-visible),.menu-section.is-open>.menu-section-trigger{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);color:var(--text)}
  .menu .menu-section-trigger:is(:hover,:focus-visible)>svg,.menu-section.is-open>.menu-section-trigger>svg{color:var(--muted)}
- .menu-section.is-open>.menu-section-trigger>svg{transform:translateX(1.5px);transition:transform var(--motion-section-open) var(--motion-section-ease),color 240ms var(--motion-section-ease)}
- .menu-submenu{--motion-section-open:620ms;--motion-section-close:480ms;--motion-section-ease:cubic-bezier(.42,0,.18,1);position:fixed;z-index:51;min-width:220px;max-width:min(340px,calc(100vw - 12px));padding:0;overflow:visible;opacity:1;visibility:visible;transform:translateX(0);pointer-events:auto;animation:none!important;transition:opacity 540ms var(--motion-section-ease) 60ms,transform var(--motion-section-open) var(--motion-section-ease),visibility 0s}
+ .menu-section.is-open>.menu-section-trigger>svg{transform:translateX(1.5px);transition:transform var(--motion-section-open) var(--motion-section-ease),color 120ms var(--motion-section-ease)}
+ .menu-submenu{--motion-section-open:310ms;--motion-section-close:240ms;--motion-section-ease:cubic-bezier(.42,0,.18,1);position:fixed;z-index:51;min-width:220px;max-width:min(340px,calc(100vw - 12px));padding:0;overflow:visible;opacity:1;visibility:visible;transform:translateX(0);pointer-events:auto;animation:none!important;transition:opacity 270ms var(--motion-section-ease) 30ms,transform var(--motion-section-open) var(--motion-section-ease),visibility 0s}
  .menu-submenu::before{content:'';position:absolute;top:0;bottom:0;width:14px;left:-12px;background:transparent;pointer-events:auto}
  .menu-submenu[data-side=left]::before{left:auto;right:-12px}
  .menu-submenu.is-entering{opacity:0;transform:translateX(-8px);visibility:visible;pointer-events:none;transition:none}
  .menu-submenu[data-side=left].is-entering{transform:translateX(8px)}
- .menu-submenu.is-closing{opacity:0;transform:translateX(-6px);visibility:hidden;pointer-events:none;transition:opacity 380ms var(--motion-section-ease),transform var(--motion-section-close) var(--motion-section-ease),visibility 0s linear var(--motion-section-close)}
+ .menu-submenu.is-closing{opacity:0;transform:translateX(-6px);visibility:hidden;pointer-events:none;transition:opacity 190ms var(--motion-section-ease),transform var(--motion-section-close) var(--motion-section-ease),visibility 0s linear var(--motion-section-close)}
  .menu-submenu[data-side=left].is-closing{transform:translateX(6px)}
  .menu-submenu>.menu-submenu-scroll{max-height:calc(100vh - 12px);overflow-y:auto;overflow-x:hidden;padding:4px;border-radius:14px;display:flex;flex-direction:column;gap:1px;overscroll-behavior:contain}
  .menu-submenu .menu-submenu-scroll button{min-height:30px;padding:5px 10px 5px 12px;border-radius:7px;font-size:12.5px;font-weight:450;color:var(--prose,var(--text))}
@@ -23875,7 +23875,7 @@ function menuAt(items,anchor,restored=null,options={}){
  let openSectionState=null,subCloseTimer=0,subFadeTimer=0;
  const schedule=(fn,ms)=>{const id=setTimeout(()=>{sectionTimers.delete(id);fn();},ms);sectionTimers.add(id);return id;};
  const clearTimer=id=>{if(id){clearTimeout(id);sectionTimers.delete(id);}};
- const menuSectionOpenDelay=650,menuSectionSwitchDelay=260,menuSectionCloseDelay=380;
+ const menuSectionOpenDelay=325,menuSectionSwitchDelay=130,menuSectionCloseDelay=190;
  const closeSection=(state,{immediate=false}={})=>{
   const target=state||openSectionState;if(!target)return;
   clearTimer(target.openTimer);target.openTimer=0;
@@ -23889,7 +23889,7 @@ function menuAt(items,anchor,restored=null,options={}){
   if(immediate||!workspaceMotion.matches||subEl.hidden){hideSubmenuNow();return;}
   subEl.classList.remove('is-entering');
   subEl.classList.add('is-closing');
-  const duration=parseFloat(getComputedStyle(subEl).getPropertyValue('--motion-section-close'))||480;
+  const duration=parseFloat(getComputedStyle(subEl).getPropertyValue('--motion-section-close'))||240;
   subFadeTimer=schedule(()=>{subFadeTimer=0;if(!openSectionState)hideSubmenuNow();},duration);
  };
  const model={items,anchor,opener,parent:restored?.parent??menuParentOnAction,index:restored?.index??0,
