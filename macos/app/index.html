@@ -1277,7 +1277,7 @@ input[type=checkbox]:disabled{cursor:default;opacity:.48}
 
 /* Shared theme tokens and component rhythm. */
 :root{
- --radius-sm:6px;--radius-md:9px;--radius-lg:14px;--radius-pill:999px;
+ --radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-pill:999px;
  --border-elevated:color-mix(in srgb,var(--line) 68%,var(--muted));
  --surface-solid:var(--panel);--code-surface:#1f1f1f;
  --surface-raised:color-mix(in srgb,var(--surface-solid) 94%,transparent);
@@ -2119,60 +2119,71 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  :is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu,.diagram-viewport),:is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu):is(.is-scrolling,:hover){scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
 }
 
-/* Glassy frameless desktop aesthetic (preserves typography, icons, structure, and behavior). */
+/* The desktop webview sits over macOS HUD material. Keep a dark tint at the
+   clear end, then interpolate all the way to solid at zero translucency. */
 :root{
- --bg-base:#111111;
- --fg-base:#fcfcfc;
- --bg-opacity:0.4775;
- --contrast:0.424;
+ --bg-base:#171719;
+ --fg-base:#fafafb;
+ --bg-opacity:.45;
+ --contrast:.424;
+ --shadow-soft:0 2px 6px rgb(0 0 0 / .18),0 18px 48px rgb(0 0 0 / .28);
+ --shadow-small:0 1px 3px rgb(0 0 0 / .18),0 6px 16px rgb(0 0 0 / .16);
+ --edge-light:inset 0 1px 0 rgb(255 255 255 / .05);
 }
-:root,body{
- --bg:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
- --side:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 7%),transparent);
- --panel:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 12%),transparent);
- --hover:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);
- --select:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 23%),transparent);
- --line:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 19%),transparent);
- --text:color-mix(in srgb,var(--fg-base) 96%,transparent);
- --prose:color-mix(in srgb,var(--fg-base) 83%,transparent);
- --muted:color-mix(in srgb,var(--fg-base) 60%,transparent);
- --faint:color-mix(in srgb,var(--fg-base) 44%,transparent);
- --accent:#e0e0e0;
- --border-elevated:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 34%),transparent);
- --surface-solid:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
- --surface-raised:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
- --surface-glass:color-mix(in srgb,var(--bg-base) calc(var(--bg-opacity) * 100%),transparent);
- --code-surface:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 10%),transparent);
- --media-stage:transparent;
- --callout-fill:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 9%),transparent);
- --file-row-selection:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
- --file-row-multiselection:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);
- --file-row-selected-text:color-mix(in srgb,var(--fg-base) 95%,transparent);
- --ws-control-well:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 9%),transparent);
- --ws-control-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
- --ws-nav-raised:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent);
- --ws-control-edge:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 18%),transparent);
- --shadow-soft:0 1px 2px rgb(0 0 0 / .22),0 14px 36px rgb(0 0 0 / .28),0 28px 68px rgb(0 0 0 / .22);
- --shadow-small:0 1px 2px rgb(0 0 0 / .16),0 8px 20px rgb(0 0 0 / .2);
- --scrim:rgb(0 0 0 / calc(var(--bg-opacity) * 0.34));
+@media screen{
+ :root,body{
+  --glass:calc(1 - var(--bg-opacity));
+  --bg:var(--bg-base);
+  --side:rgb(31 31 34 / calc(1 - .55 * var(--glass)));
+  --panes-surface:rgb(22 22 24 / calc(1 - .56 * var(--glass)));
+  --surface-glass:rgb(35 35 38 / calc(1 - .22 * var(--glass)));
+  --surface-raised:var(--surface-glass);
+  --surface-solid:rgb(32 32 35 / calc(1 - .10 * var(--glass)));
+  --surface-card:rgb(34 34 37 / calc(1 - .19 * var(--glass)));
+  --code-surface:rgb(10 10 12 / calc(.56 - .18 * var(--glass)));
+  --media-stage:transparent;
+  --scrim:rgb(0 0 0 / .36);
+  /* More of the desktop shows through as glass increases. Lift secondary
+     labels at the same time, independently of edge and selection contrast. */
+  --text:var(--fg-base);
+  --prose:rgb(255 255 255 / calc(.83 + .10 * var(--contrast) + .07 * var(--glass)));
+  --muted:rgb(255 255 255 / calc(.67 + .16 * var(--contrast) + .15 * var(--glass)));
+  --faint:rgb(255 255 255 / calc(.52 + .18 * var(--contrast) + .28 * var(--glass)));
+  --accent:#fafafa;
+  --line:rgb(255 255 255 / calc(.055 + .17 * var(--contrast)));
+  --soft-line:rgb(255 255 255 / calc(.032 + .115 * var(--contrast)));
+  --border-elevated:rgb(255 255 255 / calc(.075 + .19 * var(--contrast)));
+  --panel:rgb(255 255 255 / calc(.026 + .05 * var(--contrast)));
+  --hover:rgb(255 255 255 / calc(.04 + .08 * var(--contrast)));
+  --select:rgb(255 255 255 / calc(.084 + .14 * var(--contrast)));
+  --ws-control-edge:var(--line);
+  --ws-control-well:var(--panel);
+  --ws-control-raised:var(--select);
+  --ws-nav-raised:var(--select);
+  --control-wash:var(--hover);
+  --control-strong:var(--select);
+  --callout-fill:var(--panel);
+  --file-row-selection:var(--select);
+  --file-row-multiselection:var(--hover);
+  --file-row-selected-text:var(--text);
+ }
 }
+@media(prefers-contrast:more){:root,body{--contrast:1!important}}
 #desktop-drag-bar{display:none}
 @media screen{
  html{background:var(--bg-base)}
  html.is-desktop{background:transparent!important}
  body{background:var(--bg)!important}
- html.is-desktop body{background:var(--bg)!important}
+ html.is-desktop body{background:transparent!important}
  #app,#panes,.pane,.document-scroll,.tree-scroll,.vault-pane,.vault-side,.vault-detail,.cal-body,.file-stage{background:transparent}
- #sidebar{background:var(--side);border-right:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);box-shadow:none}
- #sidebar.sidebar-transitioning{background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none;border-right:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent)!important}
+ #sidebar{background:var(--side);border-right:1px solid var(--soft-line);box-shadow:none}
+ #panes{background:var(--panes-surface)}
+ #sidebar.sidebar-transitioning{background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none;border-right:1px solid var(--soft-line)}
  @media(max-width:560px){#sidebar,#sidebar.sidebar-transitioning{background:var(--surface-glass);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%)}}
  #sidebar-resizer:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 28%),transparent)}
  .sidebar-footer{border-top:0;background:transparent}
  .sidebar-toggle-fixed{background:transparent;border:0;box-shadow:none;opacity:.68;border-radius:var(--radius-md)}
  .sidebar-toggle-fixed:hover,.sidebar-toggle-fixed:focus-visible{background:var(--hover);opacity:1;color:var(--text)}
- #search-input{height:32px;padding:5px 10px;background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);border:0.5px solid transparent;border-radius:8px;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
- #search-input:hover{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 21%),transparent)}
- #search-input:focus,#search-input:focus-visible{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 23%),transparent);border-color:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 32%),transparent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--fg-base) 8%,transparent)}
  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not(.inline-name):not(.cal-task-text):not(.canvas-filename):not(.vault-search),select,textarea{background:var(--ws-control-well);border:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 22%),transparent);border-radius:8px;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
  .today-agenda .today-task-add input,.cal-inbox-add input,.vault-input-row :is(input,textarea),.cal-task-text,input.canvas-filename,.settings-font-stepper input,.vault-search{background:transparent!important;border:0!important;box-shadow:none!important}
  .today-agenda .today-progress-track{background:color-mix(in srgb,var(--fg-base) 12%,transparent);border:0}
@@ -2189,13 +2200,7 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  #panes>.pane{border-right:0.5px solid var(--line)}
  #panes>.pane:last-child{border-right:0}
  #panes.split .pane:not(.focused)::after{opacity:.14}
- .tabs{border-bottom:0!important;background:transparent;padding-inline:10px}
- .tabs>.tab-list{background:transparent!important;border:0;padding:0;gap:3px;height:30px}
- .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){height:28px;border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--faint);font-size:12.5px;letter-spacing:-.012em;padding:0 5px 0 11px;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
- .tab-list .tab:hover:not(.active){background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 13%),transparent);color:var(--text)}
- .tab-list .tab.active,.tab-list .tab.active:not(.pinned),.tab-list .tab.active.pinned{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 20%),transparent)!important;border-color:transparent!important;box-shadow:none!important;color:var(--text)}
  .tab-list .tab:not(.pinned):not(.active):not(:hover):not(:focus-within) .tab-close{opacity:0}
- .tab-list .tab.active .tab-close{opacity:.58}
  .tab-list .tab .tab-close{transition:opacity var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
  .tab-list .tab:is(:hover,:focus-within) .tab-close{opacity:.85}
  .tab-list .tab .tab-close:hover{opacity:1}
@@ -2214,10 +2219,6 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  body #tree .ws-nav-pill{background:var(--file-row-selection);box-shadow:none}
  #tree .tree-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--select)!important}
  body #tree .note-row.ws-nav-overlay.selected:not(.ws-nav-current){background:var(--file-row-multiselection)!important}
- .sidebar-footer .workspace-button,.sidebar-footer button.icon{background:transparent;border:0;border-radius:8px;box-shadow:none;color:var(--muted);font-size:13px;font-weight:500;letter-spacing:-.005em}
- .sidebar-footer .workspace-button:hover,.sidebar-footer button.icon:hover{background:var(--hover);color:var(--text)}
- .pane-top button.icon{background:transparent;border:0;box-shadow:none}
- .pane-top button.icon:hover:not(:disabled){background:var(--hover);color:var(--text)}
  .ws-control-track{background:var(--ws-control-well);border-radius:var(--radius-md);box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 8%,transparent)}
  .ws-control-thumb{background:var(--ws-control-raised);border-radius:calc(var(--radius-md) - 2px);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .14),0 1px 2px rgb(0 0 0 / .16)}
  .tree-sticky-path{background:color-mix(in srgb,var(--bg-base) 56%,transparent);backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%);border-bottom:0.5px solid var(--line)}
@@ -2270,10 +2271,10 @@ dialog .repeat-interval>.number-stepper{width:5em;flex:none}
  html.is-desktop #sidebar{padding-top:44px}
  html.is-desktop #sidebar.sidebar-transitioning{padding-top:44px}
  html.is-desktop #sidebar-toggle-fixed{top:8px;right:12px;width:28px;height:28px;z-index:30}
- html.is-desktop #search-box{padding:6px 12px 12px}
+ html.is-desktop #search-box{padding:4px 12px 0}
  html.is-desktop #search-input{width:100%}
- html.is-desktop .pane>.tabs{height:44px;min-height:44px;padding:0 12px}
- html.is-desktop #app:has(#sidebar.sidebar-hidden) .pane:first-child>.tabs{padding-left:82px}
+ html.is-desktop .pane>.tabs{height:44px;min-height:44px}
+ html.is-desktop #app:has(#sidebar.sidebar-hidden) .pane:first-child>.tabs{padding-left:92px}
  html.is-desktop .pane-top .show-sidebar{display:none}
  html.is-desktop #app:has(#sidebar.sidebar-hidden) .pane:first-child .pane-top .show-sidebar{display:inline-flex}
  html.is-desktop #app:has(#sidebar.sidebar-hidden) .pane:first-child:is(.password-pane,.calendar-pane)>.tabs>.show-sidebar{display:inline-flex}
@@ -2340,23 +2341,9 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
 
 
 @media screen{
- :root,body{
-  --control-wash:color-mix(in srgb,var(--fg-base) calc((var(--contrast) * 16% + var(--bg-opacity) * 6%)),transparent);
-  --control-strong:color-mix(in srgb,var(--fg-base) calc(9% + var(--contrast) * 24% + var(--bg-opacity) * 7%),transparent);
-  --surface-glass:color-mix(in srgb,var(--bg-base) calc(42% + var(--bg-opacity) * 56%),transparent);
-  --surface-raised:var(--surface-glass);
-  --ws-control-well:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 7% + var(--bg-opacity) * 3%),transparent);
-  --ws-control-raised:var(--control-wash);--ws-nav-raised:var(--control-wash);
- }
- body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary{
-  background:var(--control-strong);color:var(--text);border:0.5px solid color-mix(in srgb,var(--fg-base) 22%,transparent);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .16),0 1px 2px rgb(0 0 0 / .16);border-radius:8px;font-weight:500;
- }
- body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary:hover{background:color-mix(in srgb,var(--control-strong) 85%,var(--fg-base))}
- body :is(dialog,.ws-time-actions) button.secondary,.cal-modes .cal-scale,.cal-inbox-button,.cal-place-date{background:var(--ws-control-well);border:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 16%),transparent);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .08);color:var(--text);border-radius:8px;font-weight:500}
- body :is(dialog,.ws-time-actions) button.secondary:hover,.cal-modes .cal-scale:hover,.cal-inbox-button:hover,.cal-place-date:hover{background:var(--control-wash)}
  body .tree-sticky-path,dialog.repair-review,dialog.room-choice,.cal-drag-hint{background:var(--surface-glass)!important;backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%)}
  .canvas-map-labels span{background:var(--surface-glass);backdrop-filter:blur(8px)}
- .cal-split.has-split .cal-split-view:not(.focused)::after,#panes.split .pane:not(.focused)::after{opacity:calc(.08 + var(--contrast) * .22)}
+ .cal-split.has-split .cal-split-view:not(.focused)::after,#panes.split .pane:not(.focused)::after{opacity:calc(.05 + var(--contrast) * .09)}
 }
 @media(prefers-reduced-transparency:reduce){:root,body{--bg-opacity:1!important;--surface-glass:var(--bg-base)}}
 
@@ -2387,54 +2374,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  #sidebar #sidebar-resizer::after{background:var(--border-elevated)}
 }
 
-/* ══ Apple × Notion × Writer Design System Overhaul ══ */
-:root{
- --bg-base:#121214;
- --fg-base:#f5f5f7;
- --radius-sm:6px;
- --radius-md:8px;
- --radius-lg:12px;
- --edge-light:inset 0 0.5px 0 rgb(255 255 255 / .09);
- --shadow-soft:0 0.5px 1px rgb(0 0 0 / .32),0 10px 30px rgb(0 0 0 / .36),0 24px 60px rgb(0 0 0 / .28);
- --shadow-small:0 0.5px 1px rgb(0 0 0 / .26),0 6px 18px rgb(0 0 0 / .28);
-}
 @media screen{
- :root,body{
-  --side:color-mix(in srgb,#141416 calc(40% + var(--bg-opacity) * 44%),transparent);
-  --panes-surface:color-mix(in srgb,#18181b calc(58% + var(--bg-opacity) * 38%),transparent);
-  --panel:color-mix(in srgb,var(--fg-base) calc(3.5% + var(--contrast) * 6%),transparent);
-  --hover:color-mix(in srgb,var(--fg-base) calc(4% + var(--contrast) * 8%),transparent);
-  --select:color-mix(in srgb,var(--fg-base) calc(7% + var(--contrast) * 12%),transparent);
-  --line:color-mix(in srgb,var(--fg-base) calc(5% + var(--contrast) * 14%),transparent);
-  --soft-line:color-mix(in srgb,var(--fg-base) calc(4% + var(--contrast) * 9%),transparent);
-  --border-elevated:color-mix(in srgb,var(--fg-base) calc(8% + var(--contrast) * 18%),transparent);
-  --text:color-mix(in srgb,var(--fg-base) 96%,transparent);
-  --prose:color-mix(in srgb,var(--fg-base) 85%,transparent);
-  --muted:color-mix(in srgb,var(--fg-base) 60%,transparent);
-  --faint:color-mix(in srgb,var(--fg-base) 42%,transparent);
-  --accent:#f5f5f7;
-  --surface-glass:color-mix(in srgb,#1c1c1f calc(66% + var(--bg-opacity) * 30%),transparent);
-  --surface-raised:var(--surface-glass);
-  --surface-solid:color-mix(in srgb,#1a1a1e calc(78% + var(--bg-opacity) * 20%),transparent);
-  --surface-card:color-mix(in srgb,#1d1d21 calc(74% + var(--bg-opacity) * 24%),transparent);
-  --code-surface:color-mix(in srgb,#0a0a0c calc(52% + var(--bg-opacity) * 26%),transparent);
-  --callout-fill:color-mix(in srgb,var(--fg-base) 4.2%,transparent);
-  --ws-control-well:color-mix(in srgb,var(--fg-base) 5.5%,transparent);
-  --ws-control-raised:color-mix(in srgb,var(--fg-base) 11.5%,transparent);
-  --ws-nav-raised:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
-  --control-wash:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
-  --control-strong:color-mix(in srgb,var(--fg-base) 16%,transparent);
-  --file-row-selection:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
-  --file-row-multiselection:color-mix(in srgb,var(--fg-base) 7%,transparent);
-  --file-row-selected-text:#ffffff;
-  --scrim:rgb(0 0 0 / .48);
- }
- #app{background:transparent}
- html.is-desktop body{background:transparent!important}
- #sidebar{background:var(--side)!important;border-right:0.5px solid var(--line)!important}
- #panes{background:var(--panes-surface);box-shadow:inset 0.5px 0 0 rgb(255 255 255 / .05)}
- #panes>.pane{background:transparent;border-right:0.5px solid var(--line)}
- #panes.split .pane:not(.focused)::after{background:#000;opacity:.14}
  body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary,button.primary{
   background:#f5f5f7!important;color:#111113!important;border:0!important;border-radius:8px;font-weight:600;letter-spacing:-.008em;
   box-shadow:0 1px 2px rgb(0 0 0 / .32),inset 0 0.5px 0 rgb(255 255 255 / .9)!important;
@@ -2457,124 +2397,152 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  }
  ::selection{background:color-mix(in srgb,var(--fg-base) 22%,transparent);color:#fff}
 
- /* ── Sidebar (Finder × Writer × Notion) ── */
- #search-box{padding:6px 12px 10px}
- #search-input{
-  height:30px;padding:4px 10px 4px 30px;font-size:12.5px;border-radius:7px;
-  background-color:color-mix(in srgb,var(--fg-base) 6.5%,transparent)!important;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f7' stroke-opacity='.44' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:10px center;background-size:13px 13px;
-  border:0.5px solid color-mix(in srgb,var(--fg-base) 8%,transparent)!important;
-  color:var(--text);
+ /* Sidebar. The tree keeps its 32px virtual row pitch, including the gap. */
+ #sidebar{--rail-inset:10px;--rail-row:32px;container-type:inline-size}
+ #search-box{padding:12px 12px 0}
+ .file-search{position:relative;display:flex;align-items:center}
+ .file-search kbd{display:none;position:absolute;right:10px;color:var(--faint);font:500 11px var(--font);pointer-events:none}
+ html.is-desktop #search-input:placeholder-shown:not(:focus)+kbd{display:block}
+ #search-input,.vault-search{
+  height:32px;padding:0 10px 0 31px;font-size:13px;border-radius:8px;
+  background-color:var(--panel)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.72' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:10px center!important;background-size:14px!important;
+  border:1px solid var(--soft-line)!important;color:var(--text);
  }
- #search-input::placeholder{color:var(--faint)}
- #search-input:hover{background-color:color-mix(in srgb,var(--fg-base) 9.5%,transparent)!important}
- #search-input:focus,#search-input:focus-visible{
-  background-color:color-mix(in srgb,var(--fg-base) 10%,transparent)!important;
-  border-color:color-mix(in srgb,var(--fg-base) 22%,transparent)!important;
-  box-shadow:0 0 0 2.5px color-mix(in srgb,var(--fg-base) 8%,transparent)!important;
+ #search-input::placeholder,.vault-search::placeholder{color:var(--faint);opacity:1}
+ #search-input:hover,.vault-search:hover{background-color:var(--hover)!important}
+ #search-input:focus,.vault-search:focus{
+  background-color:var(--hover)!important;border-color:var(--border-elevated)!important;
+  box-shadow:0 0 0 2px var(--line)!important;
  }
- .search-options{padding-top:8px;gap:6px 8px}
+ .search-options{padding-top:8px}
  .search-options .search-tree-actions{
-  padding:2px;gap:2px;border-radius:8px;
-  background:color-mix(in srgb,var(--fg-base) 5.5%,transparent);
-  box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 7%,transparent);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:2px;
+  border-radius:8px;background:var(--ws-control-well);box-shadow:none;
  }
  .search-options .search-tree-actions button{
-  height:24px;min-height:0;padding:0 6px;border-radius:6px;
-  font-size:11.5px;font-weight:500;letter-spacing:-.008em;color:var(--muted);
-  background:transparent;box-shadow:none;
+  height:26px;min-height:0;padding:0 3px;border-radius:6px;font-size:12px;
+  font-weight:500;color:var(--muted);background:none;
  }
- .search-options .search-tree-actions button:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--fg-base) 6%,transparent);color:var(--text)}
- .search-options .search-tree-actions button[aria-pressed=true]{
-  background:color-mix(in srgb,var(--fg-base) 13%,transparent)!important;
-  color:var(--text)!important;
-  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .12),0 1px 2px rgb(0 0 0 / .24)!important;
+ .search-options .search-tree-actions button[aria-pressed=true]{color:var(--text)}
+ .search-tree-actions .ws-control-track{box-shadow:none;background:transparent}
+ .file-actions{
+  flex:none;padding:0 var(--rail-inset) 0 18px;margin:10px 0 2px;gap:2px;
  }
- #search-count{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;padding-inline:2px}
- .file-actions{padding:6px 10px 8px 12px;margin:0 0 6px;border-bottom:0.5px solid var(--soft-line);gap:3px}
+ #search-count,#favorites h2{
+  margin:0 auto 0 0;font-size:12px;line-height:18px;font-weight:550;letter-spacing:0;
+  color:var(--faint);text-align:left;font-variant-numeric:tabular-nums;
+ }
  .file-actions>.icon,.creation-split .icon{width:28px;height:28px;border-radius:7px;color:var(--muted)}
  .file-actions>.icon:hover,.creation-split .icon:hover{background:var(--hover);color:var(--text)}
- .creation-split #new-note-btn svg{width:16px;height:16px}
- #favorites{padding:2px 10px 8px;border-bottom:0.5px solid var(--soft-line)}
- #favorites h2{font-size:11px;font-weight:600;color:var(--faint);letter-spacing:.01em;padding:4px 8px}
- #tree{padding:2px 10px 40px}
- #tree .tree-row{border-radius:7px;gap:7px;color:var(--muted);transition:background-color 110ms ease,color 110ms ease}
- #tree .tree-row .row-icon{opacity:.72}
- #tree .tree-row:is(:hover,.current,.selected) .row-icon{opacity:.95}
- #tree .tree-row:hover{background:color-mix(in srgb,var(--fg-base) 6.5%,transparent);color:var(--text)}
- #tree .tree-row:is(.current,.selected){color:#ffffff}
- #tree .ws-nav-pill,body #tree .ws-nav-pill{
-  border-radius:7px;
-  background:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
-  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .09);
+ #favorites{padding:0 var(--rail-inset);margin:14px 0 0;border:0}
+ #favorites h2{padding:0 8px 5px}
+ .favorite-row{height:var(--rail-row);font-size:13px;color:var(--muted)}
+ .favorite-open{padding-left:8px;gap:10px}
+ .favorite-open svg{height:16px;width:16px}
+ @media(hover:hover){
+  .favorite-row:not(:hover,:focus-within) .favorite-remove{opacity:0}
  }
- .folder-children{border-left:0.5px solid color-mix(in srgb,var(--fg-base) 10%,transparent);margin-left:15px;padding-left:5px}
- .tree-empty{padding:24px 12px;text-align:center;color:var(--faint);font-size:12px;line-height:1.6}
- #sidebar-clock{
-  margin:0 10px 4px;padding:5px 10px;border-radius:7px;
-  font-size:11.5px;font-weight:500;color:var(--faint);
-  font-variant-numeric:tabular-nums;letter-spacing:.002em;
+ .tree-scroll #tree{padding:0 var(--rail-inset) 24px}
+ #tree .tree-row{
+  border-radius:7px;gap:4px;padding-right:6px;color:var(--muted);
+  transition:background-color 110ms ease,color 110ms ease;
  }
- #sidebar-clock:hover,#sidebar-clock[aria-pressed=true]{background:var(--hover);color:var(--text)}
- .sidebar-footer{height:46px;padding:6px 10px 8px;border-top:0.5px solid var(--soft-line)!important;gap:4px}
- .sidebar-footer .workspace-button{
-  background:transparent!important;border:0!important;box-shadow:none!important;
-  height:30px;padding:0 8px;border-radius:7px;color:var(--muted);font-size:12.5px;font-weight:500;
+ #tree .tree-row .chevron{width:14px;margin:0 -2px 0 1px;opacity:.74}
+ #tree .tree-row .chevron svg{width:12px;height:12px;stroke-width:2}
+ #tree .tree-row .file-icon-button{color:inherit;margin:0}
+ #tree .tree-row .row-icon{opacity:.9}
+ #tree .tree-row.ws-nav-overlay.current:not(.ws-nav-current),
+ .vault-tree .ws-nav-overlay.current:not(.ws-nav-current){background:var(--select)!important}
+ #tree .tree-row:hover{background:var(--hover);color:var(--text)}
+ #tree .tree-row:is(.current,.selected){color:var(--text)}
+ #tree .ws-nav-pill,body #tree .ws-nav-pill{background:var(--file-row-selection);border-radius:7px;box-shadow:none}
+ .tree-empty{padding:24px 8px;text-align:center;color:var(--faint);font-size:13px;line-height:1.5}
+ .sidebar-tools{flex:none;padding:6px var(--rail-inset) 4px;border-top:1px solid var(--soft-line)}
+ #passwords-btn,#sidebar-clock,.sidebar-footer .workspace-button{
+  display:flex;align-items:center;gap:10px;width:100%;height:var(--rail-row);margin:0;
+  padding:0 8px;border-radius:7px;color:var(--muted);font:450 13px/1.3 var(--font);
  }
- .sidebar-footer .workspace-button:hover{background:var(--hover)!important;color:var(--text)!important}
- .sidebar-footer button.icon{width:28px;height:28px;border-radius:7px;color:var(--muted)}
- .sidebar-footer button.icon:hover{background:var(--hover)!important;color:var(--text)!important}
+ #sidebar :is(.sidebar-tools,.sidebar-footer) svg{width:16px;height:16px;flex:none;stroke-width:1.65}
+ #sidebar-clock .clock-date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #sidebar-clock .clock-time{margin-left:auto;color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+ #passwords-btn:hover,#sidebar-clock:hover,.sidebar-footer button:hover{background:var(--hover);color:var(--text)}
+ #passwords-btn[aria-pressed=true],#sidebar-clock[aria-pressed=true]{color:var(--text);background:var(--select)}
+ .sidebar-footer{flex:none;height:46px;padding:4px var(--rail-inset) 10px;border-top:0;gap:4px}
+ .sidebar-footer .workspace-button{color:var(--text);font-weight:550}
+ #sidebar .workspace-button svg:last-child{width:13px;height:13px;margin-left:auto;color:var(--faint)}
+ @container(max-width:224px){
+  #sidebar .workspace-button svg:last-child{display:none}
+  #sidebar-clock{gap:6px}
+  #sidebar-clock .clock-time{font-size:11px}
+ }
+ .sidebar-footer button.icon{width:32px;height:32px;flex:none;border-radius:7px;color:var(--muted)}
+ @media(max-height:560px){
+  #favorites{max-height:18%;margin-top:8px}
+  .file-actions{margin-top:6px}
+  .sidebar-tools{padding-block:2px}
+  .sidebar-footer{height:38px;padding-block:0 6px}
+ }
 
- /* ── Tabs, Toolbar Breadcrumb & Split Panes ── */
- .pane>.tabs{border-bottom:0.5px solid var(--soft-line)!important;padding:0 12px;gap:6px;background:color-mix(in srgb,var(--fg-base) 1.5%,transparent)}
- .tabs>.tab-list{height:30px;gap:3px;padding:0;align-items:center}
+ /* Tabs and navigation share a gutter and a common control size. */
+ .pane{--pane-inset:14px;--tool-size:28px}
+ .pane>.tabs{border-bottom:0!important;padding:0 var(--pane-inset);gap:6px;background:transparent}
+ .tabs>.tab-list{height:32px;gap:3px;padding:0;align-items:center;background:transparent}
  .tab-list .tab,.tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){
-  height:27px;max-width:204px;min-width:68px;padding:0 6px 0 11px;gap:5px;
-  border:0;border-radius:7px;font-size:12.5px;font-weight:450;letter-spacing:-.01em;
-  color:var(--muted);background:transparent;box-shadow:none;
+  height:var(--tool-size);border:0;border-radius:7px;gap:6px;color:var(--muted);
+  background:transparent;box-shadow:none;transition:background-color 120ms ease,color 120ms ease;
  }
- .tab-list .tab:hover:not(.active){background:color-mix(in srgb,var(--fg-base) 6.5%,transparent);color:var(--text)}
+ .tab-list .tab:not(.pinned),.tab-list .tab.active:not(.pinned){min-width:72px;max-width:204px;padding:0 5px 0 11px}
+ .tab-list .tab.pinned{padding:0;width:30px;min-width:30px;max-width:30px}
+ .tab-list .tab-label{font-size:13px;font-weight:450}
+ .tab-list .tab:hover:not(.active){background:var(--hover);color:var(--text)}
  .tab-list .tab.active,.tab-list .tab.active:not(.pinned),.tab-list .tab.active.pinned{
-  background:color-mix(in srgb,var(--fg-base) 12%,transparent)!important;
-  color:#ffffff!important;font-weight:500;
-  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .12),0 1px 3px rgb(0 0 0 / .22)!important;
+  background:var(--select);color:var(--text);box-shadow:var(--edge-light),0 1px 2px rgb(0 0 0 / .14);
  }
+ .tab-list .tab.active .tab-label{font-weight:550}
+ .tab-list .tab.active .tab-close{opacity:.78}
+ .tab-list .tab-close svg{stroke-width:2}
  .tab-list .tab-close{width:20px;height:20px;padding:3px;border-radius:5px;margin-right:0}
- .tab-list .tab-close:hover{background:color-mix(in srgb,var(--fg-base) 12%,transparent)!important;color:#fff}
- .tabs>.icon{width:26px;height:26px;border-radius:7px;color:var(--muted)}
- .tabs>.icon:hover{background:var(--hover);color:var(--text)}
- .pane-top{height:38px;min-height:38px;padding:0 12px;gap:3px}
- .pane-top button.icon{width:26px;height:26px;border-radius:7px;color:var(--muted)}
- .pane-top button.icon:hover:not(:disabled){background:var(--hover);color:var(--text)}
- .workspace-breadcrumb{font-size:12.5px;gap:2px;color:var(--faint)}
+ .tab-list .tab-close:hover{background:var(--select);color:var(--text)}
+ .pane-top{height:38px;min-height:38px;padding:0 var(--pane-inset) 4px;gap:2px;border-bottom:1px solid var(--soft-line)}
+ .tabs>.icon,.pane-top button.icon,.pane-menu-controls>.pane-view-trigger{
+  flex:0 0 var(--tool-size);width:var(--tool-size);height:var(--tool-size);padding:0;
+  border:0;border-radius:7px;color:var(--muted);background:none;box-shadow:none;
+ }
+ .pane-menu-controls>.pane-view-trigger{display:inline-flex;align-items:center;justify-content:center}
+ .pane-menu-controls>.pane-view-trigger[hidden]{display:none}
+ .tabs>.icon:hover,.pane-top button:hover:not(:disabled){background:var(--hover);color:var(--text)}
+ .workspace-breadcrumb{margin-left:6px;font-size:13px;gap:2px;color:var(--faint)}
  .workspace-breadcrumb button{padding:3px 6px;border-radius:6px;color:var(--muted);font-weight:450}
- .workspace-breadcrumb button:hover{background:var(--hover);color:var(--text)}
  .workspace-breadcrumb button:last-child{color:var(--text);font-weight:500}
- .workspace-breadcrumb .crumb-separator{opacity:.38}
- .pane-top .save-label{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;padding-inline:4px}
- .pane-menu-controls>.pane-view-trigger{height:26px;padding:2px 7px;border-radius:7px;color:var(--muted)}
- .pane-menu-controls>.pane-view-trigger:hover{background:var(--hover);color:var(--text)}
+ .workspace-breadcrumb .crumb-separator{opacity:.72}
+ .pane-top .save-label{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;padding-inline:4px}
  .pane-divider{width:5px;background:transparent!important}
- .pane-divider:hover{background:color-mix(in srgb,var(--fg-base) 12%,transparent)!important}
+ .pane-divider:hover{background:var(--line)!important}
  #panes.split .pane::after{transition:opacity 180ms var(--motion-ease)}
- #panes.split .pane:not(.focused)::after{opacity:.18}
 
- /* ── Notes Typography, Code, Blockquotes, Tables & Scroll Ruler ── */
- .document{padding:44px var(--document-padding) 88px}
+ /* A bounded writing column, with room for fold handles beside the text. */
+ .document-scroll{container-type:inline-size;--document-top:clamp(24px,5cqi,54px)}
+ .document{--document-padding:clamp(26px,5cqi,48px);padding:var(--document-top,40px) var(--document-padding) 80px}
  .document .note-title{
-  font-family:var(--font-display);font-size:34px;font-weight:700;
-  line-height:1.18;letter-spacing:-.03em;color:#ffffff;margin:0 0 18px;
+  font-family:var(--font-display);font-size:clamp(26px,4cqi,34px);font-weight:680;
+  line-height:1.2;letter-spacing:-.028em;color:var(--text);margin:0 0 18px;
  }
  :is(.document .editor,.scratchpad .editor) :is(h1,h2,h3,h4,h5,h6){
-  font-family:var(--font-display);color:color-mix(in srgb,var(--fg-base) 96%,transparent);
-  letter-spacing:-.018em;font-weight:600;
+  font-family:var(--font-display);color:var(--text);letter-spacing:-.016em;font-weight:620;
  }
- :is(.document .editor,.scratchpad .editor) h1{font-size:calc(var(--note-size) * 1.55);margin:1.15em 0 .4em}
- :is(.document .editor,.scratchpad .editor) h2{font-size:calc(var(--note-size) * 1.3);margin:1.05em 0 .35em}
- :is(.document .editor,.scratchpad .editor) h3{font-size:calc(var(--note-size) * 1.12);margin:.9em 0 .28em}
- .source-editor>.editor-block.md-heading{margin-bottom:.28em}
- .source-editor>.editor-block.md-blank{min-height:.55em}
+ .source-editor>.editor-block.md-heading{margin:.95em 0 .4em;min-height:1.35em}
+ .source-editor>.editor-block.md-heading:first-child{margin-top:0}
+ /* Markdown spacers are editable paragraphs. Count the gap only once, and
+    keep a line box for the caret even in the compact reading preset. */
+ .source-editor>.editor-block.md-blank{
+  margin:0;line-height:max(.75em,var(--reading-gap,.85em));min-height:max(.75em,var(--reading-gap,.85em));
+ }
+ .document .source-editor>.editor-block:has(+.md-blank){margin-bottom:0}
+ .document .source-editor>.md-blank+.editor-block.md-heading{margin-top:.48em}
+ .document .source-editor>.md-heading+.md-blank{min-height:.65em;line-height:.65em}
+ .document .md-list-line:not(.md-inline-active):not(.md-task-line)::before{color:var(--muted);margin-right:.35em}
  .source-editor .md-code{
   background:var(--code-surface);border:0.5px solid color-mix(in srgb,var(--fg-base) 9%,transparent);
   box-shadow:inset 0 1px 0 rgb(255 255 255 / .03);
@@ -2622,12 +2590,12 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
   background:var(--callout-fill);border-radius:10px;
   box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) 9%,transparent);
  }
- .note-reading .document{padding-top:52px}
- .scroll-ruler{opacity:.1;right:6px;width:15px}
+ .note-reading .document{padding-top:var(--document-top)}
+ .scroll-ruler{opacity:0;right:6px;width:15px}
  .scroll-ruler:is(:hover,:focus-visible,.dragging),.pane:has(>.document-scroll.is-scrolling)>.scroll-ruler,.tree-scroll:has(#tree.is-scrolling)>.scroll-ruler{opacity:.72}
  .scroll-ruler-track{background-image:linear-gradient(color-mix(in srgb,var(--fg-base) 28%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--fg-base) 16%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--fg-base) 9%,transparent) 1px,transparent 1px)}
  .scroll-ruler-marker{width:10px;height:2.5px;border-radius:999px;background:var(--text)}
- .statusbar{height:28px;min-height:28px;padding:0 18px;gap:14px;font-size:11.5px;color:var(--faint)}
+ .statusbar{height:32px;min-height:32px;padding:0 18px;gap:12px;font-size:12px;color:var(--faint)}
 
  /* ── Floating Overlays: Slash Menu, Selection Toolbar, Outline & Find ── */
  .slash-menu{max-height:396px;padding:6px;border-radius:12px;min-width:256px}
@@ -2876,11 +2844,14 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
 <div id="app">
 <aside id="sidebar" aria-label="File browser">
 <div id="desktop-drag-bar" data-tauri-drag-region aria-hidden="true"></div>
-<div id="search-box"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div><span id="search-count"></span></div></div>
-<div class="file-actions"><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button><span class="flex"></span><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
+<div id="search-box"><div class="file-search"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><kbd aria-hidden="true"></kbd></div><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div></div></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
+<div class="file-actions"><span id="search-count"></span><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
-<div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"></div>
+<div class="sidebar-tools">
+<button type="button" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button>
+<div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"><span class="clock-date"></span><span class="clock-time"></span></div>
+</div>
 <div class="sidebar-footer"><button class="workspace-button" data-action="workspaces"><span id="workspace-name"></span></button><button class="icon" data-action="settings" aria-label="Settings" id="settings-btn"></button></div>
 <button id="sidebar-toggle-fixed" class="sidebar-toggle-fixed" type="button" data-action="sidebar" aria-label="Hide sidebar"></button>
 <div id="sidebar-resizer" role="separator" aria-label="Resize sidebar" aria-orientation="vertical"></div>
@@ -18044,6 +18015,7 @@ function keyHintHTML(value,explicit=false,mac=typeof navigator!=='undefined'&&/M
 }
 const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const paths={key:'<rect x="6" y="10" width="12" height="11" rx="2"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',eyeOff:'<path d="m3 3 18 18M10 5a12 12 0 0 1 12 7 17 17 0 0 1-4 5M6 6a18 18 0 0 0-4 6s3 7 10 7a12 12 0 0 0 5-1M10 10a3 3 0 0 0 4 4"/>',star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>',heart:'<path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-5 5 8 15 8 15S25 10 20 5Z"/>',book:'<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-12 4h.1m4 0h.1m4 0h.1"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/>',globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',bulb:'<path d="M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Zm0 0h6m-6 3h6"/>',briefcase:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 12c6 3 12 3 18 0M10 13v3h4v-3"/>',person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',flag:'<path d="M5 22V3c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>',folderOpen:'<path d="M3 9V5h6l2 2h10v3M3 9h19l-3 10H3Z"/>',folder:'<path d="M3 7V5h6l2 2h10v12H3V7Z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',note:'<path d="M14 3H5v18h14V8Z M14 3v5h5 M8 12h8 M8 16h6"/>',edit:'<path d="m15 4 5 5M4 20l4-1L21 6l-5-5L3 14Z"/>',folderPlus:'<path d="M3 7V5h6l2 2h10v12H3V7Z M12 10v6 M9 13h6"/>',plus:'<path d="M12 5v14M5 12h14"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',more:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',left:'<path d="m14 6-6 6 6 6M8 12h12"/>',right:'<path d="m10 6 6 6-6 6M4 12h12"/>',down:'<path d="m6 9 6 6 6-6"/>',chevron:'<path d="m9 6 6 6-6 6"/>',settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',sidebar:'<rect x="3" y="4" width="18" height="16" rx="2"/><rect class="ws-sidebar-toggle-panel" x="6" y="7" width="5" height="10" rx="1.25"/>',split:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>',trash:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-5 5 7"/>',pdf:'<path d="M14 3H5v18h14V8Z M14 3v5h5"/><text x="6.3" y="17.3" font-size="6" font-family="sans-serif" font-weight="700" fill="currentColor" stroke="none">PDF</text>',link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',check:'<path d="m5 12 4 4L20 5"/>',table:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',code:'<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-16-2 20"/>',copy:'<rect x="8" y="8" width="13" height="13" rx="1"/><path d="M16 8V3H3v13h5"/>',expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 3-3 2-3 5M12 17v.2"/>'};
+paths.workspace='<path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/>';
 paths.graph='<path d="m7 16 4-7m3 0 4 7M8 18h8"/><circle cx="5" cy="18" r="2.5"/><circle cx="12.5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/>';
 paths.bell='<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>';
 paths.minus='<path d="M5 12h14"/>';
@@ -19281,7 +19253,7 @@ const startHereNoteSource=[
 '- **Home** — the blank page. Press `+` in the tab bar, or `N` for a new note.',
 '- **Canvas** — images, PDFs and notes together. Hover `+` in the sidebar and choose New canvas.',
 '- **Calendar** — click the clock at the bottom of the sidebar.',
-'- **Passwords** — the key in the sidebar.',
+'- **Passwords** — above the clock in the sidebar.',
 '- **Trash** and **Archive** — above the file tree.',
 '- **Workspaces** — the name at the bottom left.',
 '',
@@ -19370,13 +19342,18 @@ function initStatic(){
  const tree=$('#tree');
  createScrollRuler(tree.parentElement,tree,{label:'File tree scroll position',content:null});
 
- for(const [id,name]of [['new-note-btn','plus'],['passwords-btn','key'],['files-menu-btn','more'],['settings-btn','settings'],['sidebar-toggle-fixed','sidebar']])$('#'+id).innerHTML=icon(name);
+ for(const [id,name]of [['new-note-btn','plus'],['files-menu-btn','more'],['settings-btn','settings'],['sidebar-toggle-fixed','sidebar']])$('#'+id).innerHTML=icon(name);
+ $('.file-search kbd').textContent=/Mac|iPad|iPhone/.test(navigator.platform)?'⌘ K':'Ctrl K';
+ $('#passwords-btn').innerHTML=icon('key')+'Passwords';
+ $('#sidebar-clock').insertAdjacentHTML('afterbegin',icon('calendar'));
+ $('.workspace-button').insertAdjacentHTML('afterbegin',icon('workspace'));
+ $('.workspace-button').insertAdjacentHTML('beforeend',icon('down'));
  $('#selection-toolbar').innerHTML='<button data-format="bold" title="Bold · Ctrl/⌘ B"><b>B</b></button><button data-format="italic" title="Italic · Ctrl/⌘ I"><i>I</i></button><button data-format="underline" title="Underline · Ctrl/⌘ U"><u>U</u></button><button data-format="strikeThrough" aria-label="Strikethrough" data-tooltip="off"><s>S</s></button><button data-format="inlineCode" aria-label="Inline code" data-tooltip="off">&lt;/&gt;</button><span class="divider"></span><button type="button" class="format-style-trigger" id="format-heading" aria-label="Text style" aria-haspopup="menu"><span>Text</span>'+icon('down')+'</button><button type="button" class="format-list-trigger" id="format-list" title="List style" aria-label="List style" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="18" r=".8"/></svg>'+icon('down')+'</button><button data-format="link" title="Link">'+icon('link')+'</button><button data-format="math" title="Equation">∑</button><button data-format="removeFormat" title="Clear formatting">Tx</button>';
  wireHighlightToolbar();
 }
 function syncSidebarReopenButtons(){for(const button of $$('.show-sidebar'))button.classList.toggle('sidebar-reopen',!!settings().sidebarHidden);}
 function glassSetting(key,fallback){const raw=settings()[key];const n=raw===undefined||raw===null||raw===''?fallback:+raw;return Math.max(0,Math.min(100,Number.isFinite(n)?Math.round(n):fallback));}
-function applySettings(){const t=glassSetting('translucent',55),c=glassSetting('contrast',28);document.documentElement.style.setProperty('--bg-opacity',String(1-(t/100)*0.95));document.documentElement.style.setProperty('--contrast',String(0.2+(c/100)*0.8));const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');const savedWidth=Number(settings().sidebarWidth);
+function applySettings(){const t=glassSetting('translucent',55),c=glassSetting('contrast',28);document.documentElement.style.setProperty('--bg-opacity',String(1-t/100));document.documentElement.style.setProperty('--contrast',String(0.2+(c/100)*0.8));const sidebar=$('#sidebar');sidebar.classList.toggle('sidebar-hidden',!!settings().sidebarHidden);sidebar.inert=!!settings().sidebarHidden;applyQuietDesignSettings();if(settings().sidebarHidden)hideTodayAgenda();document.documentElement.style.setProperty('--note-size',settings().fontSize+'px');const savedWidth=Number(settings().sidebarWidth);
  settings().sidebarWidth=Number.isFinite(savedWidth)?Math.max(sidebarMinWidth,Math.min(480,savedWidth)):256;
  document.documentElement.style.setProperty('--side-width',settings().sidebarWidth+'px');
  sidebarGrip.setAttribute('aria-valuenow',String(Math.round(settings().sidebarWidth)));const fixedSidebarToggle=$('#sidebar-toggle-fixed');if(fixedSidebarToggle){fixedSidebarToggle.setAttribute('aria-label',settings().sidebarHidden?'Show sidebar':'Hide sidebar');}syncSidebarReopenButtons();}
@@ -26152,7 +26129,11 @@ function updateSidebarClock(){
  const now=new Date(),pad=n=>String(n).padStart(2,'0');
  const time=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
  const date=pad(now.getDate())+'/'+pad(now.getMonth()+1)+'/'+now.getFullYear();
- sidebarClock.textContent=time+' | '+date;
+ $('.clock-time',sidebarClock).textContent=time;
+ if(updateSidebarClock.date!==date){
+  updateSidebarClock.date=date;
+  $('.clock-date',sidebarClock).textContent=now.toLocaleDateString(undefined,{month:'short',day:'numeric',weekday:'short'});
+ }
  sidebarClock.setAttribute('aria-label','Open calendar. '+time+' on '+date+'. '+sidebarTimeZone+'.');
  const day=calendarKey(now),previousDay=updateSidebarClock.day;
  updateSidebarClock.day=day;
@@ -30252,8 +30233,8 @@ function pdfSpreadNavigation(page,count){
 const readingStyle=document.createElement('style');
 readingStyle.textContent=`
 .document .editor{line-height:var(--reading-line,1.65)}
-.document .source-editor>.md-paragraph,.document .source-editor>.md-list-end{margin-bottom:var(--reading-gap,.85em)}
-.document .source-editor>.editor-block:not(.md-blank):not(.code-folded){min-height:calc(var(--reading-line,1.65)*1em)}
+.document .source-editor>:is(.md-paragraph,.md-list-end):not(.md-blank):not(:has(+.md-blank)){margin-bottom:var(--reading-gap,.85em)}
+.document .source-editor>.editor-block:not(.md-blank,.md-heading,.code-folded){min-height:calc(var(--reading-line,1.65)*1em)}
 .document.narrow{max-width:var(--reading-width,calc(72ch + 2 * var(--document-padding,32px)))}
 .quiet-details{margin:12px 0;color:var(--muted);font-size:12px}
 .quiet-details>summary{cursor:pointer;padding:5px 0;color:var(--text)}
@@ -30304,9 +30285,9 @@ const baseApplySettings=applySettings;
 applySettings=function(){baseApplySettings();applyReadingSettings();};
 function readingValues(){
  const r=settings().reading||{},clamp=(n,min,max,fallback)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
- return {line:clamp(r.line,1.2,2.4,1.65),gap:clamp(r.gap,0,1.8,.85),width:clamp(r.width,450,1200,720)};
+ return {line:clamp(r.line,1.2,2.4,1.65),gap:clamp(r.gap,0,1.8,.85),width:clamp(r.width,450,1200,816)};
 }
-function readingWidthEnabled(){return settings().fullWidth===true?false:settings().fullWidth===false?true:!!settings().reading;}
+function readingWidthEnabled(){return settings().fullWidth!==true;}
 function applyReadingSettings(){
  const r=readingValues(),root=document.documentElement.style;
  root.setProperty('--reading-line',r.line);root.setProperty('--reading-gap',r.gap+'em');
@@ -30315,7 +30296,7 @@ function applyReadingSettings(){
 }
 function mountReadingSettings(){
  const row=$('#font-setting')?.closest('.dialog-row');if(!row)return;
- const presets={default:[1.65,.85,720],dense:[1.35,.4,920],relaxed:[1.9,1.15,680]},labels={default:'Original',dense:'Compact',relaxed:'Relaxed'};
+ const presets={default:[1.65,.85,816],dense:[1.35,.4,920],relaxed:[1.9,1.15,680]},labels={default:'Original',dense:'Compact',relaxed:'Relaxed'};
  const wrap=document.createElement('div');wrap.className='dialog-row reading-appearance-row';
  const r=readingValues();
  let current=Object.keys(presets).find(k=>presets[k].every((v,i)=>v===[r.line,r.gap,r.width][i]))||'default';
@@ -31063,7 +31044,7 @@ installQuietInterface();
 
 // Shared control presentation. Do not replace/reparent real controls: their
 // focus, event handlers, native semantics and drag targets remain intact.
-const wsSegmentScopes='.file-actions,.sidebar-footer,.search-tree-actions,.batch-bar,.pane-top,.tabs,.media-tools,.pdf-toolbar,.canvas-selection-tools,.canvas-connector-tools,.canvas-card-tools,.canvas-nav,.file-toolbar,.pdf-toolbar-group,.vault-actions,.vault-input-row,.vault-trash-controls,.vault-trash-actions,.vault-detail-top,.cal-toolbar,.cal-navigation,.cal-modes,.cal-repeat-actions,.cal-day-actions,.reminder-presets,.reminder-toast-actions,.image-row-tools,.content-tools,.note-find-row,.canvas-find,.home-wallpaper-tools,.bulk-preview-nav,.duration-presets,.manage-calendar-tabs,.manage-selection,.manage-actions,.manage-review-actions,#selection-toolbar,.format-toolbar-row,.format-menu-panel,.document-outline-title,.buttons,.dialog-row,.cal-form-options,.today-agenda-footer,.scratchpad-header,.canvas-heading,.canvas-group-header,.canvas-location-row,.dialog-header';
+const wsSegmentScopes='.search-tree-actions,.batch-bar,.media-tools,.pdf-toolbar,.canvas-selection-tools,.canvas-connector-tools,.canvas-card-tools,.canvas-nav,.file-toolbar,.pdf-toolbar-group,.vault-actions,.vault-input-row,.vault-trash-controls,.vault-trash-actions,.vault-detail-top,.cal-toolbar,.cal-navigation,.cal-modes,.cal-repeat-actions,.cal-day-actions,.reminder-presets,.reminder-toast-actions,.image-row-tools,.content-tools,.note-find-row,.canvas-find,.home-wallpaper-tools,.bulk-preview-nav,.duration-presets,.manage-calendar-tabs,.manage-selection,.manage-actions,.manage-review-actions,#selection-toolbar,.format-toolbar-row,.format-menu-panel,.document-outline-title,.buttons,.dialog-row,.cal-form-options,.today-agenda-footer,.scratchpad-header,.canvas-heading,.canvas-group-header,.canvas-location-row,.dialog-header';
 const wsExclusiveScopes='.search-tree-actions,.cal-modes,.duration-presets,.manage-calendar-tabs';
 const wsNavScopes=[
  ['#menu,#slash-menu',':scope > button',true],
@@ -31139,7 +31120,7 @@ const wsAdaptiveConfigs=[
  ]}
 ];
 const wsAdaptiveSelector=wsAdaptiveConfigs.map(spec=>spec.match).join(',');
-const wsScopeSelector=wsSegmentScopes+','+wsNavSelector+',.vault-heading';
+const wsScopeSelector=[wsSegmentScopes,wsNavSelector,wsAdaptiveSelector,'.tabs'].join(',');
 const wsSelectedSelector='.current,.active,.selected,[aria-current=page],[aria-pressed=true],[aria-selected=true]';
 // Only neighbouring, visible controls on the same row form a segment track.
 // A spacer, label or wrapped row starts a separate run.
@@ -31219,8 +31200,6 @@ function installWorkspaceControls(){
    state.buttons.clear();
    return;
   }
-  if(group.matches('.tabs')&&state.lastWidth!==group.clientWidth){state.lastWidth=group.clientWidth;revealActiveTab(group.querySelector('.tab-list'));}
-  if(group.matches('.pane-top'))mark(group,'ws-compact-toolbar',group.clientWidth<420);
   const exclusive=group.matches(wsExclusiveScopes);
   if(exclusive)positionGroup(group);
   const entries=[];
@@ -31370,6 +31349,11 @@ function installWorkspaceControls(){
    const nav=wsNavScopes.find(spec=>group.matches(spec[0]));
    if(nav){if(!animatingSidebar||!group.closest('#sidebar'))navigation(group,state,nav);}
    else{
+    if(group.matches('.tabs')&&state.lastWidth!==group.clientWidth){
+     state.lastWidth=group.clientWidth;
+     revealActiveTab(group.querySelector('.tab-list'));
+    }
+    if(group.matches('.pane-top'))mark(group,'ws-compact-toolbar',group.clientWidth<420);
     if(group.matches(wsAdaptiveSelector)&&!animatingSidebar){applyAdaptiveToolbar(group,state);for(const sub of group.querySelectorAll(wsSegmentScopes))if(states.has(sub))segments(sub,states.get(sub));}
     if(group.matches(wsSegmentScopes)&&!animatingSidebar)segments(group,state);
    }
