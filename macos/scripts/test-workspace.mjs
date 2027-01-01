@@ -175,6 +175,10 @@ async function testWorkspace(){
   openPasswordManager();await wait(160);
   const vault=$('.vault-shell');vault.style.maxWidth='460px';vault.style.maxHeight='390px';await wait(170);
   check(bounds('.vault-trash-bar').bottom<=bounds('.vault-detail').top+1,'password list and details never overlap at narrow widths');
+  openNewTab();await wait(220);
+  const home=$('.pane-home');
+  check(home&&!home.querySelector('h2,.home-welcome,[aria-keyshortcuts]'),'Home opens without introductory content');
+  check(home.querySelector('.home-wallpaper')&&home.querySelector('.home-scratch-trigger'),'Home retains wallpaper and scratchpad');
   log('ALL TESTS PASSED');
  }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,180));}
 }

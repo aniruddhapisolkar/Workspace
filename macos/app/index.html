@@ -1350,20 +1350,6 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 @keyframes toast-out{from{opacity:1;translate:0 0}to{opacity:0;translate:0 6px}}
 .pane-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;color:var(--muted)}
 .pane-empty svg{width:32px;height:32px;opacity:.65}
-.home-welcome{
- position:absolute;inset:16px 0 64px;margin:auto;display:flex;flex-direction:column;
- width:min(292px,calc(100% - 32px));height:max-content;max-height:calc(100% - 96px);overflow:auto;
-}
-.home-welcome h2{margin:0 12px 14px;font:620 22px/1.3 var(--font-display);letter-spacing:-.02em;overflow-wrap:anywhere}
-.home-welcome :is(button,a){
- display:flex;align-items:center;gap:12px;padding:8px 12px;flex:none;min-height:40px;
- font-size:14px;color:var(--muted);border-radius:8px;text-decoration:none;
-}
-.home-welcome :is(button,a):is(:hover,:focus-visible){color:var(--text);background:var(--hover)}
-.home-welcome svg{width:17px;height:17px;flex:none}
-.home-welcome .ws-key-chips{margin-left:auto}
-.home-welcome .home-start{margin-top:10px;font-size:13px;color:var(--faint)}
-.pane-home:has(.home-wallpaper:not([hidden]),.scratchpad) .home-welcome{display:none}
 .home-actions{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:3}
 .home-action-region{display:flex;align-items:flex-end;pointer-events:auto}
 .home-scratch-region{padding:64px 56px 16px 16px}
@@ -1387,7 +1373,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .home-fullscreen[aria-pressed=true] svg path:nth-child(3){transform:translate(6px,-6px) rotate(180deg)}
 .home-fullscreen[aria-pressed=true] svg path:nth-child(4){transform:translate(-6px,-6px) rotate(-180deg)}
 :root:fullscreen{width:100%;height:100%}
-.pane-home:is(.wallpaper-positioning,:has(.scratchpad)) .home-welcome,.pane-home.wallpaper-positioning .home-actions{display:none}
+.pane-home.wallpaper-positioning .home-actions{display:none}
 .home-scratch-trigger{padding:8px 12px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);font-size:12px;display:flex;gap:8px;align-items:center}
 @media(pointer:coarse){.home-action-region>button{min-width:44px;min-height:44px}}
 .scratchpad{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 64px));height:min(480px,calc(100% - 112px));min-height:160px;display:flex;flex-direction:column;overflow:hidden;background:var(--surface-solid);border:1px solid var(--border-elevated);border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-soft);z-index:2;transition:border-color 120ms ease-out}
@@ -1537,7 +1523,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .crop-selection>i{background:var(--surface-solid);border:1px solid var(--muted);width:12px;height:12px;box-shadow:var(--shadow-small)}
 
 @media(prefers-reduced-motion:reduce){button{transition:none}dialog[open],#toast,#reminder-toast{animation:none}}
-@media print{.scratchpad,.home-welcome,.home-scratch-trigger{display:none!important}.source-editor .md-code::before{display:none!important}.source-editor .md-code,.source-editor .md-code.code-folded{padding:16px;background:whitesmoke;color:black;border-color:silver}.source-editor>.editor-block[data-callout]{background:gainsboro;color:black;border-color:darkgray}}
+@media print{.scratchpad,.home-scratch-trigger{display:none!important}.source-editor .md-code::before{display:none!important}.source-editor .md-code,.source-editor .md-code.code-folded{padding:16px;background:whitesmoke;color:black;border-color:silver}.source-editor>.editor-block[data-callout]{background:gainsboro;color:black;border-color:darkgray}}
 
 
 /* Calendar management: a small, self-contained settings dialog. */
@@ -19575,7 +19561,6 @@ function extractPlainText(html){
 }
 function refreshTreeSelection(){for(const row of $$('.note-row',$('#tree'))){row.classList.toggle('current',row.dataset.note===pane().active);row.classList.toggle('selected',selected.has(row.dataset.note));row.setAttribute('aria-selected',String(selected.has(row.dataset.note)));}}
 function render(navigation=false,preserveSearch=false){if(activeTaskReminder&&activeTaskReminder.workspace!==workspace().id)closeTaskReminder();if(navigation&&!searchMode&&treeViewport?.workspace===workspace()&&!$('.batch-bar',$('#tree'))&&treeEntries.some(entry=>entry.kind==='note'&&entry.item.id===pane().active))refreshTreeSelection();else renderTree(preserveSearch);renderPanes();renderFavorites();$('#workspace-name').textContent=workspace().name;
- for(const title of $$('.home-welcome h2'))if(title.textContent!==workspace().name)title.textContent=workspace().name;
  document.title='Workspace';$('#passwords-btn').setAttribute('aria-pressed',String(pane()?.active===PASSWORD_TAB));$('#sidebar-clock').setAttribute('aria-pressed',String(pane()?.active===CALENDAR_TAB));refreshTodayAgenda();}
 function parseWorkspaceSearch(value){
  const filters={type:[],folder:[]};const text=String(value||'').replace(/(?:^|\s)(type|folder):(?:"([^"]+)"|'([^']+)'|(\S+))/gi,(_,kind,a,b,c)=>{filters[kind.toLowerCase()].push((a||b||c).trim().toLocaleLowerCase());return ' ';}).trim().replace(/\s+/g,' ').toLocaleLowerCase();return {text,filters};
@@ -20176,25 +20161,6 @@ function mountHome(paneEl,w){
  home.innerHTML='<img class="home-wallpaper" alt="" hidden><div class="home-wallpaper-tools" hidden><span>Drag to reposition</span><button type="button">Done</button></div><button type="button" class="icon home-wallpaper-upload">'+icon('upload')+'</button><input type="file" accept="image/*,.gif" hidden>';
  const input=$('input',home),image=$('.home-wallpaper',home),tools=$('.home-wallpaper-tools',home),wallpaperButton=$('.home-wallpaper-upload',home);
  const actions=document.createElement('div');actions.className='home-actions';home.append(actions);
- const welcome=calElement('div','home-welcome');
- welcome.append(calElement('h2','',w.name));
- for(const [label,symbol,key,run] of [
-  ['New note','note','N',()=>newNote()],
-  ['New canvas','graph','C',()=>newCanvas()],
-  ['New folder','folderPlus','F',()=>createFolder()]
- ]){
-  const button=calButton('',()=>{focusPane(+paneEl.dataset.pane);run();});
-  button.innerHTML=icon(symbol)+label+keyHintHTML(key,true);
-  button.setAttribute('aria-keyshortcuts',key);
-  welcome.append(button);
- }
- home.append(welcome);
- const startNote=w.notes.find(n=>n.startHere&&!n.deleted);
- const hasUserFiles=w.notes.some(n=>!n.startHere&&!n.deleted&&(n.title!=='New Note'||n.html||n.source||n.type||n.folder));
- if(startNote&&!hasUserFiles){
-  const start=document.createElement('a');start.className='home-start';start.href='#note-'+startNote.id;start.innerHTML=icon('book')+'Open Start here';start.title='Open the introduction note';
-  start.onclick=event=>{event.preventDefault();openNote(startNote.id,+paneEl.dataset.pane);};welcome.append(start);
- }
  const scratch=calButton('',()=>{focusPane(+paneEl.dataset.pane);openScratchpad(home,w,paneEl);},'home-scratch-trigger');
  scratch.innerHTML='Scratchpad <kbd>S</kbd>';scratch.setAttribute('aria-label','Scratchpad · S');
  const fullscreen=document.createElement('button');fullscreen.type='button';fullscreen.className='icon home-fullscreen';fullscreen.innerHTML=icon('fullscreen');
