@@ -114,6 +114,10 @@ async function testWorkspace(){
   const shell=$('.calendar-shell');
   const taskBox=$('.cal-task-row input[type=checkbox]',shell);
   check(taskBox&&getComputedStyle(taskBox).borderRadius==='5px','calendar tasks use rounded squares');
+  showTodayAgenda();
+  const track=getComputedStyle($('.today-progress-track'));
+  check(track.width==='20px'&&track.borderRadius==='5px'&&track.backgroundImage==='none','wide solid agenda progress bar');
+  hideTodayAgenda();
   shell.style.cssText='max-width:350px';await wait(150);
   const heading=$('.cal-period',shell);
   check(heading.scrollWidth<=heading.clientWidth+1&&!$('.ws-toolbar-overflow',shell),'narrow date fits with one menu');
