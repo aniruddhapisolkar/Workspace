@@ -167,8 +167,8 @@ async function testWorkspace(){
   check(!$('#search-count'),'file tree has no item counter');
   check($('#new-note-btn').closest('.creation-split').nextElementSibling===$('#passwords-btn')&&!$('#passwords-btn').textContent.trim(),'password icon sits beside New note');
   check(/^\d{2}:\d{2}:\d{2} \| \d{2}\/\d{2}\/\d{4}$/.test($('#sidebar-clock').textContent),'numeric sidebar clock');
-  const clock=bounds('#sidebar-clock'),time=bounds('.clock-time');
-  check(Math.abs(clock.left+clock.right-time.left-time.right)<1&&time.width>=$('.clock-time').scrollWidth,
+  const iconEdge=bounds('#sidebar-clock svg').right,time=bounds('.clock-time');
+  check(Math.abs(iconEdge+sidebar.clientWidth-time.left-time.right)<1&&$('.clock-time').clientWidth>=$('.clock-time').scrollWidth,
     'clock text is centered and fits at minimum sidebar width');
   const closeButton=$('.dialog-close'),stepButton=$('[data-font-step]');
   const clearIcon=el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)';

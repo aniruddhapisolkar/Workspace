@@ -2435,6 +2435,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  #sidebar :is(.sidebar-tools,.sidebar-footer) svg{width:16px;height:16px;flex:none;stroke-width:1.65}
  #sidebar-clock{
   display:grid;grid-template-columns:16px minmax(0,1fr);gap:0;padding-inline:8px 0;
+  width:calc(100% + var(--rail-inset));
  }
  #sidebar-clock .clock-time{font-size:clamp(11px,calc((100cqi - 48px) / 13.5),14px);font-variant-numeric:tabular-nums}
  #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn){
