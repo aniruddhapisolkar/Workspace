@@ -2003,7 +2003,9 @@ dialog.workspaces-dialog .buttons button{flex:0 1 180px;white-space:nowrap}
 .source-editor .editor-block.md-code.md-active :is(.code-fold,.code-copy){opacity:1}
 /* Code block controls occupy a single compact toolbar at the upper right. */
 .source-editor .md-code{background:var(--code-surface);border:0;border-radius:12px;box-shadow:inset 0 0 0 0.5px color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 18%),transparent);padding:44px 28px 28px}
-.source-editor .md-code:not(.md-active)>.code-fold-content>.md-marker{display:none}
+.source-editor .md-code:not(.md-active)>.code-fold-content>.md-marker{
+ display:inline;color:var(--faint);opacity:.75;
+}
 .source-editor .md-code.md-active>.code-fold-content>.md-marker{display:inline;color:var(--muted);opacity:.85}
 .workspace-diagram{background:var(--code-surface);border-radius:var(--radius-lg)}
 .source-editor .md-code.workspace-diagram:not(.code-folded){padding:40px clamp(14px,3vw,28px) 24px}
@@ -6457,6 +6459,7 @@ function editorSelection() {
 
 function isEditorMarkerHidden(block, marker) {
   if (!marker.firstChild) return true;
+  if (marker.parentElement.classList.contains('code-fold-content')) return false;
   if(marker.classList.contains('callout-source-prefix')||(block.dataset.callout==='body'&&block.classList.contains('md-blockquote')&&marker.parentElement===block))return true;
   if (marker.parentElement?.classList.contains("md-highlight")) return true;
   const inline = marker.closest(".md-inline");
@@ -9274,7 +9277,7 @@ function growMarkdownTable(block, axis) {
   if(readOnly)return;
   if(e.target.closest('.media[data-kind="image"],.md-image-inline img,.diagram-output'))return;
   const emptyBlock=e.target.closest('.md-code');
-  if(e.button===0&&emptyBlock?.querySelector('[data-code-empty]')&&!e.target.closest('.code-toolbar,.code-collapse')){
+  if(e.button===0&&emptyBlock?.querySelector('[data-code-empty]')&&!e.target.closest('.code-toolbar,.code-collapse,.md-marker')){
    const body=emptyCodeBody(editorBlocks[+emptyBlock.dataset.mdBlock]);
    if(body){e.preventDefault();setEditorSelection({from:body.start,to:body.start});return;}
   }
