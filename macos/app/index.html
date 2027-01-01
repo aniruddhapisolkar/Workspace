@@ -536,6 +536,7 @@ button.cal-delete-all{color:var(--danger);flex:none}
  #menu.pane-hover-menu.is-closing{opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
  .menu-section{--motion-section-open:620ms;--motion-section-close:480ms;--motion-section-ease:cubic-bezier(.42,0,.18,1);display:flex;flex-direction:column}
  .menu .menu-section-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:var(--control-size);padding:5px 10px 5px 12px;border-radius:8px;color:var(--text);font-size:var(--type-control);font-weight:500;letter-spacing:-.012em;text-align:left;transition:background-color 240ms var(--motion-section-ease),color 240ms var(--motion-section-ease)}
+ .menu .menu-section-trigger.tab-group-trigger{padding-left:calc(var(--space-3) + 16px + var(--space-2))}
  .menu .menu-section-trigger>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .menu .menu-section-trigger>svg{width:14px;height:14px;flex:none;color:var(--faint);transform:translateX(0);transition:transform var(--motion-section-close) var(--motion-section-ease),color 240ms var(--motion-section-ease)}
  .menu .menu-section-trigger:is(:hover,:focus-visible),.menu-section.is-open>.menu-section-trigger{background:color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 14%),transparent);color:var(--text)}
@@ -23984,6 +23985,7 @@ for(const item of entries){
   sectionSeq+=1;const label=item.section||item.text||'';
   const section=document.createElement('div');section.className='menu-section';
   const trigger=document.createElement('button');trigger.type='button';trigger.className='menu-section-trigger';
+  if(item.triggerClass)trigger.classList.add(item.triggerClass);
   trigger.setAttribute('role','menuitem');trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','menu-submenu');
   trigger.innerHTML='<span>'+esc(label)+'</span>'+icon('chevron');
   section.append(trigger);el.append(section);
@@ -27133,7 +27135,10 @@ function tabMenu(index,id,event){
  const note=noteBy(id),unPinned=p.tabs.filter(tab=>!p.pinned.includes(tab)),others=unPinned.filter(tab=>tab!==id),left=p.tabs.slice(0,p.tabs.indexOf(id)).filter(tab=>!p.pinned.includes(tab)),right=p.tabs.slice(p.tabs.indexOf(id)+1).filter(tab=>!p.pinned.includes(tab));
  const group=tabGroupFor(p,id),targets=p.tabGroups.filter(g=>g.id!==group?.id),groupItems=pinned||!groupableTab(id)?[]:[
   {text:'Add tab to new group',run:()=>createTabGroup(index,id)},
-  ...(targets.length?[{text:'Add tab to group…',run:()=>menuAt(targets.map(g=>({text:tabGroupDescription(g),run:()=>addTabToGroup(index,id,g.id)})),event)}]:[]),
+  ...(targets.length?[{
+   section:'Add tab to group',triggerClass:'tab-group-trigger',
+   items:targets.map(g=>({text:tabGroupDescription(g),run:()=>addTabToGroup(index,id,g.id)}))
+  }]:[]),
   ...(group?[{text:'Remove from group',run:()=>{const g=tabGroupFor(p,id);if(!g)return;reorderTab(index,id,index,p.tabs.indexOf(g.tabs.at(-1))+1,null);updateTabGroups();}}]:[]),'-'];
  menuAt([{label:note?.title||(isNewTab(id)?'Home':id===CALENDAR_TAB?'Calendar':'Passwords')},
   ...(note?[{text:pinned?'Unpin tab':'Pin tab',run:()=>{untouchedNewNotes.delete(note);promotePreview(p,id);p.pinned=pinned?p.pinned.filter(tab=>tab!==id):[...p.pinned,id];normalizePaneTabs(p);renderPanes();changed(null,false);}},
