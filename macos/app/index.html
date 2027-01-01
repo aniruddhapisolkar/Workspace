@@ -1222,16 +1222,24 @@ dialog{padding:var(--space-6)}dialog h2{margin-bottom:var(--space-4)}dialog .but
  :is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu).is-scrolling::-webkit-scrollbar-thumb,:is(.cal-body,.file-stage,.vault-tree,.vault-detail,.canvas-text-preview,.canvas-inline-editor,.pdf-thumbnail-strip,.document-outline-list,.cal-inbox-list,dialog,.menu)::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 58%,transparent)}
 }
 input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:15px;height:15px;min-width:15px;min-height:15px;flex-shrink:0;vertical-align:-2px;padding:0;border:1.15px solid color-mix(in srgb,var(--fg-base) 30%,transparent);border-radius:5px;background:color-mix(in srgb,var(--fg-base) 4%,transparent);cursor:pointer}
-input[type=checkbox]::after{content:'';width:4px;height:7.5px;border:solid var(--bg-base,var(--bg));border-width:0 1.75px 1.75px 0;transform:translateY(-1px) rotate(45deg) scale(0);transform-origin:center;opacity:0}
+input[type=checkbox]::after{
+ content:'';width:100%;height:100%;background:var(--bg-base,var(--bg));
+ -webkit-mask:var(--check-mark) center/contain no-repeat;
+ mask:var(--check-mark) center/contain no-repeat;
+ opacity:0;transform:scale(.8)
+}
+input[type=checkbox]{
+ --check-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8.2 6.2 12 13.5 4' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ grid-template:100% / 100%;
+}
 input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:color-mix(in srgb,var(--fg-base) 90%,transparent);border-color:transparent}
-input[type=checkbox]:checked::after{opacity:1;transform:translateY(-0.5px) rotate(45deg) scale(1)}
-input[type=checkbox]:indeterminate::after{width:7px;height:1.75px;border:0;border-radius:1px;background:var(--bg-base,var(--bg));transform:none;opacity:1}
+input[type=checkbox]:checked::after{opacity:1;transform:none}
+input[type=checkbox]:indeterminate::after{width:60%;height:2px;place-self:center;border-radius:1px;mask:none;-webkit-mask:none;transform:none;opacity:1}
 input[type=checkbox]:hover:not(:disabled){border-color:color-mix(in srgb,var(--fg-base) 56%,transparent);background:color-mix(in srgb,var(--fg-base) 9%,transparent)}
 input[type=checkbox]:checked:hover:not(:disabled),input[type=checkbox]:indeterminate:hover:not(:disabled){background:color-mix(in srgb,var(--fg-base) 98%,transparent);border-color:transparent}
 input[type=checkbox]:disabled{cursor:default;opacity:.48}
 :is(.source-editor .md-task-line>input[type=checkbox],.editor li>input[type=checkbox],.canvas-markdown-content input[type=checkbox]){border-radius:50%}
 .cal-block-step input[type=checkbox]{border-radius:3px;width:10px;height:10px;min-width:10px;min-height:10px}
-.cal-block-step input[type=checkbox]::after{width:3px;height:5px;border-width:0 1.4px 1.4px 0}
 .cal-preview-check{border-radius:50%;border-width:1.15px;border-color:color-mix(in srgb,var(--fg-base) 34%,transparent)}
 @media(prefers-reduced-motion:no-preference){input[type=checkbox]{transition:background-color 110ms,border-color 110ms}input[type=checkbox]::after{transition:transform 90ms,opacity 90ms}}
 @media(forced-colors:active){input[type=checkbox]{appearance:auto;-webkit-appearance:auto}input[type=checkbox]::after{display:none}}
