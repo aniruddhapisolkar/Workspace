@@ -8454,7 +8454,11 @@ function growMarkdownTable(block, axis) {
   const range=document.caretRangeFromPoint?.(event.clientX,event.clientY);
   const point=range??document.caretPositionFromPoint?.(event.clientX,event.clientY);
   const node=point?.startContainer??point?.offsetNode;
-  if(!node||!content?.contains(node))return null;
+  if(!content)return null;
+  if(!node||!content.contains(node)){
+   const rect=content.getBoundingClientRect();
+   return event.clientX<=rect.left?0:content.textContent.length;
+  }
   const prefix=document.createRange();
   prefix.selectNodeContents(content);
   prefix.setEnd(node,point.startOffset??point.offset);
@@ -9297,7 +9301,11 @@ function growMarkdownTable(block, axis) {
    return;
   }
   if(e.target.closest('.md-table-preview')){
-   if(e.button===0&&e.target.closest('th,td'))e.preventDefault();
+   const cell=e.target.closest('th,td');
+   if(e.button===0&&cell&&!e.target.closest('input,button')){
+    e.preventDefault();
+    editTableCell(cell,e);
+   }
    return;
   }
   const previewEl=e.target.closest('[data-md-preview]');
@@ -9315,7 +9323,7 @@ function growMarkdownTable(block, axis) {
    if(control)equalTable(control);
    return;
   }
-  if(readOnly||event.button!==0||event.target.closest('.table-column-resize,.table-row-resize,a,[data-wiki-name]'))return;
+  if(readOnly||event.button!==0||event.target.closest('.table-column-resize,.table-row-resize,a,[data-wiki-name],.table-cell-editor'))return;
   const cell=event.target.closest('.md-table-preview :is(th,td)');
   if(!cell)return;
   if(event.detail===2){
@@ -9325,7 +9333,7 @@ function growMarkdownTable(block, axis) {
   }
  },true);
  root.addEventListener('dblclick',event=>{
-  if(readOnly||!event.target.closest('.md-table-preview')||event.target.closest('.table-column-resize,.table-row-resize'))return;
+  if(readOnly||!event.target.closest('.md-table-preview')||event.target.closest('.table-column-resize,.table-row-resize,.table-cell-editor'))return;
   event.preventDefault();event.stopPropagation();openTableSource(event.target);
  });
  root.addEventListener('keydown',event=>{
