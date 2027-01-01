@@ -384,7 +384,6 @@ body.paragraph-spotlight .pane.focused .source-editor:focus:has(>.md-active)>[da
 
 #tree{position:relative}.tree-virtual-list{position:relative;flex:none;min-height:0}.tree-virtual-item{position:absolute;left:0;right:0;overflow:hidden}.tree-virtual-item .tree-row{height:32px}
 /* Passwords use the same quiet controls and spacing as the note browser. */
-#passwords-btn[aria-pressed=true]{background:var(--select);color:var(--text)}
 .password-pane>.pane-top{display:none}.password-pane>.tabs>.show-sidebar{order:-1}
 .vault-shell{display:flex;flex-direction:column;flex:1;min-height:0;container-type:inline-size}
 .vault-heading{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 20px;border-bottom:1px solid var(--line)}
@@ -1833,7 +1832,6 @@ dialog select:focus-visible:focus{outline:none;border-color:var(--muted);box-sha
 .note-insert-trigger{border-color:transparent}
 .note-insert-trigger:hover{background:var(--hover)}
 #sidebar-clock{opacity:1;border-radius:var(--radius-sm);margin:0 12px 8px;padding-inline:8px;text-align:center}
-#sidebar-clock:hover{background:var(--hover)}
 .pane-top .save-label,.search-options{color:var(--muted)}
 .menu button:not(:has(>svg)){padding-left:calc(var(--space-3) + 16px + var(--space-2))}
 .scratchpad-resize{position:absolute;z-index:3;touch-action:none}
@@ -2437,12 +2435,23 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  }
  #sidebar :is(.sidebar-tools,.sidebar-footer) svg{width:16px;height:16px;flex:none;stroke-width:1.65}
  #sidebar-clock .clock-date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #sidebar-clock .clock-time{margin-left:auto;color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
- #passwords-btn:hover,#sidebar-clock:hover,.sidebar-footer button:hover{background:var(--hover);color:var(--text)}
- #passwords-btn[aria-pressed=true],#sidebar-clock[aria-pressed=true]{color:var(--text);background:var(--select)}
+ #sidebar-clock .clock-time{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+ #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn){
+  background:transparent;box-shadow:none;color:color-mix(in srgb,var(--muted) 88%,transparent);
+  transition:color 120ms ease,text-shadow 120ms ease;
+ }
+ #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn):is(:hover,:focus-visible,:active,[aria-pressed=true],[aria-expanded=true]){
+  color:#fff;--rail-glow:rgb(255 255 255 / .35);text-shadow:0 0 6px var(--rail-glow);
+ }
+ #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn):active{
+  --rail-glow:rgb(255 255 255 / .7);
+ }
+ #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn) svg{
+  color:inherit;filter:drop-shadow(0 0 3px var(--rail-glow,transparent));transition:filter 120ms ease;
+ }
  .sidebar-footer{flex:none;height:46px;padding:4px var(--rail-inset) 10px;border-top:0;gap:4px}
- .sidebar-footer .workspace-button{color:var(--text);font-weight:550}
- #sidebar .workspace-button svg:last-child{width:13px;height:13px;margin-left:auto;color:var(--faint)}
+ .sidebar-footer .workspace-button{font-weight:550}
+ #sidebar .workspace-button svg:last-child{width:13px;height:13px;margin-left:auto;color:inherit}
  @container(max-width:224px){
   #sidebar .workspace-button svg:last-child{display:none}
   #sidebar-clock{gap:6px}
@@ -2755,7 +2764,6 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .vault-search-wrap{padding:12px 10px 8px}
  .vault-tree{min-height:64px;padding:0 10px 16px}
  .vault-tree .tree-row{border-radius:7px}
- .vault-tree .vault-entry .chevron{opacity:.85}
  .vault-tree .tree-row.current{background:var(--select);box-shadow:none;color:var(--text)}
  .vault-detail{padding:24px clamp(18px,4cqi,44px) 40px;min-height:0}
  .vault-detail-top,.vault-field,.vault-storage-note{max-width:620px;margin-inline:auto}
@@ -18571,7 +18579,7 @@ function mountPasswordManager(paneEl){
  search.oninput=()=>{state.query=search.value;renderPasswordTree();};
  function entryRow(entry,depth,issues){
   const row=document.createElement('div');row.className='tree-row vault-entry'+(entry.id===state.entry?' current':'');row.dataset.passwordEntry=entry.id;row.draggable=!entry.deleted;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-selected',String(entry.id===state.entry));row.style.paddingLeft=(8+depth*16)+'px';
-  row.innerHTML='<span class="chevron">'+icon('key')+'</span><span class="tree-label"></span><button type="button" class="row-menu" aria-label="Password options">'+icon('more')+'</button>';
+  row.innerHTML='<span class="tree-label"></span><button type="button" class="row-menu" aria-label="Password options">'+icon('more')+'</button>';
   $('.tree-label',row).textContent=entry.name||'Untitled entry';
   if(!entry.deleted&&issues?.length){const dot=document.createElement('span');dot.className='vault-health-dot';dot.title=issues.join(' · ');dot.setAttribute('aria-label',dot.title);row.querySelector('.row-menu').before(dot);}
   if(entry.deleted)appendTrashWarning(row,entry,'password');

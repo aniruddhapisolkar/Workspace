@@ -175,6 +175,12 @@ async function testWorkspace(){
   openPasswordManager();await wait(160);
   const vault=$('.vault-shell');vault.style.maxWidth='460px';vault.style.maxHeight='390px';await wait(170);
   check(bounds('.vault-trash-bar').bottom<=bounds('.vault-detail').top+1,'password list and details never overlap at narrow widths');
+  addPasswordEntry();await wait(100);
+  const entry=$('.vault-entry.current');
+  check(entry?.firstElementChild.matches('.tree-label')&&entry.querySelector('.row-menu'),'password rows start with the label and retain options');
+  for(const selector of ['#passwords-btn','#sidebar-clock','.workspace-button','#settings-btn']){
+   check(getComputedStyle($(selector)).backgroundColor==='rgba(0, 0, 0, 0)',selector+' has no background fill');
+  }
   openNewTab();await wait(220);
   const home=$('.pane-home');
   check(home&&!home.querySelector('h2,.home-welcome,[aria-keyshortcuts]'),'Home opens without introductory content');
