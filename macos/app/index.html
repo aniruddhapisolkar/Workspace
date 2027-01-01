@@ -21073,10 +21073,10 @@ function mountCanvas(view){
   const active=!!(spotlightIds&&[...edgeElements.values()].some(({edge})=>spotlightIds.has(edge.from)||spotlightIds.has(edge.to)));
   if(!active&&!spotlightActive)return;
   spotlightActive=active;
-  for(const {edge,line,labelEl}of edgeElements.values()){
+  for(const {edge,line}of edgeElements.values()){
    const state=active?(spotlightIds.has(edge.from)||spotlightIds.has(edge.to)?'active':'quiet'):'';
-   if(state){line.dataset.neighbor=state;if(labelEl)labelEl.dataset.neighbor=state;}
-   else{delete line.dataset.neighbor;if(labelEl)delete labelEl.dataset.neighbor;}
+   if(state)line.dataset.neighbor=state;
+   else delete line.dataset.neighbor;
   }
  }
  function spotlightFor(target){
