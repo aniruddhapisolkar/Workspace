@@ -2429,7 +2429,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  #tree .ws-nav-pill,body #tree .ws-nav-pill{background:var(--file-row-selection);border-radius:7px;box-shadow:none}
  .tree-empty{padding:24px 8px;text-align:center;color:var(--faint);font-size:13px;line-height:1.5}
  .sidebar-tools{flex:none;padding:6px var(--rail-inset) 4px;border-top:1px solid var(--soft-line)}
- #passwords-btn,#sidebar-clock,.sidebar-footer .workspace-button{
+ #sidebar-clock,.sidebar-footer .workspace-button{
   display:flex;align-items:center;gap:10px;width:100%;height:var(--rail-row);margin:0;
   padding:0 8px;border-radius:7px;color:var(--muted);font:450 13px/1.3 var(--font);
  }
@@ -2874,7 +2874,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
    buttons because SVG siblings may also contain an unwrapped text label. */
 @media screen{
  body :is(
-  #passwords-btn,#sidebar-clock,.sidebar-footer .workspace-button,
+  #sidebar-clock,.sidebar-footer .workspace-button,
   button:is(.icon,.row-menu,.tab-close,.tab-overflow,.favorite-remove,.file-icon-button,
    .sidebar-toggle-fixed,.pane-view-trigger,.dialog-close,.dialog-back,.selection-actions-trigger,
    .code-wrap,.code-copy,.code-collapse,.section-toggle,.table-grow,.cal-unfold-hours,.cal-hours-toggle,
@@ -2909,10 +2909,9 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
 <div id="desktop-drag-bar" data-tauri-drag-region aria-hidden="true"></div>
 <div id="search-box"><div class="file-search"><input id="search-input" type="search" placeholder="Search files…" aria-label="Search files" title="Search file names or combine filters: type:pdf folder:&quot;School Notes&quot;"><kbd aria-hidden="true"></kbd></div><button type="button" class="search-folder-scope" hidden></button><div class="search-options"><div class="search-tree-actions" role="group" aria-label="File tree"><button id="files-nav" type="button" aria-pressed="true">Files</button><button id="trash-toggle" data-action="trash" aria-pressed="false">Trash</button><button id="archive-nav" type="button" aria-pressed="false">Archive</button></div></div></div>
 <section id="favorites" aria-label="Favorites" hidden></section>
-<div class="file-actions"><span id="search-count"></span><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
+<div class="file-actions"><span id="search-count"></span><div class="creation-split" role="group" aria-label="Create a file"><button type="button" class="icon" aria-label="New note" id="new-note-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false"></button></div><button class="icon" type="button" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button><button class="icon quiet" data-action="files-menu" aria-label="File options" id="files-menu-btn" aria-haspopup="menu" aria-controls="menu" aria-expanded="false" data-pane-hover-menu></button></div>
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
 <div class="sidebar-tools">
-<button type="button" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button>
 <div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"><span class="clock-time"></span></div>
 </div>
 <div class="sidebar-footer"><button class="workspace-button" data-action="workspaces"><span id="workspace-name"></span></button><button class="icon" data-action="settings" aria-label="Settings" id="settings-btn"></button></div>
@@ -19371,9 +19370,8 @@ function initStatic(){
  const tree=$('#tree');
  createScrollRuler(tree.parentElement,tree,{label:'File tree scroll position',content:null});
 
- for(const [id,name]of [['new-note-btn','plus'],['files-menu-btn','more'],['settings-btn','settings'],['sidebar-toggle-fixed','sidebar']])$('#'+id).innerHTML=icon(name);
+ for(const [id,name]of [['new-note-btn','plus'],['files-menu-btn','more'],['passwords-btn','key'],['settings-btn','settings'],['sidebar-toggle-fixed','sidebar']])$('#'+id).innerHTML=icon(name);
  $('.file-search kbd').textContent=/Mac|iPad|iPhone/.test(navigator.platform)?'⌘ K':'Ctrl K';
- $('#passwords-btn').innerHTML=icon('key')+'Passwords';
  $('#sidebar-clock').insertAdjacentHTML('afterbegin',icon('calendar'));
  $('.workspace-button').insertAdjacentHTML('afterbegin',icon('workspace'));
  $('.workspace-button').insertAdjacentHTML('beforeend',icon('down'));
