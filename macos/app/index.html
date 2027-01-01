@@ -35,13 +35,11 @@
 .source-editor .math-widget{user-select:none}
 .source-editor .md-math.md-inline-active,.source-editor .md-displayMath.md-math-editing{cursor:text}
 .editor-block.md-displayMath.md-math-editing>.md-math-source{display:inline}
-.editor-block.md-displayMath.md-math-editing{text-align:center}
+.editor-block.md-displayMath.md-math-editing{text-align:start}
+.editor-block .md-math.md-inline-active>[data-md-preview],
+.editor-block.md-displayMath.md-math-editing>[data-md-preview]{display:none}
+.editor-block .md-math-source{font:inherit;color:inherit}
 .editor-block.md-displayMath:not(.md-math-editing)>.md-marker{display:none}
-/* Keep the live equation above its editable source, without a separate dialog. */
-.editor-block .md-math.md-inline-active{display:inline-block;vertical-align:middle;max-width:100%}
-.editor-block .md-math.md-inline-active>[data-md-preview],.editor-block.md-displayMath.md-math-editing>[data-md-preview]{display:block;pointer-events:none;user-select:none}
-.editor-block .md-math.md-inline-active>[data-md-preview]{margin:0 0 2px}
-.editor-block .md-math.md-inline-active>.md-math-source,.editor-block.md-displayMath.md-math-editing>.md-math-source{color:var(--text);background:var(--panel)}
 .editor-block.md-displayMath:not(.md-math-editing){padding-left:var(--block-indent,0px)}
 .editor-block.md-displayMath[data-indented="true"] .math-widget.block{text-align:left;margin:.4em 0}
 .source-editor>.editor-block.md-heading:not(.md-active),.source-editor>.editor-block.md-paragraph:not(.md-active),.source-editor>.editor-block.md-hr:not(.md-active){padding-left:var(--block-indent,0px)}
@@ -7166,7 +7164,6 @@ function activateEditorBlocks(e) {
     }
   }
   for (const e of activeEditorElements) a.has(e) || (e.classList.remove("md-active", "md-math-editing", "md-table-editing"), e.querySelectorAll(".md-inline-active").forEach(e => e.classList.remove("md-inline-active")));
-  for(const block of a){if(block.classList.contains('md-displayMath')&&!block.classList.contains('md-math-editing')){const preview=block.querySelector('[data-md-preview]'),h=preview?.getBoundingClientRect().height;if(h)block.style.minHeight=Math.ceil(h)+'px';}}
   for (const t of a) {
     t.classList.add("md-active");
     const blk = editorBlocks[+t.dataset.mdBlock];
