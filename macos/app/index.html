@@ -1237,8 +1237,8 @@ input[type=checkbox]:indeterminate::after{width:7px;height:1.75px;border:0;borde
 input[type=checkbox]:hover:not(:disabled){border-color:color-mix(in srgb,var(--fg-base) 56%,transparent);background:color-mix(in srgb,var(--fg-base) 9%,transparent)}
 input[type=checkbox]:checked:hover:not(:disabled),input[type=checkbox]:indeterminate:hover:not(:disabled){background:color-mix(in srgb,var(--fg-base) 98%,transparent);border-color:transparent}
 input[type=checkbox]:disabled{cursor:default;opacity:.48}
-:is(.cal-task-row>input[type=checkbox],.today-agenda-task input[type=checkbox],.cal-repeat-row label>input[type=checkbox],.cal-block-step input[type=checkbox],.source-editor .md-task-line>input[type=checkbox],.editor li>input[type=checkbox],.canvas-markdown-content input[type=checkbox]){border-radius:50%}
-.cal-block-step input[type=checkbox]{width:10px;height:10px;min-width:10px;min-height:10px}
+:is(.source-editor .md-task-line>input[type=checkbox],.editor li>input[type=checkbox],.canvas-markdown-content input[type=checkbox]){border-radius:50%}
+.cal-block-step input[type=checkbox]{border-radius:3px;width:10px;height:10px;min-width:10px;min-height:10px}
 .cal-block-step input[type=checkbox]::after{width:3px;height:5px;border-width:0 1.4px 1.4px 0}
 .cal-preview-check{border-radius:50%;border-width:1.15px;border-color:color-mix(in srgb,var(--fg-base) 34%,transparent)}
 @media(prefers-reduced-motion:no-preference){input[type=checkbox]{transition:background-color 110ms,border-color 110ms}input[type=checkbox]::after{transition:transform 90ms,opacity 90ms}}

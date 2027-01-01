@@ -112,6 +112,8 @@ async function testWorkspace(){
   family.forEach(t=>t.done=true);writeCalendarDay(k,family,w);
   openCalendar();const state=calendarState();state.date=k;state.mode='day';refreshCalendarViews(w,null);await wait(180);
   const shell=$('.calendar-shell');
+  const taskBox=$('.cal-task-row input[type=checkbox]',shell);
+  check(taskBox&&getComputedStyle(taskBox).borderRadius==='5px','calendar tasks use rounded squares');
   shell.style.cssText='max-width:350px';await wait(150);
   const heading=$('.cal-period',shell);
   check(heading.scrollWidth<=heading.clientWidth+1&&!$('.ws-toolbar-overflow',shell),'narrow date fits with one menu');
