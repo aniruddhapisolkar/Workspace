@@ -36,6 +36,25 @@ async function testWorkspace(){
   };
   set(checklist);
   check(roundedSquares(a.root),'note checkboxes match Calendar');
+  const renderedMath=()=>Array.from(a.root.querySelectorAll('.math-widget .katex')).filter(el=>el.getClientRects().length);
+  for(const equation of ['$x^2$','\\(a+b\\)','$$\n\\frac{1}{2}\n$$','\\[\nx^2\n\\]']){
+    set('');
+    for(const character of equation)a.replace(character);
+    const end=equation.length;
+    check(a.source()===equation&&a.selection().from===end&&renderedMath().length===1,'render typed '+equation.trim().replaceAll('\n',' '));
+    a.setSelection({from:2,to:3});
+    check(!renderedMath().length&&a.root.querySelector('.md-math-source').offsetWidth,'show only selected TeX source');
+    a.setSelection({from:end,to:end});
+    a.replace('\n');
+    check(renderedMath().length===1&&a.source()===equation+'\n','keep math visible on the next line');
+  }
+  set('$x$ $y$');
+  a.setSelection({from:3,to:3});
+  check(renderedMath().length===2,'both equations render beside a separator');
+  a.root.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));
+  check(a.selection().from===2&&renderedMath().length===1,'arrow enters just one equation');
+  a.root.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+  check(a.selection().from===3&&renderedMath().length===2,'arrow restores preview at boundary');
   set('$$x^2$$');set('$$x^{$$');
   check(a.root.querySelector('.previous-render .katex'),'retain valid math');
   set('$$x^3$$');check(!a.root.querySelector('.previous-render')&&a.root.querySelector('.katex'),'replace math preview');

@@ -6525,6 +6525,14 @@ function editorDOMPoint(e) {
     offset: 0
   };
   const marker = r.node.parentElement?.closest(".md-marker");
+  // Keep the DOM caret outside hidden TeX, even for a math-only line.
+  const math = marker?.parentElement;
+  if (math?.matches(".md-math:not(.md-inline-active),.md-displayMath:not(.md-math-editing)")) {
+    const after = e > editorOffset(math, 0);
+    if (math === n) return {node:n, offset:after ? n.childNodes.length : 0};
+    const parent = math.parentNode;
+    return {node:parent, offset:[...parent.childNodes].indexOf(math) + Number(after)};
+  }
   if(noteMedia&&marker?.parentElement.matches('.md-image-inline')){
     const wrapper=marker.parentElement,parent=wrapper.parentNode;
     const before=[...parent.childNodes].indexOf(wrapper);
@@ -7240,6 +7248,24 @@ function editorKey(e, t, o) {
   const a = editorBlockAt(n.to),
     i = editorBlocks[a],
     s = codeFenceEnd(i);
+  if (!t && !e.shiftKey && !e.altKey && n.from === n.to && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    // WebKit otherwise skips the noneditable preview as one object.
+    const block = root.children[a];
+    const equations = block.matches('.md-displayMath') ? [block] : block.querySelectorAll('.md-math');
+    const step = e.key === 'ArrowLeft' ? -1 : 1;
+    for (const equation of equations) {
+      const raw = editorTextOf(equation);
+      const offset = editorOffset(equation, 0);
+      const start = offset + raw.length - raw.trimStart().length;
+      const end = offset + raw.trimEnd().length;
+      const entering = n.to === (step < 0 ? end : start);
+      const leaving = n.to + step === (step < 0 ? start : end);
+      if (!entering && !leaving) continue;
+      e.preventDefault();
+      setEditorSelection({from:n.to + step, to:n.to + step});
+      return true;
+    }
+  }
   if(!t&&!e.shiftKey&&!e.altKey&&n.from===n.to&&['ArrowUp','ArrowDown'].includes(e.key)&&enterTableWithArrow(n.to,a,e.key)){
     e.preventDefault();
     return true;
@@ -7262,13 +7288,8 @@ function editorKey(e, t, o) {
 }
 
 function selectionTouchesMath(selection, start, end) {
-  if (selection.to >= start && selection.from <= end) return true;
-  if (selection.from !== selection.to) return false;
-  const position = selection.from;
-  // At a paragraph boundary the browser can store an outside caret on the
-  // adjacent separator instead of on the delimiter. Keep that edge editable.
-  return position === start - 1 && /\s/.test(editorSource[position] || "") ||
-    position === end + 1 && /\s/.test(editorSource[end] || "");
+  // A caret outside either delimiter belongs to the surrounding prose.
+  return selection.to > start && selection.from < end;
 }
 
 function activateEditorBlocks(e) {
@@ -7283,26 +7304,14 @@ function activateEditorBlocks(e) {
     const o = t.children[e];
     o && a.add(o);
   }
-  if (e.from === e.to && !justIndented) {
-    for (const index of [o - 1, o + 1]) {
-      const element = t.children[index], block = editorBlocks[index];
-      if (!element || !block) continue;
-      if (block.token.type === "displayMath" && selectionTouchesMath(e, block.start, block.start + block.source.length)) {
-        a.add(element);
-      } else if (element.getElementsByClassName("md-math").length && [...element.querySelectorAll(".md-math")].some(math => {
-        const start = editorOffset(math, 0);
-        return selectionTouchesMath(e, start, start + editorTextOf(math).length);
-      })) a.add(element);
-    }
-  }
   for (const e of activeEditorElements) a.has(e) || (e.classList.remove("md-active", "md-math-editing", "md-table-editing"), e.querySelectorAll(".md-inline-active").forEach(e => e.classList.remove("md-inline-active")));
   for (const t of a) {
     t.classList.add("md-active");
     const blk = editorBlocks[+t.dataset.mdBlock];
-    // The entire equation, including its delimiters and blank lines, is editable.
-    // Hiding source at those caret positions makes a normal mouse click collapse it.
     if (t.classList.contains("md-displayMath") && blk) {
-      t.classList.toggle("md-math-editing", !justIndented);
+      const start = blk.start + (blk.token.indentRaw?.length || 0);
+      const end = blk.start + blk.source.trimEnd().length;
+      t.classList.toggle("md-math-editing", !justIndented && selectionTouchesMath(e, start, end));
     }
     if (t.classList.contains("md-table")) {
       t.classList.toggle("md-table-editing", !justIndented);
@@ -7331,8 +7340,10 @@ function incrementalBlocks(e) {
   const indentLen = n ? (n.token.indentRaw?.length || 0) : 0;
   if (n && (t.start > n.start + indentLen || 0 === o && t.start >= n.start + indentLen) && t.start + t.removed.length <= n.start + n.source.length && !/[\n\r]/.test(t.inserted + t.removed) && !["definition", "table", "html", "blockquote", "list", "code", "displayMath"].includes(n.token.type) && !/^[ \t]*\[[^\]]+\]:/.test(n.source) && !/^[ \t]*(?:=+|-+)\s*$/.test(n.source)) {
     const e = n.source.slice(0, t.start - n.start) + t.inserted + n.source.slice(t.start - n.start + t.removed.length),
-      a = editorLinks,
-      i = splitEditorSource(e);
+      closingMath = /(?:\$\$|\\\])[ \t]*$/;
+    // Completing a closing fence can change blocks above the edited line.
+    if (o > 0 && closingMath.test(e)) return splitEditorSource(editorSource);
+    const a = editorLinks, i = splitEditorSource(e);
     if (editorLinks = a, 1 === i.length && i[0].token.type!=='blockquote' && (o > 0 || i[0].token.type === n.token.type && (n.token.type !== 'heading' || i[0].token.depth === n.token.depth)) && !/^[ \t]*\[[^\]]+\]:/.test(e) && i[0].token.indent === n.token.indent) {
       const e = {
         ...i[0],
