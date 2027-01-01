@@ -2434,9 +2434,9 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  }
  #sidebar :is(.sidebar-tools,.sidebar-footer) svg{width:16px;height:16px;flex:none;stroke-width:1.65}
  #sidebar-clock{
-  display:grid;grid-template-columns:16px minmax(0,1fr) 16px;padding-inline:4px;
+  display:grid;grid-template-columns:16px minmax(0,1fr);gap:0;padding-inline:8px 0;
  }
- #sidebar-clock .clock-time{font-size:12px;font-variant-numeric:tabular-nums}
+ #sidebar-clock .clock-time{font-size:clamp(11px,calc((100cqi - 48px) / 13.5),14px);font-variant-numeric:tabular-nums}
  #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn){
   background:transparent;box-shadow:none;color:color-mix(in srgb,var(--muted) 88%,transparent);
   transition:color 120ms ease,text-shadow 120ms ease;
@@ -2446,8 +2446,6 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  #sidebar .workspace-button svg:last-child{width:13px;height:13px;margin-left:auto;color:inherit}
  @container(max-width:224px){
   #sidebar .workspace-button svg:last-child{display:none}
-  #sidebar-clock{gap:6px}
-  #sidebar-clock .clock-time{font-size:11px}
  }
  .sidebar-footer button.icon{width:32px;height:32px;flex:none;border-radius:7px;color:var(--muted)}
  @media(max-height:560px){
