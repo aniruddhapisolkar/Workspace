@@ -26,6 +26,16 @@ async function testWorkspace(){
  window.addEventListener('error',e=>log('ERROR '+e.message+' '+e.lineno));
  try{
   const w=workspace(),a=activeSourceEditor(),set=text=>a.replace(text,{from:0,to:a.source().length});
+  const checklist='- [x] Done\n- [ ] Open';
+  const roundedSquares=container=>{
+    const boxes=$$('input[type=checkbox]',container);
+    return boxes.length===2&&boxes.every(box=>{
+      const style=getComputedStyle(box);
+      return style.width===style.height&&style.borderRadius==='5px';
+    });
+  };
+  set(checklist);
+  check(roundedSquares(a.root),'note checkboxes match Calendar');
   set('$$x^2$$');set('$$x^{$$');
   check(a.root.querySelector('.previous-render .katex'),'retain valid math');
   set('$$x^3$$');check(!a.root.querySelector('.previous-render')&&a.root.querySelector('.katex'),'replace math preview');
@@ -56,8 +66,10 @@ async function testWorkspace(){
   $('.room-choice .primary').click();await wait(100);
   check(canvas.canvas.items.length===2&&canvas.canvas.items[0].x!==canvas.canvas.items[1].x||canvas.canvas.items.length===2&&canvas.canvas.items[0].y!==canvas.canvas.items[1].y,'make room');
   canvas.canvas.locations=[{id:uid(),name:'A very long location name that should never overflow',x:0,y:0,zoom:1}];
+  canvas.canvas.items[0].text=checklist;
   if($('.canvas-minimap').hidden)$('.canvas-map-toggle').click();
   commitCanvas(w,canvas);await wait(220);
+  check($$('.canvas-markdown-content').some(roundedSquares),'canvas checkboxes match Calendar');
   check($('.canvas-map-labels span')&&$('.canvas-minimap').scrollWidth<=$('.canvas-minimap').clientWidth+1,'minimap bounds');
   const pixels=document.createElement('canvas');pixels.width=pixels.height=16;
   const file=new File([await new Promise(resolve=>pixels.toBlob(resolve))],'replacement.png',{type:'image/png'});
