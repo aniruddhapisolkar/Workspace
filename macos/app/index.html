@@ -2434,6 +2434,9 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
   padding:0 8px;border-radius:7px;color:var(--muted);font:450 13px/1.3 var(--font);
  }
  #sidebar :is(.sidebar-tools,.sidebar-footer) svg{width:16px;height:16px;flex:none;stroke-width:1.65}
+ #sidebar-clock{
+  display:grid;grid-template-columns:16px minmax(0,1fr) 16px;padding-inline:4px;
+ }
  #sidebar-clock .clock-time{font-size:12px;font-variant-numeric:tabular-nums}
  #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn){
   background:transparent;box-shadow:none;color:color-mix(in srgb,var(--muted) 88%,transparent);
