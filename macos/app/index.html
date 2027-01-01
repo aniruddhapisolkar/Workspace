@@ -474,6 +474,10 @@ dialog .repeat-day-options label{position:relative;min-width:0;margin:0;cursor:p
 .today-progress-fill{position:absolute;inset:auto 0 0;height:var(--today-progress,0%);border-radius:5px;background:color-mix(in srgb,var(--fg-base) 84%,transparent);transition:height 200ms var(--motion-ease)}
 .today-progress-value{font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--muted)}
 .today-agenda-list{margin:0;padding:0;list-style:none}
+.today-task-list summary.cal-done-toggle{display:flex;align-items:center;gap:4px;list-style:none}
+.today-task-list summary.cal-done-toggle::-webkit-details-marker{display:none}
+.today-task-list summary.cal-done-toggle svg{width:12px;height:12px;stroke-width:2}
+.today-task-list details[open]>summary.cal-done-toggle svg{transform:rotate(90deg)}
 .today-agenda-task{margin:0 0 4px;overflow-wrap:anywhere}.today-agenda-task label{display:flex;align-items:flex-start;gap:8px;padding-left:8px;cursor:pointer}.today-agenda-task input{width:15px;height:15px;flex-shrink:0;margin:2px 0 0;cursor:pointer}
 .today-agenda-task.done label span{color:var(--muted);text-decoration:line-through}.today-agenda-empty{margin:1px 0 12px;color:var(--muted)}
 .today-overdue{padding:8px 0}.today-overdue summary{cursor:pointer;color:var(--text)}.today-overdue-date{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}
@@ -26096,7 +26100,9 @@ function refreshTodayAgenda(){
  if(finished.length){
   const li=calElement('li'),fold=calElement('details'),items=calElement('ul','today-agenda-list');
   fold.open=expanded;items.append(renderAgendaRows({...today,rows:finished},w));
-  fold.append(calElement('summary','cal-done-toggle','Done · '+finished.length),items);
+  const toggle=calElement('summary','cal-done-toggle','Done · '+finished.length);
+  toggle.insertAdjacentHTML('afterbegin',icon('chevron'));
+  fold.append(toggle,items);
   fold.ontoggle=()=>positionTodayAgenda();li.append(fold);todayTasks.append(li);
  }
  if(!today.rows.length){
