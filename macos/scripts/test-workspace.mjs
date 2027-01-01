@@ -145,6 +145,36 @@ async function testWorkspace(){
   grip.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));
   await wait(400);
   check(aligned()&&!settings().sidebarHidden&&grip.getAttribute('aria-valuenow')==='200','keyboard minimum keeps sidebar open');
+  const bounds=selector=>$(selector).getBoundingClientRect();
+  const insideDialog=selector=>{
+   const box=bounds(selector),dialog=bounds('#dialog');
+   return box.width>0&&box.height>0&&box.top>=dialog.top-1&&box.bottom<=dialog.bottom+1
+    &&box.left>=dialog.left-1&&box.right<=dialog.right+1;
+  };
+  settingsDialog();await wait(260);
+  const appearance=(translucency,contrast)=>{
+   for(const [key,value] of [['translucent',translucency],['contrast',contrast]]){
+    const input=$('#'+key+'-setting');input.value=value;input.dispatchEvent(new Event('input'));
+   }
+   return [getComputedStyle(sidebar).backgroundColor,getComputedStyle($('#panes')).backgroundColor,getComputedStyle($('#search-count')).color];
+  };
+  const solid=appearance(0,0),glass=appearance(100,0),strong=appearance(100,100);
+  if(!matchMedia('(prefers-reduced-transparency:reduce)').matches)
+   check(solid[0]!==glass[0]&&solid[1]!==glass[1],'both desktop surfaces follow translucency');
+  if(!matchMedia('(prefers-contrast:more)').matches)
+   check(glass[2]!==strong[2],'secondary labels follow contrast');
+  appearance(55,28);
+  $('#reading-preset').click();await wait(240);
+  check(insideDialog('#reading-preset-menu'),'reading presets stay inside Settings');
+  $('[data-reading-preset="dense"]').click();
+  check($('#reading-preset-menu').hidden&&settings().reading.line===1.35,'select a reading preset and dismiss its menu');
+  $('#settings-calendar').click();await wait(260);
+  $('#cal-start-time').click();await wait(240);
+  check(insideDialog('#cal-start-time-menu'),'working hours stay inside Calendar settings');
+  $('#dialog').close();await wait(80);
+  openPasswordManager();await wait(160);
+  const vault=$('.vault-shell');vault.style.maxWidth='460px';vault.style.maxHeight='390px';await wait(170);
+  check(bounds('.vault-trash-bar').bottom<=bounds('.vault-detail').top+1,'password list and details never overlap at narrow widths');
   log('ALL TESTS PASSED');
  }catch(e){log('FAIL '+e.message+' '+e.stack?.slice(0,180));}
 }

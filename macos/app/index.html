@@ -950,7 +950,7 @@ tr[style*="--table-row-height"] .table-cell-content{height:calc(var(--table-row-
 .cal-settings-dialog .dialog-row>label{margin:0;font-size:13px;color:var(--text)}
 .cal-settings-dialog .cal-time-trigger{position:relative;display:inline-flex;align-items:center;justify-content:flex-end;width:auto;min-height:30px;height:30px;padding:4px 24px 4px 10px;border:1px solid transparent;border-radius:var(--radius-sm);background-color:transparent;color:var(--text);font-size:13px;font-variant-numeric:tabular-nums;line-height:1.4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:12px}
 .cal-settings-dialog .dialog-row>.cal-time-trigger:is(:hover,[aria-expanded=true],:focus-visible):not(:disabled){background-color:var(--hover);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:12px;border-color:transparent;outline:none}
-.cal-time-menu{position:fixed;z-index:80;display:flex;flex-direction:column;gap:1px;min-width:116px;max-height:164px;overflow-y:auto;padding:4px;overscroll-behavior:contain;scrollbar-width:thin}
+.cal-time-menu{position:absolute;z-index:80;display:flex;flex-direction:column;gap:1px;min-width:116px;max-height:164px;overflow-y:auto;padding:4px;overscroll-behavior:contain;scrollbar-width:thin}
 .menu.cal-time-menu button,.menu.cal-time-menu button:not(:has(>svg)){width:100%;min-height:30px;padding:5px 8px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .menu.cal-time-menu button:hover,.menu.cal-time-menu button:focus-visible{background:var(--hover);color:var(--text)}
 .menu.cal-time-menu button[aria-selected=true]{background:var(--select);color:var(--text)}
@@ -1374,8 +1374,20 @@ kbd,.menu button kbd{display:inline-flex;align-items:center;justify-content:cent
 @keyframes toast-out{from{opacity:1;translate:0 0}to{opacity:0;translate:0 6px}}
 .pane-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;color:var(--muted)}
 .pane-empty svg{width:32px;height:32px;opacity:.65}
-.home-start{position:absolute;inset:40% 0 auto;text-align:center;font-size:14px;color:var(--muted)}
-.home-start:hover{color:var(--text)}
+.home-welcome{
+ position:absolute;inset:16px 0 64px;margin:auto;display:flex;flex-direction:column;
+ width:min(292px,calc(100% - 32px));height:max-content;max-height:calc(100% - 96px);overflow:auto;
+}
+.home-welcome h2{margin:0 12px 14px;font:620 22px/1.3 var(--font-display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.home-welcome :is(button,a){
+ display:flex;align-items:center;gap:12px;padding:8px 12px;flex:none;min-height:40px;
+ font-size:14px;color:var(--muted);border-radius:8px;text-decoration:none;
+}
+.home-welcome :is(button,a):is(:hover,:focus-visible){color:var(--text);background:var(--hover)}
+.home-welcome svg{width:17px;height:17px;flex:none}
+.home-welcome .ws-key-chips{margin-left:auto}
+.home-welcome .home-start{margin-top:10px;font-size:13px;color:var(--faint)}
+.pane-home:has(.home-wallpaper:not([hidden]),.scratchpad) .home-welcome{display:none}
 .home-actions{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:3}
 .home-action-region{display:flex;align-items:flex-end;pointer-events:auto}
 .home-scratch-region{padding:64px 56px 16px 16px}
@@ -1399,7 +1411,7 @@ body[data-pane-input="touch"] .home-actions{--home-action-idle:1}
 .home-fullscreen[aria-pressed=true] svg path:nth-child(3){transform:translate(6px,-6px) rotate(180deg)}
 .home-fullscreen[aria-pressed=true] svg path:nth-child(4){transform:translate(-6px,-6px) rotate(-180deg)}
 :root:fullscreen{width:100%;height:100%}
-.pane-home:is(.wallpaper-positioning,:has(.scratchpad)) .home-start,.pane-home.wallpaper-positioning .home-actions{display:none}
+.pane-home:is(.wallpaper-positioning,:has(.scratchpad)) .home-welcome,.pane-home.wallpaper-positioning .home-actions{display:none}
 .home-scratch-trigger{padding:8px 12px;background:var(--side);border:1px solid var(--line);border-radius:var(--radius-md);font-size:12px;display:flex;gap:8px;align-items:center}
 @media(pointer:coarse){.home-action-region>button{min-width:44px;min-height:44px}}
 .scratchpad{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 64px));height:min(480px,calc(100% - 112px));min-height:160px;display:flex;flex-direction:column;overflow:hidden;background:var(--surface-solid);border:1px solid var(--border-elevated);border-radius:var(--radius-lg);box-shadow:var(--edge-light),var(--shadow-soft);z-index:2;transition:border-color 120ms ease-out}
@@ -1797,18 +1809,18 @@ body.writing-focus .sidebar-toggle-fixed{opacity:0;pointer-events:none}
 /* Polish pass: readable small text, aligned edges, quieter chrome. Same colors and layout. */
 dialog.app-settings-dialog h2{font-family:var(--font-display);font-size:15px;font-weight:600;letter-spacing:-.012em;margin:0}
 dialog.app-settings-dialog .dialog-header{margin-bottom:14px}
-dialog.app-settings-dialog .dialog-row{min-height:32px;margin:4px 0}
+dialog.app-settings-dialog .dialog-row{min-height:40px;margin:0;padding:0}
 dialog.app-settings-dialog .dialog-row>label{margin:0;font-size:13px;color:var(--text)}
-dialog.app-settings-dialog .settings-group{font-size:11.5px;font-weight:600;letter-spacing:-.002em;text-transform:none;color:var(--faint);margin:14px 0 6px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
-dialog.app-settings-dialog form>.settings-group:first-child{margin-top:0;padding-top:0;border-top:0}
+dialog.app-settings-dialog .settings-group{font-size:12px;font-weight:550;letter-spacing:0;color:var(--muted);margin:16px 4px 6px}
+dialog.app-settings-dialog form>.settings-group:first-child{margin-top:0}
 dialog.app-settings-dialog .settings-font-stepper{display:inline-flex;align-items:center;width:96px;height:30px;flex:none;padding:2px;border:0.5px solid color-mix(in srgb,var(--fg-base) calc(var(--contrast) * 20%),transparent);border-radius:8px;background:var(--ws-control-well);box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .06)}
 dialog.app-settings-dialog .settings-font-stepper button{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;min-height:0;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:14px;line-height:1;flex:none}
 dialog.app-settings-dialog .settings-font-stepper button:hover{background:var(--hover);color:var(--text)}
 dialog.app-settings-dialog .settings-font-stepper input[type=number]{flex:1;width:100%!important;min-width:0;height:24px;min-height:0;margin:0;padding:0 2px!important;border:0;border-radius:0;background:transparent;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;box-shadow:none;appearance:textfield;-moz-appearance:textfield}
 dialog.app-settings-dialog .settings-font-stepper input[type=number]:focus-visible{box-shadow:none}
-dialog.app-settings-dialog .settings-actions{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+dialog.app-settings-dialog .settings-actions{display:flex;flex-direction:column}
 dialog.app-settings-dialog .settings-actions .dialog-row{margin:0}
-dialog.app-settings-dialog .settings-row-action{display:flex;align-items:center;justify-content:space-between;width:calc(100% + 16px);min-height:34px;margin-inline:-8px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:13px;letter-spacing:-.004em;text-align:left;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+dialog.app-settings-dialog .settings-row-action{display:flex;align-items:center;justify-content:space-between;width:calc(100% + 16px);min-height:34px;margin-inline:-8px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:13px;letter-spacing:-.004em;text-align:left;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 dialog.app-settings-dialog .settings-row-action:hover:not(:disabled),dialog.app-settings-dialog .settings-row-action:focus-visible{background:var(--hover);outline:none}
 dialog.app-settings-dialog .settings-row-action.is-destructive:hover:not(:disabled),dialog.app-settings-dialog .settings-row-action.is-destructive:focus-visible{color:var(--danger)}
 dialog.app-settings-dialog .settings-row-action svg{width:14px;height:14px;color:var(--faint);flex:none}
@@ -2382,7 +2394,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary:hover,button.primary:hover{background:#ffffff!important}
  body :is(dialog,.pdf-selection-actions,.ws-time-actions) button.primary:disabled,button.primary:disabled{opacity:.35!important}
  body :is(dialog,.ws-time-actions) button.secondary,.cal-modes .cal-scale,.cal-inbox-button,.cal-place-date{
-  background:color-mix(in srgb,var(--fg-base) 7%,transparent);border:0.5px solid color-mix(in srgb,var(--fg-base) 12%,transparent);
+  background:var(--panel);border:1px solid var(--line);
   box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .06);color:var(--text);border-radius:8px;font-weight:500;
  }
  body :is(dialog,.ws-time-actions) button.secondary:hover,.cal-modes .cal-scale:hover,.cal-inbox-button:hover,.cal-place-date:hover{
@@ -2454,7 +2466,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  #tree .tree-row .file-icon-button{color:inherit;margin:0}
  #tree .tree-row .row-icon{opacity:.9}
  #tree .tree-row.ws-nav-overlay.current:not(.ws-nav-current),
- .vault-tree .ws-nav-overlay.current:not(.ws-nav-current){background:var(--select)!important}
+ .vault-tree .vault-entry.ws-nav-overlay.current:not(.ws-nav-current){background:var(--select)!important}
  #tree .tree-row:hover{background:var(--hover);color:var(--text)}
  #tree .tree-row:is(.current,.selected){color:var(--text)}
  #tree .ws-nav-pill,body #tree .ws-nav-pill{background:var(--file-row-selection);border-radius:7px;box-shadow:none}
@@ -2556,7 +2568,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  }
  .source-editor .md-code:is(:hover,.md-active,:focus-within)>.code-toolbar{opacity:1}
  .source-editor .code-toolbar :is(.code-fold,.code-copy,.code-wrap){color:var(--muted);font-size:11px;font-weight:500}
- .code-token-comment{color:color-mix(in srgb,var(--fg-base) 40%,transparent);font-style:italic}
+ .code-token-comment{color:var(--faint);font-style:italic}
  .code-token-keyword{color:#c9b8f5}.code-token-string{color:#b5d9a8}.code-token-number{color:#f0c48a}.code-token-tag{color:#9cc7f5}
  .editor :not(pre)>code,.source-editor .md-inline-code{
   background:color-mix(in srgb,var(--fg-base) 10%,transparent);
@@ -2619,24 +2631,25 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .document-outline li>button{border-radius:7px;padding:5px 10px;color:var(--muted);font-size:12.5px}
  .document-outline li>button:hover{background:var(--hover);color:var(--text)}
 
- /* ── Canvas (Apple Freeform × Notion) ── */
- .canvas-heading{min-height:42px;height:42px;padding:4px 14px 6px;gap:8px}
+ /* Canvas */
+ .pane:has(>.canvas-pane)>.pane-top,.pane:has(>.pane-home)>.pane-top{border-bottom-color:transparent}
+ .canvas-heading{min-height:44px;height:44px;padding:4px var(--pane-inset) 8px;gap:4px}
  .canvas-title{
-  flex:0 1 auto!important;min-width:120px;max-width:460px;width:auto!important;margin-right:auto;
+  flex:1 1 auto;min-width:0;max-width:640px;width:100%;margin-right:auto;text-overflow:ellipsis;
   padding:4px 8px!important;border:0.5px solid transparent!important;border-radius:7px!important;
   background:transparent!important;box-shadow:none!important;
-  font-family:var(--font-display);font-size:15.5px;font-weight:600;letter-spacing:-.015em;color:var(--text);
+  font-family:var(--font-display);font-size:17px;font-weight:600;letter-spacing:-.015em;color:var(--text);
  }
  .canvas-title:hover{background:color-mix(in srgb,var(--fg-base) 5%,transparent)!important}
  .canvas-title:focus{background:color-mix(in srgb,var(--fg-base) 7%,transparent)!important;border-color:color-mix(in srgb,var(--fg-base) 18%,transparent)!important}
- .canvas-heading>.icon{width:28px;height:28px;border-radius:7px;color:var(--muted)}
+ .canvas-heading>.icon{width:var(--tool-size);height:var(--tool-size);border-radius:7px;color:var(--muted)}
  .canvas-heading>.icon:hover{background:var(--hover);color:var(--text)}
- .canvas-surface{border-top:0.5px solid var(--soft-line)}
+ .canvas-surface{border-top:1px solid var(--soft-line)}
  .canvas-card{
   background:var(--surface-card);
   border:0.5px solid color-mix(in srgb,var(--fg-base) 12%,transparent);
   border-radius:12px;
-  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .08),0 4px 18px rgb(0 0 0 / .28);
+  box-shadow:var(--edge-light),var(--shadow-small);
  }
  .canvas-card:hover{border-color:color-mix(in srgb,var(--fg-base) 21%,transparent)}
  .canvas-card[data-selected=true]{
@@ -2663,23 +2676,39 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
   background:color-mix(in srgb,var(--fg-base) 6.5%,transparent)!important;
   border:0.5px solid color-mix(in srgb,var(--fg-base) 9%,transparent)!important;
  }
- .canvas-nav{padding:3px 7px;border-radius:999px;gap:2px}
+ .canvas-chrome{right:16px;bottom:16px;max-width:calc(100% - 32px)}
+ .canvas-nav{padding:4px;gap:2px;border-radius:12px}
+ .canvas-nav button{height:28px;min-width:28px;padding:0 8px;border-radius:8px}
+ .canvas-nav button:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--hover);color:var(--text)}
+ .canvas-nav :is(.canvas-zoom-in,.canvas-zoom-out){font-size:16px;padding:0}
+ .canvas-nav .canvas-zoom{min-width:48px}
+ .canvas-nav .canvas-fit-all{margin-left:4px}
+ .canvas-surface:not(:has(.canvas-card))::after{padding:24px;font-size:14px;text-wrap:balance}
+
  .canvas-minimap{border-radius:11px}
 
- /* ── Calendar (Apple Calendar × Notion Calendar × Things) ── */
- .calendar-shell .cal-toolbar{min-height:52px;padding:10px 20px;border-bottom:0.5px solid var(--soft-line)!important}
+ /* Calendar */
+ .calendar-shell .cal-toolbar{min-height:46px;padding:4px var(--pane-inset) 10px;border-bottom:1px solid var(--soft-line)}
+ .cal-toolbar .cal-navigation{gap:2px}
+ .cal-toolbar .cal-navigation .icon,.cal-toolbar>.icon{width:28px;height:28px;padding:4px}
+ .cal-toolbar .cal-inbox-button,.cal-modes .cal-scale{min-height:28px;padding:4px 9px;font-size:12px}
+ .cal-toolbar .cal-inbox-button[aria-expanded=true]{background:var(--select);color:var(--text)}
+ @container(max-width:540px){
+  .calendar-shell .cal-toolbar{padding-inline:8px}
+  .cal-toolbar .cal-navigation{gap:0}
+ }
  .cal-period.cal-date-jump{font-family:var(--font-display);font-size:16px;font-weight:600;letter-spacing:-.018em}
  .cal-inbox-panel{
   background:color-mix(in srgb,var(--fg-base) 2.8%,transparent)!important;
   border-bottom:0.5px solid var(--line)!important;padding:12px 20px;
  }
- .cal-timeline.week{--week-guide:color-mix(in srgb,var(--fg-base) 7.5%,transparent)}
+ .cal-timeline.week{--week-guide:var(--soft-line)}
  .cal-timeline.week .cal-time-headings{
-  background:color-mix(in srgb,#18181b calc(62% + var(--bg-opacity) * 32%),transparent);
+  background:var(--surface-glass);
   border-bottom:0.5px solid var(--line)!important;
  }
  .cal-time-axis,.cal-time-headings .cal-time-corner{
-  background:color-mix(in srgb,#18181b calc(68% + var(--bg-opacity) * 28%),transparent)!important;
+  background:var(--surface-glass)!important;
   border-right:0.5px solid var(--week-guide)!important;
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
  }
@@ -2696,8 +2725,8 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .cal-timeline.week .cal-unscheduled-day button:hover{background:color-mix(in srgb,var(--fg-base) 11%,transparent)}
  .cal-timeline.week .cal-time-column{border-left:0.5px solid var(--week-guide)!important}
  .cal-timeline.week .cal-time-column.today{background:color-mix(in srgb,var(--fg-base) 2.5%,transparent)}
- .cal-timeline.week .cal-time-tick.full-hour{border-color:color-mix(in srgb,var(--fg-base) 7%,transparent)}
- .cal-timeline.week .cal-time-tick:not(.full-hour){border-color:color-mix(in srgb,var(--fg-base) 3%,transparent)}
+ .cal-timeline.week .cal-time-tick.full-hour{border-color:var(--week-guide)}
+ .cal-timeline.week .cal-time-tick:not(.full-hour){border-color:color-mix(in srgb,var(--week-guide) 45%,transparent)}
  .cal-timeline.week .cal-time-heading.today .cal-week-open-day{
   background:#f5f5f7!important;color:#111113!important;font-weight:600;border-radius:999px;padding:3px 10px;
  }
@@ -2711,86 +2740,130 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  .cal-timeline.week .cal-time-block:not(.conflict):is(:hover,:focus-visible){
   background:color-mix(in srgb,var(--task-color,var(--fg-base)) 24%,#202026)!important;
  }
- .cal-now-line{background:rgba(245,245,247,.72)!important;height:1px}
- .cal-now-line span{
-  background:#f5f5f7!important;color:#111113!important;font-weight:600;
-  border-radius:999px!important;padding:1px 7px!important;font-size:10.5px!important;
-  box-shadow:0 1px 4px rgb(0 0 0 / .35);
- }
- .cal-weekdays{border-bottom:0.5px solid var(--line)!important;padding:6px 0!important;gap:0!important}
- .cal-weekdays span{padding:4px 12px;font-size:11.5px;font-weight:500;color:var(--faint)}
- .cal-month-grid{gap:0!important;padding:0!important}
- .cal-month-grid>*{
-  border-right:0.5px solid color-mix(in srgb,var(--fg-base) 7%,transparent)!important;
-  border-bottom:0.5px solid color-mix(in srgb,var(--fg-base) 7%,transparent)!important;
-  border-radius:0!important;
- }
- .cal-month-grid>:nth-child(7n){border-right:0!important}
- .cal-month-day:hover{background:color-mix(in srgb,var(--fg-base) 4%,transparent)!important}
- .cal-today>span:first-child{background:#f5f5f7!important;color:#111113!important;font-weight:600}
- .cal-year-grid{gap:18px 20px!important;padding:24px 28px 36px!important;grid-auto-rows:auto!important}
- .cal-year-grid>div{
-  padding:14px 14px 12px;border-radius:12px;
-  background:color-mix(in srgb,var(--fg-base) 2.4%,transparent);
-  border:0.5px solid color-mix(in srgb,var(--fg-base) 6.5%,transparent);
- }
- .cal-mini-title{font-size:13px;font-weight:600;color:var(--text);padding:0 0 8px 4px;letter-spacing:-.01em}
- .cal-day{max-width:760px;padding:28px 32px 60px}
+ /* Draw the time guide behind scheduled blocks so labels remain legible. */
+ .cal-now-line{border-top:1px solid var(--muted);height:0;z-index:1}
+ .cal-now-line span{background:var(--surface-solid);color:var(--text);border:1px solid var(--line);border-radius:8px}
+ .cal-timeline.week .cal-time-block.compact{padding:0 6px}
+ .cal-weekdays{border-bottom:1px solid var(--line);padding:0;gap:0}
+ .cal-weekdays span{padding:8px 16px;font-size:12px;font-weight:500;color:var(--muted)}
+ .cal-month-grid{gap:0;padding:0}
+ .cal-month-grid>*{border-color:var(--soft-line);border-radius:0}
+ .cal-month-day{padding:10px 12px;font-size:13px;gap:6px}
+ .cal-month-day:hover{background:var(--hover)}
+ .cal-today>span:first-child{background:var(--text);color:var(--bg-base);font-weight:600}
+ /* Reserve six weeks even for empty, virtualized months. Otherwise filling
+    an adjacent year changes the scroll position during a zoom gesture. */
+ .cal-year-grid{gap:18px 32px;padding:24px 32px 36px;grid-auto-rows:220px;max-width:1040px}
+ .cal-mini-title{font-size:14px;font-weight:600;color:var(--text);padding:0 0 8px 6px;letter-spacing:-.01em}
+ .cal-mini-weekdays{color:var(--faint);font-size:11px}
+ .cal-day{max-width:784px;padding:24px 32px 60px}
+ .cal-day .cal-day-caption{margin:0 8px 10px 10px;gap:8px;flex-wrap:wrap}
+ .cal-day .cal-task-count{font-weight:550;font-size:13px;color:var(--text)}
+ .cal-day .cal-day-actions{margin-left:auto}
  .cal-day .cal-task-row,.cal-day .cal-repeat-row{min-height:40px;padding:4px 10px;border-radius:8px;gap:10px}
- .cal-day .cal-task-row>input[type=checkbox]{margin-top:9px}
- .cal-task-time{
-  background:color-mix(in srgb,var(--fg-base) 7%,transparent)!important;
-  border:0.5px solid color-mix(in srgb,var(--fg-base) 10%,transparent)!important;
-  border-radius:6px!important;padding:3px 8px!important;color:var(--muted)!important;font-size:11.5px;
+ .cal-day .cal-task-row{padding-left:calc(10px + min(36%,var(--task-depth,0) * 22px))}
+ .cal-day .cal-task-row>input[type=checkbox]{margin-top:8px}
+ .cal-day .cal-task-row:has(.cal-task-draft)::before{left:10px;top:10px}
+ .cal-day .cal-task-text{font-size:15px;line-height:1.55}
+ .cal-day .cal-task-text::placeholder{letter-spacing:normal}
+ .cal-day .cal-task-time{
+  background:var(--panel);border:1px solid var(--soft-line);border-radius:6px;
+  padding:3px 7px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;
  }
- .cal-day>.cal-done-toggle,.cal-overdue{border-top:0.5px solid var(--soft-line);padding-top:12px;margin-top:18px}
-
- /* ── Passwords Vault (Apple Passwords × Notion) ── */
- .vault-heading{border-bottom:0.5px solid var(--soft-line)!important;min-height:48px;padding:6px 18px}
- .vault-browser{border-right:0.5px solid var(--soft-line)!important;background:color-mix(in srgb,var(--fg-base) 1.6%,transparent)!important}
+ .cal-day .cal-task-time:hover{background:var(--hover);color:var(--text)}
+ .cal-day>.cal-done-toggle{margin-top:12px;padding:6px 10px;color:var(--muted)}
+ .cal-overdue{border-top:1px solid var(--soft-line);padding:12px 10px 6px;margin-top:14px}
+ @container(max-width:620px){
+  .cal-day{padding:16px 10px 40px}
+  .cal-day .cal-task-row{gap:6px}
+  .cal-day .cal-task-time{padding-inline:4px;font-size:11px}
+  .cal-year-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px;padding:16px}
+  .cal-month-day,.cal-weekdays span{padding:6px}
+ }
+ @container(max-width:390px){
+  .cal-year-grid{grid-template-columns:1fr}
+  .cal-day .cal-day-caption{margin-inline:8px}
+ }
+ /* Passwords */
+ .vault-heading{min-height:46px;padding:4px var(--pane-inset) 10px 20px;border-bottom:1px solid var(--soft-line)}
+ .vault-count{font-size:13px;font-weight:500;color:var(--muted)}
+ .vault-actions .vault-new,.vault-detail-empty button{
+  border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--panel);
+  color:var(--text);font-size:13px;font-weight:500;
+ }
+ .vault-actions .vault-new:hover,.vault-detail-empty button:hover{background:var(--hover)}
+ .vault-browser{border-color:var(--soft-line);background:rgb(255 255 255 / .018);min-width:0;overflow:auto}
  .vault-search-wrap{padding:12px 10px 8px}
- .vault-search{
-  height:30px;padding:4px 10px 4px 30px!important;border-radius:7px!important;font-size:12.5px;
-  background-color:color-mix(in srgb,var(--fg-base) 6.5%,transparent)!important;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f7' stroke-opacity='.44' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important;
-  background-repeat:no-repeat!important;background-position:10px center!important;background-size:13px 13px!important;
-  border:0.5px solid color-mix(in srgb,var(--fg-base) 8%,transparent)!important;
- }
- .vault-search:focus,.vault-search:focus-visible{
-  background-color:color-mix(in srgb,var(--fg-base) 10%,transparent)!important;
-  border-color:color-mix(in srgb,var(--fg-base) 22%,transparent)!important;
-  box-shadow:0 0 0 2.5px color-mix(in srgb,var(--fg-base) 8%,transparent)!important;
- }
+ .vault-tree{min-height:64px;padding:0 10px 16px}
  .vault-tree .tree-row{border-radius:7px}
- .vault-tree .tree-row.current{
-  background:color-mix(in srgb,var(--fg-base) 10.5%,transparent);
-  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .09);color:#fff;
- }
- .vault-detail{padding:28px 36px 44px}
- .vault-detail-top{margin-bottom:20px;padding-bottom:12px;border-bottom:0.5px solid var(--soft-line)}
- .vault-field{grid-template-columns:84px minmax(0,1fr);gap:14px;margin-bottom:14px}
- .vault-field label{font-size:12.5px;color:var(--muted);margin-top:9px}
+ .vault-tree .vault-entry .chevron{opacity:.85}
+ .vault-tree .tree-row.current{background:var(--select);box-shadow:none;color:var(--text)}
+ .vault-detail{padding:24px clamp(18px,4cqi,44px) 40px;min-height:0}
+ .vault-detail-top,.vault-field,.vault-storage-note{max-width:620px;margin-inline:auto}
+ .vault-detail-top{margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--soft-line);flex-wrap:wrap}
+ .vault-detail-path{font-size:13px;font-weight:500;color:var(--muted)}
+ .vault-field{grid-template-columns:80px minmax(0,1fr);gap:12px;margin-bottom:12px}
+ .vault-field label{font-size:13px;color:var(--muted);margin-top:10px}
  .vault-field .vault-input-row{
-  background:color-mix(in srgb,var(--fg-base) 4.8%,transparent)!important;
-  border:0.5px solid color-mix(in srgb,var(--fg-base) 10%,transparent)!important;
-  border-radius:9px!important;padding:0 4px 0 12px;
-  box-shadow:inset 0 0.5px 0 rgb(255 255 255 / .04)!important;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  min-height:38px;padding:0 4px 0 12px;box-shadow:none;
  }
- .vault-field .vault-input-row:hover{border-color:color-mix(in srgb,var(--fg-base) 17%,transparent)!important}
- .vault-field .vault-input-row:focus-within{
-  background:color-mix(in srgb,var(--fg-base) 7%,transparent)!important;
-  border-color:color-mix(in srgb,var(--fg-base) 28%,transparent)!important;
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--fg-base) 8%,transparent)!important;
- }
- .vault-input-row input,.vault-input-row textarea{font-size:13px;padding:8px 0}
- .vault-input-row textarea{resize:none}
- .vault-input-row .icon{width:28px;height:28px;margin-top:4px;border-radius:6px;color:var(--muted)}
+ .vault-field .vault-input-row:hover{border-color:var(--border-elevated)}
+ .vault-field .vault-input-row:focus-within{border-color:var(--faint);box-shadow:0 0 0 2px var(--line)}
+ .vault-input-row input,.vault-input-row textarea{font-size:14px;padding:8px 0;letter-spacing:normal}
+ .vault-input-row input::placeholder{letter-spacing:normal}
+ .vault-input-row textarea{resize:vertical}
+ .vault-input-row .icon{width:28px;height:28px;margin:0;flex:none;border-radius:6px;color:var(--muted)}
  .vault-input-row .icon:hover{background:var(--hover);color:var(--text)}
- .vault-storage-note{margin:18px 0 0 98px;font-size:11.5px;color:var(--faint)}
- .vault-trash-bar{border-top:0.5px solid var(--soft-line)!important}
-
- /* ── Dialogs, Modals & Menus (macOS System Settings) ── */
- #dialog{border-radius:16px;padding:22px 24px 20px}
+ .vault-storage-note{margin-top:16px;padding-left:92px;font-size:12px;color:var(--faint)}
+ .vault-trash-bar{border-top:1px solid var(--soft-line)}
+ @container(max-width:620px){
+  .vault-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(156px,34%) minmax(0,1fr)}
+  .vault-browser{border-right:none;border-bottom:1px solid var(--line)}
+  .vault-search-wrap{padding:8px 10px 4px}
+  .vault-tree{min-height:50px;padding-bottom:4px}
+  .vault-trash-bar{padding:3px 10px}
+  .vault-detail{padding:12px 16px 28px}
+  .vault-detail-top{margin-bottom:12px;padding-bottom:6px}
+ }
+ @container(max-width:424px){
+  .vault-field{grid-template-columns:minmax(0,1fr);gap:4px}
+  .vault-field label{margin-top:0}
+  .vault-storage-note{padding-left:0}
+  .vault-trash-actions,.vault-trash-controls{flex-wrap:wrap}
+  .vault-health-note{white-space:normal}
+ }
+ @container(max-width:300px){
+  .vault-field .vault-input-row{flex-wrap:wrap;padding:4px 8px}
+  .vault-input-row input{flex-basis:100%}
+ }
+ /* Dialogs and menus */
+ #dialog{border-radius:16px;padding:20px 22px}
+ #dialog .dialog-header{gap:12px;margin-bottom:0}
+ #dialog.app-settings-dialog #dialog-content{gap:0}
+ #dialog.app-settings-dialog{width:min(456px,calc(100vw - 32px));padding:18px 20px 20px}
+ #dialog.app-settings-dialog .dialog-header{margin:0 0 12px 4px}
+ #dialog.app-settings-dialog h2{font-size:18px}
+ .app-settings-dialog .settings-section{
+  border:1px solid var(--soft-line);border-radius:11px;padding:4px 12px;background:var(--panel);
+ }
+ .app-settings-dialog .settings-section:not(.settings-actions)>.dialog-row+.dialog-row,
+ .app-settings-dialog .settings-actions>.dialog-row:not([hidden])+.dialog-row{border-top:1px solid var(--soft-line)}
+ .app-settings-dialog .storage-health{margin-top:18px;padding:0 4px;border:none}
+ .app-settings-dialog .storage-head strong{font-weight:550;color:var(--muted)}
+ .app-settings-dialog .settings-range-control{max-width:55%}
+ .app-settings-dialog .settings-range-control input[type=range]{width:0}
+ @media(max-height:580px){
+  #dialog.app-settings-dialog{padding:12px 16px 16px}
+  #dialog.app-settings-dialog .dialog-header{margin-bottom:4px}
+  #dialog.app-settings-dialog .settings-group{margin-top:8px}
+  #dialog.app-settings-dialog .settings-section{padding-block:0}
+  #dialog.app-settings-dialog .storage-health{margin-top:10px}
+ }
+ @media(max-width:400px){
+  #dialog.app-settings-dialog .dialog-row{gap:4px;flex-wrap:wrap}
+  .app-settings-dialog .settings-range-control{max-width:50%}
+ }
  #dialog h2{font-family:var(--font-display);font-size:16px;font-weight:600;letter-spacing:-.018em;color:#fff}
  #dialog .dialog-close{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:999px;font-size:18px;line-height:1;color:var(--muted)}
  #dialog .dialog-close:hover{background:var(--hover);color:var(--text)}
@@ -2833,7 +2906,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  }
  .menu hr{border-top:0.5px solid color-mix(in srgb,var(--fg-base) 9%,transparent)}
  .home-wallpaper-upload,.home-scratch-trigger,.home-fullscreen{
-  background:color-mix(in srgb,#1c1c1f 68%,transparent)!important;
+  background:var(--surface-glass)!important;
   border:0.5px solid color-mix(in srgb,var(--fg-base) 14%,transparent)!important;
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   box-shadow:var(--edge-light),var(--shadow-small)!important;
@@ -18545,7 +18618,7 @@ function mountPasswordManager(paneEl){
  search.oninput=()=>{state.query=search.value;renderPasswordTree();};
  function entryRow(entry,depth,issues){
   const row=document.createElement('div');row.className='tree-row vault-entry'+(entry.id===state.entry?' current':'');row.dataset.passwordEntry=entry.id;row.draggable=!entry.deleted;row.role='treeitem';row.tabIndex=0;row.setAttribute('aria-selected',String(entry.id===state.entry));row.style.paddingLeft=(8+depth*16)+'px';
-  row.innerHTML='<span class="chevron"></span><span class="tree-label"></span><button type="button" class="row-menu" aria-label="Password options">'+icon('more')+'</button>';
+  row.innerHTML='<span class="chevron">'+icon('key')+'</span><span class="tree-label"></span><button type="button" class="row-menu" aria-label="Password options">'+icon('more')+'</button>';
   $('.tree-label',row).textContent=entry.name||'Untitled entry';
   if(!entry.deleted&&issues?.length){const dot=document.createElement('span');dot.className='vault-health-dot';dot.title=issues.join(' · ');dot.setAttribute('aria-label',dot.title);row.querySelector('.row-menu').before(dot);}
   if(entry.deleted)appendTrashWarning(row,entry,'password');
@@ -18559,7 +18632,7 @@ function mountPasswordManager(paneEl){
   $('.vault-count',shell).textContent=state.trash?(trashedEntries.length+' trashed'):(activeEntries.length+' '+(activeEntries.length===1?'password':'passwords'));
   trashToggle.classList.toggle('current',state.trash);trashToggle.setAttribute('aria-pressed',String(state.trash));
   trashCount.textContent=trashedEntries.length?String(trashedEntries.length):'';
-  const root=document.createElement('div');root.className='vault-root'+(!state.trash&&!state.folder&&!state.healthOnly?' current':'');root.dataset.passwordRoot='';root.tabIndex=0;root.role='treeitem';root.innerHTML=icon('folderOpen')+'<span>All passwords</span>';root.onclick=()=>{state.trash=false;state.healthOnly=false;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;if(!activeEntries.some(e=>e.id===state.entry))state.entry=null;renderPasswordTree();renderPasswordDetail();};root.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();root.click();}};tree.append(root);
+  const root=document.createElement('div');root.className='vault-root'+(!state.trash&&!state.folder&&!state.healthOnly&&!state.entry?' current':'');root.dataset.passwordRoot='';root.tabIndex=0;root.role='treeitem';root.innerHTML=icon('folderOpen')+'<span>All passwords</span>';root.onclick=()=>{state.trash=false;state.healthOnly=false;state.folder=null;state.selectedFolders.clear();state.folderAnchor=null;if(!activeEntries.some(e=>e.id===state.entry))state.entry=null;renderPasswordTree();renderPasswordDetail();};root.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();root.click();}};tree.append(root);
   const q=state.query.trim().toLocaleLowerCase(),sorted=items=>items.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));let shown=0;
   if(!state.trash&&issueMap.size){
    const healthRow=document.createElement('div');healthRow.className='vault-health-row';
@@ -19250,7 +19323,7 @@ const startHereNoteSource=[
 '## Where things live',
 '',
 '- **Files** — the notes and folders in the sidebar.',
-'- **Home** — the blank page. Press `+` in the tab bar, or `N` for a new note.',
+'- **Home** — press `+` in the tab bar, then `N` for a note, `C` for a canvas or `F` for a folder.',
 '- **Canvas** — images, PDFs and notes together. Hover `+` in the sidebar and choose New canvas.',
 '- **Calendar** — click the clock at the bottom of the sidebar.',
 '- **Passwords** — above the clock in the sidebar.',
@@ -19562,7 +19635,9 @@ function extractPlainText(html){
  return (el.textContent||'').replace(/\n{3,}/g,'\n\n');
 }
 function refreshTreeSelection(){for(const row of $$('.note-row',$('#tree'))){row.classList.toggle('current',row.dataset.note===pane().active);row.classList.toggle('selected',selected.has(row.dataset.note));row.setAttribute('aria-selected',String(selected.has(row.dataset.note)));}}
-function render(navigation=false,preserveSearch=false){if(activeTaskReminder&&activeTaskReminder.workspace!==workspace().id)closeTaskReminder();if(navigation&&!searchMode&&treeViewport?.workspace===workspace()&&!$('.batch-bar',$('#tree'))&&treeEntries.some(entry=>entry.kind==='note'&&entry.item.id===pane().active))refreshTreeSelection();else renderTree(preserveSearch);renderPanes();renderFavorites();$('#workspace-name').textContent=workspace().name;document.title='Workspace';$('#passwords-btn').setAttribute('aria-pressed',String(pane()?.active===PASSWORD_TAB));$('#sidebar-clock').setAttribute('aria-pressed',String(pane()?.active===CALENDAR_TAB));refreshTodayAgenda();}
+function render(navigation=false,preserveSearch=false){if(activeTaskReminder&&activeTaskReminder.workspace!==workspace().id)closeTaskReminder();if(navigation&&!searchMode&&treeViewport?.workspace===workspace()&&!$('.batch-bar',$('#tree'))&&treeEntries.some(entry=>entry.kind==='note'&&entry.item.id===pane().active))refreshTreeSelection();else renderTree(preserveSearch);renderPanes();renderFavorites();$('#workspace-name').textContent=workspace().name;
+ for(const title of $$('.home-welcome h2'))if(title.textContent!==workspace().name)title.textContent=workspace().name;
+ document.title='Workspace';$('#passwords-btn').setAttribute('aria-pressed',String(pane()?.active===PASSWORD_TAB));$('#sidebar-clock').setAttribute('aria-pressed',String(pane()?.active===CALENDAR_TAB));refreshTodayAgenda();}
 function parseWorkspaceSearch(value){
  const filters={type:[],folder:[]};const text=String(value||'').replace(/(?:^|\s)(type|folder):(?:"([^"]+)"|'([^']+)'|(\S+))/gi,(_,kind,a,b,c)=>{filters[kind.toLowerCase()].push((a||b||c).trim().toLocaleLowerCase());return ' ';}).trim().replace(/\s+/g,' ').toLocaleLowerCase();return {text,filters};
 }
@@ -20162,11 +20237,24 @@ function mountHome(paneEl,w){
  home.innerHTML='<img class="home-wallpaper" alt="" hidden><div class="home-wallpaper-tools" hidden><span>Drag to reposition</span><button type="button">Done</button></div><button type="button" class="icon home-wallpaper-upload">'+icon('upload')+'</button><input type="file" accept="image/*,.gif" hidden>';
  const input=$('input',home),image=$('.home-wallpaper',home),tools=$('.home-wallpaper-tools',home),wallpaperButton=$('.home-wallpaper-upload',home);
  const actions=document.createElement('div');actions.className='home-actions';home.append(actions);
+ const welcome=calElement('div','home-welcome');
+ welcome.append(calElement('h2','',w.name));
+ for(const [label,symbol,key,run] of [
+  ['New note','note','N',()=>newNote()],
+  ['New canvas','graph','C',()=>newCanvas()],
+  ['New folder','folderPlus','F',()=>createFolder()]
+ ]){
+  const button=calButton('',()=>{focusPane(+paneEl.dataset.pane);run();});
+  button.innerHTML=icon(symbol)+label+keyHintHTML(key,true);
+  button.setAttribute('aria-keyshortcuts',key);
+  welcome.append(button);
+ }
+ home.append(welcome);
  const startNote=w.notes.find(n=>n.startHere&&!n.deleted);
  const hasUserFiles=w.notes.some(n=>!n.startHere&&!n.deleted&&(n.title!=='New Note'||n.html||n.source||n.type||n.folder));
  if(startNote&&!hasUserFiles){
-  const start=document.createElement('a');start.className='home-start';start.href='#note-'+startNote.id;start.textContent='Open Start here';start.title='Open the introduction note';
-  start.onclick=event=>{event.preventDefault();openNote(startNote.id,+paneEl.dataset.pane);};home.append(start);
+  const start=document.createElement('a');start.className='home-start';start.href='#note-'+startNote.id;start.innerHTML=icon('book')+'Open Start here';start.title='Open the introduction note';
+  start.onclick=event=>{event.preventDefault();openNote(startNote.id,+paneEl.dataset.pane);};welcome.append(start);
  }
  const scratch=calButton('',()=>{focusPane(+paneEl.dataset.pane);openScratchpad(home,w,paneEl);},'home-scratch-trigger');
  scratch.innerHTML='Scratchpad <kbd>S</kbd>';scratch.setAttribute('aria-label','Scratchpad · S');
@@ -23983,6 +24071,18 @@ function menuViewportPosition(anchor,width,height,viewportWidth,viewportHeight,g
  const margin=6,below=anchor.bottom+gap,above=anchor.top-gap-height,left=anchor.align==='right'&&Number.isFinite(anchor.right)?anchor.right-width:anchor.left;
  return {left:Math.max(margin,Math.min(viewportWidth-width-margin,left)),top:Math.max(margin,Math.min(viewportHeight-height-margin,below+height<=viewportHeight-margin?below:above>=margin?above:below))};
 }
+// The dialog material establishes its own containing block. Keep popup
+// coordinates local to it, including when a short window scrolls the form.
+function positionDialogMenu(trigger,menu){
+ if(!menu.offsetParent)return;
+ const host=menu.offsetParent,bounds=host.getBoundingClientRect(),anchor=trigger.getBoundingClientRect();
+ const x=bounds.left+host.clientLeft,y=bounds.top+host.clientTop;
+ const pos=menuViewportPosition({right:anchor.right-x,top:anchor.top-y,bottom:anchor.bottom-y,align:'right'},
+  menu.offsetWidth,menu.offsetHeight,host.clientWidth,host.clientHeight);
+ menu.style.left=pos.left+host.scrollLeft+'px';
+ menu.style.top=pos.top+host.scrollTop+'px';
+ menu.style.transformOrigin=pos.top<anchor.top-y?'bottom right':'top right';
+}
 let currentMenuAnchor=null,currentMenuButton=null,currentMenuModel=null,menuParentOnAction=null;
 function positionWorkspaceMenu(el,anchor=currentMenuAnchor){if(!anchor||el.hidden)return;el.style.minWidth=Math.max(0,Math.min(el.classList.contains('creation-menu')?192:currentMenuModel?.minWidth??(el.querySelector('.ws-menu-shortcut')?270:230),innerWidth-12))+'px';el.style.maxWidth=Math.max(0,Math.min(380,innerWidth-12))+'px';el.style.maxHeight=Math.max(0,innerHeight-12)+'px';const position=menuViewportPosition(anchor,el.offsetWidth,el.offsetHeight,innerWidth,innerHeight);el.style.left=position.left+'px';el.style.top=position.top+'px';}
 let creationOpenTimer=0,creationCloseTimer=0,creationFadeTimer=0;
@@ -24947,7 +25047,7 @@ async function clearRememberedStates(){
   else flash('Remembered states cleared, but the browser could not forget note positions on reload.',true);
  }else if(!wsConcurrent)flash('Remembered states cleared for this session, but could not be saved. Browser storage may be unavailable.',true);
 }
-function settingsDialog(){const w=workspace(),hasWallpaper=!!workspaceWallpaper(w),translucentVal=glassSetting('translucent',55),contrastVal=glassSetting('contrast',28);const d=showDialog('Settings','<h3 class="settings-group">Appearance</h3><div class="dialog-row settings-range-row"><label for="translucent-setting">Translucency</label><span class="settings-range-control"><input id="translucent-setting" type="range" min="0" max="100" step="1" value="'+translucentVal+'" style="--range-progress:'+translucentVal+'%"><span class="settings-range-value" id="translucent-value">'+translucentVal+'%</span></span></div><div class="dialog-row settings-range-row"><label for="contrast-setting">Contrast</label><span class="settings-range-control"><input id="contrast-setting" type="range" min="0" max="100" step="1" value="'+contrastVal+'" style="--range-progress:'+contrastVal+'%"><span class="settings-range-value" id="contrast-value">'+contrastVal+'%</span></span></div><h3 class="settings-group">Reading</h3><div class="dialog-row"><label for="font-setting">Text size</label><span class="number-stepper settings-font-stepper"><button type="button" data-font-step="-1" aria-label="Decrease text size">−</button><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"><button type="button" data-font-step="1" aria-label="Increase text size">+</button></span></div><h3 class="settings-group">Workspace</h3><div class="settings-actions"><div class="dialog-row wallpaper-setting"'+(hasWallpaper?'':' hidden')+'><button type="button" class="settings-row-action is-destructive" id="remove-wallpaper"'+(hasWallpaper?'':' disabled')+'><span>Remove wallpaper</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action is-destructive" id="clear-remembered-states" title="Only clears your preferences, not your data"><span>Clear remembered states</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action" id="settings-calendar"><span>Calendar settings</span>'+icon('right')+'</button></div></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#dialog-title',d)?.focus({preventScroll:true});const fontInput=$('#font-setting',d);for(const btn of $$('[data-font-step]',d))btn.onclick=()=>{const before=fontInput.value;Number(btn.dataset.fontStep)>0?fontInput.stepUp():fontInput.stepDown();if(fontInput.value!==before){fontInput.dispatchEvent(new Event('input',{bubbles:true}));fontInput.dispatchEvent(new Event('change',{bubbles:true}));}};$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);fontInput.onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};for(const [id,valId,key] of [['translucent-setting','translucent-value','translucent'],['contrast-setting','contrast-value','contrast']]){const input=$('#'+id,d),out=$('#'+valId,d);if(!input)continue;const sync=()=>{const v=Math.max(0,Math.min(100,Math.round(+input.value||0)));input.style.setProperty('--range-progress',v+'%');if(out)out.textContent=v+'%';settings()[key]=v;applySettings();};input.oninput=sync;input.onchange=()=>{sync();changed();};}$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
+function settingsDialog(){const w=workspace(),hasWallpaper=!!workspaceWallpaper(w),translucentVal=glassSetting('translucent',55),contrastVal=glassSetting('contrast',28);const d=showDialog('Settings','<h3 class="settings-group">Appearance</h3><div class="settings-section"><div class="dialog-row settings-range-row"><label for="translucent-setting">Translucency</label><span class="settings-range-control"><input id="translucent-setting" type="range" min="0" max="100" step="1" value="'+translucentVal+'" style="--range-progress:'+translucentVal+'%"><span class="settings-range-value" id="translucent-value">'+translucentVal+'%</span></span></div><div class="dialog-row settings-range-row"><label for="contrast-setting">Contrast</label><span class="settings-range-control"><input id="contrast-setting" type="range" min="0" max="100" step="1" value="'+contrastVal+'" style="--range-progress:'+contrastVal+'%"><span class="settings-range-value" id="contrast-value">'+contrastVal+'%</span></span></div></div><h3 class="settings-group">Reading</h3><div class="settings-section"><div class="dialog-row"><label for="font-setting">Text size</label><span class="number-stepper settings-font-stepper"><button type="button" data-font-step="-1" aria-label="Decrease text size">−</button><input id="font-setting" type="number" min="12" max="32" value="'+settings().fontSize+'"><button type="button" data-font-step="1" aria-label="Increase text size">+</button></span></div></div><h3 class="settings-group">Workspace</h3><div class="settings-section settings-actions"><div class="dialog-row wallpaper-setting"'+(hasWallpaper?'':' hidden')+'><button type="button" class="settings-row-action is-destructive" id="remove-wallpaper"'+(hasWallpaper?'':' disabled')+'><span>Remove wallpaper</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action is-destructive" id="clear-remembered-states" title="Only clears your preferences, not your data"><span>Clear remembered states</span></button></div><div class="dialog-row"><button type="button" class="settings-row-action" id="settings-calendar"><span>Calendar settings</span>'+icon('right')+'</button></div></div>'+storageHealthHTML(),null,'Save','app-settings-dialog');$('#dialog-title',d)?.focus({preventScroll:true});const fontInput=$('#font-setting',d);for(const btn of $$('[data-font-step]',d))btn.onclick=()=>{const before=fontInput.value;Number(btn.dataset.fontStep)>0?fontInput.stepUp():fontInput.stepDown();if(fontInput.value!==before){fontInput.dispatchEvent(new Event('input',{bubbles:true}));fontInput.dispatchEvent(new Event('change',{bubbles:true}));}};$('#settings-calendar').onclick=calendarSettingsDialog;mountReadingSettings();mountStorageBreakdown(w);void showStorageHealth(w);fontInput.onchange=e=>{settings().fontSize=Math.max(12,Math.min(32,+e.target.value||18));applySettings();changed();};for(const [id,valId,key] of [['translucent-setting','translucent-value','translucent'],['contrast-setting','contrast-value','contrast']]){const input=$('#'+id,d),out=$('#'+valId,d);if(!input)continue;const sync=()=>{const v=Math.max(0,Math.min(100,Math.round(+input.value||0)));input.style.setProperty('--range-progress',v+'%');if(out)out.textContent=v+'%';settings()[key]=v;applySettings();};input.oninput=sync;input.onchange=()=>{sync();changed();};}$('#remove-wallpaper').onclick=()=>confirmAction('Remove wallpaper?','Remove the home wallpaper from this workspace?',()=>{setWorkspaceWallpaper(w);flash('Wallpaper removed.');},'Remove wallpaper');$('#clear-remembered-states').onclick=()=>void clearRememberedStates();}
 const globalShortcuts={
  note:'Ctrl/⌘ N',importFiles:'Ctrl/⌘ O',search:'Ctrl/⌘ K',alternateSearch:'Ctrl/⌘ Shift F',
  sidebar:'Ctrl/⌘ \\',exportFile:'Ctrl/⌘ Shift E',closeTab:'Ctrl/⌘ Shift W'
@@ -28366,10 +28466,7 @@ function calendarSettingsDialog(){
   const trigger=$('#'+id,d),menu=$('#'+id+'-menu',d);
   const position=()=>{
    if(menu.hidden)return;
-   const r=trigger.getBoundingClientRect();
-   const pos=menuViewportPosition({left:r.left,right:r.right,top:r.top,bottom:r.bottom,align:'right'},menu.offsetWidth,menu.offsetHeight,innerWidth,innerHeight);
-   menu.style.left=pos.left+'px';menu.style.top=pos.top+'px';
-   menu.style.transformOrigin=pos.top<r.top?'bottom right':'top right';
+   positionDialogMenu(trigger,menu);
   };
   const open=()=>{
    closeMenus();
@@ -30242,7 +30339,7 @@ readingStyle.textContent=`
 .dialog-row>.reading-preset-trigger{position:relative;display:inline-flex;align-items:center;justify-content:flex-end;width:auto;min-height:30px;padding:4px 24px 4px 10px;border:1px solid transparent;border-radius:var(--radius-sm);background-color:transparent;color:var(--text);font-size:13px;line-height:1.4;text-align:right;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:12px}
 .dialog-row>.reading-preset-trigger:is(:hover,[aria-expanded=true]):not(:disabled){background-color:var(--hover);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:12px;border-color:transparent}
 .dialog-row>.reading-preset-trigger:focus-visible{background-color:var(--hover);border-color:transparent}
-.reading-preset-menu{position:fixed;z-index:80;display:flex;flex-direction:column;gap:2px;min-width:112px;max-width:calc(100vw - 12px);padding:4px}
+.reading-preset-menu{position:absolute;z-index:80;display:flex;flex-direction:column;gap:2px;min-width:112px;max-width:calc(100vw - 12px);padding:4px}
 .menu.reading-preset-menu button,.menu.reading-preset-menu button:not(:has(>svg)){width:100%;min-height:32px;padding:6px 8px;color:var(--muted);white-space:nowrap}
 .menu.reading-preset-menu button:hover,.menu.reading-preset-menu button:focus-visible{background:var(--hover);color:var(--text)}
 .menu.reading-preset-menu button[aria-checked=true]{background:var(--select);color:var(--text)}
@@ -30307,11 +30404,8 @@ function mountReadingSettings(){
  const cancelClose=()=>{clearTimeout(closeTimer);clearTimeout(fadeTimer);closeTimer=0;fadeTimer=0;popup.classList.remove('is-closing');};
  const positionPopup=()=>{
   if(popup.hidden)return;
-  const rect=trigger.getBoundingClientRect(),width=Math.max(112,Math.round(rect.width));
-  popup.style.minWidth=width+'px';
-  const pos=menuViewportPosition({left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,align:'right'},popup.offsetWidth,popup.offsetHeight,innerWidth,innerHeight);
-  popup.style.left=pos.left+'px';popup.style.top=pos.top+'px';
-  popup.style.transformOrigin=pos.top<rect.top?'bottom right':'top right';
+  popup.style.minWidth=Math.max(112,trigger.offsetWidth)+'px';
+  positionDialogMenu(trigger,popup);
  };
  const closePopup=()=>{cancelClose();popup.hidden=true;trigger.setAttribute('aria-expanded','false');};
  const openPopup=({focusItem=false}={})=>{
@@ -30336,16 +30430,17 @@ function mountReadingSettings(){
   current=key;trigger.textContent=labels[key];
   for(const btn of $$('button[data-reading-preset]',popup))btn.setAttribute('aria-checked',String(btn.dataset.readingPreset===key));
   settings().reading={line:values[0],gap:values[1],width:values[2]};applyReadingSettings();changed(null,false);
+  closePopup();trigger.focus({preventScroll:true});
  };
  for(const btn of $$('button[data-reading-preset]',popup))btn.onclick=()=>selectPreset(btn.dataset.readingPreset);
- trigger.onclick=()=>{if(popup.hidden)openPopup({focusItem:true});else closePopup();};
+ trigger.onclick=()=>openPopup({focusItem:true});
  trigger.onkeydown=event=>{
   if(!['ArrowDown','ArrowUp'].includes(event.key))return;
   event.preventDefault();openPopup();
   const items=$$('button[data-reading-preset]',popup);
   setTimeout(()=>{(event.key==='ArrowUp'?items.at(-1):items[0])?.focus({preventScroll:true});},0);
  };
- trigger.addEventListener('pointerenter',event=>{if(event.pointerType==='touch')return;openPopup();});
+ trigger.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')openPopup();});
  trigger.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')closeSoon();});
  popup.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')cancelClose();});
  popup.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch')closeSoon();});
@@ -31044,7 +31139,7 @@ installQuietInterface();
 
 // Shared control presentation. Do not replace/reparent real controls: their
 // focus, event handlers, native semantics and drag targets remain intact.
-const wsSegmentScopes='.search-tree-actions,.batch-bar,.media-tools,.pdf-toolbar,.canvas-selection-tools,.canvas-connector-tools,.canvas-card-tools,.canvas-nav,.file-toolbar,.pdf-toolbar-group,.vault-actions,.vault-input-row,.vault-trash-controls,.vault-trash-actions,.vault-detail-top,.cal-toolbar,.cal-navigation,.cal-modes,.cal-repeat-actions,.cal-day-actions,.reminder-presets,.reminder-toast-actions,.image-row-tools,.content-tools,.note-find-row,.canvas-find,.home-wallpaper-tools,.bulk-preview-nav,.duration-presets,.manage-calendar-tabs,.manage-selection,.manage-actions,.manage-review-actions,#selection-toolbar,.format-toolbar-row,.format-menu-panel,.document-outline-title,.buttons,.dialog-row,.cal-form-options,.today-agenda-footer,.scratchpad-header,.canvas-heading,.canvas-group-header,.canvas-location-row,.dialog-header';
+const wsSegmentScopes='.search-tree-actions,.batch-bar,.media-tools,.pdf-toolbar,.canvas-selection-tools,.canvas-connector-tools,.canvas-card-tools,.file-toolbar,.pdf-toolbar-group,.vault-trash-controls,.vault-trash-actions,.cal-modes,.cal-repeat-actions,.reminder-presets,.reminder-toast-actions,.image-row-tools,.content-tools,.note-find-row,.canvas-find,.home-wallpaper-tools,.bulk-preview-nav,.duration-presets,.manage-calendar-tabs,.manage-selection,.manage-actions,.manage-review-actions,#selection-toolbar,.format-toolbar-row,.format-menu-panel,.document-outline-title,.buttons,.dialog-row,.cal-form-options,.today-agenda-footer,.scratchpad-header,.canvas-group-header,.canvas-location-row,.dialog-header';
 const wsExclusiveScopes='.search-tree-actions,.cal-modes,.duration-presets,.manage-calendar-tabs';
 const wsNavScopes=[
  ['#menu,#slash-menu',':scope > button',true],
