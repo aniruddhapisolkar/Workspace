@@ -2434,8 +2434,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
   padding:0 8px;border-radius:7px;color:var(--muted);font:450 13px/1.3 var(--font);
  }
  #sidebar :is(.sidebar-tools,.sidebar-footer) svg{width:16px;height:16px;flex:none;stroke-width:1.65}
- #sidebar-clock .clock-date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #sidebar-clock .clock-time{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+ #sidebar-clock .clock-time{font-size:12px;font-variant-numeric:tabular-nums}
  #sidebar :is(#passwords-btn,#sidebar-clock,.workspace-button,#settings-btn){
   background:transparent;box-shadow:none;color:color-mix(in srgb,var(--muted) 88%,transparent);
   transition:color 120ms ease,text-shadow 120ms ease;
@@ -2914,7 +2913,7 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
 <div class="tree-scroll"><div id="tree" role="tree" aria-label="Notes and folders" aria-multiselectable="true" tabindex="0"></div></div>
 <div class="sidebar-tools">
 <button type="button" data-action="passwords" aria-label="Open password manager" aria-pressed="false" id="passwords-btn" data-tooltip="off"></button>
-<div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"><span class="clock-date"></span><span class="clock-time"></span></div>
+<div id="sidebar-clock" role="button" tabindex="0" aria-label="Open calendar" aria-pressed="false" aria-controls="today-agenda" aria-expanded="false"><span class="clock-time"></span></div>
 </div>
 <div class="sidebar-footer"><button class="workspace-button" data-action="workspaces"><span id="workspace-name"></span></button><button class="icon" data-action="settings" aria-label="Settings" id="settings-btn"></button></div>
 <button id="sidebar-toggle-fixed" class="sidebar-toggle-fixed" type="button" data-action="sidebar" aria-label="Hide sidebar"></button>
@@ -26164,11 +26163,7 @@ function updateSidebarClock(){
  const now=new Date(),pad=n=>String(n).padStart(2,'0');
  const time=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
  const date=pad(now.getDate())+'/'+pad(now.getMonth()+1)+'/'+now.getFullYear();
- $('.clock-time',sidebarClock).textContent=time;
- if(updateSidebarClock.date!==date){
-  updateSidebarClock.date=date;
-  $('.clock-date',sidebarClock).textContent=now.toLocaleDateString(undefined,{month:'short',day:'numeric',weekday:'short'});
- }
+ $('.clock-time',sidebarClock).textContent=time+' | '+date;
  sidebarClock.setAttribute('aria-label','Open calendar. '+time+' on '+date+'. '+sidebarTimeZone+'.');
  const day=calendarKey(now),previousDay=updateSidebarClock.day;
  updateSidebarClock.day=day;
