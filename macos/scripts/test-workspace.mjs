@@ -65,6 +65,22 @@ async function testWorkspace(){
   check(a.root.querySelector('.previous-render svg'),'retain diagram on error');
   diagram('graph TD\n X-->Y');await wait(300);
   check(a.root.querySelectorAll('.diagram-viewport').length===1&&!a.root.querySelector('.previous-render'),'replace diagram preview');
+  const lineMetrics=()=>{
+   const line=a.root.lastElementChild;
+   const {top,height}=line.getBoundingClientRect();
+   return [top,height,getComputedStyle(line).lineHeight];
+  };
+  for(const [line,gap] of [[1.2,0],[1.65,.85],[2.4,1.8]]){
+   a.root.style.setProperty('--reading-line',line);
+   a.root.style.setProperty('--reading-gap',gap+'em');
+   set('First');
+   a.root.dispatchEvent(new InputEvent('beforeinput',{inputType:'insertParagraph',bubbles:true,cancelable:true}));
+   const empty=lineMetrics();
+   a.replace('Next');
+   check(a.source()==='First\nNext'&&lineMetrics().every((value,i)=>value===empty[i]),'stable new line at spacing '+line);
+  }
+  a.root.style.removeProperty('--reading-line');
+  a.root.style.removeProperty('--reading-gap');
   const host=a.root.parentElement;
   set('First paragraph\n\nSecond paragraph');
   host.style.maxWidth='380px';

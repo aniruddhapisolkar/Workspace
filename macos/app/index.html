@@ -22,7 +22,6 @@
 .source-editor{position:relative}.md-wikilink:not(.md-inline-active)>.md-wikilink-source{display:none}.md-wikilink.md-inline-active>[data-md-preview]{display:none}.wiki-link{cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:3px}.wiki-unresolved{opacity:.55;text-decoration-style:dashed}.wiki-target{animation:wiki-highlight 1.5s ease-out}@keyframes wiki-highlight{from{background:var(--select)}to{background:transparent}}
 .source-editor[data-source-empty="true"]:before{content:attr(data-placeholder);color:var(--faint);pointer-events:none;position:absolute;left:0;top:0}
 .source-editor>.editor-block{white-space:pre-wrap;min-height:1.65em;margin:0 0 .85em}
-.source-editor>.editor-block.md-blank{margin:0;min-height:.75em}
 .source-editor>.editor-block.md-list,.source-editor>.editor-block.md-blockquote{margin:0}
 .source-editor>.editor-block.md-list-end{margin-bottom:.85em}
 .editor-block .md-marker{display:none;color:var(--muted);font-weight:400;opacity:.75}
@@ -2523,17 +2522,8 @@ dialog.room-choice::backdrop{background:transparent;backdrop-filter:none}
  }
  .source-editor>.editor-block.md-heading{margin:.95em 0 .4em;min-height:1.35em}
  .source-editor>.editor-block.md-heading:first-child{margin-top:0}
- /* Markdown spacers are editable paragraphs. Count the gap only once, and
-    keep a line box for the caret even in the compact reading preset. */
- .source-editor>.editor-block.md-blank{
-  margin:0;line-height:max(.75em,var(--reading-gap,.85em));min-height:max(.75em,var(--reading-gap,.85em));
- }
- .document .source-editor>.editor-block.md-blank:first-child{
-  line-height:var(--reading-line,1.65);min-height:1lh;
- }
- .document .source-editor>.editor-block:has(+.md-blank){margin-bottom:0}
- .document .source-editor>.md-blank+.editor-block.md-heading{margin-top:.48em}
- .document .source-editor>.md-heading+.md-blank{min-height:.65em;line-height:.65em}
+ /* Empty lines reserve the same space as a paragraph before typing begins. */
+ .source-editor>.editor-block.md-blank{line-height:inherit;min-height:1lh}
  .document .md-list-line:not(.md-inline-active):not(.md-task-line)::before{color:var(--muted);margin-right:.35em}
  .source-editor .md-code{
   background:var(--code-surface);border:0.5px solid color-mix(in srgb,var(--fg-base) 9%,transparent);
@@ -30208,8 +30198,8 @@ function pdfSpreadNavigation(page,count){
 const readingStyle=document.createElement('style');
 readingStyle.textContent=`
 .document .editor{line-height:var(--reading-line,1.65)}
-.document .source-editor>:is(.md-paragraph,.md-list-end):not(.md-blank):not(:has(+.md-blank)){margin-bottom:var(--reading-gap,.85em)}
-.document .source-editor>.editor-block:not(.md-blank,.md-heading,.code-folded){min-height:calc(var(--reading-line,1.65)*1em)}
+.document .source-editor>:is(.md-paragraph,.md-list-end,.md-blank){margin-bottom:var(--reading-gap,.85em)}
+.document .source-editor>.editor-block:not(.md-heading,.code-folded){min-height:calc(var(--reading-line,1.65)*1em)}
 .document.narrow{max-width:var(--reading-width,calc(72ch + 2 * var(--document-padding,32px)))}
 .quiet-details{margin:12px 0;color:var(--muted);font-size:12px}
 .quiet-details>summary{cursor:pointer;padding:5px 0;color:var(--text)}
